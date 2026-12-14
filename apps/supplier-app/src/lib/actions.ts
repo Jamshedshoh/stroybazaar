@@ -5,12 +5,12 @@ import { isLocale } from "@stroybazaar/shared";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { supplierApi } from "./api";
+import { getViewer, supplierApi } from "./api";
 import { API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
 import { normalizePhone } from "./phone";
-import { clearToken, setToken } from "./session";
+import { clearToken, setActiveSupplier, setToken } from "./session";
 
 export interface ActionState {
   ok?: boolean;
@@ -78,11 +78,28 @@ export async function verifyOtp(prev: LoginState, form: FormData): Promise<Login
   }
   await setToken(session.token, session.expiresAt);
   (await cookies()).set(LOCALE_COOKIE, session.user.language, { path: "/", maxAge: 60 * 60 * 24 * 365 });
+  // A supplier remembered from an earlier session may belong to someone else on this device.
+  await setActiveSupplier(null);
+  const next = safeNext(form.get("next"));
+  if (session.user.supplierIds.length > 1) redirect(`/choose?next=${encodeURIComponent(next)}`);
+  redirect(next);
+}
+
+/** Works as the chosen supplier from now on (staff of several suppliers). */
+export async function chooseSupplier(form: FormData) {
+  const supplierId = text(form, "supplierId");
+  const viewer = await getViewer();
+  if (viewer.status === "anonymous") redirect("/login");
+  if (viewer.status === "no-access") redirect("/no-access");
+  if (!viewer.suppliers.some((s) => s.id === supplierId)) redirect("/choose");
+  await setActiveSupplier(supplierId);
+  revalidatePath("/", "layout");
   redirect(safeNext(form.get("next")));
 }
 
 export async function logout() {
   await clearToken();
+  await setActiveSupplier(null);
   redirect("/login");
 }
 

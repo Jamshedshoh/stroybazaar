@@ -1,7 +1,7 @@
-import type { SupplierApi } from "@stroybazaar/api-client";
 import { buttonClass } from "@stroybazaar/ui";
 import { ClipboardList, LayoutDashboard, LogOut, Package, Receipt } from "lucide-react";
-import { logout } from "@/lib/actions";
+import { chooseSupplier, logout } from "@/lib/actions";
+import type { Viewer } from "@/lib/api";
 import type { SupplierDictionary } from "@/lib/dictionaries";
 import { getI18n } from "@/lib/i18n";
 import { LanguageSwitcher } from "./language-switcher";
@@ -17,7 +17,7 @@ const NAV: { href: string; label: keyof SupplierDictionary; icon: React.ReactNod
   { href: "/orders", label: "nav.orders", icon: <Receipt className={ICON} /> },
 ];
 
-export async function Shell({ me, children }: { me: SupplierApi["Me"]; children: React.ReactNode }) {
+export async function Shell({ me, children }: { me: Extract<Viewer, { status: "ok" }>; children: React.ReactNode }) {
   const { t } = await getI18n();
 
   return (
@@ -30,6 +30,27 @@ export async function Shell({ me, children }: { me: SupplierApi["Me"]; children:
             <span className="block text-xs text-stone-500">StroyBazaar</span>
           </span>
         </div>
+        {me.suppliers.length > 1 && (
+          <form action={chooseSupplier} className="flex gap-1 px-4 pb-3">
+            <input type="hidden" name="next" value="/" />
+            <label className="sr-only" htmlFor="switch-supplier">
+              {t("nav.switchSupplier")}
+            </label>
+            <select
+              id="switch-supplier"
+              name="supplierId"
+              defaultValue={me.supplier.id}
+              className="min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-sm"
+            >
+              {me.suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <button className={buttonClass("secondary", "sm")}>{t("nav.switch")}</button>
+          </form>
+        )}
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-1 lg:flex-col lg:overflow-visible">
           {NAV.map((item) => (
             <NavLink key={item.href} href={item.href} exact={item.exact}>

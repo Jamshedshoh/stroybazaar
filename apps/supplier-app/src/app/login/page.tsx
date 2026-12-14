@@ -15,6 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const viewer = await getViewer();
   if (viewer.status === "ok") redirect("/");
   if (viewer.status === "no-access") redirect("/no-access");
+  if (viewer.status === "choose") redirect("/choose");
   const { t } = await getI18n();
   const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
 

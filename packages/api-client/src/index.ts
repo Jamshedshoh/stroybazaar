@@ -23,9 +23,15 @@ export function createAdminClient(baseUrl: string, token?: string) {
   return createClient<AdminPaths>({ baseUrl, headers: authHeaders(token) });
 }
 
-/** Client for apps/supplier-api. `baseUrl` includes `/v1`. */
-export function createSupplierClient(baseUrl: string, token?: string) {
-  return createClient<SupplierPaths>({ baseUrl, headers: authHeaders(token) });
+/**
+ * Client for apps/supplier-api. `baseUrl` includes `/v1`.
+ * `supplierId` is sent as `X-Supplier-Id`: the supplier to work as, needed for staff of several suppliers.
+ */
+export function createSupplierClient(baseUrl: string, token?: string, supplierId?: string) {
+  return createClient<SupplierPaths>({
+    baseUrl,
+    headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
+  });
 }
 
 /** An error response from any of the APIs, carrying the standard `{ code, message, details }` body. */
