@@ -10,7 +10,7 @@ import {
 } from "@stroybazaar/server";
 import { roundMoney, unitPriceFor } from "../pricing";
 import * as S from "../schemas";
-import { isStaffOf, requireSupplierId } from "../supplier";
+import { isStaffOf, requireStaff } from "../supplier";
 import { orderInclude, serializeOrder } from "../serializers";
 
 /** Supplier/admin-driven transitions. `confirmed_receipt` is only reachable via confirm-receipt. */
@@ -44,7 +44,7 @@ async function boughtOrder(user: AuthUser, orderId: string) {
 
 /** An order placed with the user's supplier (moderators: any order). */
 async function soldOrder(user: AuthUser, orderId: string) {
-  if (user.role !== "admin") requireSupplierId(user);
+  if (user.role !== "admin") requireStaff(user);
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: orderInclude });
   if (!order || (user.role !== "admin" && !isStaffOf(user, order.supplierId))) throw notFound("Order");
   return order;

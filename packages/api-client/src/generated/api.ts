@@ -367,7 +367,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description The supplier to act for. Needed when you are staff of two or more suppliers (422 `SUPPLIER_REQUIRED` without it); must be one of yours (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    supplierId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -385,6 +388,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -1195,6 +1199,11 @@ export interface components {
             active: boolean;
         };
         CreateProductRequest: {
+            /**
+             * @description The supplier to act for. Needed when you are staff of two or more suppliers (422 `SUPPLIER_REQUIRED` without it); must be one of yours (403 `NOT_STAFF_OF_SUPPLIER`).
+             * @example sup-1
+             */
+            supplierId?: string;
             /** @example cement */
             categoryId: string;
             name: components["schemas"]["LocalizedText"];
@@ -1351,6 +1360,11 @@ export interface components {
             neededBy: string;
         };
         CreateQuoteRequest: {
+            /**
+             * @description The supplier to act for. Needed when you are staff of two or more suppliers (422 `SUPPLIER_REQUIRED` without it); must be one of yours (403 `NOT_STAFF_OF_SUPPLIER`).
+             * @example sup-1
+             */
+            supplierId?: string;
             /**
              * Format: float
              * @description Amount in TJS (Somoni).

@@ -74,6 +74,10 @@ export async function seedMarketplace() {
     data: { phone: "+992900000003", memberships: { create: { supplierId: pending.id } } },
   });
   const admin = await prisma.user.create({ data: { phone: "+992900000009", role: "admin" } });
+  // Staff of both A and B; A was joined first.
+  const staffAB = await prisma.user.create({ data: { phone: "+992900000004" } });
+  await prisma.staffMembership.create({ data: { userId: staffAB.id, supplierId: supplierA.id, createdAt: new Date("2026-01-01") } });
+  await prisma.staffMembership.create({ data: { userId: staffAB.id, supplierId: supplierB.id, createdAt: new Date("2026-02-01") } });
 
   return {
     supplierA,
@@ -85,6 +89,7 @@ export async function seedMarketplace() {
       supplierA: await tokenFor(staffA.id),
       supplierB: await tokenFor(staffB.id),
       pending: await tokenFor(staffPending.id),
+      supplierAB: await tokenFor(staffAB.id),
       admin: await tokenFor(admin.id),
       buyer: await login("+992925550101"),
       otherBuyer: await login("+992925550102"),

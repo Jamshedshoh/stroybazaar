@@ -39,8 +39,8 @@ async function ownRfq(user: AuthUser, rfqId: string): Promise<RfqWithRelations> 
   return rfq;
 }
 
-async function verifiedSupplierId(user: AuthUser) {
-  const supplier = await prisma.supplier.findUniqueOrThrow({ where: { id: requireSupplierId(user) } });
+async function verifiedSupplierId(user: AuthUser, chosen?: string) {
+  const supplier = await prisma.supplier.findUniqueOrThrow({ where: { id: requireSupplierId(user, chosen) } });
   if (supplier.status !== "verified") {
     throw forbidden("Only verified suppliers can submit quotes.", "SUPPLIER_NOT_VERIFIED");
   }
@@ -149,9 +149,9 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     params: S.RfqParams,
     body: S.CreateQuoteRequest,
     response: { status: 201, description: "Quote created.", schema: S.Quote },
-    errors: [403, 404, 409],
-    handler: async ({ user, params, body }) => {
-      const supplierId = await verifiedSupplierId(user);
+    errors: [403, 404, 409, 422],
+    handler: async ({ user, params, body: { supplierId: chosen, ...body } }) => {
+      const supplierId = await verifiedSupplierId(user, chosen);
       const rfq = await prisma.rfq.findUnique({ where: { id: params.rfqId } });
       if (!rfq) throw notFound("RFQ");
       if (rfq.status === "awarded") throw conflict("RFQ_CLOSED", "This RFQ has already been awarded.");

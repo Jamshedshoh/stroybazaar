@@ -1,7 +1,7 @@
 import { prisma, type Prisma } from "@stroybazaar/db";
 import { forbidden, notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
-import { isStaffOf, requireSupplierId } from "../supplier";
+import { isStaffOf, requireStaff, requireSupplierId } from "../supplier";
 import { productInclude, serializeCategory, serializeProduct } from "../serializers";
 
 /** Products from suspended suppliers and hidden products never reach the public catalog. */
@@ -40,7 +40,7 @@ async function ownedProduct(user: AuthUser, productId: string) {
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw notFound("Product");
   if (user.role === "admin") return product;
-  requireSupplierId(user);
+  requireStaff(user);
   if (!isStaffOf(user, product.supplierId)) throw forbidden("You can only change your own products.");
   return product;
 }
@@ -105,11 +105,12 @@ export function registerCatalogRoutes(api: ApiRouter) {
     summary: "List the current supplier's products (supplier dashboard)",
     description: "Includes hidden products, unlike `GET /products`.",
     access: "authenticated",
+    query: S.ActingSupplierQuery,
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.SupplierProduct) },
-    errors: [403],
-    handler: async ({ user }) => {
+    errors: [403, 422],
+    handler: async ({ user, query }) => {
       const products = await prisma.product.findMany({
-        where: { supplierId: requireSupplierId(user) },
+        where: { supplierId: requireSupplierId(user, query.supplierId) },
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });
@@ -126,11 +127,11 @@ export function registerCatalogRoutes(api: ApiRouter) {
     access: "authenticated",
     body: S.ProductInput,
     response: { status: 201, description: "Created.", schema: S.Product },
-    errors: [403],
+    errors: [403, 422],
     handler: async ({ user, body }) => {
-      const supplierId = requireSupplierId(user);
+      const { supplierId: chosen, wholesaleTiers, image, ...data } = body;
+      const supplierId = requireSupplierId(user, chosen);
       await assertCategory(body.categoryId);
-      const { wholesaleTiers, image, ...data } = body;
       const product = await prisma.product.create({
         data: {
           ...data,

@@ -69,8 +69,18 @@ export const SupplierProduct = Product.extend({
   active: z.boolean().openapi({ description: "Hidden from the catalog when false." }),
 }).openapi("SupplierProduct");
 
+/** Which supplier a staff member acts for; required only for staff of two or more suppliers. */
+const ActingSupplierId = z.string().min(1).optional().openapi({
+  description:
+    "The supplier to act for. Needed when you are staff of two or more suppliers (422 `SUPPLIER_REQUIRED` without it); must be one of yours (403 `NOT_STAFF_OF_SUPPLIER`).",
+  example: "sup-1",
+});
+
+export const ActingSupplierQuery = z.object({ supplierId: ActingSupplierId });
+
 export const ProductInput = z
   .object({
+    supplierId: ActingSupplierId,
     categoryId: z.string().min(1).openapi({ example: "cement" }),
     name: LocalizedText,
     unit: LocalizedText,
@@ -85,7 +95,8 @@ export const ProductInput = z
   })
   .openapi("CreateProductRequest");
 
-export const UpdateProductInput = ProductInput.partial()
+export const UpdateProductInput = ProductInput.omit({ supplierId: true })
+  .partial()
   .extend({ active: z.boolean().optional().openapi({ description: "Hide the product from the catalog." }) })
   .openapi("UpdateProductRequest");
 
@@ -141,6 +152,7 @@ export const CreateRFQRequest = z
 
 export const CreateQuoteRequest = z
   .object({
+    supplierId: ActingSupplierId,
     total: Money.positive().openapi({ example: 34000 }),
     deliveryDays: z.number().int().min(0).openapi({ example: 2 }),
     note: LocalizedText,
