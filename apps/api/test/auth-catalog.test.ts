@@ -1,6 +1,6 @@
 import { prisma } from "@stroybazaar/db";
 import { beforeEach, describe, expect, it } from "vitest";
-import { bearer, http, lastCodeFor, login, resetDatabase, seedMarketplace } from "./helpers";
+import { bearer, http, lastCodeFor, login, resetDatabase, seedMarketplace, verify } from "./helpers";
 
 let world: Awaited<ReturnType<typeof seedMarketplace>>;
 
@@ -16,6 +16,53 @@ describe("auth", () => {
     const token = await login(phone);
     const me = await http().get("/v1/me").set(bearer(token)).expect(200);
     expect(me.body).toMatchObject({ phone, role: "buyer", language: "ru", name: null });
+  });
+
+  it("records each login with the app it came from", async () => {
+    await login(phone);
+    await login(phone, "buyer");
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { phone },
+      include: { logins: { orderBy: { createdAt: "asc" } } },
+    });
+    expect(user.logins.map((l) => l.app)).toEqual(["buyer", "buyer"]);
+    expect(user.lastLoginAt).toEqual(user.logins[1]!.createdAt);
+  });
+
+  it("lets supplier staff into the supplier app and refuses everyone else", async () => {
+    await login("+992900000001", "supplier");
+    const staff = await prisma.user.findUniqueOrThrow({ where: { phone: "+992900000001" }, include: { logins: true } });
+    expect(staff.logins.map((l) => l.app)).toEqual(["supplier"]);
+
+    const before = await prisma.login.count();
+    const buyer = await verify("+992925550101", "supplier");
+    expect(buyer.status).toBe(403);
+    expect(buyer.body.code).toBe("NO_SUPPLIER");
+    expect(buyer.body.token).toBeUndefined();
+
+    // An unknown number gets no account from a supplier-app login.
+    const stranger = await verify(phone, "supplier");
+    expect(stranger.body.code).toBe("NO_SUPPLIER");
+    expect(await prisma.user.count({ where: { phone } })).toBe(0);
+    expect(await prisma.login.count()).toBe(before);
+  });
+
+  it("lets only moderators into the admin app", async () => {
+    await login("+992900000009", "admin");
+    const before = await prisma.login.count();
+    const buyer = await verify("+992925550101", "admin");
+    expect(buyer.status).toBe(403);
+    expect(buyer.body.code).toBe("NOT_A_MODERATOR");
+    const stranger = await verify(phone, "admin");
+    expect(stranger.body.code).toBe("NOT_A_MODERATOR");
+    expect(await prisma.user.count({ where: { phone } })).toBe(0);
+    expect(await prisma.login.count()).toBe(before);
+  });
+
+  it("lets staff and moderators log into the buyer site too", async () => {
+    await login("+992900000001", "buyer");
+    await login("+992900000009", "buyer");
+    expect(await prisma.login.count({ where: { app: "buyer", user: { phone: { in: ["+992900000001", "+992900000009"] } } } })).toBe(2);
   });
 
   it("rejects a wrong code, then a reused code", async () => {

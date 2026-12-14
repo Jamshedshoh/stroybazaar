@@ -266,6 +266,10 @@ export const OtpVerify = z
   .object({
     phone: Phone,
     code: z.string().regex(/^\d{6}$/).openapi({ example: "123456" }),
+    app: z.enum(["buyer", "supplier", "admin"]).default("buyer").openapi({
+      description:
+        "The app logging in. `buyer` (web or mobile) creates the account on first login. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403 and no account is created.",
+    }),
   })
   .openapi("OtpVerifyRequest");
 

@@ -1,6 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { prisma } from "@stroybazaar/db";
-import { ApiError, signAccessToken, type ApiRouter } from "@stroybazaar/server";
+import { ApiError, forbidden, signAccessToken, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { serializeUser } from "../serializers";
 import type { SmsSender } from "../sms";
@@ -15,6 +15,22 @@ const hashCode = (phone: string, code: string) =>
   createHash("sha256").update(`${phone}:${code}`).digest("hex");
 
 const invalidCode = () => new ApiError(401, "OTP_INVALID", "The code is invalid or has expired.");
+
+/** The account logging into `app`: buyer logins create it; supplier and admin logins need the matching access. */
+async function accountFor(phone: string, app: "buyer" | "supplier" | "admin") {
+  if (app === "buyer") return prisma.user.upsert({ where: { phone }, update: {}, create: { phone } });
+
+  const user = await prisma.user.findUnique({ where: { phone } });
+  if (app === "supplier" && !user?.supplierId) {
+    console.warn(`[auth] supplier app login refused phone=${phone}`);
+    throw forbidden("This number is not staff of a supplier.", "NO_SUPPLIER");
+  }
+  if (app === "admin" && user?.role !== "admin") {
+    console.warn(`[auth] admin app login refused phone=${phone}`);
+    throw forbidden("This number is not a moderator.", "NOT_A_MODERATOR");
+  }
+  return user!;
+}
 
 export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
   api.route({
@@ -57,11 +73,12 @@ export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
     path: "/auth/otp/verify",
     tags: ["Auth"],
     summary: "Verify OTP and receive a JWT",
-    description: "Creates a buyer account on first login.",
+    description:
+      "Creates an account on first login to the buyer app. Each successful login is recorded with its `app`. Logging into the supplier app needs a supplier link (403 `NO_SUPPLIER`), and into the admin app a moderator (403 `NOT_A_MODERATOR`); refused logins get no token and record nothing.",
     access: "public",
     body: S.OtpVerify,
     response: { status: 200, description: "Authenticated.", schema: S.AuthToken },
-    errors: [401, 429],
+    errors: [401, 403, 429],
     handler: async ({ body, req }) => {
       const otp = await prisma.otpCode.findFirst({
         where: { phone: body.phone, consumedAt: null, expiresAt: { gt: new Date() } },
@@ -90,13 +107,14 @@ export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
       });
       if (consumed.count === 0) throw invalidCode();
 
-      const user = await prisma.user.upsert({
-        where: { phone: body.phone },
-        update: {},
-        create: { phone: body.phone },
-      });
+      const user = await accountFor(body.phone, body.app);
+      const now = new Date();
+      await prisma.$transaction([
+        prisma.login.create({ data: { userId: user.id, app: body.app, createdAt: now } }),
+        prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: now } }),
+      ]);
       const { token, expiresAt } = await signAccessToken(user.id);
-      console.info(`[auth] login phone=${body.phone} user=${user.id} ip=${req.ip}`);
+      console.info(`[auth] login app=${body.app} phone=${body.phone} user=${user.id} ip=${req.ip}`);
 
       return { token, tokenType: "Bearer" as const, expiresAt: expiresAt.toISOString(), user: serializeUser(user) };
     },

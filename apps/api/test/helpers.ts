@@ -96,11 +96,18 @@ export async function tokenFor(userId: string) {
   return (await signAccessToken(userId)).token;
 }
 
-/** Full OTP login through the API, reading the code from the captured SMS. */
-export async function login(phone: string) {
+export type LoginApp = "buyer" | "supplier" | "admin";
+
+/** Requests a code and verifies it for `app`, returning the raw response. */
+export async function verify(phone: string, app?: LoginApp) {
   await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
-  const code = lastCodeFor(phone);
-  const res = await http().post("/v1/auth/otp/verify").send({ phone, code }).expect(200);
+  return http().post("/v1/auth/otp/verify").send({ phone, code: lastCodeFor(phone), ...(app && { app }) });
+}
+
+/** Full OTP login through the API, reading the code from the captured SMS. */
+export async function login(phone: string, app?: LoginApp) {
+  const res = await verify(phone, app);
+  if (res.status !== 200) throw new Error(`Login failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.token as string;
 }
 
