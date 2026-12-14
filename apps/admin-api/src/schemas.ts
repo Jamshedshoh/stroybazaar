@@ -102,6 +102,16 @@ export const AdminUser = z
   .openapi("AdminUser");
 export const UserPage = paginated(AdminUser, "UserPage");
 
+export const AddStaffRequest = z
+  .object({
+    phone: z
+      .string()
+      .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in E.164 format, e.g. +992925550101")
+      .openapi({ example: "+992925550101" }),
+    name: z.string().trim().min(1).max(100).optional().openapi({ example: "Rustam (sales)" }),
+  })
+  .openapi("AddStaffRequest");
+
 export const UpdateUserRequest = z
   .object({
     name: z.string().trim().min(1).nullable(),
@@ -176,3 +186,4 @@ export const Stats = z
 export const SupplierParams = z.object({ supplierId: z.string().min(1) });
 export const CategoryParams = z.object({ categoryId: z.string().min(1) });
 export const UserParams = z.object({ userId: z.string().min(1) });
+export const StaffParams = z.object({ supplierId: z.string().min(1), userId: z.string().min(1) });

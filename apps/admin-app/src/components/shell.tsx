@@ -1,17 +1,6 @@
 import type { Api } from "@stroybazaar/api-client";
 import { buttonClass } from "@stroybazaar/ui";
-import {
-  BarChart3,
-  ClipboardList,
-  Coins,
-  LayoutDashboard,
-  LogOut,
-  Package,
-  Receipt,
-  Store,
-  Tags,
-  Users,
-} from "lucide-react";
+import { BarChart3, Coins, LogOut, Receipt, Store, Tags, Users } from "lucide-react";
 import { logout } from "@/lib/actions";
 import type { AdminDictionary } from "@/lib/dictionaries";
 import { getI18n } from "@/lib/i18n";
@@ -22,7 +11,7 @@ type NavItem = { href: string; label: keyof AdminDictionary; icon: React.ReactNo
 
 const ICON = "h-4 w-4";
 
-const ADMIN_NAV: NavItem[] = [
+const NAV: NavItem[] = [
   { href: "/admin", label: "nav.dashboard", icon: <BarChart3 className={ICON} />, exact: true },
   { href: "/admin/suppliers", label: "nav.suppliers", icon: <Store className={ICON} /> },
   { href: "/admin/categories", label: "nav.categories", icon: <Tags className={ICON} /> },
@@ -31,16 +20,9 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/commissions", label: "nav.commissions", icon: <Coins className={ICON} /> },
 ];
 
-const SUPPLIER_NAV: NavItem[] = [
-  { href: "/supplier", label: "nav.overview", icon: <LayoutDashboard className={ICON} />, exact: true },
-  { href: "/supplier/products", label: "nav.products", icon: <Package className={ICON} /> },
-  { href: "/supplier/rfqs", label: "nav.rfqs", icon: <ClipboardList className={ICON} /> },
-  { href: "/supplier/orders", label: "nav.orders", icon: <Receipt className={ICON} /> },
-];
 
 export async function Shell({ viewer, children }: { viewer: Api["User"]; children: React.ReactNode }) {
   const { t } = await getI18n();
-  const nav = viewer.role === "admin" ? ADMIN_NAV : SUPPLIER_NAV;
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
@@ -53,7 +35,7 @@ export async function Shell({ viewer, children }: { viewer: Api["User"]; childre
           </span>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-1 lg:flex-col lg:overflow-visible">
-          {nav.map((item) => (
+          {NAV.map((item) => (
             <NavLink key={item.href} href={item.href} exact={item.exact}>
               {item.icon}
               {t(item.label)}

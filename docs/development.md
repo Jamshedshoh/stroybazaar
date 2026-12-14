@@ -19,8 +19,8 @@ pnpm install
 cp .env.example .env          # then edit .env, see section 3
 podman compose up -d          # Postgres 17 on localhost:5433
 pnpm db:migrate               # apply migrations
-pnpm db:seed                  # categories, demo suppliers and products, admin user
-pnpm dev                      # start all four apps
+pnpm db:seed                  # categories, demo suppliers and products, admin and supplier users
+pnpm dev                      # start all six apps
 ```
 
 Check that everything is up:
@@ -29,8 +29,10 @@ Check that everything is up:
 |---|---|
 | api | http://localhost:4000/health, docs at http://localhost:4000/docs |
 | admin-api | http://localhost:4001/health, docs at http://localhost:4001/docs |
-| web-app | http://localhost:3000 |
+| supplier-api | http://localhost:4002/health, docs at http://localhost:4002/docs |
+| app | http://localhost:3000 |
 | admin-app | http://localhost:3001 |
+| supplier-app | http://localhost:3002 |
 
 ## 3. Environment variables
 
@@ -38,19 +40,22 @@ All apps read the root `.env`.
 
 | Variable | Used by | Default | Purpose |
 |---|---|---|---|
-| `DATABASE_URL` | db, both APIs | none | Postgres connection. Port **5433** (see Troubleshooting) |
-| `JWT_SECRET` | both APIs | insecure dev value | Signs login tokens. Must be the same for both APIs. **Required in production** |
+| `DATABASE_URL` | db, all APIs | none | Postgres connection. Port **5433** (see Troubleshooting) |
+| `JWT_SECRET` | all APIs | insecure dev value | Signs login tokens. Must be the same for all APIs. **Required in production** |
 | `COMMISSION_RATE` | api | `0.02` | Commission recorded when a buyer confirms receipt |
 | `DEMO_ENDPOINTS` | api | `true` outside production | Enables `POST /rfqs/{rfqId}/quotes/simulate` |
 | `OTP_RATE_LIMIT` | api | `10` | OTP requests per IP per 15 minutes |
-| `PUBLIC_URL` | both APIs | `http://localhost:<port>` | Server URL shown in the OpenAPI document |
+| `PUBLIC_URL` | all APIs | `http://localhost:<port>` | Server URL shown in the OpenAPI document |
 | `ADMIN_APP_ORIGIN` | admin-api | `http://localhost:3001` | Allowed CORS origin |
+| `SUPPLIER_APP_ORIGIN` | supplier-api | `http://localhost:3002` | Allowed CORS origin |
 | `ADMIN_PHONE` | seed | none | `pnpm db:seed` makes this phone number an admin |
+| `SUPPLIER_PHONE` | seed | none | `pnpm db:seed` links this phone number to the first demo supplier |
 | `TEST_DATABASE_URL` | tests | `DATABASE_URL` with `schema=test` | Database used by `pnpm test` |
-| `API_URL` | web-app, admin-app | `http://localhost:4000/v1` | api base URL, called from the Next.js server only |
+| `API_URL` | app, admin-app, supplier-app | `http://localhost:4000/v1` | api base URL, called from the Next.js server only |
 | `ADMIN_API_URL` | admin-app | `http://localhost:4001/v1` | admin-api base URL, called from the Next.js server only |
+| `SUPPLIER_API_URL` | supplier-app | `http://localhost:4002/v1` | supplier-api base URL, called from the Next.js server only |
 
-The two web apps read their own `apps/<app>/.env.local` if present (see each app's `.env.example`).
+The three web apps read their own `apps/<app>/.env.local` if present (see each app's `.env.example`).
 The defaults work for local development.
 
 Generate a secret with:
@@ -81,9 +86,11 @@ There is no SMS provider yet. The api prints login codes to its console instead:
 
 In the apps, enter a phone number on the login page and type the code from the api console:
 
-- **web-app** (http://localhost:3000/login): any number. Buyers browse, order and post quote requests.
-- **admin-app** (http://localhost:3001/login): admins land on `/admin`, supplier staff on
-  `/supplier`, and buyers see a "no access" page.
+- **app** (http://localhost:3000/login): any number. Buyers browse, order and post quote requests.
+- **admin-app** (http://localhost:3001/login): moderators (`admin` role) only. Supplier staff see a
+  link to supplier-app, and buyers see a "no access" page.
+- **supplier-app** (http://localhost:3002/login): supplier staff only. Use the `SUPPLIER_PHONE`
+  number from your `.env`. Other accounts see a "no access" page.
 
 To call the APIs directly instead:
 
@@ -96,9 +103,12 @@ The first login with a new number creates a **buyer**. For other roles:
 
 - **Admin:** log in with the `ADMIN_PHONE` number from your `.env` (created by the seed).
   The same token works on admin-api (http://localhost:4001/docs).
-- **Supplier staff:** log in once as a buyer, then as an admin call
-  `PATCH /v1/users/{userId}` on admin-api with `{ "role": "supplier", "supplierId": "..." }`,
-  or use **Users** in admin-app. Only suppliers with status `verified` can submit quotes.
+- **Supplier staff:** log in with the `SUPPLIER_PHONE` number from your `.env` (linked to the first
+  demo supplier by the seed). The same token works on supplier-api (http://localhost:4002/docs).
+  To give another number a staff login, open the supplier in admin-app (**Suppliers** → the
+  supplier → **Staff logins**) and add the phone number, or call
+  `POST /v1/suppliers/{supplierId}/staff` on admin-api with `{ "phone": "+992..." }`.
+  Only suppliers with status `verified` can submit quotes.
 
 Each phone number gets at most 3 codes per 10 minutes, and each IP address at most
 `OTP_RATE_LIMIT` requests per 15 minutes. Both counters are kept in memory, so restarting the
@@ -174,19 +184,20 @@ The mobile app integration is described in [api-integration.md](./api-integratio
 
 ## 8. Working on the web apps
 
-Both are Next.js App Router apps that never call the APIs from the browser. Server components
+All three are Next.js App Router apps that never call the APIs from the browser. Server components
 and server actions call them with the typed client from `packages/api-client`, and the login
-token lives in an httpOnly cookie (`sb_session` for web-app, `sb_console_session` for admin-app;
+token lives in an httpOnly cookie (`sb_session` for app, `sb_console_session` for admin-app,
+`sb_supplier_session` for supplier-app;
 the names differ because cookies on localhost are shared across ports).
 
 | Path | Contents |
 |---|---|
-| `apps/*/src/app/` | Routes. admin-app has `/admin/*` (admin console) and `/supplier/*` (supplier dashboard), each guarded by its layout |
+| `apps/*/src/app/` | Routes. admin-app's `/admin/*` and supplier-app's pages are each guarded by their layout |
 | `apps/*/src/lib/actions.ts` | Server actions (login, mutations) |
 | `apps/*/src/lib/api.ts` | API clients for the current user, `getViewer()`, role guards |
 | `apps/*/src/lib/dictionaries.ts` | UI text in Tajik, Russian and English. TypeScript flags missing keys |
 | `packages/ui` | Shared buttons, inputs, cards, alerts and the Tailwind theme (`@stroybazaar/ui/theme.css`) |
-| `packages/api-client` | `createApiClient`, `createAdminClient`, `unwrap()` and the generated types |
+| `packages/api-client` | `createApiClient`, `createAdminClient`, `createSupplierClient`, `unwrap()` and the generated types |
 
 The client types are generated from the live OpenAPI documents. After changing an API's
 request or response shapes, regenerate them and fix any type errors:
@@ -201,7 +212,7 @@ The cart is kept in the browser (`localStorage`); checkout places one order per 
 ## 9. Tests and checks
 
 ```sh
-pnpm test            # integration tests for api and admin-api
+pnpm test            # integration tests for api, admin-api and supplier-api
 pnpm validate:api    # OpenAPI document tests only
 pnpm typecheck       # TypeScript across the monorepo
 pnpm build           # production builds
@@ -221,7 +232,7 @@ pnpm --filter @stroybazaar/api exec vitest run -t "accrues commission"
 
 ## 10. Troubleshooting
 
-**`EADDRINUSE` on port 3000 or 3001.** An earlier `pnpm dev` left a Next.js server running.
+**`EADDRINUSE` on port 3000, 3001 or 3002.** An earlier `pnpm dev` left a Next.js server running.
 Stop it (Task Manager, or `Get-Process node | Stop-Process` in PowerShell) and start again.
 
 **A web app shows `Can't resolve '@stroybazaar/...'` after adding a package.** Run

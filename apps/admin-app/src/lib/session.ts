@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 
-// Separate name from web-app: cookies on localhost are shared across ports.
+// Separate name from app (buyer website): cookies on localhost are shared across ports.
 const SESSION_COOKIE = "sb_console_session";
 
 export async function getToken() {

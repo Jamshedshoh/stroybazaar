@@ -1,16 +1,19 @@
 import createClient from "openapi-fetch";
 import type { components as AdminComponents, paths as AdminPaths } from "./generated/admin";
 import type { components as ApiComponents, paths as ApiPaths } from "./generated/api";
+import type { components as SupplierComponents, paths as SupplierPaths } from "./generated/supplier";
 
 export type Api = ApiComponents["schemas"];
 export type Admin = AdminComponents["schemas"];
 export type ApiClient = ReturnType<typeof createApiClient>;
 export type AdminClient = ReturnType<typeof createAdminClient>;
+export type SupplierApi = SupplierComponents["schemas"];
+export type SupplierClient = ReturnType<typeof createSupplierClient>;
 
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
 
-/** Client for apps/api (mobile app, web app, supplier dashboard). `baseUrl` includes `/v1`. */
+/** Client for apps/api (mobile app, buyer website, and login for every app). `baseUrl` includes `/v1`. */
 export function createApiClient(baseUrl: string, token?: string) {
   return createClient<ApiPaths>({ baseUrl, headers: authHeaders(token) });
 }
@@ -20,7 +23,12 @@ export function createAdminClient(baseUrl: string, token?: string) {
   return createClient<AdminPaths>({ baseUrl, headers: authHeaders(token) });
 }
 
-/** An error response from either API, carrying the standard `{ code, message, details }` body. */
+/** Client for apps/supplier-api. `baseUrl` includes `/v1`. */
+export function createSupplierClient(baseUrl: string, token?: string) {
+  return createClient<SupplierPaths>({ baseUrl, headers: authHeaders(token) });
+}
+
+/** An error response from any of the APIs, carrying the standard `{ code, message, details }` body. */
 export class ApiRequestError extends Error {
   constructor(
     readonly status: number,

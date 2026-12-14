@@ -5,7 +5,7 @@ import { isLocale } from "@stroybazaar/shared";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { admin, api, homeFor } from "./api";
+import { admin, homeFor } from "./api";
 import { API_URL } from "./config";
 import { lines, localized, text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -124,6 +124,29 @@ export async function setSupplierStatus(_prev: ActionState, form: FormData): Pro
   );
 }
 
+// Admin: supplier staff logins
+
+export async function addStaff(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supplierId = text(form, "supplierId");
+  const name = text(form, "name");
+  return mutate([`/admin/suppliers/${supplierId}`, "/admin/users"], async () =>
+    unwrap(
+      (await admin()).POST("/suppliers/{supplierId}/staff", {
+        params: { path: { supplierId } },
+        body: { phone: normalizePhone(text(form, "phone")), ...(name && { name }) },
+      }),
+    ),
+  );
+}
+
+export async function removeStaff(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supplierId = text(form, "supplierId");
+  const userId = text(form, "userId");
+  return mutate([`/admin/suppliers/${supplierId}`, "/admin/users"], async () =>
+    unwrap((await admin()).DELETE("/suppliers/{supplierId}/staff/{userId}", { params: { path: { supplierId, userId } } })),
+  );
+}
+
 // Admin: categories
 
 export async function createCategory(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -169,51 +192,5 @@ export async function updateUser(_prev: ActionState, form: FormData): Promise<Ac
         body: { role, ...(role === "supplier" && { supplierId }) },
       }),
     ),
-  );
-}
-
-// Supplier dashboard
-
-export async function saveProduct(
-  productId: string | undefined,
-  input: Api["CreateProductRequest"] & { active?: boolean },
-): Promise<ActionState> {
-  try {
-    const client = await api();
-    if (productId) {
-      await unwrap(client.PATCH("/products/{productId}", { params: { path: { productId } }, body: input }));
-    } else {
-      await unwrap(client.POST("/products", { body: input }));
-    }
-  } catch (error) {
-    return { error: await errorMessage(error) };
-  }
-  revalidatePath("/supplier/products");
-  redirect("/supplier/products");
-}
-
-export async function submitQuote(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const rfqId = text(form, "rfqId");
-  // Supplier-written text is stored as given, in whatever language they wrote it.
-  const note = text(form, "note");
-  return mutate([`/supplier/rfqs/${rfqId}`, "/supplier/rfqs"], async () =>
-    unwrap(
-      (await api()).POST("/rfqs/{rfqId}/quotes", {
-        params: { path: { rfqId } },
-        body: {
-          total: Number(text(form, "total")),
-          deliveryDays: Number(text(form, "deliveryDays")),
-          note: { en: note, ru: note, tj: note },
-        },
-      }),
-    ),
-  );
-}
-
-export async function advanceOrder(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const orderId = text(form, "orderId");
-  const status = text(form, "status") as Api["OrderStatus"];
-  return mutate(["/supplier/orders", "/supplier"], async () =>
-    unwrap((await api()).PATCH("/orders/{orderId}", { params: { path: { orderId } }, body: { status } })),
   );
 }

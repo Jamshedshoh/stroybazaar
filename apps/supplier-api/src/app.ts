@@ -1,0 +1,66 @@
+import {
+  ApiRouter,
+  authenticate,
+  errorHandler,
+  notFoundHandler,
+  openApiDocs,
+} from "@stroybazaar/server";
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import { registerAccountRoutes } from "./routes/account";
+import { registerOrderRoutes } from "./routes/orders";
+import { registerProductRoutes } from "./routes/products";
+import { registerRfqRoutes } from "./routes/rfqs";
+
+export function buildApi() {
+  const api = new ApiRouter();
+  registerAccountRoutes(api);
+  registerProductRoutes(api);
+  registerRfqRoutes(api);
+  registerOrderRoutes(api);
+  return api;
+}
+
+export function buildDocument(api: ApiRouter, publicUrl: string) {
+  return api.document({
+    info: {
+      title: "StroyBazaar Supplier API",
+      version: "0.1.0",
+      description: [
+        "Backend for the supplier app: a supplier's staff manage their listings, answer quote requests and fulfil orders.",
+        "",
+        "Every endpoint needs a JWT for a user with the `supplier` role who is linked to a supplier, and only ever returns that supplier's data. Tokens come from `POST /v1/auth/otp/verify` on the public API. An account not linked to a supplier gets `403 NO_SUPPLIER`.",
+        "",
+        "Money amounts are in TJS (Somoni). Supplier-written text is stored as given.",
+      ].join("\n"),
+    },
+    servers: [{ url: `${publicUrl}/v1`, description: "This server" }],
+    tags: [
+      { name: "Account", description: "Profile, dashboard numbers and reference data" },
+      { name: "Products", description: "Your catalog listings" },
+      { name: "Quote requests", description: "Wholesale requests from buyers (business model section 2)" },
+      { name: "Orders", description: "Retail orders placed with you" },
+    ],
+  });
+}
+
+export function createApp() {
+  const api = buildApi();
+  const publicUrl = process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4002}`;
+
+  const app = express();
+  app.use(helmet());
+  app.use(cors({ origin: process.env.SUPPLIER_APP_ORIGIN ?? "http://localhost:3002" }));
+  app.use(express.json({ limit: "100kb" }));
+
+  app.get("/health", (_req, res) => {
+    res.json({ status: "ok", service: "supplier-api" });
+  });
+  app.use(openApiDocs(() => buildDocument(api, publicUrl)));
+  app.use("/v1", authenticate, api.router);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}
