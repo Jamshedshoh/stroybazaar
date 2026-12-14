@@ -11,10 +11,10 @@ Construction materials marketplace for Khujand.
 | Path | What | Port |
 |---|---|---|
 | `apps/api` | Public API for the mobile app and buyer website; login for every app | 4000 |
-| `apps/admin-api` | Platform management API (admin role) | 4001 |
-| `apps/supplier-api` | Supplier API: own products, quote requests, orders and dashboard numbers (supplier role) | 4002 |
+| `apps/admin-api` | Platform management API (moderators only) | 4001 |
+| `apps/supplier-api` | Supplier API: own products, quote requests, orders and dashboard numbers (supplier staff only) | 4002 |
 | `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews | 3000 |
-| `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, buyer and staff accounts, categories, orders, commissions | 3001 |
+| `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, commissions | 3001 |
 | `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders | 3002 |
 | `apps/mobile-app` | Expo / React Native app (Expo Go, Android, iOS, web) | 8081 (Metro) |
 | `packages/db` | Prisma schema, migrations, seed (PostgreSQL) | |
