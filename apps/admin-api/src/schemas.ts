@@ -91,6 +91,10 @@ export const UpdateCategoryRequest = CreateCategoryRequest.omit({ id: true })
   .partial()
   .openapi("UpdateCategoryRequest");
 
+export const LoginApp = z
+  .enum(["buyer", "supplier", "admin"])
+  .openapi("LoginApp", { description: "The app a login came from: buyer site or mobile app, supplier app, or admin app." });
+
 export const AdminUser = z
   .object({
     id: z.string(),
@@ -99,10 +103,28 @@ export const AdminUser = z
     role: UserRole,
     language: Language,
     supplierId: z.string().nullable(),
-    createdAt: DateTime,
+    supplier: z
+      .object({ id: z.string(), name: z.string() })
+      .nullable()
+      .openapi({ description: "The supplier the user is staff of." }),
+    isBuyer: z.boolean().openapi({ description: "Has logged into the buyer app, or has placed an order or RFQ." }),
+    createdAt: DateTime.openapi({ description: "When the user registered." }),
+    lastLoginAt: DateTime.nullable(),
+    lastLoginApp: LoginApp.nullable(),
   })
   .openapi("AdminUser");
 export const UserPage = paginated(AdminUser, "UserPage");
+
+export const UserType = z.enum(["buyer", "staff", "moderator"]).openapi("UserType");
+export const UserSort = z.enum(["registered", "lastLogin"]).openapi("UserSort");
+
+export const AdminUserDetail = AdminUser.extend({
+  orderCount: z.number().int(),
+  rfqCount: z.number().int(),
+  logins: z
+    .array(z.object({ app: LoginApp, at: DateTime }))
+    .openapi({ description: "Most recent first, up to 100." }),
+}).openapi("AdminUserDetail");
 
 export const AddStaffRequest = z
   .object({

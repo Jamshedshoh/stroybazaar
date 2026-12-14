@@ -1,7 +1,7 @@
 import { prisma } from "@stroybazaar/db";
 import { conflict, notFound, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
-import { serializeUser } from "./users";
+import { serializeUser, userInclude } from "./users";
 
 async function assertSupplier(supplierId: string) {
   const supplier = await prisma.supplier.findUnique({ where: { id: supplierId }, select: { id: true } });
@@ -27,6 +27,7 @@ export function registerStaffRoutes(api: ApiRouter) {
       await assertSupplier(params.supplierId);
       const staff = await prisma.user.findMany({
         where: { supplierId: params.supplierId },
+        include: userInclude,
         orderBy: { createdAt: "asc" },
       });
       return staff.map(serializeUser);
@@ -59,6 +60,7 @@ export function registerStaffRoutes(api: ApiRouter) {
         where: { phone: body.phone },
         update: { supplierId: params.supplierId, ...(body.name && { name: body.name }) },
         create: { phone: body.phone, supplierId: params.supplierId, name: body.name ?? null },
+        include: userInclude,
       });
       console.info(`[staff] linked user=${user.id} supplier=${params.supplierId}`);
       return serializeUser(user);
