@@ -10,14 +10,16 @@ export async function supplierApi() {
   return createSupplierClient(SUPPLIER_API_URL, await getToken());
 }
 
-type Viewer = { status: "anonymous" } | { status: "no-access" } | ({ status: "ok" } & SupplierApi["Me"]);
+type Me = SupplierApi["Me"];
+type Viewer = { status: "anonymous" } | { status: "no-access" } | ({ status: "ok" } & Me & { supplier: NonNullable<Me["supplier"]> });
 
 /** Who is signed in: nobody, someone who is not supplier staff, or a supplier's staff member. */
 export const getViewer = cache(async (): Promise<Viewer> => {
   const token = await getToken();
   if (!token) return { status: "anonymous" };
   const { data, response } = await createSupplierClient(SUPPLIER_API_URL, token).GET("/me");
-  if (data) return { status: "ok", ...data };
+  // Choosing among several suppliers comes with the choose page; until then no chosen supplier means no access.
+  if (data) return data.supplier ? { status: "ok", ...data, supplier: data.supplier } : { status: "no-access" };
   if (response.status === 403) return { status: "no-access" };
   if (response.status === 401) return { status: "anonymous" };
   throw new Error(`supplier-api GET /me failed with ${response.status}`);

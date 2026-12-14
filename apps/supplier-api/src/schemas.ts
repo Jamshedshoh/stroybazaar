@@ -3,9 +3,13 @@ import { z } from "@stroybazaar/server";
 // Shared component names (LocalizedText, Product, RFQ, Order, ...) match apps/api so the shapes
 // suppliers see here are the ones buyers see there.
 
-const DateTime = z.string().openapi({ format: "date-time", example: "2026-11-17T09:30:00.000Z" });
+const DateTime = z
+  .string()
+  .openapi({ format: "date-time", example: "2026-11-17T09:30:00.000Z" });
 const DateOnly = z.string().openapi({ format: "date", example: "2026-11-25" });
-const Money = z.number().openapi({ format: "float", description: "Amount in TJS (Somoni)." });
+const Money = z
+  .number()
+  .openapi({ format: "float", description: "Amount in TJS (Somoni)." });
 const Id = (example: string) => z.string().min(1).openapi({ example });
 
 export const Language = z.enum(["en", "ru", "tj"]).openapi("Language");
@@ -14,23 +18,26 @@ export const LocalizedText = z
   .object({ en: z.string(), ru: z.string(), tj: z.string() })
   .openapi("LocalizedText");
 
-export const SupplierStatus = z.enum(["pending", "verified", "suspended"]).openapi("SupplierStatus", {
-  description: "Only `verified` suppliers can send quotes. `suspended` suppliers are hidden from the catalog.",
+export const SupplierStatus = z
+  .enum(["pending", "verified", "suspended"])
+  .openapi("SupplierStatus", {
+    description:
+      "Only `verified` suppliers can send quotes. `suspended` suppliers are hidden from the catalog.",
+  });
+
+const supplierProfileShape = z.object({
+  id: Id("sup-1"),
+  name: z.string().openapi({ example: "Ghafurov Cement Yard" }),
+  status: SupplierStatus,
+  rating: z.number().min(0).max(5).openapi({ format: "float", example: 4.8 }),
+  reviewCount: z.number().int().openapi({ example: 126 }),
+  location: LocalizedText,
+  phones: z.array(z.string()).openapi({ example: ["+992 92 555 0101"] }),
+  languages: z.array(Language),
+  joinedAt: DateOnly,
 });
 
-export const SupplierProfile = z
-  .object({
-    id: Id("sup-1"),
-    name: z.string().openapi({ example: "Ghafurov Cement Yard" }),
-    status: SupplierStatus,
-    rating: z.number().min(0).max(5).openapi({ format: "float", example: 4.8 }),
-    reviewCount: z.number().int().openapi({ example: 126 }),
-    location: LocalizedText,
-    phones: z.array(z.string()).openapi({ example: ["+992 92 555 0101"] }),
-    languages: z.array(Language),
-    joinedAt: DateOnly,
-  })
-  .openapi("SupplierProfile");
+export const SupplierProfile = supplierProfileShape.openapi("SupplierProfile");
 
 export const Me = z
   .object({
@@ -40,7 +47,19 @@ export const Me = z
       name: z.string().nullable(),
       language: Language,
     }),
-    supplier: SupplierProfile,
+    // Built from the unregistered shape: .nullable() on the registered schema would make the shared component nullable.
+    supplier: supplierProfileShape.nullable().openapi({
+      description:
+        "The supplier this request works as; null for staff of several suppliers who sent no `X-Supplier-Id`.",
+    }),
+    suppliers: z
+      .array(
+        z.object({ id: z.string(), name: z.string(), status: SupplierStatus }),
+      )
+      .openapi({
+        description:
+          "Every supplier the user is staff of, oldest membership first.",
+      }),
   })
   .openapi("Me");
 
@@ -49,20 +68,46 @@ export const Dashboard = z
     products: z.object({
       active: z.number().int(),
       hidden: z.number().int(),
-      outOfStock: z.number().int().openapi({ description: "Active products with zero stock." }),
+      outOfStock: z
+        .number()
+        .int()
+        .openapi({ description: "Active products with zero stock." }),
     }),
     rfqs: z.object({
-      awaitingQuote: z.number().int().openapi({ description: "Open requests you have not quoted on yet." }),
-      quoted: z.number().int().openapi({ description: "Requests you quoted on that are still undecided." }),
-      won: z.number().int().openapi({ description: "Requests where the buyer accepted your quote." }),
+      awaitingQuote: z
+        .number()
+        .int()
+        .openapi({ description: "Open requests you have not quoted on yet." }),
+      quoted: z
+        .number()
+        .int()
+        .openapi({
+          description: "Requests you quoted on that are still undecided.",
+        }),
+      won: z
+        .number()
+        .int()
+        .openapi({
+          description: "Requests where the buyer accepted your quote.",
+        }),
     }),
     orders: z.object({
-      toHandle: z.number().int().openapi({ description: "Placed, accepted or out for delivery." }),
-      awaitingReceipt: z.number().int().openapi({ description: "Delivered, waiting for the buyer to confirm." }),
+      toHandle: z
+        .number()
+        .int()
+        .openapi({ description: "Placed, accepted or out for delivery." }),
+      awaitingReceipt: z
+        .number()
+        .int()
+        .openapi({
+          description: "Delivered, waiting for the buyer to confirm.",
+        }),
       completed: z.number().int(),
     }),
     revenue: z.object({
-      last30Days: Money.openapi({ description: "Total of orders the buyer confirmed in the last 30 days." }),
+      last30Days: Money.openapi({
+        description: "Total of orders the buyer confirmed in the last 30 days.",
+      }),
       allTime: Money,
     }),
   })
@@ -78,7 +123,14 @@ export const Category = z
 
 export const WholesaleTier = z
   .object({
-    minQty: z.number().int().min(1).openapi({ example: 100, description: "Minimum quantity to unlock this tier." }),
+    minQty: z
+      .number()
+      .int()
+      .min(1)
+      .openapi({
+        example: 100,
+        description: "Minimum quantity to unlock this tier.",
+      }),
     pricePerUnit: Money.positive().openapi({ example: 72 }),
   })
   .openapi("WholesaleTier");
@@ -88,13 +140,18 @@ export const Product = z
     id: Id("p-1"),
     name: LocalizedText,
     categoryId: z.string().openapi({ example: "cement" }),
-    price: Money.openapi({ example: 78, description: "Retail price per unit." }),
+    price: Money.openapi({
+      example: 78,
+      description: "Retail price per unit.",
+    }),
     unit: LocalizedText,
     image: z.string().nullable().openapi({ format: "uri" }),
     stock: z.number().int().openapi({ example: 2400 }),
     attributes: LocalizedText,
     wholesaleTiers: z.array(WholesaleTier),
-    active: z.boolean().openapi({ description: "Hidden from the catalog when false." }),
+    active: z
+      .boolean()
+      .openapi({ description: "Hidden from the catalog when false." }),
     createdAt: DateTime,
     updatedAt: DateTime,
   })
@@ -112,17 +169,26 @@ export const CreateProductRequest = z
     wholesaleTiers: z
       .array(WholesaleTier)
       .default([])
-      .refine((tiers) => new Set(tiers.map((t) => t.minQty)).size === tiers.length, "Duplicate minQty in wholesaleTiers"),
-    active: z.boolean().default(true).openapi({ description: "Set to false to save without listing it yet." }),
+      .refine(
+        (tiers) => new Set(tiers.map((t) => t.minQty)).size === tiers.length,
+        "Duplicate minQty in wholesaleTiers",
+      ),
+    active: z
+      .boolean()
+      .default(true)
+      .openapi({ description: "Set to false to save without listing it yet." }),
   })
   .openapi("CreateProductRequest");
 
 export const UpdateProductRequest = CreateProductRequest.partial()
   .extend({
     // Re-declared without defaults so omitted fields stay unchanged.
-    wholesaleTiers: CreateProductRequest.shape.wholesaleTiers.unwrap().optional().openapi({
-      description: "Replaces all tiers when sent.",
-    }),
+    wholesaleTiers: CreateProductRequest.shape.wholesaleTiers
+      .unwrap()
+      .optional()
+      .openapi({
+        description: "Replaces all tiers when sent.",
+      }),
     active: z.boolean().optional(),
   })
   .openapi("UpdateProductRequest");
@@ -146,16 +212,26 @@ export const Quote = z
   })
   .openapi("Quote");
 
-export const RFQStatus = z.enum(["open", "quoted", "awarded"]).openapi("RFQStatus");
+export const RFQStatus = z
+  .enum(["open", "quoted", "awarded"])
+  .openapi("RFQStatus");
 
 export const RFQ = z
   .object({
     id: Id("rfq-1"),
     items: z.array(RFQItem),
-    deliveryLocation: z.string().openapi({ example: "Site X, Ghafurov district" }),
+    deliveryLocation: z
+      .string()
+      .openapi({ example: "Site X, Ghafurov district" }),
     neededBy: DateOnly,
     status: RFQStatus,
-    quoteCount: z.number().int().openapi({ description: "Quotes from all suppliers, so you can see the competition." }),
+    quoteCount: z
+      .number()
+      .int()
+      .openapi({
+        description:
+          "Quotes from all suppliers, so you can see the competition.",
+      }),
     myQuote: Quote.nullable(),
     awardedToMe: z.boolean(),
     createdAt: DateTime,
@@ -188,7 +264,13 @@ export const OrderLine = z
   .openapi("OrderLine");
 
 export const OrderStatus = z
-  .enum(["placed", "confirmed", "out_for_delivery", "delivered", "confirmed_receipt"])
+  .enum([
+    "placed",
+    "confirmed",
+    "out_for_delivery",
+    "delivered",
+    "confirmed_receipt",
+  ])
   .openapi("OrderStatus", {
     description:
       "Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last step is the buyer's.",
@@ -204,8 +286,12 @@ export const Order = z
     nextStatus: z
       .enum(["confirmed", "out_for_delivery", "delivered"])
       .nullable()
-      .openapi({ description: "The status you can move this order to next, if any." }),
-    deliveryAddress: z.string().openapi({ example: "12 Lenin Street, Khujand" }),
+      .openapi({
+        description: "The status you can move this order to next, if any.",
+      }),
+    deliveryAddress: z
+      .string()
+      .openapi({ example: "12 Lenin Street, Khujand" }),
     createdAt: DateTime,
     receiptConfirmedAt: DateTime.nullable(),
   })

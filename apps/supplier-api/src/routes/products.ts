@@ -2,7 +2,7 @@ import { prisma } from "@stroybazaar/db";
 import { notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { productInclude, serializeProduct } from "../serializers";
-import { supplierIdOf } from "../supplier";
+import { SupplierHeader, type SupplierHeaders, supplierIdOf } from "../supplier";
 
 async function assertCategory(categoryId: string) {
   const category = await prisma.category.findUnique({ where: { id: categoryId } });
@@ -10,9 +10,9 @@ async function assertCategory(categoryId: string) {
 }
 
 /** Another supplier's product is reported as not found, so ids cannot be probed. */
-async function ownProduct(user: AuthUser, productId: string) {
+async function ownProduct(user: AuthUser, productId: string, headers: SupplierHeaders) {
   const product = await prisma.product.findFirst({
-    where: { id: productId, supplierId: supplierIdOf(user) },
+    where: { id: productId, supplierId: supplierIdOf(user, headers) },
     include: productInclude,
   });
   if (!product) throw notFound("Product");
@@ -27,6 +27,7 @@ export function registerProductRoutes(api: ApiRouter) {
     summary: "List your products",
     description: "Includes hidden products. Newest first.",
     access: "authenticated",
+    headers: SupplierHeader,
     query: z.object({
       active: z
         .enum(["true", "false"])
@@ -35,10 +36,10 @@ export function registerProductRoutes(api: ApiRouter) {
         .openapi({ description: "Only visible (`true`) or only hidden (`false`) products." }),
     }),
     response: { status: 200, description: "OK.", schema: z.array(S.Product) },
-    errors: [403],
-    handler: async ({ user, query }) => {
+    errors: [403, 409],
+    handler: async ({ user, headers, query }) => {
       const products = await prisma.product.findMany({
-        where: { supplierId: supplierIdOf(user), active: query.active },
+        where: { supplierId: supplierIdOf(user, headers), active: query.active },
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });
@@ -52,10 +53,11 @@ export function registerProductRoutes(api: ApiRouter) {
     tags: ["Products"],
     summary: "Get one of your products",
     access: "authenticated",
+    headers: SupplierHeader,
     params: S.ProductParams,
     response: { status: 200, description: "OK.", schema: S.Product },
-    errors: [403, 404],
-    handler: async ({ user, params }) => serializeProduct(await ownProduct(user, params.productId)),
+    errors: [403, 404, 409],
+    handler: async ({ user, headers, params }) => serializeProduct(await ownProduct(user, params.productId, headers)),
   });
 
   api.route({
@@ -65,11 +67,12 @@ export function registerProductRoutes(api: ApiRouter) {
     summary: "Add a product listing",
     description: "Pending suppliers can list products; only quoting needs verification.",
     access: "authenticated",
+    headers: SupplierHeader,
     body: S.CreateProductRequest,
     response: { status: 201, description: "Created.", schema: S.Product },
-    errors: [403],
-    handler: async ({ user, body }) => {
-      const supplierId = supplierIdOf(user);
+    errors: [403, 409],
+    handler: async ({ user, headers, body }) => {
+      const supplierId = supplierIdOf(user, headers);
       await assertCategory(body.categoryId);
       const { wholesaleTiers, image, ...data } = body;
       const product = await prisma.product.create({
@@ -87,12 +90,13 @@ export function registerProductRoutes(api: ApiRouter) {
     summary: "Update a product listing",
     description: "Send only the fields to change. `wholesaleTiers`, when sent, replaces all tiers.",
     access: "authenticated",
+    headers: SupplierHeader,
     params: S.ProductParams,
     body: S.UpdateProductRequest,
     response: { status: 200, description: "Updated.", schema: S.Product },
-    errors: [403, 404],
-    handler: async ({ user, params, body }) => {
-      const product = await ownProduct(user, params.productId);
+    errors: [403, 404, 409],
+    handler: async ({ user, headers, params, body }) => {
+      const product = await ownProduct(user, params.productId, headers);
       if (body.categoryId) await assertCategory(body.categoryId);
       const { wholesaleTiers, image, ...data } = body;
       const updated = await prisma.product.update({

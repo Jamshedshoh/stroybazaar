@@ -8,11 +8,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in staff member and their supplier */
+        /**
+         * The signed-in staff member, the supplier they work as, and all their suppliers
+         * @description Works without `X-Supplier-Id` for staff of several suppliers: `supplier` is then null, and `suppliers` lists the choices.
+         */
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -51,7 +57,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -68,6 +77,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -90,7 +100,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -107,6 +120,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -135,7 +149,10 @@ export interface paths {
                     /** @description Only visible (`true`) or only hidden (`false`) products. */
                     active?: "true" | "false";
                 };
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -152,6 +169,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -164,7 +182,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -186,6 +207,7 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -207,7 +229,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path: {
                     productId: string;
                 };
@@ -227,6 +252,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -243,7 +269,10 @@ export interface paths {
         patch: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path: {
                     productId: string;
                 };
@@ -268,6 +297,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -291,7 +321,10 @@ export interface paths {
                     /** @description `open`: not yet quoted by you and still open. `quoted`: you quoted, buyer has not decided. `won` / `lost`: buyer decided. */
                     filter?: components["schemas"]["RfqFilter"];
                 };
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -308,6 +341,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -331,7 +365,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path: {
                     rfqId: string;
                 };
@@ -351,6 +388,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -379,7 +417,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path: {
                     rfqId: string;
                 };
@@ -429,7 +470,10 @@ export interface paths {
                     /** @description Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last step is the buyer's. */
                     status?: components["schemas"]["OrderStatus"];
                 };
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -446,6 +490,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -469,7 +514,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path: {
                     orderId: string;
                 };
@@ -489,6 +537,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -505,7 +554,10 @@ export interface paths {
         patch: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
                 path: {
                     orderId: string;
                 };
@@ -557,37 +609,43 @@ export interface components {
                 name: string | null;
                 language: components["schemas"]["Language"];
             };
-            supplier: components["schemas"]["SupplierProfile"];
+            /** @description The supplier this request works as; null for staff of several suppliers who sent no `X-Supplier-Id`. */
+            supplier: {
+                /** @example sup-1 */
+                id: string;
+                /** @example Ghafurov Cement Yard */
+                name: string;
+                status: components["schemas"]["SupplierStatus"];
+                /**
+                 * Format: float
+                 * @example 4.8
+                 */
+                rating: number;
+                /** @example 126 */
+                reviewCount: number;
+                location: components["schemas"]["LocalizedText"];
+                /**
+                 * @example [
+                 *       "+992 92 555 0101"
+                 *     ]
+                 */
+                phones: string[];
+                languages: components["schemas"]["Language"][];
+                /**
+                 * Format: date
+                 * @example 2026-11-25
+                 */
+                joinedAt: string;
+            } | null;
+            /** @description Every supplier the user is staff of, oldest membership first. */
+            suppliers: {
+                id: string;
+                name: string;
+                status: components["schemas"]["SupplierStatus"];
+            }[];
         };
         /** @enum {string} */
         Language: "en" | "ru" | "tj";
-        SupplierProfile: {
-            /** @example sup-1 */
-            id: string;
-            /** @example Ghafurov Cement Yard */
-            name: string;
-            status: components["schemas"]["SupplierStatus"];
-            /**
-             * Format: float
-             * @example 4.8
-             */
-            rating: number;
-            /** @example 126 */
-            reviewCount: number;
-            location: components["schemas"]["LocalizedText"];
-            /**
-             * @example [
-             *       "+992 92 555 0101"
-             *     ]
-             */
-            phones: string[];
-            languages: components["schemas"]["Language"][];
-            /**
-             * Format: date
-             * @example 2026-11-25
-             */
-            joinedAt: string;
-        };
         /**
          * @description Only `verified` suppliers can send quotes. `suspended` suppliers are hidden from the catalog.
          * @enum {string}

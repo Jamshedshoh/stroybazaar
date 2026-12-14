@@ -2,7 +2,7 @@ import { prisma } from "@stroybazaar/db";
 import { z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { serializeCategory, serializeSupplier } from "../serializers";
-import { supplierIdOf, supplierOf } from "../supplier";
+import { activeSupplierId, SupplierHeader, supplierIdOf } from "../supplier";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -11,14 +11,27 @@ export function registerAccountRoutes(api: ApiRouter) {
     method: "get",
     path: "/me",
     tags: ["Account"],
-    summary: "The signed-in staff member and their supplier",
+    summary: "The signed-in staff member, the supplier they work as, and all their suppliers",
+    description:
+      "Works without `X-Supplier-Id` for staff of several suppliers: `supplier` is then null, and `suppliers` lists the choices.",
     access: "authenticated",
+    headers: SupplierHeader,
     response: { status: 200, description: "OK.", schema: S.Me },
     errors: [403],
-    handler: async ({ user }) => ({
-      user: { id: user.id, phone: user.phone, name: user.name, language: user.language },
-      supplier: serializeSupplier(await supplierOf(user)),
-    }),
+    handler: async ({ user, headers }) => {
+      const activeId = activeSupplierId(user, headers);
+      const suppliers = await prisma.supplier.findMany({ where: { id: { in: user.supplierIds } } });
+      const byId = new Map(suppliers.map((s) => [s.id, s]));
+      const active = activeId ? byId.get(activeId) : undefined;
+      return {
+        user: { id: user.id, phone: user.phone, name: user.name, language: user.language },
+        supplier: active ? serializeSupplier(active) : null,
+        suppliers: user.supplierIds.flatMap((id) => {
+          const s = byId.get(id);
+          return s ? [{ id: s.id, name: s.name, status: s.status }] : [];
+        }),
+      };
+    },
   });
 
   api.route({
@@ -27,10 +40,11 @@ export function registerAccountRoutes(api: ApiRouter) {
     tags: ["Account"],
     summary: "Counts and revenue for the dashboard overview",
     access: "authenticated",
+    headers: SupplierHeader,
     response: { status: 200, description: "OK.", schema: S.Dashboard },
-    errors: [403],
-    handler: async ({ user }) => {
-      const supplierId = supplierIdOf(user);
+    errors: [403, 409],
+    handler: async ({ user, headers }) => {
+      const supplierId = supplierIdOf(user, headers);
       const undecided = { status: { in: ["open" as const, "quoted" as const] } };
 
       const [products, outOfStock, awaitingQuote, quoted, decided, orders, revenue30, revenueAll] =
@@ -81,10 +95,11 @@ export function registerAccountRoutes(api: ApiRouter) {
     tags: ["Account"],
     summary: "Platform categories to list products under",
     access: "authenticated",
+    headers: SupplierHeader,
     response: { status: 200, description: "OK.", schema: z.array(S.Category) },
-    errors: [403],
-    handler: async ({ user }) => {
-      supplierIdOf(user);
+    errors: [403, 409],
+    handler: async ({ user, headers }) => {
+      supplierIdOf(user, headers);
       const categories = await prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
       return categories.map(serializeCategory);
     },

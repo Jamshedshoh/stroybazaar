@@ -18,6 +18,8 @@ let staffToken: string;
 let otherStaffToken: string;
 let buyerToken: string;
 let unlinkedToken: string;
+let bothId: string;
+let bothToken: string;
 
 const productBody = {
   categoryId: "cement",
@@ -50,10 +52,23 @@ beforeEach(async () => {
   otherStaffToken = (await signAccessToken(otherStaff.id)).token;
   unlinkedToken = (await signAccessToken(unlinked.id)).token;
   buyerToken = (await signAccessToken(buyer.id)).token;
+  // Staff of both suppliers; "Mine" was joined first.
+  const both = await prisma.user.create({ data: { phone: "+992900000004" } });
+  await prisma.staffMembership.create({ data: { userId: both.id, supplierId, createdAt: new Date("2026-01-01") } });
+  await prisma.staffMembership.create({ data: { userId: both.id, supplierId: otherSupplierId, createdAt: new Date("2026-02-01") } });
+  bothId = both.id;
+  bothToken = (await signAccessToken(both.id)).token;
 });
 
-async function createProduct(token = staffToken, body: object = productBody) {
-  const res = await http().post("/v1/products").set(bearer(token)).send(body).expect(201);
+const as = (id: string) => ({ "X-Supplier-Id": id });
+
+async function createProduct(token = staffToken, body: object = productBody, actAs?: string) {
+  const res = await http()
+    .post("/v1/products")
+    .set(bearer(token))
+    .set(actAs ? as(actAs) : {})
+    .send(body)
+    .expect(201);
   return res.body as { id: string };
 }
 
@@ -224,6 +239,67 @@ describe("supplier-api", () => {
       rfqs: { awaitingQuote: 0, quoted: 0, won: 0 },
       orders: { toHandle: 1, awaitingReceipt: 0, completed: 1 },
       revenue: { last30Days: 500, allTime: 500 },
+    });
+  });
+
+  describe("staff of several suppliers", () => {
+    it("must say which supplier they work as", async () => {
+      const res = await http().get("/v1/products").set(bearer(bothToken)).expect(409);
+      expect(res.body.code).toBe("SUPPLIER_REQUIRED");
+      const me = await http().get("/v1/me").set(bearer(bothToken)).expect(200);
+      expect(me.body.supplier).toBeNull();
+      expect(me.body.suppliers).toEqual([
+        { id: supplierId, name: "Mine", status: "verified" },
+        { id: otherSupplierId, name: "Other", status: "verified" },
+      ]);
+    });
+
+    it("sees only the chosen supplier's products, RFQs and orders", async () => {
+      const mine = await createProduct(staffToken);
+      const theirs = await createProduct(otherStaffToken);
+      await createRfq(theirs.id);
+      await prisma.order.create({
+        data: { buyerId, supplierId: otherSupplierId, total: 100, paymentMethod: "cod", deliveryAddress: "X" },
+      });
+
+      const asMine = await http().get("/v1/products").set(bearer(bothToken)).set(as(supplierId)).expect(200);
+      expect(asMine.body.map((p: { id: string }) => p.id)).toEqual([mine.id]);
+      expect((await http().get("/v1/orders").set(bearer(bothToken)).set(as(supplierId)).expect(200)).body).toHaveLength(0);
+
+      const asOther = await http().get("/v1/products").set(bearer(bothToken)).set(as(otherSupplierId)).expect(200);
+      expect(asOther.body.map((p: { id: string }) => p.id)).toEqual([theirs.id]);
+      expect((await http().get("/v1/orders").set(bearer(bothToken)).set(as(otherSupplierId)).expect(200)).body).toHaveLength(1);
+      const rfqs = await http().get("/v1/rfqs").set(bearer(bothToken)).set(as(otherSupplierId)).expect(200);
+      expect(rfqs.body).toHaveLength(1);
+
+      const meAs = await http().get("/v1/me").set(bearer(bothToken)).set(as(otherSupplierId)).expect(200);
+      expect(meAs.body.supplier).toMatchObject({ id: otherSupplierId, name: "Other" });
+      const created = await createProduct(bothToken, productBody, otherSupplierId);
+      expect((await prisma.product.findUniqueOrThrow({ where: { id: created.id } })).supplierId).toBe(otherSupplierId);
+    });
+
+    it("can't work as a supplier they aren't staff of", async () => {
+      for (const id of [otherSupplierId, "nope"]) {
+        const res = await http().get("/v1/products").set(bearer(staffToken)).set(as(id)).expect(403);
+        expect(res.body.code).toBe("NOT_STAFF_OF_SUPPLIER");
+      }
+      const me = await http().get("/v1/me").set(bearer(staffToken)).set(as(otherSupplierId)).expect(403);
+      expect(me.body.code).toBe("NOT_STAFF_OF_SUPPLIER");
+    });
+
+    it("loses a supplier as soon as the membership is removed", async () => {
+      await http().get("/v1/products").set(bearer(bothToken)).set(as(otherSupplierId)).expect(200);
+      await prisma.staffMembership.deleteMany({ where: { userId: bothId, supplierId: otherSupplierId } });
+      const res = await http().get("/v1/products").set(bearer(bothToken)).set(as(otherSupplierId)).expect(403);
+      expect(res.body.code).toBe("NOT_STAFF_OF_SUPPLIER");
+      // With one supplier left, no header is needed.
+      await http().get("/v1/products").set(bearer(bothToken)).expect(200);
+    });
+
+    it("lists the single supplier for one-supplier staff without a header", async () => {
+      const me = await http().get("/v1/me").set(bearer(staffToken)).expect(200);
+      expect(me.body.supplier).toMatchObject({ id: supplierId });
+      expect(me.body.suppliers).toEqual([{ id: supplierId, name: "Mine", status: "verified" }]);
     });
   });
 });
