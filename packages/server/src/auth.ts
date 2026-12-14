@@ -9,7 +9,8 @@ export interface AuthUser {
   name: string | null;
   role: UserRole;
   language: Language;
-  supplierId: string | null;
+  /** Suppliers the user is staff of, oldest membership first. Staff can also buy. */
+  supplierIds: string[];
 }
 
 declare global {
@@ -65,10 +66,18 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, phone: true, name: true, role: true, language: true, supplierId: true },
+    select: {
+      id: true,
+      phone: true,
+      name: true,
+      role: true,
+      language: true,
+      memberships: { select: { supplierId: true }, orderBy: { createdAt: "asc" } },
+    },
   });
   if (!user) throw unauthorized();
 
-  req.user = user;
+  const { memberships, ...rest } = user;
+  req.user = { ...rest, supplierIds: memberships.map((m) => m.supplierId) };
   next();
 };

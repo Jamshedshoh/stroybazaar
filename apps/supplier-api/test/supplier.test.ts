@@ -39,9 +39,9 @@ beforeEach(async () => {
   supplierId = (await prisma.supplier.create({ data: { ...supplierData, name: "Mine", status: "verified" } })).id;
   otherSupplierId = (await prisma.supplier.create({ data: { ...supplierData, name: "Other", status: "verified" } })).id;
 
-  const staff = await prisma.user.create({ data: { phone: "+992900000001", supplierId } });
+  const staff = await prisma.user.create({ data: { phone: "+992900000001", memberships: { create: { supplierId } } } });
   const otherStaff = await prisma.user.create({
-    data: { phone: "+992900000002", supplierId: otherSupplierId },
+    data: { phone: "+992900000002", memberships: { create: { supplierId: otherSupplierId } } },
   });
   const unlinked = await prisma.user.create({ data: { phone: "+992900000003" } });
   const buyer = await prisma.user.create({ data: { phone: "+992925550101" } });

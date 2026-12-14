@@ -49,13 +49,17 @@ export default async function UserPage({ params }: { params: Promise<{ userId: s
 
       <Card className="space-y-2 p-6">
         <h2 className="font-semibold">{t("users.staff")}</h2>
-        {user.supplier ? (
-          <p className="text-sm">
-            {t("users.staffOf")}{" "}
-            <Link href={`/admin/suppliers/${user.supplier.id}`} className="font-medium text-amber-700 hover:underline">
-              {user.supplier.name}
-            </Link>
-          </p>
+        {user.suppliers.length > 0 ? (
+          <ul className="space-y-1 text-sm">
+            {user.suppliers.map((supplier) => (
+              <li key={supplier.id}>
+                {t("users.staffOf")}{" "}
+                <Link href={`/admin/suppliers/${supplier.id}`} className="font-medium text-amber-700 hover:underline">
+                  {supplier.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : (
           <p className="text-sm text-stone-600">{t("users.notStaff")}</p>
         )}

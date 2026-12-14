@@ -1,7 +1,7 @@
 import { prisma, type Prisma } from "@stroybazaar/db";
 import { forbidden, notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
-import { requireSupplierId } from "../supplier";
+import { isStaffOf, requireSupplierId } from "../supplier";
 import { productInclude, serializeCategory, serializeProduct } from "../serializers";
 
 /** Products from suspended suppliers and hidden products never reach the public catalog. */
@@ -39,9 +39,9 @@ async function assertCategory(categoryId: string) {
 async function ownedProduct(user: AuthUser, productId: string) {
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw notFound("Product");
-  if (user.role !== "admin" && product.supplierId !== requireSupplierId(user)) {
-    throw forbidden("You can only change your own products.");
-  }
+  if (user.role === "admin") return product;
+  requireSupplierId(user);
+  if (!isStaffOf(user, product.supplierId)) throw forbidden("You can only change your own products.");
   return product;
 }
 

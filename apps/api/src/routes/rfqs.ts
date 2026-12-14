@@ -26,8 +26,8 @@ async function visibleRfq(user: AuthUser, rfqId: string) {
   if (!rfq) throw notFound("RFQ");
   if (user.role === "admin") return { rfq, quotes: rfq.quotes };
   if (rfq.buyerId === user.id) return { rfq, quotes: rfq.quotes };
-  const ownQuotes = rfq.quotes.filter((quote) => quote.supplierId === user.supplierId);
-  if (!user.supplierId || (!OPEN_STATUSES.includes(rfq.status) && ownQuotes.length === 0)) {
+  const ownQuotes = rfq.quotes.filter((quote) => user.supplierIds.includes(quote.supplierId));
+  if (!user.supplierIds.length || (!OPEN_STATUSES.includes(rfq.status) && ownQuotes.length === 0)) {
     throw notFound("RFQ");
   }
   return { rfq, quotes: ownQuotes };

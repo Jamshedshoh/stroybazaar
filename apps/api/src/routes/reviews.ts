@@ -19,7 +19,7 @@ export function registerReviewRoutes(api: ApiRouter) {
     errors: [403, 409],
     handler: async ({ user, body }) => {
       // Users are multirole: staff can buy, but must not rate their own supplier.
-      if (user.supplierId === body.supplierId) {
+      if (user.supplierIds.includes(body.supplierId)) {
         throw forbidden("You can't review a supplier you work for.", "OWN_SUPPLIER");
       }
       const supplier = await prisma.supplier.findFirst({

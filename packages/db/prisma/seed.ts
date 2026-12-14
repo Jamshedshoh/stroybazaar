@@ -126,10 +126,15 @@ async function main() {
   if (supplierPhone) {
     const supplier = await prisma.supplier.findFirst({ orderBy: { createdAt: "asc" } });
     if (supplier) {
-      await prisma.user.upsert({
+      const staff = await prisma.user.upsert({
         where: { phone: supplierPhone },
-        update: { supplierId: supplier.id },
-        create: { phone: supplierPhone, supplierId: supplier.id, name: "Supplier staff" },
+        update: {},
+        create: { phone: supplierPhone, name: "Supplier staff" },
+      });
+      await prisma.staffMembership.upsert({
+        where: { userId_supplierId: { userId: staff.id, supplierId: supplier.id } },
+        update: {},
+        create: { userId: staff.id, supplierId: supplier.id },
       });
     }
   }

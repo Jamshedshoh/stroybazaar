@@ -4,7 +4,7 @@ import * as S from "../schemas";
 
 /** What every user listing loads: supplier link, newest login, and the counts behind `isBuyer`. */
 export const userInclude = {
-  supplier: { select: { id: true, name: true } },
+  memberships: { include: { supplier: { select: { id: true, name: true } } }, orderBy: { createdAt: "asc" } },
   logins: { orderBy: { createdAt: "desc" }, take: 1 },
   _count: { select: { orders: true, rfqs: true, logins: { where: { app: "buyer" } } } },
 } satisfies Prisma.UserInclude;
@@ -18,7 +18,7 @@ const isBuyerWhere: Prisma.UserWhereInput = {
 
 const typeWhere: Record<z.infer<typeof S.UserType>, Prisma.UserWhereInput> = {
   buyer: isBuyerWhere,
-  staff: { supplierId: { not: null } },
+  staff: { memberships: { some: {} } },
   moderator: { role: "admin" },
 };
 
@@ -30,8 +30,7 @@ export function serializeUser(user: UserWithActivity): z.input<typeof S.AdminUse
     name: user.name,
     role: user.role,
     language: user.language,
-    supplierId: user.supplierId,
-    supplier: user.supplier,
+    suppliers: user.memberships.map((m) => m.supplier),
     isBuyer: user._count.logins + user._count.orders + user._count.rfqs > 0,
     createdAt: user.createdAt.toISOString(),
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
@@ -61,7 +60,7 @@ export function registerUserRoutes(api: ApiRouter) {
       const where: Prisma.UserWhereInput = {
         AND: [
           query.type ? typeWhere[query.type] : {},
-          query.supplierId ? { supplierId: query.supplierId } : {},
+          query.supplierId ? { memberships: { some: { supplierId: query.supplierId } } } : {},
           query.phone ? { phone: { contains: query.phone } } : {},
         ],
       };

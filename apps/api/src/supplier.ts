@@ -1,7 +1,11 @@
 import { forbidden, type AuthUser } from "@stroybazaar/server";
 
-/** The supplier the user is staff of. Staff status is the supplier link, not a role. */
+/** The supplier the user acts for. Staff status is a supplier membership, not a role. */
 export function requireSupplierId(user: AuthUser): string {
-  if (!user.supplierId) throw forbidden("Your account is not linked to a supplier.", "NO_SUPPLIER");
-  return user.supplierId;
+  const [first] = user.supplierIds;
+  if (!first) throw forbidden("Your account is not linked to a supplier.", "NO_SUPPLIER");
+  return first;
 }
+
+/** Whether the user is staff of `supplierId`. */
+export const isStaffOf = (user: AuthUser, supplierId: string) => user.supplierIds.includes(supplierId);

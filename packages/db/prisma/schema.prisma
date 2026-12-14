@@ -58,9 +58,6 @@ model User {
   name       String?
   role       UserRole  @default(buyer)
   language   Language  @default(ru)
-  // Set when the user is staff of a supplier. Staff can still buy as themselves.
-  supplierId  String?
-  supplier    Supplier? @relation(fields: [supplierId], references: [id])
   // Copy of the newest Login's time, so user lists can sort by it.
   lastLoginAt DateTime?
   createdAt   DateTime  @default(now())
@@ -70,6 +67,21 @@ model User {
   orders  Order[]
   reviews Review[]
   logins  Login[]
+  // Suppliers the user is staff of. Staff can still buy as themselves.
+  memberships StaffMembership[]
+}
+
+/// A user working as staff of a supplier. One user can be staff of several suppliers.
+model StaffMembership {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, supplierId])
+  @@index([supplierId])
 }
 
 /// One successful login, recorded at OTP verification.
@@ -109,7 +121,7 @@ model Supplier {
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
-  users    User[]
+  staff    StaffMembership[]
   products Product[]
   quotes   Quote[]
   orders   Order[]

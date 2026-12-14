@@ -137,7 +137,7 @@ export function serializeUser(user: {
   name: string | null;
   role: "buyer" | "admin";
   language: "en" | "ru" | "tj";
-  supplierId: string | null;
+  supplierIds: string[];
 }): Out<typeof S.User> {
   return {
     id: user.id,
@@ -145,7 +145,7 @@ export function serializeUser(user: {
     role: user.role,
     name: user.name,
     language: user.language,
-    supplierId: user.supplierId,
+    supplierIds: user.supplierIds,
   };
 }
 

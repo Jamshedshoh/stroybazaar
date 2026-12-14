@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { conflict, notFound, z, type ApiRouter } from "@stroybazaar/server";
+import { notFound, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { serializeUser, userInclude } from "./users";
 
@@ -25,12 +25,12 @@ export function registerStaffRoutes(api: ApiRouter) {
     errors: [404],
     handler: async ({ params }) => {
       await assertSupplier(params.supplierId);
-      const staff = await prisma.user.findMany({
+      const memberships = await prisma.staffMembership.findMany({
         where: { supplierId: params.supplierId },
-        include: userInclude,
+        include: { user: { include: userInclude } },
         orderBy: { createdAt: "asc" },
       });
-      return staff.map(serializeUser);
+      return memberships.map((m) => serializeUser(m.user));
     },
   });
 
@@ -40,29 +40,26 @@ export function registerStaffRoutes(api: ApiRouter) {
     tags: ["Suppliers"],
     summary: "Give a phone number a staff login for this supplier",
     description:
-      "Creates the account if the number has never logged in, or links an existing account to this supplier. Staff can still buy as themselves. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.",
+      "Creates the account if the number has never logged in, or adds this supplier to an existing account. One person can be staff of several suppliers and can still buy as themselves. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.",
     access: ["admin"],
     params: S.SupplierParams,
     body: S.AddStaffRequest,
     response: { status: 201, description: "Staff login.", schema: S.AdminUser },
-    errors: [404, 409],
+    errors: [404],
     handler: async ({ params, body }) => {
       await assertSupplier(params.supplierId);
-      const existing = await prisma.user.findUnique({ where: { phone: body.phone } });
-
-      if (existing?.supplierId && existing.supplierId !== params.supplierId) {
-        throw conflict("STAFF_OF_OTHER_SUPPLIER", "This number is already staff of another supplier.", {
-          supplierId: existing.supplierId,
-        });
-      }
-
-      const user = await prisma.user.upsert({
+      const { id } = await prisma.user.upsert({
         where: { phone: body.phone },
-        update: { supplierId: params.supplierId, ...(body.name && { name: body.name }) },
-        create: { phone: body.phone, supplierId: params.supplierId, name: body.name ?? null },
-        include: userInclude,
+        update: body.name ? { name: body.name } : {},
+        create: { phone: body.phone, name: body.name ?? null },
       });
-      console.info(`[staff] linked user=${user.id} supplier=${params.supplierId}`);
+      await prisma.staffMembership.upsert({
+        where: { userId_supplierId: { userId: id, supplierId: params.supplierId } },
+        update: {},
+        create: { userId: id, supplierId: params.supplierId },
+      });
+      const user = await prisma.user.findUniqueOrThrow({ where: { id }, include: userInclude });
+      console.info(`[staff] linked user=${id} supplier=${params.supplierId}`);
       return serializeUser(user);
     },
   });
@@ -73,15 +70,14 @@ export function registerStaffRoutes(api: ApiRouter) {
     tags: ["Suppliers"],
     summary: "Remove a staff login",
     description:
-      "The account loses supplier app access immediately, since the supplier link is checked on every request. It keeps its buyer history.",
+      "The account loses access to this supplier immediately, since memberships are checked on every request. It keeps its other suppliers and its buyer history.",
     access: ["admin"],
     params: S.StaffParams,
     response: { status: 204, description: "Removed." },
     errors: [404],
     handler: async ({ params }) => {
-      const removed = await prisma.user.updateMany({
-        where: { id: params.userId, supplierId: params.supplierId },
-        data: { supplierId: null },
+      const removed = await prisma.staffMembership.deleteMany({
+        where: { userId: params.userId, supplierId: params.supplierId },
       });
       if (removed.count === 0) throw notFound("Staff login");
       console.info(`[staff] unlinked user=${params.userId} supplier=${params.supplierId}`);

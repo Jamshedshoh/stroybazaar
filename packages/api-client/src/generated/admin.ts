@@ -301,7 +301,7 @@ export interface paths {
         put?: never;
         /**
          * Give a phone number a staff login for this supplier
-         * @description Creates the account if the number has never logged in, or links an existing account to this supplier. Staff can still buy as themselves. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.
+         * @description Creates the account if the number has never logged in, or adds this supplier to an existing account. One person can be staff of several suppliers and can still buy as themselves. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.
          *
          *     **Roles:** admin
          */
@@ -333,7 +333,6 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -356,7 +355,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a staff login
-         * @description The account loses supplier app access immediately, since the supplier link is checked on every request. It keeps its buyer history.
+         * @description The account loses access to this supplier immediately, since memberships are checked on every request. It keeps its other suppliers and its buyer history.
          *
          *     **Roles:** admin
          */
@@ -843,12 +842,11 @@ export interface components {
             name: string | null;
             role: components["schemas"]["UserRole"];
             language: components["schemas"]["Language"];
-            supplierId: string | null;
-            /** @description The supplier the user is staff of. */
-            supplier: {
+            /** @description Suppliers the user is staff of, oldest membership first. */
+            suppliers: {
                 id: string;
                 name: string;
-            } | null;
+            }[];
             /** @description Has logged into the buyer app, or has placed an order or RFQ. */
             isBuyer: boolean;
             /**
@@ -865,7 +863,7 @@ export interface components {
             lastLoginApp: "buyer" | "supplier" | "admin" | null;
         };
         /**
-         * @description `admin` is a moderator. Supplier staff are users with a `supplierId`.
+         * @description `admin` is a moderator. Supplier staff are users with supplier memberships.
          * @enum {string}
          */
         UserRole: "buyer" | "admin";

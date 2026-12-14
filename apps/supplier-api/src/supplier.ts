@@ -3,10 +3,11 @@ import { forbidden, type AuthUser } from "@stroybazaar/server";
 
 const notLinked = () => forbidden("Your account is not linked to a supplier.", "NO_SUPPLIER");
 
-/** The id of the supplier the signed-in staff account belongs to. Every route is scoped to it. */
+/** The id of the supplier the signed-in staff member works as. Every route is scoped to it. */
 export function supplierIdOf(user: AuthUser) {
-  if (!user.supplierId) throw notLinked();
-  return user.supplierId;
+  const [first] = user.supplierIds;
+  if (!first) throw notLinked();
+  return first;
 }
 
 /** The signed-in user's supplier record. */

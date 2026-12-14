@@ -11,7 +11,7 @@ export const LocalizedText = z
 export const SupplierStatus = z.enum(["pending", "verified", "suspended"]).openapi("SupplierStatus");
 export const UserRole = z
   .enum(["buyer", "admin"])
-  .openapi("UserRole", { description: "`admin` is a moderator. Supplier staff are users with a `supplierId`." });
+  .openapi("UserRole", { description: "`admin` is a moderator. Supplier staff are users with supplier memberships." });
 export const OrderStatus = z
   .enum(["placed", "confirmed", "out_for_delivery", "delivered", "confirmed_receipt"])
   .openapi("OrderStatus");
@@ -102,11 +102,9 @@ export const AdminUser = z
     name: z.string().nullable(),
     role: UserRole,
     language: Language,
-    supplierId: z.string().nullable(),
-    supplier: z
-      .object({ id: z.string(), name: z.string() })
-      .nullable()
-      .openapi({ description: "The supplier the user is staff of." }),
+    suppliers: z
+      .array(z.object({ id: z.string(), name: z.string() }))
+      .openapi({ description: "Suppliers the user is staff of, oldest membership first." }),
     isBuyer: z.boolean().openapi({ description: "Has logged into the buyer app, or has placed an order or RFQ." }),
     createdAt: DateTime.openapi({ description: "When the user registered." }),
     lastLoginAt: DateTime.nullable(),

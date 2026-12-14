@@ -18,10 +18,11 @@ const invalidCode = () => new ApiError(401, "OTP_INVALID", "The code is invalid 
 
 /** The account logging into `app`: buyer logins create it; supplier and admin logins need the matching access. */
 async function accountFor(phone: string, app: "buyer" | "supplier" | "admin") {
-  if (app === "buyer") return prisma.user.upsert({ where: { phone }, update: {}, create: { phone } });
-
-  const user = await prisma.user.findUnique({ where: { phone } });
-  if (app === "supplier" && !user?.supplierId) {
+  const user =
+    app === "buyer"
+      ? await prisma.user.upsert({ where: { phone }, update: {}, create: { phone }, include: membershipsInclude })
+      : await prisma.user.findUnique({ where: { phone }, include: membershipsInclude });
+  if (app === "supplier" && !user?.memberships.length) {
     console.warn(`[auth] supplier app login refused phone=${phone}`);
     throw forbidden("This number is not staff of a supplier.", "NO_SUPPLIER");
   }
@@ -29,7 +30,16 @@ async function accountFor(phone: string, app: "buyer" | "supplier" | "admin") {
     console.warn(`[auth] admin app login refused phone=${phone}`);
     throw forbidden("This number is not a moderator.", "NOT_A_MODERATOR");
   }
-  return user!;
+  return withSupplierIds(user!);
+}
+
+const membershipsInclude = {
+  memberships: { select: { supplierId: true }, orderBy: { createdAt: "asc" } },
+} as const;
+
+/** A user row with memberships, shaped like the authenticated user. */
+function withSupplierIds<U extends { memberships: { supplierId: string }[] }>({ memberships, ...user }: U) {
+  return { ...user, supplierIds: memberships.map((m) => m.supplierId) };
 }
 
 export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
@@ -139,8 +149,8 @@ export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
     body: S.UpdateMeRequest,
     response: { status: 200, description: "Updated profile.", schema: S.User },
     handler: async ({ user, body }) => {
-      const updated = await prisma.user.update({ where: { id: user.id }, data: body });
-      return serializeUser(updated);
+      const updated = await prisma.user.update({ where: { id: user.id }, data: body, include: membershipsInclude });
+      return serializeUser(withSupplierIds(updated));
     },
   });
 }

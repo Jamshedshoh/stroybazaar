@@ -6,20 +6,20 @@ import type { AdminDictionary } from "@/lib/dictionaries";
 
 type T = Translator<AdminDictionary>;
 
-/** A user's roles, which combine freely: buyer, staff of a supplier, moderator. */
+/** A user's roles, which combine freely: buyer, staff of any number of suppliers, moderator. */
 export function UserBadges({ user, t }: { user: Admin["AdminUser"]; t: T["t"] }) {
-  const none = !user.isBuyer && !user.supplier && user.role !== "admin";
+  const none = !user.isBuyer && user.suppliers.length === 0 && user.role !== "admin";
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {user.isBuyer && <Badge tone="neutral">{t("users.buyer")}</Badge>}
-      {user.supplier && (
-        <Badge tone="info">
+      {user.suppliers.map((supplier) => (
+        <Badge key={supplier.id} tone="info">
           {t("users.staffOf")}{" "}
-          <Link href={`/admin/suppliers/${user.supplier.id}`} className="font-semibold hover:underline">
-            {user.supplier.name}
+          <Link href={`/admin/suppliers/${supplier.id}`} className="font-semibold hover:underline">
+            {supplier.name}
           </Link>
         </Badge>
-      )}
+      ))}
       {user.role === "admin" && <Badge tone="warning">{t("users.moderator")}</Badge>}
       {none && <span className="text-stone-400">—</span>}
     </div>

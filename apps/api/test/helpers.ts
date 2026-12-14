@@ -68,10 +68,10 @@ export async function seedMarketplace() {
     },
   });
 
-  const staffA = await prisma.user.create({ data: { phone: "+992900000001", supplierId: supplierA.id } });
-  const staffB = await prisma.user.create({ data: { phone: "+992900000002", supplierId: supplierB.id } });
+  const staffA = await prisma.user.create({ data: { phone: "+992900000001", memberships: { create: { supplierId: supplierA.id } } } });
+  const staffB = await prisma.user.create({ data: { phone: "+992900000002", memberships: { create: { supplierId: supplierB.id } } } });
   const staffPending = await prisma.user.create({
-    data: { phone: "+992900000003", supplierId: pending.id },
+    data: { phone: "+992900000003", memberships: { create: { supplierId: pending.id } } },
   });
   const admin = await prisma.user.create({ data: { phone: "+992900000009", role: "admin" } });
 

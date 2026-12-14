@@ -1116,8 +1116,8 @@ export interface components {
             role: "buyer" | "admin";
             name: string | null;
             language: components["schemas"]["Language"];
-            /** @description Set when the user is staff of a supplier. Staff can also buy as themselves. */
-            supplierId: string | null;
+            /** @description Suppliers the user is staff of, oldest first. Staff can also buy as themselves. */
+            supplierIds: string[];
         };
         /** @enum {string} */
         Language: "en" | "ru" | "tj";

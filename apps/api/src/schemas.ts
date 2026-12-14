@@ -230,10 +230,9 @@ export const User = z
     role: z.enum(["buyer", "admin"]).openapi({ description: "`admin` is a moderator. Everyone can buy." }),
     name: z.string().nullable(),
     language: Language,
-    supplierId: z
-      .string()
-      .nullable()
-      .openapi({ description: "Set when the user is staff of a supplier. Staff can also buy as themselves." }),
+    supplierIds: z
+      .array(z.string())
+      .openapi({ description: "Suppliers the user is staff of, oldest first. Staff can also buy as themselves." }),
   })
   .openapi("User");
 
