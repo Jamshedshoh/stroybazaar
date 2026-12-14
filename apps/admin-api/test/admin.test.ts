@@ -120,6 +120,37 @@ describe("admin-api", () => {
     await http().get("/v1/suppliers/nope/staff").set(bearer(adminToken)).expect(404);
   });
 
+  it("makes one number staff of several suppliers", async () => {
+    const data = { location: t("K"), phones: [], languages: ["ru" as const] };
+    const mine = await prisma.supplier.create({ data: { ...data, name: "Mine" } });
+    const other = await prisma.supplier.create({ data: { ...data, name: "Other" } });
+    const add = (supplierId: string) =>
+      http().post(`/v1/suppliers/${supplierId}/staff`).set(bearer(adminToken)).send({ phone: "+992900000060" }).expect(201);
+
+    const first = await add(mine.id);
+    const second = await add(other.id);
+    expect(second.body.id).toBe(first.body.id);
+    expect(second.body.suppliers).toEqual([
+      { id: mine.id, name: "Mine" },
+      { id: other.id, name: "Other" },
+    ]);
+    const userId: string = first.body.id;
+    await prisma.login.create({ data: { userId, app: "supplier" } });
+
+    const found = await http().get(`/v1/users?supplierId=${other.id}`).set(bearer(adminToken)).expect(200);
+    expect(found.body.items.map((u: { id: string }) => u.id)).toEqual([userId]);
+    const listed = await http().get(`/v1/suppliers/${other.id}/staff`).set(bearer(adminToken)).expect(200);
+    expect(listed.body.map((u: { id: string }) => u.id)).toEqual([userId]);
+
+    // Removing from one supplier keeps the other, the account, and its login history.
+    await http().delete(`/v1/suppliers/${mine.id}/staff/${userId}`).set(bearer(adminToken)).expect(204);
+    const detail = await http().get(`/v1/users/${userId}`).set(bearer(adminToken)).expect(200);
+    expect(detail.body.suppliers).toEqual([{ id: other.id, name: "Other" }]);
+    expect(detail.body.logins).toHaveLength(1);
+    await http().delete(`/v1/suppliers/${mine.id}/staff/${userId}`).set(bearer(adminToken)).expect(404);
+    expect((await http().get(`/v1/suppliers/${mine.id}/staff`).set(bearer(adminToken)).expect(200)).body).toEqual([]);
+  });
+
   describe("users", () => {
     type Row = { id: string };
     const ids = (res: { body: { items: Row[] } }) => res.body.items.map((u) => u.id);
