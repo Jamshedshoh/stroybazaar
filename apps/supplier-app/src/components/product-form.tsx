@@ -36,9 +36,12 @@ const localized = (form: FormData, prefix: string) => {
 };
 
 export function ProductForm({
+  supplierId,
   product,
   categories,
 }: {
+  /** The supplier this form is shown for; saving refuses if the user has switched since. */
+  supplierId: string;
   product?: SupplierApi["Product"];
   categories: SupplierApi["Category"][];
 }) {
@@ -51,7 +54,7 @@ export function ProductForm({
     setError(undefined);
     const image = String(form.get("image") ?? "").trim();
     startTransition(async () => {
-      const result = await saveProduct(product?.id, {
+      const result = await saveProduct(supplierId, product?.id, {
         categoryId: String(form.get("categoryId")),
         name: localized(form, "name"),
         unit: localized(form, "unit"),

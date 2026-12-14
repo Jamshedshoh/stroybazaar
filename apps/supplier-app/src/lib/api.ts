@@ -38,10 +38,23 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   throw new Error(`supplier-api GET /me failed with ${response.status}`);
 });
 
-/** apps/supplier-api client as the signed-in user, working as the supplier they chose. */
-export async function supplierApi() {
+/** A form shown for one supplier was submitted after switching to another (e.g. in another tab). */
+export class SupplierSwitchedError extends Error {
+  constructor() {
+    super("The supplier changed since this form was opened.");
+  }
+}
+
+/**
+ * apps/supplier-api client as the signed-in user, working as the supplier they chose.
+ * Mutations pass `formSupplierId`, the supplier the form was shown for: if the user has since
+ * switched supplier, nothing is sent, so a form never acts for a supplier it wasn't shown for.
+ */
+export async function supplierApi(formSupplierId?: string) {
   const viewer = await getViewer();
-  return createSupplierClient(SUPPLIER_API_URL, await getToken(), viewer.status === "ok" ? viewer.supplier.id : undefined);
+  const active = viewer.status === "ok" ? viewer.supplier.id : undefined;
+  if (formSupplierId !== undefined && formSupplierId !== active) throw new SupplierSwitchedError();
+  return createSupplierClient(SUPPLIER_API_URL, await getToken(), active);
 }
 
 /** The signed-in staff member and the supplier they work as; redirects to login, choose or no-access otherwise. */

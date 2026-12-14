@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { FilterTabs, OrderStatusBadge } from "@/components/ui";
 import { advanceOrder } from "@/lib/actions";
-import { supplierApi, unwrap } from "@/lib/api";
+import { requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { shortId } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -19,6 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { status: statusParam } = await searchParams;
   const status = isStatus(statusParam) ? statusParam : undefined;
+  const { supplier } = await requireSupplier("/orders");
   const [{ t, text, money, number, dateTime, date }, orders] = await Promise.all([
     getI18n(),
     unwrap((await supplierApi()).GET("/orders", { params: { query: { status } } })),
@@ -58,6 +59,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               {order.nextStatus ? (
                 <ActionForm action={advanceOrder} className="space-y-2" successMessage={false}>
                   <input type="hidden" name="orderId" value={order.id} />
+                  <input type="hidden" name="supplierId" value={supplier.id} />
                   <input type="hidden" name="status" value={order.nextStatus} />
                   <SubmitButton size="sm">{t(`orders.advance.${order.nextStatus}`)}</SubmitButton>
                 </ActionForm>

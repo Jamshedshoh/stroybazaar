@@ -33,6 +33,7 @@ const en = {
   "common.all": "All",
   "common.empty": "Nothing here yet.",
   "common.error": "Something went wrong. Please try again.",
+  "common.supplierSwitched": "You switched supplier in another tab. Reload this page to continue as the supplier you work as now.",
   "common.viewAll": "View all",
 
   "field.name": "Name",
@@ -161,6 +162,7 @@ const ru: SupplierDictionary = {
   "common.all": "Все",
   "common.empty": "Здесь пока ничего нет.",
   "common.error": "Что-то пошло не так. Попробуйте ещё раз.",
+  "common.supplierSwitched": "Вы сменили поставщика в другой вкладке. Обновите страницу, чтобы продолжить от имени текущего поставщика.",
   "common.viewAll": "Смотреть все",
 
   "field.name": "Название",
@@ -287,6 +289,7 @@ const tj: SupplierDictionary = {
   "common.all": "Ҳама",
   "common.empty": "Ҳоло ин ҷо чизе нест.",
   "common.error": "Хатогӣ рӯй дод. Бори дигар кӯшиш кунед.",
+  "common.supplierSwitched": "Шумо дар варақаи дигар таъминкунандаро иваз кардед. Ин саҳифаро нав кунед, то аз номи таъминкунандаи ҷорӣ идома диҳед.",
   "common.viewAll": "Ҳамаро дидан",
 
   "field.name": "Ном",

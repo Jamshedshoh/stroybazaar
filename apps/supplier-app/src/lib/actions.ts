@@ -5,7 +5,7 @@ import { isLocale } from "@stroybazaar/shared";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getViewer, supplierApi } from "./api";
+import { getViewer, supplierApi, SupplierSwitchedError } from "./api";
 import { API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -23,6 +23,7 @@ export interface LoginState extends ActionState {
 }
 
 async function errorMessage(error: unknown) {
+  if (error instanceof SupplierSwitchedError) return (await getI18n()).t("common.supplierSwitched");
   if (error instanceof ApiRequestError) {
     if (error.code === "VALIDATION_ERROR") {
       const issues = (error.details?.issues ?? []) as { path?: (string | number)[]; message?: string }[];
@@ -113,11 +114,12 @@ export async function setLocale(form: FormData) {
 // Products
 
 export async function saveProduct(
+  supplierId: string,
   productId: string | undefined,
   input: SupplierApi["CreateProductRequest"],
 ): Promise<ActionState> {
   try {
-    const client = await supplierApi();
+    const client = await supplierApi(supplierId);
     if (productId) {
       await unwrap(client.PATCH("/products/{productId}", { params: { path: { productId } }, body: input }));
     } else {
@@ -139,7 +141,7 @@ export async function submitQuote(_prev: ActionState, form: FormData): Promise<A
   const note = text(form, "note");
   return mutate([`/rfqs/${rfqId}`, "/rfqs", "/"], async () =>
     unwrap(
-      (await supplierApi()).POST("/rfqs/{rfqId}/quotes", {
+      (await supplierApi(text(form, "supplierId"))).POST("/rfqs/{rfqId}/quotes", {
         params: { path: { rfqId } },
         body: {
           total: Number(text(form, "total")),
@@ -157,6 +159,6 @@ export async function advanceOrder(_prev: ActionState, form: FormData): Promise<
   const orderId = text(form, "orderId");
   const status = text(form, "status") as SupplierApi["UpdateOrderStatusRequest"]["status"];
   return mutate(["/orders", "/"], async () =>
-    unwrap((await supplierApi()).PATCH("/orders/{orderId}", { params: { path: { orderId } }, body: { status } })),
+    unwrap((await supplierApi(text(form, "supplierId"))).PATCH("/orders/{orderId}", { params: { path: { orderId } }, body: { status } })),
   );
 }

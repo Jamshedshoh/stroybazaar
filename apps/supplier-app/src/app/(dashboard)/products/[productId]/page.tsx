@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductForm } from "@/components/product-form";
-import { supplierApi, unwrap } from "@/lib/api";
+import { requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,7 +27,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ pr
         ← {t("products.title")}
       </Link>
       <PageHeader title={text(product.name)} subtitle={t("products.edit")} />
-      <ProductForm product={product} categories={categories} />
+      <ProductForm supplierId={(await requireSupplier(`/products/${productId}`)).supplier.id} product={product} categories={categories} />
     </div>
   );
 }

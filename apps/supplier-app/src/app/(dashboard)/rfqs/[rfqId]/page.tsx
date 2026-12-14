@@ -84,6 +84,7 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
           {estimate > 0 && <p className="mb-4 text-sm text-stone-500">{t("rfqs.catalogEstimate", { total: money(estimate) })}</p>}
           <ActionForm action={submitQuote} className="space-y-4" successMessage={false}>
             <input type="hidden" name="rfqId" value={rfq.id} />
+            <input type="hidden" name="supplierId" value={supplier.id} />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("rfqs.total")}>
                 <input
