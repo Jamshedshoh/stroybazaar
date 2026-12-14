@@ -858,18 +858,17 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             lastLoginAt: string | null;
-            lastLoginApp: components["schemas"]["LoginApp"];
+            /**
+             * @description The app of the most recent login.
+             * @enum {string|null}
+             */
+            lastLoginApp: "buyer" | "supplier" | "admin" | null;
         };
         /**
          * @description `admin` is a moderator. Supplier staff are users with a `supplierId`.
          * @enum {string}
          */
         UserRole: "buyer" | "admin";
-        /**
-         * @description The app a login came from: buyer site or mobile app, supplier app, or admin app.
-         * @enum {string|null}
-         */
-        LoginApp: "buyer" | "supplier" | "admin" | null;
         AddStaffRequest: {
             /** @example +992925550101 */
             phone: string;
@@ -922,6 +921,11 @@ export interface components {
                 at: string;
             }[];
         };
+        /**
+         * @description The app a login came from: buyer site or mobile app, supplier app, or admin app.
+         * @enum {string}
+         */
+        LoginApp: "buyer" | "supplier" | "admin";
         UpdateUserRequest: {
             name?: string | null;
             role?: components["schemas"]["UserRole"];

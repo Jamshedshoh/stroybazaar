@@ -182,10 +182,11 @@ export async function updateCategory(_prev: ActionState, form: FormData): Promis
 
 // Admin: users
 
-export async function updateUser(_prev: ActionState, form: FormData): Promise<ActionState> {
+/** Switches a user's moderator role on or off. Users are multirole, so buying and staff links are unaffected. */
+export async function setModerator(_prev: ActionState, form: FormData): Promise<ActionState> {
   const userId = text(form, "userId");
-  const role = text(form, "role") as Admin["UserRole"];
-  return mutate(["/admin/users"], async () =>
+  const role: Admin["UserRole"] = text(form, "moderator") === "true" ? "admin" : "buyer";
+  return mutate(["/admin/users", `/admin/users/${userId}`], async () =>
     unwrap((await admin()).PATCH("/users/{userId}", { params: { path: { userId } }, body: { role } })),
   );
 }

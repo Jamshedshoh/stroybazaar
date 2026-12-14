@@ -110,7 +110,8 @@ export const AdminUser = z
     isBuyer: z.boolean().openapi({ description: "Has logged into the buyer app, or has placed an order or RFQ." }),
     createdAt: DateTime.openapi({ description: "When the user registered." }),
     lastLoginAt: DateTime.nullable(),
-    lastLoginApp: LoginApp.nullable(),
+    // Inline enum: `.nullable()` on the registered LoginApp would make that shared component nullable.
+    lastLoginApp: z.enum(LoginApp.options).nullable().openapi({ description: "The app of the most recent login." }),
   })
   .openapi("AdminUser");
 export const UserPage = paginated(AdminUser, "UserPage");
