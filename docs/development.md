@@ -90,15 +90,18 @@ There is no SMS provider yet. The api prints login codes to its console instead:
 
 In the apps, enter a phone number on the login page and type the code from the api console:
 
-Users are **multirole**: one phone number can be a buyer, staff of a supplier and a moderator at
-once. Each app lets in only the people it is for, and every login is recorded with its app:
+Users are **multirole**: one phone number can be a buyer, staff of any number of suppliers and a
+moderator at once. Each app lets in only the people it is for, and every login is recorded with its app:
 
 - **app** (http://localhost:3000/login): any number, including staff and moderators, who buy as
   themselves. The first login with a new number creates the account.
 - **admin-app** (http://localhost:3001/login): moderators (`admin` role) only. Other numbers get an
   error on the login form and no account is created.
-- **supplier-app** (http://localhost:3002/login): supplier staff (users linked to a supplier) only.
-  Use the `SUPPLIER_PHONE` number from your `.env`. Other numbers get an error on the login form.
+- **supplier-app** (http://localhost:3002/login): supplier staff (users with at least one supplier
+  membership) only. Use the `SUPPLIER_PHONE` number from your `.env`. Other numbers get an error on
+  the login form. Staff of one supplier go straight to its dashboard; staff of several suppliers
+  pick one on a **Choose a supplier** page after login and can switch from the sidebar. The choice
+  is kept in the `sb_supplier_id` cookie and sent to supplier-api as the `X-Supplier-Id` header.
 
 Moderators see every user in admin-app under **Users**: when they registered, their last login and
 which app, and their roles. A user's page shows their login history and has a switch to make them a
@@ -121,7 +124,11 @@ The first buyer login with a new number creates the account. For the other roles
   To give another number a staff login, open the supplier in admin-app (**Suppliers** → the
   supplier → **Staff logins**) and add the phone number, or call
   `POST /v1/suppliers/{supplierId}/staff` on admin-api with `{ "phone": "+992..." }`. This only
-  links the number to the supplier; it can still buy, and a moderator can be staff too.
+  adds a membership for that supplier: the same number can be staff of several suppliers, can
+  still buy, and a moderator can be staff too. Removing it from one supplier keeps the others.
+  On supplier-api, staff of several suppliers send `X-Supplier-Id` with every request (409
+  `SUPPLIER_REQUIRED` without it, 403 `NOT_STAFF_OF_SUPPLIER` for a supplier that isn't theirs);
+  `GET /me` works without it and lists their suppliers.
   Only suppliers with status `verified` can submit quotes.
 
 Each phone number gets at most 3 codes per 10 minutes, and each IP address at most

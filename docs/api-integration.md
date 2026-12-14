@@ -94,8 +94,14 @@ New endpoints the mock has no equivalent for: `POST /auth/otp/request`,
 the caller's own RFQs and orders as a buyer. Users are multirole, so supplier
 staff and moderators also buy and see only their own purchases here.
 Supplier actions (`POST /rfqs/{rfqId}/quotes`, `PATCH /orders/{orderId}`,
-product create/update, `GET /me/products`) need an account linked to a
-supplier and return `403 NO_SUPPLIER` otherwise.
+product create/update, `GET /me/products`) need an account that is staff of a
+supplier and return `403 NO_SUPPLIER` otherwise. One user can be staff of
+several suppliers (`User.supplierIds`). Creating a product, quoting and
+`GET /me/products` then take a `supplierId` (body or query) saying which one
+to act for: it is required for staff of two or more suppliers
+(`422 SUPPLIER_REQUIRED`) and must be one of theirs
+(`403 NOT_STAFF_OF_SUPPLIER`). Editing a product or an order's status uses
+that record's own supplier.
 
 ---
 
@@ -205,8 +211,8 @@ These come straight from the business model and must not be client-side only:
    cash-on-delivery (§4).
 3. **Idempotency** — `confirm-receipt` and `POST /reviews` must be safe to retry;
    return `409` on duplicate review per order.
-4. **Access checks** — only accounts linked to a supplier can PATCH order
-   status or submit quotes, and only for their own supplier; only an order's
+4. **Access checks** — only supplier staff can PATCH order status or submit
+   quotes, and only for suppliers they are staff of; only an order's
    buyer can confirm receipt; nobody reads other buyers' RFQs/orders.
 5. **Supplier verification** — `verified` is set by the platform after license
    check / shop visit / sample orders (§8).
