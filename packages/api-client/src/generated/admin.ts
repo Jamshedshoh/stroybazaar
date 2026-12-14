@@ -528,17 +528,22 @@ export interface paths {
         };
         /**
          * List users
-         * @description **Roles:** admin
+         * @description Users are multirole: buyer (logged into the buyer app or bought), staff (linked to a supplier) and moderator combine freely.
+         *
+         *     **Roles:** admin
          */
         get: {
             parameters: {
                 query?: {
                     page?: number;
                     pageSize?: number;
-                    /** @description `admin` is a moderator. Supplier staff are users with a `supplierId`. */
-                    role?: components["schemas"]["UserRole"];
                     /** @description Phone number prefix or fragment. */
                     phone?: string;
+                    type?: components["schemas"]["UserType"];
+                    /** @description Only staff of this supplier. */
+                    supplierId?: string;
+                    /** @description `registered`: newest first. `lastLogin`: most recent login first, never-logged-in last. */
+                    sort?: components["schemas"]["UserSort"];
                 };
                 header?: never;
                 path?: never;
@@ -546,7 +551,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK, newest first. */
+                /** @description OK. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -576,7 +581,37 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get a user with their login history
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUserDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
         put?: never;
         post?: never;
         delete?: never;
@@ -809,14 +844,32 @@ export interface components {
             role: components["schemas"]["UserRole"];
             language: components["schemas"]["Language"];
             supplierId: string | null;
-            /** Format: date-time */
+            /** @description The supplier the user is staff of. */
+            supplier: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Has logged into the buyer app, or has placed an order or RFQ. */
+            isBuyer: boolean;
+            /**
+             * Format: date-time
+             * @description When the user registered.
+             */
             createdAt: string;
+            /** Format: date-time */
+            lastLoginAt: string | null;
+            lastLoginApp: components["schemas"]["LoginApp"];
         };
         /**
          * @description `admin` is a moderator. Supplier staff are users with a `supplierId`.
          * @enum {string}
          */
         UserRole: "buyer" | "admin";
+        /**
+         * @description The app a login came from: buyer site or mobile app, supplier app, or admin app.
+         * @enum {string|null}
+         */
+        LoginApp: "buyer" | "supplier" | "admin" | null;
         AddStaffRequest: {
             /** @example +992925550101 */
             phone: string;
@@ -850,6 +903,24 @@ export interface components {
             total: number;
             page: number;
             pageSize: number;
+        };
+        /** @enum {string} */
+        UserType: "buyer" | "staff" | "moderator";
+        /**
+         * @description `registered`: newest first. `lastLogin`: most recent login first, never-logged-in last.
+         * @default registered
+         * @enum {string}
+         */
+        UserSort: "registered" | "lastLogin";
+        AdminUserDetail: components["schemas"]["AdminUser"] & {
+            orderCount: number;
+            rfqCount: number;
+            /** @description Most recent first, up to 100. */
+            logins: {
+                app: components["schemas"]["LoginApp"];
+                /** Format: date-time */
+                at: string;
+            }[];
         };
         UpdateUserRequest: {
             name?: string | null;

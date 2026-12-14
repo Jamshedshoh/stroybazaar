@@ -65,14 +65,20 @@ export async function verifyOtp(prev: LoginState, form: FormData): Promise<Login
   let session: Api["AuthToken"];
   try {
     session = await unwrap(
-      createApiClient(API_URL).POST("/auth/otp/verify", { body: { phone, code: text(form, "code") } }),
+      createApiClient(API_URL).POST("/auth/otp/verify", {
+        body: { phone, code: text(form, "code"), app: "supplier" },
+      }),
     );
   } catch (error) {
+    // The api refuses numbers that aren't staff of a supplier, so no session is created.
+    if (error instanceof ApiRequestError && error.code === "NO_SUPPLIER") {
+      return { step: "code", phone, error: (await getI18n()).t("noAccess.body") };
+    }
     return { step: "code", phone, error: await errorMessage(error) };
   }
   await setToken(session.token, session.expiresAt);
   (await cookies()).set(LOCALE_COOKIE, session.user.language, { path: "/", maxAge: 60 * 60 * 24 * 365 });
-  redirect(session.user.supplierId ? safeNext(form.get("next")) : "/no-access");
+  redirect(safeNext(form.get("next")));
 }
 
 export async function logout() {

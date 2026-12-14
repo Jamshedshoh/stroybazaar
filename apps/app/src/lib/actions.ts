@@ -52,7 +52,7 @@ export async function verifyOtp(prev: LoginState, form: FormData): Promise<Login
   const code = String(form.get("code") ?? "").trim();
   let session: Api["AuthToken"];
   try {
-    session = await unwrap(createApiClient(API_URL).POST("/auth/otp/verify", { body: { phone, code } }));
+    session = await unwrap(createApiClient(API_URL).POST("/auth/otp/verify", { body: { phone, code, app: "buyer" } }));
   } catch (error) {
     return { step: "code", phone, error: await errorMessage(error) };
   }

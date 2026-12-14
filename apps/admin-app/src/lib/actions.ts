@@ -65,9 +65,13 @@ export async function verifyOtp(prev: LoginState, form: FormData): Promise<Login
   let session: Api["AuthToken"];
   try {
     session = await unwrap(
-      createApiClient(API_URL).POST("/auth/otp/verify", { body: { phone, code: text(form, "code") } }),
+      createApiClient(API_URL).POST("/auth/otp/verify", { body: { phone, code: text(form, "code"), app: "admin" } }),
     );
   } catch (error) {
+    // The api refuses numbers that aren't moderators, so no session is created.
+    if (error instanceof ApiRequestError && error.code === "NOT_A_MODERATOR") {
+      return { step: "code", phone, error: (await getI18n()).t("noAccess.body") };
+    }
     return { step: "code", phone, error: await errorMessage(error) };
   }
   await setToken(session.token, session.expiresAt);

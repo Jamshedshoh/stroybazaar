@@ -59,7 +59,7 @@ export interface paths {
         put?: never;
         /**
          * Verify OTP and receive a JWT
-         * @description Creates a buyer account on first login.
+         * @description Creates an account on first login to the buyer app. Each successful login is recorded with its `app`. Logging into the supplier app needs a supplier link (403 `NO_SUPPLIER`), and into the admin app a moderator (403 `NOT_A_MODERATOR`); refused logins get no token and record nothing.
          */
         post: {
             parameters: {
@@ -85,6 +85,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
@@ -1122,6 +1123,12 @@ export interface components {
             phone: string;
             /** @example 123456 */
             code: string;
+            /**
+             * @description The app logging in. `buyer` (web or mobile) creates the account on first login. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403 and no account is created.
+             * @default buyer
+             * @enum {string}
+             */
+            app: "buyer" | "supplier" | "admin";
         };
         UpdateMeRequest: {
             name?: string;
