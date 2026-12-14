@@ -10,10 +10,12 @@ Construction materials marketplace for Khujand.
 
 | Path | What | Port |
 |---|---|---|
-| `apps/api` | Public API for the mobile app and supplier dashboard | 4000 |
+| `apps/api` | Public API for the mobile app and buyer website; login for every app | 4000 |
 | `apps/admin-api` | Platform management API (admin role) | 4001 |
-| `apps/web-app` | Next.js customer website | 3000 |
-| `apps/admin-app` | Next.js admin dashboard | 3001 |
+| `apps/supplier-api` | Supplier API: own products, quote requests, orders and dashboard numbers (supplier role) | 4002 |
+| `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews | 3000 |
+| `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, buyer and staff accounts, categories, orders, commissions | 3001 |
+| `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders | 3002 |
 | `apps/mobile-app` | Expo / React Native app (Expo Go, Android, iOS, web) | 8081 (Metro) |
 | `packages/db` | Prisma schema, migrations, seed (PostgreSQL) | |
 | `packages/server` | Shared Express pieces: auth, errors, OpenAPI route helper | |
@@ -24,10 +26,11 @@ Construction materials marketplace for Khujand.
 
 ## API docs
 
-Both APIs generate their OpenAPI document from their route definitions:
+All three APIs generate their OpenAPI document from their route definitions:
 
 - api: http://localhost:4000/docs (Swagger UI), http://localhost:4000/openapi.json
 - admin-api: http://localhost:4001/docs, http://localhost:4001/openapi.json
+- supplier-api: http://localhost:4002/docs, http://localhost:4002/openapi.json
 
 Routes are declared with `api.route({ ... })` from `@stroybazaar/server`, which validates requests
 and responses with the same Zod schemas it documents.
@@ -39,7 +42,7 @@ pnpm install
 cp .env.example .env
 podman compose up -d        # local Postgres on port 5433
 pnpm db:migrate             # apply migrations
-pnpm db:seed                # categories, demo suppliers and products, admin user
+pnpm db:seed                # categories, demo suppliers and products, admin and supplier users
 pnpm dev                    # run all apps
 ```
 
@@ -48,7 +51,7 @@ Run one app: `pnpm dev --filter=@stroybazaar/api`.
 ## Tests
 
 ```sh
-pnpm test                   # api + admin-api integration tests
+pnpm test                   # api, admin-api and supplier-api integration tests
 ```
 
 `pnpm dev`, `pnpm build` and `pnpm typecheck` are Turbo tasks and include every app,

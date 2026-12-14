@@ -10,9 +10,10 @@ route definitions, so it always matches what the server validates and returns:
 The app currently talks to an in-memory mock in `src/api/client.ts`; replacing
 that one file is enough to switch to a live API.
 
-The supplier dashboard and admin console use the same tokens. Platform
+The supplier app and admin console use the same tokens. Platform
 management lives in `apps/admin-api` (admin role only), documented at
-http://localhost:4001/openapi.json and http://localhost:4001/docs.
+http://localhost:4001/openapi.json and http://localhost:4001/docs. Supplier
+staff use `apps/supplier-api`, documented at http://localhost:4002/docs.
 
 ---
 

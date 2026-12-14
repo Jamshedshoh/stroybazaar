@@ -2,7 +2,7 @@ import { prisma, type Prisma } from "@stroybazaar/db";
 import { forbidden, notFound, unprocessable, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 
-function serialize(user: Prisma.UserGetPayload<object>): z.input<typeof S.AdminUser> {
+export function serializeUser(user: Prisma.UserGetPayload<object>): z.input<typeof S.AdminUser> {
   return {
     id: user.id,
     phone: user.phone,
@@ -40,7 +40,7 @@ export function registerUserRoutes(api: ApiRouter) {
         }),
         prisma.user.count({ where }),
       ]);
-      return { items: items.map(serialize), total, page: query.page, pageSize: query.pageSize };
+      return { items: items.map(serializeUser), total, page: query.page, pageSize: query.pageSize };
     },
   });
 
@@ -75,7 +75,7 @@ export function registerUserRoutes(api: ApiRouter) {
         where: { id: user.id },
         data: { name: body.name, role, supplierId },
       });
-      return serialize(updated);
+      return serializeUser(updated);
     },
   });
 }

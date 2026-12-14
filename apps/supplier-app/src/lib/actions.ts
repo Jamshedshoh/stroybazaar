@@ -1,0 +1,139 @@
+"use server";
+
+import { ApiRequestError, createApiClient, unwrap, type Api, type SupplierApi } from "@stroybazaar/api-client";
+import { isLocale } from "@stroybazaar/shared";
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { supplierApi } from "./api";
+import { API_URL } from "./config";
+import { text } from "./form";
+import { getI18n, LOCALE_COOKIE } from "./i18n";
+import { normalizePhone } from "./phone";
+import { clearToken, setToken } from "./session";
+
+export interface ActionState {
+  ok?: boolean;
+  error?: string;
+}
+
+export interface LoginState extends ActionState {
+  step: "phone" | "code";
+  phone?: string;
+}
+
+async function errorMessage(error: unknown) {
+  if (error instanceof ApiRequestError) {
+    if (error.code === "VALIDATION_ERROR") {
+      const issues = (error.details?.issues ?? []) as { path?: (string | number)[]; message?: string }[];
+      return issues.map((i) => (i.path?.length ? `${i.path.join(".")}: ${i.message}` : i.message)).join(" · ") || error.message;
+    }
+    return error.message;
+  }
+  console.error(error);
+  return (await getI18n()).t("common.error");
+}
+
+/** Runs an API mutation, revalidates `paths`, and turns errors into form state. */
+async function mutate(paths: string[], run: () => Promise<unknown>): Promise<ActionState> {
+  try {
+    await run();
+  } catch (error) {
+    return { error: await errorMessage(error) };
+  }
+  for (const path of paths) revalidatePath(path);
+  return { ok: true };
+}
+
+// Auth: login codes come from the public api, which every app shares.
+
+const safeNext = (value: FormDataEntryValue | null) =>
+  typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+
+export async function requestOtp(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const phone = normalizePhone(text(form, "phone"));
+  try {
+    await unwrap(createApiClient(API_URL).POST("/auth/otp/request", { body: { phone } }));
+    return { step: "code", phone };
+  } catch (error) {
+    return { step: "phone", phone, error: await errorMessage(error) };
+  }
+}
+
+export async function verifyOtp(prev: LoginState, form: FormData): Promise<LoginState> {
+  const phone = text(form, "phone") || prev.phone || "";
+  let session: Api["AuthToken"];
+  try {
+    session = await unwrap(
+      createApiClient(API_URL).POST("/auth/otp/verify", { body: { phone, code: text(form, "code") } }),
+    );
+  } catch (error) {
+    return { step: "code", phone, error: await errorMessage(error) };
+  }
+  await setToken(session.token, session.expiresAt);
+  (await cookies()).set(LOCALE_COOKIE, session.user.language, { path: "/", maxAge: 60 * 60 * 24 * 365 });
+  redirect(session.user.role === "supplier" ? safeNext(form.get("next")) : "/no-access");
+}
+
+export async function logout() {
+  await clearToken();
+  redirect("/login");
+}
+
+export async function setLocale(form: FormData) {
+  const locale = form.get("locale");
+  if (!isLocale(locale)) return;
+  (await cookies()).set(LOCALE_COOKIE, locale, { path: "/", maxAge: 60 * 60 * 24 * 365 });
+  revalidatePath("/", "layout");
+}
+
+// Products
+
+export async function saveProduct(
+  productId: string | undefined,
+  input: SupplierApi["CreateProductRequest"],
+): Promise<ActionState> {
+  try {
+    const client = await supplierApi();
+    if (productId) {
+      await unwrap(client.PATCH("/products/{productId}", { params: { path: { productId } }, body: input }));
+    } else {
+      await unwrap(client.POST("/products", { body: input }));
+    }
+  } catch (error) {
+    return { error: await errorMessage(error) };
+  }
+  revalidatePath("/products");
+  revalidatePath("/");
+  redirect("/products");
+}
+
+// Quote requests
+
+export async function submitQuote(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const rfqId = text(form, "rfqId");
+  // Supplier-written text is stored as given, in whatever language they wrote it.
+  const note = text(form, "note");
+  return mutate([`/rfqs/${rfqId}`, "/rfqs", "/"], async () =>
+    unwrap(
+      (await supplierApi()).POST("/rfqs/{rfqId}/quotes", {
+        params: { path: { rfqId } },
+        body: {
+          total: Number(text(form, "total")),
+          deliveryDays: Number(text(form, "deliveryDays")),
+          note: { en: note, ru: note, tj: note },
+        },
+      }),
+    ),
+  );
+}
+
+// Orders
+
+export async function advanceOrder(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const orderId = text(form, "orderId");
+  const status = text(form, "status") as SupplierApi["UpdateOrderStatusRequest"]["status"];
+  return mutate(["/orders", "/"], async () =>
+    unwrap((await supplierApi()).PATCH("/orders/{orderId}", { params: { path: { orderId } }, body: { status } })),
+  );
+}

@@ -1,0 +1,65 @@
+import type { SupplierApi } from "@stroybazaar/api-client";
+import { buttonClass } from "@stroybazaar/ui";
+import { ClipboardList, LayoutDashboard, LogOut, Package, Receipt } from "lucide-react";
+import { logout } from "@/lib/actions";
+import type { SupplierDictionary } from "@/lib/dictionaries";
+import { getI18n } from "@/lib/i18n";
+import { LanguageSwitcher } from "./language-switcher";
+import { NavLink } from "./nav-link";
+import { SupplierStatusBadge } from "./ui";
+
+const ICON = "h-4 w-4";
+
+const NAV: { href: string; label: keyof SupplierDictionary; icon: React.ReactNode; exact?: boolean }[] = [
+  { href: "/", label: "nav.overview", icon: <LayoutDashboard className={ICON} />, exact: true },
+  { href: "/products", label: "nav.products", icon: <Package className={ICON} /> },
+  { href: "/rfqs", label: "nav.rfqs", icon: <ClipboardList className={ICON} /> },
+  { href: "/orders", label: "nav.orders", icon: <Receipt className={ICON} /> },
+];
+
+export async function Shell({ me, children }: { me: SupplierApi["Me"]; children: React.ReactNode }) {
+  const { t } = await getI18n();
+
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
+      <aside className="border-b border-stone-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-r lg:border-b-0">
+        <div className="flex items-center gap-2 px-4 py-4">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500 font-bold text-stone-950">S</span>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-sm font-semibold">{me.supplier.name}</span>
+            <span className="block text-xs text-stone-500">StroyBazaar</span>
+          </span>
+        </div>
+        <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-1 lg:flex-col lg:overflow-visible">
+          {NAV.map((item) => (
+            <NavLink key={item.href} href={item.href} exact={item.exact}>
+              {item.icon}
+              {t(item.label)}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="hidden space-y-3 border-t border-stone-200 p-4 lg:block">
+          <SupplierStatusBadge status={me.supplier.status} t={t} />
+          <p className="truncate text-sm text-stone-600">{me.user.name ?? me.user.phone}</p>
+          <LanguageSwitcher />
+          <form action={logout}>
+            <button className={`${buttonClass("ghost", "sm")} w-full justify-start`}>
+              <LogOut className={ICON} /> {t("nav.logout")}
+            </button>
+          </form>
+        </div>
+      </aside>
+      <div className="min-w-0">
+        <div className="flex items-center justify-end gap-2 border-b border-stone-200 bg-white px-4 py-2 lg:hidden">
+          <LanguageSwitcher />
+          <form action={logout}>
+            <button className={buttonClass("ghost", "sm")} aria-label={t("nav.logout")}>
+              <LogOut className={ICON} />
+            </button>
+          </form>
+        </div>
+        <main className="mx-auto max-w-6xl px-4 py-8 lg:px-8">{children}</main>
+      </div>
+    </div>
+  );
+}

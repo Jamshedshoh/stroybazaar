@@ -5,11 +5,6 @@ import { cache } from "react";
 import { ADMIN_API_URL, API_URL } from "./config";
 import { getToken } from "./session";
 
-/** apps/api client as the signed-in user (supplier dashboard). */
-export async function api() {
-  return createApiClient(API_URL, await getToken());
-}
-
 /** apps/admin-api client as the signed-in user (admin console). */
 export async function admin() {
   return createAdminClient(ADMIN_API_URL, await getToken());
@@ -30,8 +25,7 @@ export async function requireRole(roles: Api["User"]["role"][], next = "/") {
   return viewer;
 }
 
-/** The page to land on after login, by role. */
-export const homeFor = (role: Api["User"]["role"]) =>
-  role === "admin" ? "/admin" : role === "supplier" ? "/supplier" : "/no-access";
+/** The page to land on after login. The console is for moderators only; everyone else gets the no-access page. */
+export const homeFor = (role: Api["User"]["role"]) => (role === "admin" ? "/admin" : "/no-access");
 
 export { unwrap };

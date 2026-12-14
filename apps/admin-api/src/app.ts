@@ -10,6 +10,7 @@ import express from "express";
 import helmet from "helmet";
 import { registerCatalogRoutes } from "./routes/catalog";
 import { registerOrderRoutes } from "./routes/orders";
+import { registerStaffRoutes } from "./routes/staff";
 import { registerStatsRoutes } from "./routes/stats";
 import { registerSupplierRoutes } from "./routes/suppliers";
 import { registerUserRoutes } from "./routes/users";
@@ -18,6 +19,7 @@ export function buildApi() {
   const api = new ApiRouter();
   registerStatsRoutes(api);
   registerSupplierRoutes(api);
+  registerStaffRoutes(api);
   registerCatalogRoutes(api);
   registerUserRoutes(api);
   registerOrderRoutes(api);

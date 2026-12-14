@@ -260,6 +260,137 @@ export interface paths {
         };
         trace?: never;
     };
+    "/suppliers/{supplierId}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a supplier's staff logins
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, oldest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUser"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Give a phone number a staff login for this supplier
+         * @description Creates the account if the number has never logged in, or turns an existing buyer account into staff. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddStaffRequest"];
+                };
+            };
+            responses: {
+                /** @description Staff login. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUser"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/suppliers/{supplierId}/staff/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a staff login
+         * @description The account becomes an ordinary buyer account again and loses supplier app access immediately, since roles are checked on every request.
+         *
+         *     **Roles:** admin
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -670,6 +801,24 @@ export interface components {
         UpdateSupplierStatusRequest: {
             status: components["schemas"]["SupplierStatus"];
         };
+        AdminUser: {
+            id: string;
+            phone: string;
+            name: string | null;
+            role: components["schemas"]["UserRole"];
+            language: components["schemas"]["Language"];
+            supplierId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        UserRole: "buyer" | "supplier" | "admin";
+        AddStaffRequest: {
+            /** @example +992925550101 */
+            phone: string;
+            /** @example Rustam (sales) */
+            name?: string;
+        };
         AdminCategory: {
             /** @example cement */
             id: string;
@@ -698,18 +847,6 @@ export interface components {
             page: number;
             pageSize: number;
         };
-        AdminUser: {
-            id: string;
-            phone: string;
-            name: string | null;
-            role: components["schemas"]["UserRole"];
-            language: components["schemas"]["Language"];
-            supplierId: string | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        /** @enum {string} */
-        UserRole: "buyer" | "supplier" | "admin";
         UpdateUserRequest: {
             name?: string | null;
             role?: components["schemas"]["UserRole"];

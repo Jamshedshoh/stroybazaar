@@ -32,7 +32,15 @@ describe("admin-api", () => {
     const res = await http().get("/openapi.json").expect(200);
     await expect(SwaggerParser.validate(structuredClone(res.body) as OpenAPI.Document)).resolves.toBeTruthy();
     expect(Object.keys(res.body.paths)).toEqual(
-      expect.arrayContaining(["/stats", "/suppliers", "/suppliers/{supplierId}/status", "/users/{userId}", "/commissions"]),
+      expect.arrayContaining([
+        "/stats",
+        "/suppliers",
+        "/suppliers/{supplierId}/status",
+        "/suppliers/{supplierId}/staff",
+        "/suppliers/{supplierId}/staff/{userId}",
+        "/users/{userId}",
+        "/commissions",
+      ]),
     );
   });
 
@@ -78,6 +86,48 @@ describe("admin-api", () => {
     // Switching back to buyer clears the supplier link.
     const back = await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "buyer" }).expect(200);
     expect(back.body.supplierId).toBeNull();
+  });
+
+  it("manages a supplier's staff logins", async () => {
+    const data = { location: t("K"), phones: [], languages: ["ru" as const] };
+    const supplier = await prisma.supplier.create({ data: { ...data, name: "Mine" } });
+    const other = await prisma.supplier.create({ data: { ...data, name: "Other" } });
+    const staffUrl = `/v1/suppliers/${supplier.id}/staff`;
+
+    // A number that has never logged in gets a new staff account.
+    const created = await http()
+      .post(staffUrl)
+      .set(bearer(adminToken))
+      .send({ phone: "+992900000050", name: "Rustam" })
+      .expect(201);
+    expect(created.body).toMatchObject({ phone: "+992900000050", name: "Rustam", role: "supplier", supplierId: supplier.id });
+
+    // An existing buyer becomes staff; adding again is a no-op.
+    const converted = await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "+992925550101" }).expect(201);
+    expect(converted.body).toMatchObject({ role: "supplier", supplierId: supplier.id });
+    await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "+992925550101" }).expect(201);
+
+    const list = await http().get(staffUrl).set(bearer(adminToken)).expect(200);
+    expect(list.body.map((u: { phone: string }) => u.phone).sort()).toEqual(["+992900000050", "+992925550101"]);
+
+    const taken = await http()
+      .post(`/v1/suppliers/${other.id}/staff`)
+      .set(bearer(adminToken))
+      .send({ phone: "+992900000050" })
+      .expect(409);
+    expect(taken.body.code).toBe("STAFF_OF_OTHER_SUPPLIER");
+    const moderator = await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "+992900000009" }).expect(409);
+    expect(moderator.body.code).toBe("USER_IS_ADMIN");
+    await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "992900000050" }).expect(422);
+
+    // Removing through the wrong supplier is not found; removing properly makes them a buyer again.
+    await http().delete(`/v1/suppliers/${other.id}/staff/${created.body.id}`).set(bearer(adminToken)).expect(404);
+    await http().delete(`${staffUrl}/${created.body.id}`).set(bearer(adminToken)).expect(204);
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: created.body.id } });
+    expect(after).toMatchObject({ role: "buyer", supplierId: null });
+    expect((await http().get(staffUrl).set(bearer(adminToken)).expect(200)).body).toHaveLength(1);
+
+    await http().get("/v1/suppliers/nope/staff").set(bearer(adminToken)).expect(404);
   });
 
   it("does not let an admin demote themselves", async () => {
