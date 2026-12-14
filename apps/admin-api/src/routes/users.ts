@@ -1,8 +1,29 @@
 import { prisma, type Prisma } from "@stroybazaar/db";
-import { forbidden, notFound, unprocessable, z, type ApiRouter } from "@stroybazaar/server";
+import { forbidden, notFound, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 
-function serialize(user: Prisma.UserGetPayload<object>): z.input<typeof S.AdminUser> {
+/** What every user listing loads: supplier link, newest login, and the counts behind `isBuyer`. */
+export const userInclude = {
+  supplier: { select: { id: true, name: true } },
+  logins: { orderBy: { createdAt: "desc" }, take: 1 },
+  _count: { select: { orders: true, rfqs: true, logins: { where: { app: "buyer" } } } },
+} satisfies Prisma.UserInclude;
+
+type UserWithActivity = Prisma.UserGetPayload<{ include: typeof userInclude }>;
+
+/** Has logged into the buyer app, or bought before login tracking existed. */
+const isBuyerWhere: Prisma.UserWhereInput = {
+  OR: [{ logins: { some: { app: "buyer" } } }, { orders: { some: {} } }, { rfqs: { some: {} } }],
+};
+
+const typeWhere: Record<z.infer<typeof S.UserType>, Prisma.UserWhereInput> = {
+  buyer: isBuyerWhere,
+  staff: { supplierId: { not: null } },
+  moderator: { role: "admin" },
+};
+
+export function serializeUser(user: UserWithActivity): z.input<typeof S.AdminUser> {
+  const lastLogin = user.logins[0];
   return {
     id: user.id,
     phone: user.phone,
@@ -10,7 +31,11 @@ function serialize(user: Prisma.UserGetPayload<object>): z.input<typeof S.AdminU
     role: user.role,
     language: user.language,
     supplierId: user.supplierId,
+    supplier: user.supplier,
+    isBuyer: user._count.logins + user._count.orders + user._count.rfqs > 0,
     createdAt: user.createdAt.toISOString(),
+    lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+    lastLoginApp: lastLogin?.app ?? null,
   };
 }
 
@@ -20,27 +45,67 @@ export function registerUserRoutes(api: ApiRouter) {
     path: "/users",
     tags: ["Users"],
     summary: "List users",
+    description:
+      "Users are multirole: buyer (logged into the buyer app or bought), staff (linked to a supplier) and moderator combine freely.",
     access: ["admin"],
     query: S.Page.extend({
-      role: S.UserRole.optional(),
       phone: z.string().trim().min(1).optional().openapi({ description: "Phone number prefix or fragment." }),
+      type: S.UserType.optional(),
+      supplierId: z.string().min(1).optional().openapi({ description: "Only staff of this supplier." }),
+      sort: S.UserSort.default("registered").openapi({
+        description: "`registered`: newest first. `lastLogin`: most recent login first, never-logged-in last.",
+      }),
     }),
-    response: { status: 200, description: "OK, newest first.", schema: S.UserPage },
+    response: { status: 200, description: "OK.", schema: S.UserPage },
     handler: async ({ query }) => {
       const where: Prisma.UserWhereInput = {
-        role: query.role,
-        ...(query.phone && { phone: { contains: query.phone } }),
+        AND: [
+          query.type ? typeWhere[query.type] : {},
+          query.supplierId ? { supplierId: query.supplierId } : {},
+          query.phone ? { phone: { contains: query.phone } } : {},
+        ],
       };
+      const orderBy: Prisma.UserOrderByWithRelationInput[] =
+        query.sort === "lastLogin"
+          ? [{ lastLoginAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }]
+          : [{ createdAt: "desc" }];
       const [items, total] = await Promise.all([
         prisma.user.findMany({
           where,
-          orderBy: { createdAt: "desc" },
+          include: userInclude,
+          orderBy,
           skip: (query.page - 1) * query.pageSize,
           take: query.pageSize,
         }),
         prisma.user.count({ where }),
       ]);
-      return { items: items.map(serialize), total, page: query.page, pageSize: query.pageSize };
+      return { items: items.map(serializeUser), total, page: query.page, pageSize: query.pageSize };
+    },
+  });
+
+  api.route({
+    method: "get",
+    path: "/users/{userId}",
+    tags: ["Users"],
+    summary: "Get a user with their login history",
+    access: ["admin"],
+    params: S.UserParams,
+    response: { status: 200, description: "OK.", schema: S.AdminUserDetail },
+    errors: [404],
+    handler: async ({ params }) => {
+      const user = await prisma.user.findUnique({ where: { id: params.userId }, include: userInclude });
+      if (!user) throw notFound("User");
+      const logins = await prisma.login.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      });
+      return {
+        ...serializeUser(user),
+        orderCount: user._count.orders,
+        rfqCount: user._count.rfqs,
+        logins: logins.map((login) => ({ app: login.app, at: login.createdAt.toISOString() })),
+      };
     },
   });
 
@@ -48,9 +113,9 @@ export function registerUserRoutes(api: ApiRouter) {
     method: "patch",
     path: "/users/{userId}",
     tags: ["Users"],
-    summary: "Change a user's role or supplier link",
+    summary: "Change a user's name or make them a moderator",
     description:
-      "Make a user supplier staff with `{ role: \"supplier\", supplierId }`. Users sign up through `POST /auth/otp/verify` on the public API.",
+      "Users are multirole: anyone can buy, supplier staff links are managed with `/suppliers/{supplierId}/staff`, and this sets whether they are a moderator. Users sign up through `POST /auth/otp/verify` on the public API.",
     access: ["admin"],
     params: S.UserParams,
     body: S.UpdateUserRequest,
@@ -63,19 +128,12 @@ export function registerUserRoutes(api: ApiRouter) {
         throw forbidden("You cannot remove your own admin role.", "SELF_DEMOTION");
       }
 
-      const role = body.role ?? user.role;
-      const supplierId = role === "supplier" ? (body.supplierId ?? user.supplierId) : null;
-      if (role === "supplier") {
-        if (!supplierId) throw unprocessable("SUPPLIER_REQUIRED", "Supplier staff must be linked to a supplier.");
-        const supplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
-        if (!supplier) throw unprocessable("UNKNOWN_SUPPLIER", "Supplier does not exist.");
-      }
-
       const updated = await prisma.user.update({
         where: { id: user.id },
-        data: { name: body.name, role, supplierId },
+        data: { name: body.name, role: body.role },
+        include: userInclude,
       });
-      return serialize(updated);
+      return serializeUser(updated);
     },
   });
 }

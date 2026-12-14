@@ -1,0 +1,110 @@
+import { prisma } from "@stroybazaar/db";
+import { notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
+import * as S from "../schemas";
+import { productInclude, serializeProduct } from "../serializers";
+import { supplierIdOf } from "../supplier";
+
+async function assertCategory(categoryId: string) {
+  const category = await prisma.category.findUnique({ where: { id: categoryId } });
+  if (!category) throw unprocessable("UNKNOWN_CATEGORY", `Category "${categoryId}" does not exist.`);
+}
+
+/** Another supplier's product is reported as not found, so ids cannot be probed. */
+async function ownProduct(user: AuthUser, productId: string) {
+  const product = await prisma.product.findFirst({
+    where: { id: productId, supplierId: supplierIdOf(user) },
+    include: productInclude,
+  });
+  if (!product) throw notFound("Product");
+  return product;
+}
+
+export function registerProductRoutes(api: ApiRouter) {
+  api.route({
+    method: "get",
+    path: "/products",
+    tags: ["Products"],
+    summary: "List your products",
+    description: "Includes hidden products. Newest first.",
+    access: "authenticated",
+    query: z.object({
+      active: z
+        .enum(["true", "false"])
+        .transform((value) => value === "true")
+        .optional()
+        .openapi({ description: "Only visible (`true`) or only hidden (`false`) products." }),
+    }),
+    response: { status: 200, description: "OK.", schema: z.array(S.Product) },
+    errors: [403],
+    handler: async ({ user, query }) => {
+      const products = await prisma.product.findMany({
+        where: { supplierId: supplierIdOf(user), active: query.active },
+        include: productInclude,
+        orderBy: { createdAt: "desc" },
+      });
+      return products.map(serializeProduct);
+    },
+  });
+
+  api.route({
+    method: "get",
+    path: "/products/{productId}",
+    tags: ["Products"],
+    summary: "Get one of your products",
+    access: "authenticated",
+    params: S.ProductParams,
+    response: { status: 200, description: "OK.", schema: S.Product },
+    errors: [403, 404],
+    handler: async ({ user, params }) => serializeProduct(await ownProduct(user, params.productId)),
+  });
+
+  api.route({
+    method: "post",
+    path: "/products",
+    tags: ["Products"],
+    summary: "Add a product listing",
+    description: "Pending suppliers can list products; only quoting needs verification.",
+    access: "authenticated",
+    body: S.CreateProductRequest,
+    response: { status: 201, description: "Created.", schema: S.Product },
+    errors: [403],
+    handler: async ({ user, body }) => {
+      const supplierId = supplierIdOf(user);
+      await assertCategory(body.categoryId);
+      const { wholesaleTiers, image, ...data } = body;
+      const product = await prisma.product.create({
+        data: { ...data, imageUrl: image ?? null, supplierId, wholesaleTiers: { create: wholesaleTiers } },
+        include: productInclude,
+      });
+      return serializeProduct(product);
+    },
+  });
+
+  api.route({
+    method: "patch",
+    path: "/products/{productId}",
+    tags: ["Products"],
+    summary: "Update a product listing",
+    description: "Send only the fields to change. `wholesaleTiers`, when sent, replaces all tiers.",
+    access: "authenticated",
+    params: S.ProductParams,
+    body: S.UpdateProductRequest,
+    response: { status: 200, description: "Updated.", schema: S.Product },
+    errors: [403, 404],
+    handler: async ({ user, params, body }) => {
+      const product = await ownProduct(user, params.productId);
+      if (body.categoryId) await assertCategory(body.categoryId);
+      const { wholesaleTiers, image, ...data } = body;
+      const updated = await prisma.product.update({
+        where: { id: product.id },
+        data: {
+          ...data,
+          ...(image !== undefined && { imageUrl: image }),
+          ...(wholesaleTiers && { wholesaleTiers: { deleteMany: {}, create: wholesaleTiers } }),
+        },
+        include: productInclude,
+      });
+      return serializeProduct(updated);
+    },
+  });
+}

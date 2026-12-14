@@ -32,7 +32,15 @@ describe("admin-api", () => {
     const res = await http().get("/openapi.json").expect(200);
     await expect(SwaggerParser.validate(structuredClone(res.body) as OpenAPI.Document)).resolves.toBeTruthy();
     expect(Object.keys(res.body.paths)).toEqual(
-      expect.arrayContaining(["/stats", "/suppliers", "/suppliers/{supplierId}/status", "/users/{userId}", "/commissions"]),
+      expect.arrayContaining([
+        "/stats",
+        "/suppliers",
+        "/suppliers/{supplierId}/status",
+        "/suppliers/{supplierId}/staff",
+        "/suppliers/{supplierId}/staff/{userId}",
+        "/users/{userId}",
+        "/commissions",
+      ]),
     );
   });
 
@@ -60,24 +68,145 @@ describe("admin-api", () => {
     const list = await http().get("/v1/suppliers?status=verified").set(bearer(adminToken)).expect(200);
     expect(list.body).toMatchObject({ total: 1, page: 1, pageSize: 20 });
 
+    // Roles are only buyer or moderator; staff status is the supplier link, managed on the supplier page.
     const buyer = await prisma.user.findUniqueOrThrow({ where: { phone: "+992925550101" } });
-    const missing = await http()
-      .patch(`/v1/users/${buyer.id}`)
-      .set(bearer(adminToken))
-      .send({ role: "supplier" })
-      .expect(422);
-    expect(missing.body.code).toBe("SUPPLIER_REQUIRED");
+    const noSupplierRole = await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "supplier" }).expect(422);
+    expect(noSupplierRole.body.code).toBe("VALIDATION_ERROR");
+    const promoted = await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "admin" }).expect(200);
+    expect(promoted.body).toMatchObject({ role: "admin", supplierId: null });
+    await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "buyer" }).expect(200);
 
-    const staffed = await http()
-      .patch(`/v1/users/${buyer.id}`)
-      .set(bearer(adminToken))
-      .send({ role: "supplier", supplierId: created.body.id })
-      .expect(200);
-    expect(staffed.body).toMatchObject({ role: "supplier", supplierId: created.body.id });
+    await prisma.user.update({ where: { id: buyer.id }, data: { supplierId: created.body.id } });
+    // Users are multirole: staff can also be moderators.
+    const staffModerator = await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "admin" }).expect(200);
+    expect(staffModerator.body).toMatchObject({ role: "admin", supplierId: created.body.id });
+  });
 
-    // Switching back to buyer clears the supplier link.
-    const back = await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "buyer" }).expect(200);
-    expect(back.body.supplierId).toBeNull();
+  it("manages a supplier's staff logins", async () => {
+    const data = { location: t("K"), phones: [], languages: ["ru" as const] };
+    const supplier = await prisma.supplier.create({ data: { ...data, name: "Mine" } });
+    const other = await prisma.supplier.create({ data: { ...data, name: "Other" } });
+    const staffUrl = `/v1/suppliers/${supplier.id}/staff`;
+
+    // A number that has never logged in gets a new staff account.
+    const created = await http()
+      .post(staffUrl)
+      .set(bearer(adminToken))
+      .send({ phone: "+992900000050", name: "Rustam" })
+      .expect(201);
+    expect(created.body).toMatchObject({ phone: "+992900000050", name: "Rustam", role: "buyer", supplierId: supplier.id });
+
+    // An existing buyer is linked as staff and stays a buyer; adding again is a no-op.
+    const converted = await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "+992925550101" }).expect(201);
+    expect(converted.body).toMatchObject({ role: "buyer", supplierId: supplier.id });
+    await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "+992925550101" }).expect(201);
+
+    const list = await http().get(staffUrl).set(bearer(adminToken)).expect(200);
+    expect(list.body.map((u: { phone: string }) => u.phone).sort()).toEqual(["+992900000050", "+992925550101"]);
+
+    const taken = await http()
+      .post(`/v1/suppliers/${other.id}/staff`)
+      .set(bearer(adminToken))
+      .send({ phone: "+992900000050" })
+      .expect(409);
+    expect(taken.body.code).toBe("STAFF_OF_OTHER_SUPPLIER");
+    // A moderator can also be staff, and stays a moderator.
+    const moderator = await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "+992900000009" }).expect(201);
+    expect(moderator.body).toMatchObject({ role: "admin", supplierId: supplier.id });
+    await http().delete(`${staffUrl}/${moderator.body.id}`).set(bearer(adminToken)).expect(204);
+    await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "992900000050" }).expect(422);
+
+    // Removing through the wrong supplier is not found; removing properly only drops the supplier link.
+    await http().delete(`/v1/suppliers/${other.id}/staff/${created.body.id}`).set(bearer(adminToken)).expect(404);
+    await http().delete(`${staffUrl}/${created.body.id}`).set(bearer(adminToken)).expect(204);
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: created.body.id } });
+    expect(after).toMatchObject({ role: "buyer", supplierId: null });
+    expect((await http().get(staffUrl).set(bearer(adminToken)).expect(200)).body).toHaveLength(1);
+
+    await http().get("/v1/suppliers/nope/staff").set(bearer(adminToken)).expect(404);
+  });
+
+  describe("users", () => {
+    type Row = { id: string };
+    const ids = (res: { body: { items: Row[] } }) => res.body.items.map((u) => u.id);
+    const get = (url: string) => http().get(url).set(bearer(adminToken)).expect(200);
+    let supplierId: string;
+    let staffId: string;
+    let buyerId: string;
+    let neverId: string;
+
+    beforeEach(async () => {
+      const supplier = await prisma.supplier.create({
+        data: { name: "Cement Yard", location: t("K"), phones: [], languages: ["ru"] },
+      });
+      supplierId = supplier.id;
+      buyerId = (await prisma.user.findUniqueOrThrow({ where: { phone: "+992925550101" } })).id;
+      const staff = await prisma.user.create({ data: { phone: "+992900000001", supplierId } });
+      staffId = staff.id;
+      neverId = (await prisma.user.create({ data: { phone: "+992925550199" } })).id;
+
+      const at = (minutes: number) => new Date(Date.UTC(2026, 11, 1, 12, minutes));
+      await prisma.login.createMany({
+        data: [
+          { userId: buyerId, app: "buyer", createdAt: at(1) },
+          { userId: staffId, app: "buyer", createdAt: at(2) },
+          { userId: staffId, app: "supplier", createdAt: at(3) },
+          { userId: adminId, app: "admin", createdAt: at(0) },
+        ],
+      });
+      await prisma.user.update({ where: { id: buyerId }, data: { lastLoginAt: at(1) } });
+      await prisma.user.update({ where: { id: staffId }, data: { lastLoginAt: at(3) } });
+      await prisma.user.update({ where: { id: adminId }, data: { lastLoginAt: at(0) } });
+      await prisma.order.create({
+        data: { buyerId: staffId, supplierId, total: 100, paymentMethod: "cod", deliveryAddress: "X" },
+      });
+    });
+
+    it("lists users with buyer and staff status and their last login", async () => {
+      const byLogin = await get("/v1/users?sort=lastLogin");
+      expect(ids(byLogin)).toEqual([staffId, buyerId, adminId, neverId]); // never logged in sorts last
+      const staff = byLogin.body.items[0];
+      expect(staff).toMatchObject({
+        isBuyer: true,
+        supplier: { id: supplierId, name: "Cement Yard" },
+        lastLoginApp: "supplier",
+        lastLoginAt: "2026-12-01T12:03:00.000Z",
+      });
+      expect(byLogin.body.items[3]).toMatchObject({ isBuyer: false, supplier: null, lastLoginAt: null, lastLoginApp: null });
+
+      expect(ids(await get("/v1/users?type=staff"))).toEqual([staffId]);
+      expect(ids(await get("/v1/users?type=buyer")).sort()).toEqual([buyerId, staffId].sort());
+      expect(ids(await get("/v1/users?type=moderator"))).toEqual([adminId]);
+      expect(ids(await get(`/v1/users?supplierId=${supplierId}`))).toEqual([staffId]);
+      expect(ids(await get("/v1/users"))[0]).toBe(neverId); // newest registered first by default
+    });
+
+    it("counts buyers by orders and RFQs as well as buyer logins", async () => {
+      await prisma.rfq.create({ data: { buyerId: neverId, deliveryLocation: "X", neededBy: new Date("2027-01-01") } });
+      expect(ids(await get("/v1/users?type=buyer")).sort()).toEqual([buyerId, staffId, neverId].sort());
+    });
+
+    it("shows a user's login history and activity", async () => {
+      const res = await get(`/v1/users/${staffId}`);
+      expect(res.body).toMatchObject({ id: staffId, orderCount: 1, rfqCount: 0, isBuyer: true });
+      expect(res.body.logins).toEqual([
+        { app: "supplier", at: "2026-12-01T12:03:00.000Z" },
+        { app: "buyer", at: "2026-12-01T12:02:00.000Z" },
+      ]);
+      await http().get("/v1/users/nope").set(bearer(adminToken)).expect(404);
+    });
+
+    it("keeps a removed staff member's buyer history", async () => {
+      await http().delete(`/v1/suppliers/${supplierId}/staff/${staffId}`).set(bearer(adminToken)).expect(204);
+      const res = await get(`/v1/users/${staffId}`);
+      expect(res.body).toMatchObject({ supplier: null, isBuyer: true, orderCount: 1 });
+      expect(res.body.logins).toHaveLength(2);
+    });
+
+    it("is for moderators only", async () => {
+      await http().get("/v1/users").set(bearer(buyerToken)).expect(403);
+      await http().get(`/v1/users/${staffId}`).set(bearer(buyerToken)).expect(403);
+    });
   });
 
   it("does not let an admin demote themselves", async () => {

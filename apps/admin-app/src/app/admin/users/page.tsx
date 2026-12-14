@@ -1,13 +1,14 @@
 import type { Admin } from "@stroybazaar/api-client";
-import { Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
+import { Field, inputClass, PageHeader } from "@stroybazaar/ui";
 import type { Metadata } from "next";
-import { ActionForm } from "@/components/action-form";
+import Link from "next/link";
 import { EmptyRow, FilterBar, FilterSelect, Pagination, Table, Td } from "@/components/console-ui";
-import { updateUser } from "@/lib/actions";
-import { admin, getViewer, unwrap } from "@/lib/api";
+import { LastLogin, UserBadges } from "@/components/user-badges";
+import { admin, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
-const ROLES: Admin["UserRole"][] = ["buyer", "supplier", "admin"];
+const TYPES: Admin["UserType"][] = ["buyer", "staff", "moderator"];
+const SORTS: Admin["UserSort"][] = ["registered", "lastLogin"];
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("users.title") };
@@ -16,16 +17,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string; phone?: string; page?: string }>;
+  searchParams: Promise<{ type?: string; supplierId?: string; sort?: string; phone?: string; page?: string }>;
 }) {
   const query = await searchParams;
-  const role = ROLES.includes(query.role as Admin["UserRole"]) ? (query.role as Admin["UserRole"]) : undefined;
+  const type = TYPES.find((value) => value === query.type);
+  const sort = SORTS.find((value) => value === query.sort) ?? "registered";
+  const supplierId = query.supplierId || undefined;
+  const phone = query.phone || undefined;
   const page = Math.max(1, Number(query.page) || 1);
   const client = await admin();
-  const [{ t, date }, viewer, users, suppliers] = await Promise.all([
+  const [{ t, date, dateTime }, users, suppliers] = await Promise.all([
     getI18n(),
-    getViewer(),
-    unwrap(client.GET("/users", { params: { query: { role, phone: query.phone || undefined, page, pageSize: 20 } } })),
+    unwrap(client.GET("/users", { params: { query: { type, supplierId, sort, phone, page, pageSize: 20 } } })),
     unwrap(client.GET("/suppliers", { params: { query: { pageSize: 100 } } })),
   ]);
 
@@ -34,54 +37,60 @@ export default async function UsersPage({
       <PageHeader title={t("users.title")} />
       <FilterBar t={t}>
         <Field label={t("users.phoneFilter")}>
-          <input name="phone" defaultValue={query.phone} placeholder="+99292" className={inputClass} />
+          <input name="phone" defaultValue={phone} placeholder="+99292" className={inputClass} />
         </Field>
         <FilterSelect
-          label={t("field.role")}
-          name="role"
-          value={role}
+          label={t("users.type")}
+          name="type"
+          value={type}
           allLabel={t("common.all")}
-          options={ROLES.map((r) => ({ value: r, label: t(`role.${r}`) }))}
+          options={TYPES.map((value) => ({ value, label: t(`users.type.${value}`) }))}
         />
+        <FilterSelect
+          label={t("field.supplier")}
+          name="supplierId"
+          value={supplierId}
+          allLabel={t("common.all")}
+          options={suppliers.items.map((s) => ({ value: s.id, label: s.name }))}
+        />
+        <Field label={t("users.sort")}>
+          <select name="sort" defaultValue={sort} className={inputClass}>
+            {SORTS.map((value) => (
+              <option key={value} value={value}>
+                {t(`users.sort.${value}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
       </FilterBar>
-      <Table head={[t("field.phone"), t("field.name"), t("common.created"), `${t("field.role")} / ${t("field.supplier")}`]}>
+      <Table head={[t("users.user"), t("users.registered"), t("users.lastLogin"), t("users.roles")]}>
         {users.items.length === 0 && <EmptyRow colSpan={4} t={t} />}
         {users.items.map((user) => (
           <tr key={user.id}>
-            <Td className="font-medium whitespace-nowrap">{user.phone}</Td>
-            <Td>{user.name ?? "—"}</Td>
+            <Td>
+              <Link href={`/admin/users/${user.id}`} className="font-medium whitespace-nowrap hover:underline">
+                {user.phone}
+              </Link>
+              {user.name && <span className="block text-xs text-stone-500">{user.name}</span>}
+            </Td>
             <Td className="whitespace-nowrap text-stone-500">{date(user.createdAt)}</Td>
             <Td>
-              {user.id === viewer?.id ? (
-                t(`role.${user.role}`)
-              ) : (
-                <ActionForm action={updateUser} className="flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="userId" value={user.id} />
-                  <select name="role" defaultValue={user.role} className={`${inputClass} w-auto`}>
-                    {ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {t(`role.${r}`)}
-                      </option>
-                    ))}
-                  </select>
-                  <select name="supplierId" defaultValue={user.supplierId ?? ""} className={`${inputClass} w-auto`}>
-                    <option value="">—</option>
-                    {suppliers.items.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                  <SubmitButton size="sm" variant="secondary">
-                    {t("common.save")}
-                  </SubmitButton>
-                </ActionForm>
-              )}
+              <LastLogin user={user} t={t} dateTime={dateTime} />
+            </Td>
+            <Td>
+              <UserBadges user={user} t={t} />
             </Td>
           </tr>
         ))}
       </Table>
-      <Pagination page={users.page} pageSize={users.pageSize} total={users.total} path="/admin/users" query={{ role, phone: query.phone }} t={t} />
+      <Pagination
+        page={users.page}
+        pageSize={users.pageSize}
+        total={users.total}
+        path="/admin/users"
+        query={{ type, supplierId, sort, phone }}
+        t={t}
+      />
     </>
   );
 }

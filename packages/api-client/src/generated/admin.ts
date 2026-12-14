@@ -260,6 +260,137 @@ export interface paths {
         };
         trace?: never;
     };
+    "/suppliers/{supplierId}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a supplier's staff logins
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, oldest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUser"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Give a phone number a staff login for this supplier
+         * @description Creates the account if the number has never logged in, or links an existing account to this supplier. Staff can still buy as themselves. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddStaffRequest"];
+                };
+            };
+            responses: {
+                /** @description Staff login. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUser"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/suppliers/{supplierId}/staff/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a staff login
+         * @description The account loses supplier app access immediately, since the supplier link is checked on every request. It keeps its buyer history.
+         *
+         *     **Roles:** admin
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -397,16 +528,22 @@ export interface paths {
         };
         /**
          * List users
-         * @description **Roles:** admin
+         * @description Users are multirole: buyer (logged into the buyer app or bought), staff (linked to a supplier) and moderator combine freely.
+         *
+         *     **Roles:** admin
          */
         get: {
             parameters: {
                 query?: {
                     page?: number;
                     pageSize?: number;
-                    role?: components["schemas"]["UserRole"];
                     /** @description Phone number prefix or fragment. */
                     phone?: string;
+                    type?: components["schemas"]["UserType"];
+                    /** @description Only staff of this supplier. */
+                    supplierId?: string;
+                    /** @description `registered`: newest first. `lastLogin`: most recent login first, never-logged-in last. */
+                    sort?: components["schemas"]["UserSort"];
                 };
                 header?: never;
                 path?: never;
@@ -414,7 +551,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK, newest first. */
+                /** @description OK. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -444,15 +581,45 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get a user with their login history
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUserDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /**
-         * Change a user's role or supplier link
-         * @description Make a user supplier staff with `{ role: "supplier", supplierId }`. Users sign up through `POST /auth/otp/verify` on the public API.
+         * Change a user's name or make them a moderator
+         * @description Users are multirole: anyone can buy, supplier staff links are managed with `/suppliers/{supplierId}/staff`, and this sets whether they are a moderator. Users sign up through `POST /auth/otp/verify` on the public API.
          *
          *     **Roles:** admin
          */
@@ -670,6 +837,44 @@ export interface components {
         UpdateSupplierStatusRequest: {
             status: components["schemas"]["SupplierStatus"];
         };
+        AdminUser: {
+            id: string;
+            phone: string;
+            name: string | null;
+            role: components["schemas"]["UserRole"];
+            language: components["schemas"]["Language"];
+            supplierId: string | null;
+            /** @description The supplier the user is staff of. */
+            supplier: {
+                id: string;
+                name: string;
+            } | null;
+            /** @description Has logged into the buyer app, or has placed an order or RFQ. */
+            isBuyer: boolean;
+            /**
+             * Format: date-time
+             * @description When the user registered.
+             */
+            createdAt: string;
+            /** Format: date-time */
+            lastLoginAt: string | null;
+            /**
+             * @description The app of the most recent login.
+             * @enum {string|null}
+             */
+            lastLoginApp: "buyer" | "supplier" | "admin" | null;
+        };
+        /**
+         * @description `admin` is a moderator. Supplier staff are users with a `supplierId`.
+         * @enum {string}
+         */
+        UserRole: "buyer" | "admin";
+        AddStaffRequest: {
+            /** @example +992925550101 */
+            phone: string;
+            /** @example Rustam (sales) */
+            name?: string;
+        };
         AdminCategory: {
             /** @example cement */
             id: string;
@@ -698,23 +903,32 @@ export interface components {
             page: number;
             pageSize: number;
         };
-        AdminUser: {
-            id: string;
-            phone: string;
-            name: string | null;
-            role: components["schemas"]["UserRole"];
-            language: components["schemas"]["Language"];
-            supplierId: string | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
         /** @enum {string} */
-        UserRole: "buyer" | "supplier" | "admin";
+        UserType: "buyer" | "staff" | "moderator";
+        /**
+         * @description `registered`: newest first. `lastLogin`: most recent login first, never-logged-in last.
+         * @default registered
+         * @enum {string}
+         */
+        UserSort: "registered" | "lastLogin";
+        AdminUserDetail: components["schemas"]["AdminUser"] & {
+            orderCount: number;
+            rfqCount: number;
+            /** @description Most recent first, up to 100. */
+            logins: {
+                app: components["schemas"]["LoginApp"];
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        /**
+         * @description The app a login came from: buyer site or mobile app, supplier app, or admin app.
+         * @enum {string}
+         */
+        LoginApp: "buyer" | "supplier" | "admin";
         UpdateUserRequest: {
             name?: string | null;
             role?: components["schemas"]["UserRole"];
-            /** @description Required when role is `supplier`. */
-            supplierId?: string | null;
         };
         OrderPage: {
             items: components["schemas"]["AdminOrder"][];

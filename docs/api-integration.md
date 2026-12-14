@@ -10,9 +10,10 @@ route definitions, so it always matches what the server validates and returns:
 The app currently talks to an in-memory mock in `src/api/client.ts`; replacing
 that one file is enough to switch to a live API.
 
-The supplier dashboard and admin console use the same tokens. Platform
+The supplier app and admin console use the same tokens. Platform
 management lives in `apps/admin-api` (admin role only), documented at
-http://localhost:4001/openapi.json and http://localhost:4001/docs.
+http://localhost:4001/openapi.json and http://localhost:4001/docs. Supplier
+staff use `apps/supplier-api`, documented at http://localhost:4002/docs.
 
 ---
 
@@ -38,7 +39,9 @@ or a tunnel.
 The model specifies **SMS OTP phone login**. Flow:
 
 1. `POST /auth/otp/request` with `{ "phone": "+992925550101" }`
-2. `POST /auth/otp/verify` with `{ "phone": "...", "code": "123456" }`
+2. `POST /auth/otp/verify` with `{ "phone": "...", "code": "123456" }`. The mobile app can omit
+   `app`, which defaults to `"buyer"`; that login creates the account on first use and is recorded
+   in the user's login history.
 3. Store the returned JWT and send `Authorization: Bearer <token>` on
    protected requests.
 
@@ -88,8 +91,11 @@ New endpoints the mock has no equivalent for: `POST /auth/otp/request`,
 `GET /rfqs/{rfqId}/quotes`, and for the supplier dashboard
 `POST /rfqs/{rfqId}/quotes`, `POST /products`, `PATCH /products/{productId}`.
 `GET /rfqs` and `GET /orders` accept an optional `status` filter and return
-what the caller's role may see (buyer: own; supplier: open RFQs / own orders;
-admin: all).
+the caller's own RFQs and orders as a buyer. Users are multirole, so supplier
+staff and moderators also buy and see only their own purchases here.
+Supplier actions (`POST /rfqs/{rfqId}/quotes`, `PATCH /orders/{orderId}`,
+product create/update, `GET /me/products`) need an account linked to a
+supplier and return `403 NO_SUPPLIER` otherwise.
 
 ---
 
@@ -199,8 +205,9 @@ These come straight from the business model and must not be client-side only:
    cash-on-delivery (§4).
 3. **Idempotency** — `confirm-receipt` and `POST /reviews` must be safe to retry;
    return `409` on duplicate review per order.
-4. **Role checks** — buyers cannot PATCH order status or submit supplier
-   quotes; suppliers cannot read other buyers' RFQs/orders.
+4. **Access checks** — only accounts linked to a supplier can PATCH order
+   status or submit quotes, and only for their own supplier; only an order's
+   buyer can confirm receipt; nobody reads other buyers' RFQs/orders.
 5. **Supplier verification** — `verified` is set by the platform after license
    check / shop visit / sample orders (§8).
 6. **Localization** — store supplier-written text verbatim; platform-owned

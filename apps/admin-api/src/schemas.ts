@@ -9,7 +9,9 @@ export const LocalizedText = z
   .openapi("LocalizedText");
 
 export const SupplierStatus = z.enum(["pending", "verified", "suspended"]).openapi("SupplierStatus");
-export const UserRole = z.enum(["buyer", "supplier", "admin"]).openapi("UserRole");
+export const UserRole = z
+  .enum(["buyer", "admin"])
+  .openapi("UserRole", { description: "`admin` is a moderator. Supplier staff are users with a `supplierId`." });
 export const OrderStatus = z
   .enum(["placed", "confirmed", "out_for_delivery", "delivered", "confirmed_receipt"])
   .openapi("OrderStatus");
@@ -89,6 +91,10 @@ export const UpdateCategoryRequest = CreateCategoryRequest.omit({ id: true })
   .partial()
   .openapi("UpdateCategoryRequest");
 
+export const LoginApp = z
+  .enum(["buyer", "supplier", "admin"])
+  .openapi("LoginApp", { description: "The app a login came from: buyer site or mobile app, supplier app, or admin app." });
+
 export const AdminUser = z
   .object({
     id: z.string(),
@@ -97,16 +103,44 @@ export const AdminUser = z
     role: UserRole,
     language: Language,
     supplierId: z.string().nullable(),
-    createdAt: DateTime,
+    supplier: z
+      .object({ id: z.string(), name: z.string() })
+      .nullable()
+      .openapi({ description: "The supplier the user is staff of." }),
+    isBuyer: z.boolean().openapi({ description: "Has logged into the buyer app, or has placed an order or RFQ." }),
+    createdAt: DateTime.openapi({ description: "When the user registered." }),
+    lastLoginAt: DateTime.nullable(),
+    // Inline enum: `.nullable()` on the registered LoginApp would make that shared component nullable.
+    lastLoginApp: z.enum(LoginApp.options).nullable().openapi({ description: "The app of the most recent login." }),
   })
   .openapi("AdminUser");
 export const UserPage = paginated(AdminUser, "UserPage");
+
+export const UserType = z.enum(["buyer", "staff", "moderator"]).openapi("UserType");
+export const UserSort = z.enum(["registered", "lastLogin"]).openapi("UserSort");
+
+export const AdminUserDetail = AdminUser.extend({
+  orderCount: z.number().int(),
+  rfqCount: z.number().int(),
+  logins: z
+    .array(z.object({ app: LoginApp, at: DateTime }))
+    .openapi({ description: "Most recent first, up to 100." }),
+}).openapi("AdminUserDetail");
+
+export const AddStaffRequest = z
+  .object({
+    phone: z
+      .string()
+      .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in E.164 format, e.g. +992925550101")
+      .openapi({ example: "+992925550101" }),
+    name: z.string().trim().min(1).max(100).optional().openapi({ example: "Rustam (sales)" }),
+  })
+  .openapi("AddStaffRequest");
 
 export const UpdateUserRequest = z
   .object({
     name: z.string().trim().min(1).nullable(),
     role: UserRole,
-    supplierId: z.string().nullable().openapi({ description: "Required when role is `supplier`." }),
   })
   .partial()
   .openapi("UpdateUserRequest");
@@ -176,3 +210,4 @@ export const Stats = z
 export const SupplierParams = z.object({ supplierId: z.string().min(1) });
 export const CategoryParams = z.object({ categoryId: z.string().min(1) });
 export const UserParams = z.object({ userId: z.string().min(1) });
+export const StaffParams = z.object({ supplierId: z.string().min(1), userId: z.string().min(1) });

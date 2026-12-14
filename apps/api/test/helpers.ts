@@ -25,7 +25,7 @@ export async function resetDatabase() {
 
 const t = (en: string) => ({ en, ru: `${en} (ru)`, tj: `${en} (tj)` });
 
-/** Two verified suppliers with staff accounts, one pending supplier, and a buyer. */
+/** Two verified suppliers with staff accounts (users linked to a supplier), one pending supplier, and a buyer. */
 export async function seedMarketplace() {
   await prisma.category.createMany({
     data: [
@@ -68,10 +68,10 @@ export async function seedMarketplace() {
     },
   });
 
-  const staffA = await prisma.user.create({ data: { phone: "+992900000001", role: "supplier", supplierId: supplierA.id } });
-  const staffB = await prisma.user.create({ data: { phone: "+992900000002", role: "supplier", supplierId: supplierB.id } });
+  const staffA = await prisma.user.create({ data: { phone: "+992900000001", supplierId: supplierA.id } });
+  const staffB = await prisma.user.create({ data: { phone: "+992900000002", supplierId: supplierB.id } });
   const staffPending = await prisma.user.create({
-    data: { phone: "+992900000003", role: "supplier", supplierId: pending.id },
+    data: { phone: "+992900000003", supplierId: pending.id },
   });
   const admin = await prisma.user.create({ data: { phone: "+992900000009", role: "admin" } });
 
@@ -96,11 +96,18 @@ export async function tokenFor(userId: string) {
   return (await signAccessToken(userId)).token;
 }
 
-/** Full OTP login through the API, reading the code from the captured SMS. */
-export async function login(phone: string) {
+export type LoginApp = "buyer" | "supplier" | "admin";
+
+/** Requests a code and verifies it for `app`, returning the raw response. */
+export async function verify(phone: string, app?: LoginApp) {
   await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
-  const code = lastCodeFor(phone);
-  const res = await http().post("/v1/auth/otp/verify").send({ phone, code }).expect(200);
+  return http().post("/v1/auth/otp/verify").send({ phone, code: lastCodeFor(phone), ...(app && { app }) });
+}
+
+/** Full OTP login through the API, reading the code from the captured SMS. */
+export async function login(phone: string, app?: LoginApp) {
+  const res = await verify(phone, app);
+  if (res.status !== 200) throw new Error(`Login failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.token as string;
 }
 

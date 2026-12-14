@@ -30,8 +30,9 @@ describe("RFQ flow", () => {
     expect(rfq).toMatchObject({ status: "open", quotes: [], awardedQuoteId: null });
     expect(rfq.items[0]).toMatchObject({ productId: world.cement.id, quantity: 200, productName: { en: "Portland cement M400" } });
 
-    const open = await http().get("/v1/rfqs").set(bearer(world.tokens.supplierB)).expect(200);
-    expect(open.body.map((r: { id: string }) => r.id)).toEqual([rfq.id]);
+    // The RFQ list is the caller's own requests as a buyer; suppliers find open RFQs in supplier-api.
+    const staffList = await http().get("/v1/rfqs").set(bearer(world.tokens.supplierB)).expect(200);
+    expect(staffList.body).toEqual([]);
 
     const quoteA = await http()
       .post(`/v1/rfqs/${rfq.id}/quotes`)
@@ -82,7 +83,8 @@ describe("RFQ flow", () => {
 
     const unverified = await http().post(`/v1/rfqs/${rfq.id}/quotes`).set(bearer(world.tokens.pending)).send(body).expect(403);
     expect(unverified.body.code).toBe("SUPPLIER_NOT_VERIFIED");
-    await http().post(`/v1/rfqs/${rfq.id}/quotes`).set(bearer(world.tokens.buyer)).send(body).expect(403);
+    const notStaff = await http().post(`/v1/rfqs/${rfq.id}/quotes`).set(bearer(world.tokens.buyer)).send(body).expect(403);
+    expect(notStaff.body.code).toBe("NO_SUPPLIER");
   });
 
   it("keeps RFQs private between buyers", async () => {
@@ -164,8 +166,12 @@ describe("orders", () => {
 
   it("enforces the status lifecycle and roles", async () => {
     const order = await placeOrder();
-    await advance(order.id, "confirmed", world.tokens.buyer).expect(403);
+    expect((await advance(order.id, "confirmed", world.tokens.buyer).expect(403)).body.code).toBe("NO_SUPPLIER");
     await advance(order.id, "confirmed", world.tokens.supplierB).expect(404);
+    // Buying from another supplier doesn't let staff move that order along.
+    const bought = await http().post("/v1/orders").set(bearer(world.tokens.supplierB))
+      .send({ lines: [{ productId: world.cement.id, quantity: 1 }], paymentMethod: "cod", deliveryAddress: "X" }).expect(201);
+    await advance(bought.body.id, "confirmed", world.tokens.supplierB).expect(404);
 
     const skip = await advance(order.id, "delivered").expect(409);
     expect(skip.body).toMatchObject({ code: "INVALID_STATUS_TRANSITION", details: { allowed: "confirmed" } });
@@ -176,9 +182,37 @@ describe("orders", () => {
     const delivered = await advance(order.id, "delivered").expect(200);
     expect(delivered.body.status).toBe("delivered");
 
-    const supplierView = await http().get("/v1/orders").set(bearer(world.tokens.supplierA)).expect(200);
-    expect(supplierView.body).toHaveLength(1);
+    const supplierView = await http().get(`/v1/orders/${order.id}`).set(bearer(world.tokens.supplierA)).expect(200);
+    expect(supplierView.body.status).toBe("delivered");
     await http().get(`/v1/orders/${order.id}`).set(bearer(world.tokens.otherBuyer)).expect(404);
+  });
+
+  it("lets staff and moderators shop as themselves", async () => {
+    const theirs = await placeOrder();
+    const body = { lines: [{ productId: world.rebar.id, quantity: 1 }], paymentMethod: "cod", deliveryAddress: "X" };
+    const byStaff = await http().post("/v1/orders").set(bearer(world.tokens.supplierA)).send(body).expect(201);
+    const byModerator = await http().post("/v1/orders").set(bearer(world.tokens.admin)).send(body).expect(201);
+
+    // Lists only ever show the caller's own purchases, never their supplier's sales or everyone's orders.
+    const staffOrders = await http().get("/v1/orders").set(bearer(world.tokens.supplierA)).expect(200);
+    expect(staffOrders.body.map((o: { id: string }) => o.id)).toEqual([byStaff.body.id]);
+    const moderatorOrders = await http().get("/v1/orders").set(bearer(world.tokens.admin)).expect(200);
+    expect(moderatorOrders.body.map((o: { id: string }) => o.id)).toEqual([byModerator.body.id]);
+    expect(theirs.supplierId).toBe(world.supplierA.id);
+
+    const rfq = await postRfq(world.tokens.supplierA);
+    const staffRfqs = await http().get("/v1/rfqs").set(bearer(world.tokens.supplierA)).expect(200);
+    expect(staffRfqs.body.map((r: { id: string }) => r.id)).toEqual([rfq.id]);
+  });
+
+  it("does not let supplier staff review their own supplier", async () => {
+    const review = { supplierId: world.supplierA.id, rating: 5, comment: "Best yard" };
+    const own = await http().post("/v1/reviews").set(bearer(world.tokens.supplierA)).send(review).expect(403);
+    expect(own.body.code).toBe("OWN_SUPPLIER");
+    // Reviewing another supplier as a buyer is fine.
+    await http().post("/v1/reviews").set(bearer(world.tokens.supplierB)).send(review).expect(201);
+    const supplier = await http().get(`/v1/suppliers/${world.supplierA.id}`).expect(200);
+    expect(supplier.body.reviewCount).toBe(1);
   });
 
   it("accrues commission once on receipt confirmation", async () => {
@@ -188,6 +222,10 @@ describe("orders", () => {
 
     await advance(order.id, "confirmed").expect(200);
     await advance(order.id, "out_for_delivery").expect(200);
+
+    // Only the buyer confirms receipt: the supplier that sold it, and its other buyers, can't.
+    await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.supplierA)).expect(404);
+    await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.otherBuyer)).expect(404);
 
     const confirmed = await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.buyer)).expect(200);
     expect(confirmed.body.status).toBe("confirmed_receipt");

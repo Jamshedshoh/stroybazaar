@@ -227,10 +227,13 @@ export const User = z
   .object({
     id: z.string(),
     phone: Phone,
-    role: z.enum(["buyer", "supplier", "admin"]),
+    role: z.enum(["buyer", "admin"]).openapi({ description: "`admin` is a moderator. Everyone can buy." }),
     name: z.string().nullable(),
     language: Language,
-    supplierId: z.string().nullable().openapi({ description: "Set for supplier staff accounts." }),
+    supplierId: z
+      .string()
+      .nullable()
+      .openapi({ description: "Set when the user is staff of a supplier. Staff can also buy as themselves." }),
   })
   .openapi("User");
 
@@ -263,6 +266,10 @@ export const OtpVerify = z
   .object({
     phone: Phone,
     code: z.string().regex(/^\d{6}$/).openapi({ example: "123456" }),
+    app: z.enum(["buyer", "supplier", "admin"]).default("buyer").openapi({
+      description:
+        "The app logging in. `buyer` (web or mobile) creates the account on first login. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403 and no account is created.",
+    }),
   })
   .openapi("OtpVerifyRequest");
 
