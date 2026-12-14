@@ -42,7 +42,7 @@ export function registerRfqRoutes(api: ApiRouter) {
     summary: "List buyers' quote requests",
     description:
       "Without `filter`: every open request plus decided ones you quoted on. You only ever see your own quote; other suppliers' quotes are counted in `quoteCount`.",
-    access: ["supplier"],
+    access: "authenticated",
     query: z.object({ filter: S.RfqFilter.optional() }),
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.RFQ) },
     handler: async ({ user, query }) => {
@@ -63,7 +63,7 @@ export function registerRfqRoutes(api: ApiRouter) {
     path: "/rfqs/{rfqId}",
     tags: ["Quote requests"],
     summary: "Get one quote request",
-    access: ["supplier"],
+    access: "authenticated",
     params: S.RfqParams,
     response: { status: 200, description: "OK.", schema: S.RFQ },
     errors: [404],
@@ -79,7 +79,7 @@ export function registerRfqRoutes(api: ApiRouter) {
     tags: ["Quote requests"],
     summary: "Send your quote",
     description: "Verified suppliers only, one quote per request. The request's status becomes `quoted`.",
-    access: ["supplier"],
+    access: "authenticated",
     params: S.RfqParams,
     body: S.CreateQuoteRequest,
     response: { status: 201, description: "Quote sent; returns the updated request.", schema: S.RFQ },

@@ -25,7 +25,7 @@ export async function resetDatabase() {
 
 const t = (en: string) => ({ en, ru: `${en} (ru)`, tj: `${en} (tj)` });
 
-/** Two verified suppliers with staff accounts, one pending supplier, and a buyer. */
+/** Two verified suppliers with staff accounts (users linked to a supplier), one pending supplier, and a buyer. */
 export async function seedMarketplace() {
   await prisma.category.createMany({
     data: [
@@ -68,10 +68,10 @@ export async function seedMarketplace() {
     },
   });
 
-  const staffA = await prisma.user.create({ data: { phone: "+992900000001", role: "supplier", supplierId: supplierA.id } });
-  const staffB = await prisma.user.create({ data: { phone: "+992900000002", role: "supplier", supplierId: supplierB.id } });
+  const staffA = await prisma.user.create({ data: { phone: "+992900000001", supplierId: supplierA.id } });
+  const staffB = await prisma.user.create({ data: { phone: "+992900000002", supplierId: supplierB.id } });
   const staffPending = await prisma.user.create({
-    data: { phone: "+992900000003", role: "supplier", supplierId: pending.id },
+    data: { phone: "+992900000003", supplierId: pending.id },
   });
   const admin = await prisma.user.create({ data: { phone: "+992900000009", role: "admin" } });
 

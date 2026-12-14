@@ -39,11 +39,11 @@ beforeEach(async () => {
   supplierId = (await prisma.supplier.create({ data: { ...supplierData, name: "Mine", status: "verified" } })).id;
   otherSupplierId = (await prisma.supplier.create({ data: { ...supplierData, name: "Other", status: "verified" } })).id;
 
-  const staff = await prisma.user.create({ data: { phone: "+992900000001", role: "supplier", supplierId } });
+  const staff = await prisma.user.create({ data: { phone: "+992900000001", supplierId } });
   const otherStaff = await prisma.user.create({
-    data: { phone: "+992900000002", role: "supplier", supplierId: otherSupplierId },
+    data: { phone: "+992900000002", supplierId: otherSupplierId },
   });
-  const unlinked = await prisma.user.create({ data: { phone: "+992900000003", role: "supplier" } });
+  const unlinked = await prisma.user.create({ data: { phone: "+992900000003" } });
   const buyer = await prisma.user.create({ data: { phone: "+992925550101" } });
   buyerId = buyer.id;
   staffToken = (await signAccessToken(staff.id)).token;
@@ -79,7 +79,7 @@ describe("supplier-api", () => {
 
   it("is for linked supplier staff only", async () => {
     await http().get("/v1/me").expect(401);
-    expect((await http().get("/v1/me").set(bearer(buyerToken)).expect(403)).body.code).toBe("FORBIDDEN");
+    expect((await http().get("/v1/me").set(bearer(buyerToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
     expect((await http().get("/v1/products").set(bearer(unlinkedToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
 
     const me = await http().get("/v1/me").set(bearer(staffToken)).expect(200);

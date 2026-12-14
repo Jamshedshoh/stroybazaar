@@ -20,11 +20,9 @@
 - Error codes:
   - 403 `NO_SUPPLIER`: supplier login without a link, or supplier action without a link.
   - 403 `NOT_A_MODERATOR`: admin login by a non-admin.
-  - 403 `NOT_A_BUYER`: buyer login by an admin.
-  - 409 `USER_IS_ADMIN`: adding a moderator as staff (existing).
-  - 409 `USER_IS_STAFF`: making staff a moderator.
   - 403 `SELF_DEMOTION` (existing).
 - Rejected logins issue no token and write no `Login` row. The code is still consumed.
+- Users are multirole: buyer, staff and moderator combine freely. Buyer routes are `access: "authenticated"`.
 - Only `app: buyer` creates accounts. For an unknown phone, `supplier` returns `NO_SUPPLIER` and `admin` returns `NOT_A_MODERATOR`.
 - `isBuyer` = has a `Login` with app `buyer`, or at least one order, or at least one RFQ.
 - No IP or device is stored with logins.
@@ -34,7 +32,7 @@
 ## Review Focus
 
 1. **Staff shopping on the buyer site:** `GET /orders` and `GET /rfqs` must return only orders and RFQs they placed as a buyer, never their supplier's. Test in Task 1.
-2. **Moderator logging into the buyer site:** refused with `NOT_A_BUYER` and nothing recorded. An existing admin cookie session in `apps/app` must not offer checkout. Test in Task 2.
+2. **Moderator shopping on the buyer site:** allowed; `GET /orders` returns only their own orders, not every order. Test in Task 1.
 3. **Unknown phone on supplier-app or admin-app:** no account is created (`prisma.user.count()` unchanged). Test in Task 2.
 4. **Sort by last login with never-logged-in users:** they sort last (`nulls: "last"`), and the page doesn't crash on `null`. Test in Task 3.
 5. **Removing a staff link from someone who is also a buyer:** their orders and login history survive and they remain listed as a buyer. Test in Task 3.

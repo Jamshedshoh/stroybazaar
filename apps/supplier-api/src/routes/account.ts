@@ -12,7 +12,7 @@ export function registerAccountRoutes(api: ApiRouter) {
     path: "/me",
     tags: ["Account"],
     summary: "The signed-in staff member and their supplier",
-    access: ["supplier"],
+    access: "authenticated",
     response: { status: 200, description: "OK.", schema: S.Me },
     handler: async ({ user }) => ({
       user: { id: user.id, phone: user.phone, name: user.name, language: user.language },
@@ -25,7 +25,7 @@ export function registerAccountRoutes(api: ApiRouter) {
     path: "/dashboard",
     tags: ["Account"],
     summary: "Counts and revenue for the dashboard overview",
-    access: ["supplier"],
+    access: "authenticated",
     response: { status: 200, description: "OK.", schema: S.Dashboard },
     handler: async ({ user }) => {
       const supplierId = supplierIdOf(user);
@@ -78,7 +78,7 @@ export function registerAccountRoutes(api: ApiRouter) {
     path: "/categories",
     tags: ["Account"],
     summary: "Platform categories to list products under",
-    access: ["supplier"],
+    access: "authenticated",
     response: { status: 200, description: "OK.", schema: z.array(S.Category) },
     handler: async () => {
       const categories = await prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });

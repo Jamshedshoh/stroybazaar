@@ -105,19 +105,16 @@ describe("catalog", () => {
   });
 
   it("lets suppliers manage only their own products", async () => {
-    const created = await http()
-      .post("/v1/products")
-      .set(bearer(world.tokens.supplierB))
-      .send({
-        categoryId: "rebar",
-        name: { en: "Rebar 10 mm", ru: "Арматура 10 мм", tj: "Арматура 10 мм" },
-        unit: { en: "ton", ru: "тонна", tj: "тонна" },
-        attributes: { en: "10 mm", ru: "10 мм", tj: "10 мм" },
-        price: 9900,
-        stock: 12,
-        wholesaleTiers: [{ minQty: 5, pricePerUnit: 9600 }],
-      })
-      .expect(201);
+    const product = {
+      categoryId: "rebar",
+      name: { en: "Rebar 10 mm", ru: "Арматура 10 мм", tj: "Арматура 10 мм" },
+      unit: { en: "ton", ru: "тонна", tj: "тонна" },
+      attributes: { en: "10 mm", ru: "10 мм", tj: "10 мм" },
+      price: 9900,
+      stock: 12,
+      wholesaleTiers: [{ minQty: 5, pricePerUnit: 9600 }],
+    };
+    const created = await http().post("/v1/products").set(bearer(world.tokens.supplierB)).send(product).expect(201);
     expect(created.body).toMatchObject({ supplierId: world.supplierB.id, price: 9900 });
 
     await http()
@@ -125,7 +122,8 @@ describe("catalog", () => {
       .set(bearer(world.tokens.supplierA))
       .send({ price: 1 })
       .expect(403);
-    await http().post("/v1/products").set(bearer(world.tokens.buyer)).send({}).expect(403);
+    const notStaff = await http().post("/v1/products").set(bearer(world.tokens.buyer)).send(product).expect(403);
+    expect(notStaff.body.code).toBe("NO_SUPPLIER");
 
     const updated = await http()
       .patch(`/v1/products/${created.body.id}`)

@@ -10,6 +10,7 @@ import {
 } from "@stroybazaar/server";
 import { roundMoney, unitPriceFor } from "../pricing";
 import * as S from "../schemas";
+import { requireSupplierId } from "../supplier";
 import { orderInclude, serializeOrder } from "../serializers";
 
 /** Supplier/admin-driven transitions. `confirmed_receipt` is only reachable via confirm-receipt. */
@@ -22,14 +23,30 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
 /** States from which the buyer may confirm receipt (the supplier has accepted the order). */
 const CONFIRMABLE: OrderStatus[] = ["confirmed", "out_for_delivery", "delivered"];
 
+/** An order the user bought, sold as supplier staff, or (moderators) any order. Anything else is not found. */
 async function visibleOrder(user: AuthUser, orderId: string) {
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: orderInclude });
   const visible =
     order &&
     (user.role === "admin" ||
-      (user.role === "buyer" && order.buyerId === user.id) ||
-      (user.role === "supplier" && order.supplierId === user.supplierId));
+      order.buyerId === user.id ||
+      (user.supplierId !== null && order.supplierId === user.supplierId));
   if (!visible) throw notFound("Order");
+  return order;
+}
+
+/** An order the user placed as a buyer. */
+async function boughtOrder(user: AuthUser, orderId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: orderInclude });
+  if (!order || order.buyerId !== user.id) throw notFound("Order");
+  return order;
+}
+
+/** An order placed with the user's supplier (moderators: any order). */
+async function soldOrder(user: AuthUser, orderId: string) {
+  const supplierId = user.role === "admin" ? null : requireSupplierId(user);
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: orderInclude });
+  if (!order || (supplierId !== null && order.supplierId !== supplierId)) throw notFound("Order");
   return order;
 }
 
@@ -39,19 +56,14 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     path: "/orders",
     tags: ["Orders"],
     summary: "List orders",
-    description: "Buyers get their own orders, suppliers get orders placed with them, admins get all orders.",
+    description:
+      "The caller's own orders as a buyer, for every user including supplier staff and moderators. Suppliers see orders placed with them in supplier-api.",
     access: "authenticated",
     query: z.object({ status: S.OrderStatus.optional() }),
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.Order) },
     handler: async ({ user, query }) => {
-      const scope: Prisma.OrderWhereInput =
-        user.role === "buyer"
-          ? { buyerId: user.id }
-          : user.role === "supplier"
-            ? { supplierId: user.supplierId ?? "__none__" }
-            : {};
       const orders = await prisma.order.findMany({
-        where: { ...scope, status: query.status },
+        where: { buyerId: user.id, status: query.status },
         include: orderInclude,
         orderBy: { createdAt: "desc" },
       });
@@ -66,7 +78,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     summary: "Place a retail order",
     description:
       "Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog and wholesale tiers. All lines must come from one supplier. A new order starts at `placed`; commission accrues only on receipt confirmation.",
-    access: ["buyer"],
+    access: "authenticated",
     body: S.CreateOrderRequest,
     response: { status: 201, description: "Created.", schema: S.Order },
     errors: [409],
@@ -139,16 +151,16 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     method: "patch",
     path: "/orders/{orderId}",
     tags: ["Orders"],
-    summary: "Update order status (supplier/admin only)",
+    summary: "Update order status (supplier staff and moderators)",
     description:
       "Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead.",
-    access: ["supplier", "admin"],
+    access: "authenticated",
     params: S.OrderParams,
     body: S.UpdateOrderStatusRequest,
     response: { status: 200, description: "Updated order.", schema: S.Order },
     errors: [404, 409],
     handler: async ({ user, params, body }) => {
-      const order = await visibleOrder(user, params.orderId);
+      const order = await soldOrder(user, params.orderId);
       if (body.status === "confirmed_receipt") {
         throw forbidden("Only the buyer can confirm receipt.", "BUYER_CONFIRMATION_REQUIRED");
       }
@@ -166,7 +178,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
       });
       if (updated.count === 0) throw conflict("ORDER_CHANGED", "The order was changed by someone else. Reload it.");
 
-      return serializeOrder(await visibleOrder(user, order.id));
+      return serializeOrder(await soldOrder(user, order.id));
     },
   });
 
@@ -177,12 +189,12 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     summary: "Buyer confirms receipt",
     description:
       "The core commission-leakage control (business model section 4). Sets status to `confirmed_receipt`, records the commission, and makes the order reviewable. Allowed once the supplier has accepted the order. Idempotent: confirming again returns the order unchanged.",
-    access: ["buyer"],
+    access: "authenticated",
     params: S.OrderParams,
     response: { status: 200, description: "Confirmed order.", schema: S.Order },
     errors: [404, 409],
     handler: async ({ user, params }) => {
-      const order = await visibleOrder(user, params.orderId);
+      const order = await boughtOrder(user, params.orderId);
       if (order.status === "confirmed_receipt") return serializeOrder(order);
       if (!CONFIRMABLE.includes(order.status)) {
         throw conflict("ORDER_NOT_ACCEPTED", "The supplier has not accepted this order yet.");

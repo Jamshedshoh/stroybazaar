@@ -121,15 +121,15 @@ async function main() {
     });
   }
 
-  // Staff login for the first demo supplier, for trying out supplier-app.
+  // Staff login for the first demo supplier, for trying out supplier-app. Staff can also buy.
   const supplierPhone = process.env.SUPPLIER_PHONE;
   if (supplierPhone) {
     const supplier = await prisma.supplier.findFirst({ orderBy: { createdAt: "asc" } });
     if (supplier) {
       await prisma.user.upsert({
         where: { phone: supplierPhone },
-        update: { role: "supplier", supplierId: supplier.id },
-        create: { phone: supplierPhone, role: "supplier", supplierId: supplier.id, name: "Supplier staff" },
+        update: { supplierId: supplier.id },
+        create: { phone: supplierPhone, supplierId: supplier.id, name: "Supplier staff" },
       });
     }
   }

@@ -1,5 +1,5 @@
 import { prisma, type Prisma } from "@stroybazaar/db";
-import { conflict, forbidden, notFound, z, type ApiRouter } from "@stroybazaar/server";
+import { forbidden, notFound, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 
 export function serializeUser(user: Prisma.UserGetPayload<object>): z.input<typeof S.AdminUser> {
@@ -50,22 +50,17 @@ export function registerUserRoutes(api: ApiRouter) {
     tags: ["Users"],
     summary: "Change a user's name or make them a moderator",
     description:
-      "Supplier staff links are managed with `/suppliers/{supplierId}/staff`. Staff can't be moderators. Users sign up through `POST /auth/otp/verify` on the public API.",
+      "Users are multirole: anyone can buy, supplier staff links are managed with `/suppliers/{supplierId}/staff`, and this sets whether they are a moderator. Users sign up through `POST /auth/otp/verify` on the public API.",
     access: ["admin"],
     params: S.UserParams,
     body: S.UpdateUserRequest,
     response: { status: 200, description: "Updated.", schema: S.AdminUser },
-    errors: [404, 409],
+    errors: [404],
     handler: async ({ user: admin, params, body }) => {
       const user = await prisma.user.findUnique({ where: { id: params.userId } });
       if (!user) throw notFound("User");
       if (user.id === admin.id && body.role && body.role !== "admin") {
         throw forbidden("You cannot remove your own admin role.", "SELF_DEMOTION");
-      }
-      if (body.role === "admin" && user.supplierId) {
-        throw conflict("USER_IS_STAFF", "Supplier staff can't be moderators. Remove the staff login first.", {
-          supplierId: user.supplierId,
-        });
       }
 
       const updated = await prisma.user.update({ where: { id: user.id }, data: { name: body.name, role: body.role } });

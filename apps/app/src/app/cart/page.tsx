@@ -13,7 +13,7 @@ export default async function CartPage() {
   return (
     <>
       <PageHeader title={t("cart.title")} />
-      <CartView signedIn={viewer?.role === "buyer"} supplierNames={Object.fromEntries(supplierNames)} />
+      <CartView signedIn={Boolean(viewer)} supplierNames={Object.fromEntries(supplierNames)} />
     </>
   );
 }

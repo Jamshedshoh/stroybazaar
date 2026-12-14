@@ -13,7 +13,7 @@ export function registerReviewRoutes(api: ApiRouter) {
     summary: "Submit a supplier review",
     description:
       "Typically called right after receipt confirmation. With `orderId`, the order must be yours, from this supplier and receipt-confirmed, and can have only one review. Updates the supplier's rating.",
-    access: ["buyer"],
+    access: "authenticated",
     body: S.SubmitReviewRequest,
     response: { status: 201, description: "Created.", schema: S.Review },
     errors: [409],

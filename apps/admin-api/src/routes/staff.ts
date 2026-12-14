@@ -49,9 +49,6 @@ export function registerStaffRoutes(api: ApiRouter) {
       await assertSupplier(params.supplierId);
       const existing = await prisma.user.findUnique({ where: { phone: body.phone } });
 
-      if (existing?.role === "admin") {
-        throw conflict("USER_IS_ADMIN", "This number belongs to a moderator account.");
-      }
       if (existing?.supplierId && existing.supplierId !== params.supplierId) {
         throw conflict("STAFF_OF_OTHER_SUPPLIER", "This number is already staff of another supplier.", {
           supplierId: existing.supplierId,

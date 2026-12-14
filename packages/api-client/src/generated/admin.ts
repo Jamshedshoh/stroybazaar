@@ -584,7 +584,7 @@ export interface paths {
         head?: never;
         /**
          * Change a user's name or make them a moderator
-         * @description Supplier staff links are managed with `/suppliers/{supplierId}/staff`. Staff can't be moderators. Users sign up through `POST /auth/otp/verify` on the public API.
+         * @description Users are multirole: anyone can buy, supplier staff links are managed with `/suppliers/{supplierId}/staff`, and this sets whether they are a moderator. Users sign up through `POST /auth/otp/verify` on the public API.
          *
          *     **Roles:** admin
          */
@@ -616,7 +616,6 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };

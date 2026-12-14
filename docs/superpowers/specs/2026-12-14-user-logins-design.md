@@ -8,8 +8,8 @@ Moderators need one place to see who is on the platform: when each person regist
 
 - **Buyer:** has logged into the buyer site (`apps/app`) or the mobile app. Accounts that already have orders or quote requests also count as buyers, since they bought before login tracking existed.
 - **Staff of a supplier:** linked to a supplier. Moderators add and remove links from the supplier page's Staff logins card, which already exists. Logins to supplier-app are recorded and shown.
-- One person can be both. A staff member logging into the buyer site buys as themselves: they see their own orders, not their supplier's.
-- **Moderator:** stays a separate role. Moderators can't buy and can't be staff (current rule kept).
+- **Moderator:** the `admin` role, switched on or off by another moderator.
+- **Users are multirole (decided 2026-12-14):** any combination of buyer, staff and moderator is allowed. Whoever logs into the buyer site buys as themselves and sees their own orders, never their supplier's.
 
 ## Goals
 
@@ -55,19 +55,18 @@ Moderators need one place to see who is on the platform: when each person regist
 - The request gets an optional `app` field (`buyer` default, `supplier`, `admin`). Existing clients keep working.
 - The api only creates new accounts for `app: buyer`.
 - `app: supplier` rejects accounts without a supplier link with 403 `NO_SUPPLIER`. `app: admin` rejects non-moderators with 403 `NOT_A_MODERATOR`. Rejected logins issue no token and record nothing, so the history only shows real access. The code still counts as used.
-- `app: buyer` rejects moderators with 403 `NOT_A_BUYER`.
 - On success: insert a `Login`, set `lastLoginAt`, return the token as today.
 - Each web app sends its own `app` value. On those 403s, supplier-app and admin-app show their existing "no access" message on the login form instead of redirecting to `/no-access`.
 
 ### Permissions
 
-- **api:** buyer routes keep `access: ["buyer"]`, which now covers staff.
+- **api:** buyer routes use `access: "authenticated"`, so staff and moderators can buy too.
   - The old supplier endpoints stay, because the mobile contract test (`apps/api/test/openapi.test.ts`) requires submit quote and order status change. These are `/me/products`, product create/update, submit quote and order status change. They check the supplier link instead of the role: 403 `NO_SUPPLIER` without one. Admin keeps access where it has it today.
-  - Lists (`GET /orders`, `GET /rfqs`) show only the caller's own buyer data; admins still see all. A staff member shopping never sees their supplier's orders there.
+  - Lists (`GET /orders`, `GET /rfqs`) show only the caller's own buyer data, moderators included. Moderators browse everything in admin-api. A staff member shopping never sees their supplier's orders there.
   - Detail views (`GET /orders/{id}`, `GET /rfqs/{id}`, `GET /rfqs/{id}/quotes`) also allow the linked supplier, under today's supplier visibility rules, so the supplier-side write endpoints stay usable.
 - **supplier-api:** routes switch from `access: ["supplier"]` to `"authenticated"` plus the existing `supplierIdOf` check (403 `NO_SUPPLIER`).
-- **admin-api staff routes:** adding staff sets only `supplierId`, and removing clears it. Roles are untouched. Moderators can't be added (409 `USER_IS_ADMIN`, kept).
-- **buyer site:** "signed in" means any signed-in user with role `buyer`. Behaviour is unchanged, but staff now qualify.
+- **admin-api staff routes:** adding staff sets only `supplierId`, and removing clears it. Roles are untouched. Moderators can be staff (the old 409 `USER_IS_ADMIN` goes away).
+- **buyer site:** "signed in" means any signed-in user.
 
 ### admin-api
 
@@ -76,7 +75,6 @@ Moderators need one place to see who is on the platform: when each person regist
   - `isBuyer` = has a buyer login, an order or a quote request.
 - `GET /users/{id}` returns the same, plus `orderCount, rfqCount` and `logins` (newest 100).
 - `PATCH /users/{id}` changes only `role` (`buyer | admin`).
-  - Making a staff member a moderator returns 409 `USER_IS_STAFF`.
   - You can't change your own role (existing rule).
   - The supplier link is managed only through the Staff logins card.
 

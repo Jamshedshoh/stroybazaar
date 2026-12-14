@@ -8,10 +8,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * The signed-in staff member and their supplier
-         * @description **Roles:** supplier
-         */
+        /** The signed-in staff member and their supplier */
         get: {
             parameters: {
                 query?: never;
@@ -31,7 +28,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -50,10 +46,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Counts and revenue for the dashboard overview
-         * @description **Roles:** supplier
-         */
+        /** Counts and revenue for the dashboard overview */
         get: {
             parameters: {
                 query?: never;
@@ -73,7 +66,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -92,10 +84,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Platform categories to list products under
-         * @description **Roles:** supplier
-         */
+        /** Platform categories to list products under */
         get: {
             parameters: {
                 query?: never;
@@ -115,7 +104,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -137,8 +125,6 @@ export interface paths {
         /**
          * List your products
          * @description Includes hidden products. Newest first.
-         *
-         *     **Roles:** supplier
          */
         get: {
             parameters: {
@@ -162,7 +148,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -171,8 +156,6 @@ export interface paths {
         /**
          * Add a product listing
          * @description Pending suppliers can list products; only quoting needs verification.
-         *
-         *     **Roles:** supplier
          */
         post: {
             parameters: {
@@ -198,7 +181,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -216,10 +198,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get one of your products
-         * @description **Roles:** supplier
-         */
+        /** Get one of your products */
         get: {
             parameters: {
                 query?: never;
@@ -241,7 +220,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
@@ -255,8 +233,6 @@ export interface paths {
         /**
          * Update a product listing
          * @description Send only the fields to change. `wholesaleTiers`, when sent, replaces all tiers.
-         *
-         *     **Roles:** supplier
          */
         patch: {
             parameters: {
@@ -284,7 +260,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
@@ -302,8 +277,6 @@ export interface paths {
         /**
          * List buyers' quote requests
          * @description Without `filter`: every open request plus decided ones you quoted on. You only ever see your own quote; other suppliers' quotes are counted in `quoteCount`.
-         *
-         *     **Roles:** supplier
          */
         get: {
             parameters: {
@@ -327,7 +300,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -347,10 +319,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get one quote request
-         * @description **Roles:** supplier
-         */
+        /** Get one quote request */
         get: {
             parameters: {
                 query?: never;
@@ -372,7 +341,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
@@ -398,8 +366,6 @@ export interface paths {
         /**
          * Send your quote
          * @description Verified suppliers only, one quote per request. The request's status becomes `quoted`.
-         *
-         *     **Roles:** supplier
          */
         post: {
             parameters: {
@@ -427,7 +393,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
@@ -447,10 +412,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List orders placed with you
-         * @description **Roles:** supplier
-         */
+        /** List orders placed with you */
         get: {
             parameters: {
                 query?: {
@@ -473,7 +435,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -493,10 +454,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get one order
-         * @description **Roles:** supplier
-         */
+        /** Get one order */
         get: {
             parameters: {
                 query?: never;
@@ -518,7 +476,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
@@ -532,8 +489,6 @@ export interface paths {
         /**
          * Move an order to its next status
          * @description One step at a time: placed -> confirmed -> out_for_delivery -> delivered. The buyer then confirms receipt in their app.
-         *
-         *     **Roles:** supplier
          */
         patch: {
             parameters: {
@@ -561,7 +516,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];

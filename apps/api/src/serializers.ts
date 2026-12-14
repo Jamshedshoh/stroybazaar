@@ -135,7 +135,7 @@ export function serializeUser(user: {
   id: string;
   phone: string;
   name: string | null;
-  role: "buyer" | "supplier" | "admin";
+  role: "buyer" | "admin";
   language: "en" | "ru" | "tj";
   supplierId: string | null;
 }): Out<typeof S.User> {

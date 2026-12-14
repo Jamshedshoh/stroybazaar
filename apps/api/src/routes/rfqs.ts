@@ -11,23 +11,21 @@ import {
 } from "@stroybazaar/server";
 import { roundMoney, unitPriceFor } from "../pricing";
 import * as S from "../schemas";
+import { requireSupplierId } from "../supplier";
 import { rfqInclude, serializeQuote, serializeRfq, type RfqWithRelations } from "../serializers";
 
 const OPEN_STATUSES: RfqStatus[] = ["open", "quoted"];
 
 /**
  * Loads an RFQ the user may see, with the quotes they may see:
- * buyers see their own RFQs with every quote, suppliers see open RFQs (or ones they quoted on)
- * with only their own quote, admins see everything. Anything else is reported as not found.
+ * the buyer who posted it sees every quote; supplier staff see open RFQs (or ones they quoted on)
+ * with only their own quote; moderators see everything. Anything else is reported as not found.
  */
 async function visibleRfq(user: AuthUser, rfqId: string) {
   const rfq = await prisma.rfq.findUnique({ where: { id: rfqId }, include: rfqInclude });
   if (!rfq) throw notFound("RFQ");
   if (user.role === "admin") return { rfq, quotes: rfq.quotes };
-  if (user.role === "buyer") {
-    if (rfq.buyerId !== user.id) throw notFound("RFQ");
-    return { rfq, quotes: rfq.quotes };
-  }
+  if (rfq.buyerId === user.id) return { rfq, quotes: rfq.quotes };
   const ownQuotes = rfq.quotes.filter((quote) => quote.supplierId === user.supplierId);
   if (!user.supplierId || (!OPEN_STATUSES.includes(rfq.status) && ownQuotes.length === 0)) {
     throw notFound("RFQ");
@@ -42,8 +40,7 @@ async function ownRfq(user: AuthUser, rfqId: string): Promise<RfqWithRelations> 
 }
 
 async function verifiedSupplierId(user: AuthUser) {
-  if (!user.supplierId) throw forbidden("Your account is not linked to a supplier.", "NO_SUPPLIER");
-  const supplier = await prisma.supplier.findUniqueOrThrow({ where: { id: user.supplierId } });
+  const supplier = await prisma.supplier.findUniqueOrThrow({ where: { id: requireSupplierId(user) } });
   if (supplier.status !== "verified") {
     throw forbidden("Only verified suppliers can submit quotes.", "SUPPLIER_NOT_VERIFIED");
   }
@@ -59,32 +56,17 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     tags: ["RFQ"],
     summary: "List RFQs",
     description:
-      "Buyers get their own RFQs with all quotes. Suppliers get RFQs they can quote on (`open` and `quoted` by default) with only their own quote. Admins get all RFQs.",
+      "The caller's own RFQs as a buyer, with all quotes, for every user including supplier staff and moderators. Suppliers find RFQs to quote on in supplier-api.",
     access: "authenticated",
     query: z.object({ status: S.RFQStatus.optional() }),
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.RFQ) },
     handler: async ({ user, query }) => {
-      const statusFilter = query.status ? { status: query.status } : undefined;
-      let where: Prisma.RfqWhereInput;
-      if (user.role === "buyer") {
-        where = { buyerId: user.id, ...statusFilter };
-      } else if (user.role === "supplier") {
-        if (!user.supplierId) return [];
-        where =
-          query.status === "awarded"
-            ? { status: "awarded", quotes: { some: { supplierId: user.supplierId } } }
-            : { status: query.status ?? { in: OPEN_STATUSES } };
-      } else {
-        where = { ...statusFilter };
-      }
-
-      const rfqs = await prisma.rfq.findMany({ where, include: rfqInclude, orderBy: { createdAt: "desc" } });
-      return rfqs.map((rfq) =>
-        serializeRfq(
-          rfq,
-          user.role === "supplier" ? rfq.quotes.filter((q) => q.supplierId === user.supplierId) : rfq.quotes,
-        ),
-      );
+      const rfqs = await prisma.rfq.findMany({
+        where: { buyerId: user.id, status: query.status },
+        include: rfqInclude,
+        orderBy: { createdAt: "desc" },
+      });
+      return rfqs.map((rfq) => serializeRfq(rfq));
     },
   });
 
@@ -95,7 +77,7 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     summary: "Post a wholesale materials request",
     description:
       "The contractor posts a materials list and suppliers reply with quotes. This is the key differentiator in business model section 2.",
-    access: ["buyer"],
+    access: "authenticated",
     body: S.CreateRFQRequest,
     response: { status: 201, description: "Created, status `open`.", schema: S.RFQ },
     handler: async ({ user, body }) => {
@@ -163,7 +145,7 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     summary: "Submit a quote (supplier role)",
     description:
       "Called by the supplier dashboard, not by the buyer app. Only verified suppliers can quote, once per RFQ. The RFQ status becomes `quoted`.",
-    access: ["supplier"],
+    access: "authenticated",
     params: S.RfqParams,
     body: S.CreateQuoteRequest,
     response: { status: 201, description: "Quote created.", schema: S.Quote },
@@ -195,7 +177,7 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     tags: ["RFQ"],
     summary: "Accept a quote",
     description: "Buyer-only. Sets status to `awarded` and records `awardedQuoteId`.",
-    access: ["buyer"],
+    access: "authenticated",
     params: S.RfqParams,
     body: S.AwardQuoteRequest,
     response: { status: 200, description: "Awarded RFQ.", schema: S.RFQ },
@@ -225,7 +207,7 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     deprecated: true,
     description:
       "DEMO ONLY, mirrors `simulateSupplierQuotes` in the mobile mock client. Disabled when `NODE_ENV=production` or `DEMO_ENDPOINTS=false`. Real quotes arrive via `POST /rfqs/{rfqId}/quotes`.",
-    access: ["buyer"],
+    access: "authenticated",
     params: S.RfqParams,
     response: { status: 200, description: "RFQ with generated quotes.", schema: S.RFQ },
     errors: [404, 409],

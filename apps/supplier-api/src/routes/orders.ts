@@ -19,7 +19,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     path: "/orders",
     tags: ["Orders"],
     summary: "List orders placed with you",
-    access: ["supplier"],
+    access: "authenticated",
     query: z.object({ status: S.OrderStatus.optional() }),
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.Order) },
     handler: async ({ user, query }) => {
@@ -37,7 +37,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     path: "/orders/{orderId}",
     tags: ["Orders"],
     summary: "Get one order",
-    access: ["supplier"],
+    access: "authenticated",
     params: S.OrderParams,
     response: { status: 200, description: "OK.", schema: S.Order },
     errors: [404],
@@ -51,7 +51,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     summary: "Move an order to its next status",
     description:
       "One step at a time: placed -> confirmed -> out_for_delivery -> delivered. The buyer then confirms receipt in their app.",
-    access: ["supplier"],
+    access: "authenticated",
     params: S.OrderParams,
     body: S.UpdateOrderStatusRequest,
     response: { status: 200, description: "Updated order.", schema: S.Order },

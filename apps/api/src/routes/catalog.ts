@@ -1,6 +1,7 @@
 import { prisma, type Prisma } from "@stroybazaar/db";
 import { forbidden, notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
+import { requireSupplierId } from "../supplier";
 import { productInclude, serializeCategory, serializeProduct } from "../serializers";
 
 /** Products from suspended suppliers and hidden products never reach the public catalog. */
@@ -38,7 +39,7 @@ async function assertCategory(categoryId: string) {
 async function ownedProduct(user: AuthUser, productId: string) {
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product) throw notFound("Product");
-  if (user.role !== "admin" && product.supplierId !== user.supplierId) {
+  if (user.role !== "admin" && product.supplierId !== requireSupplierId(user)) {
     throw forbidden("You can only change your own products.");
   }
   return product;
@@ -103,12 +104,11 @@ export function registerCatalogRoutes(api: ApiRouter) {
     tags: ["Catalog"],
     summary: "List the current supplier's products (supplier dashboard)",
     description: "Includes hidden products, unlike `GET /products`.",
-    access: ["supplier"],
+    access: "authenticated",
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.SupplierProduct) },
     handler: async ({ user }) => {
-      if (!user.supplierId) return [];
       const products = await prisma.product.findMany({
-        where: { supplierId: user.supplierId },
+        where: { supplierId: requireSupplierId(user) },
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });
@@ -122,18 +122,18 @@ export function registerCatalogRoutes(api: ApiRouter) {
     tags: ["Catalog"],
     summary: "Create a product listing (supplier dashboard)",
     description: "Suppliers list and price their own products (business model section 1).",
-    access: ["supplier"],
+    access: "authenticated",
     body: S.ProductInput,
     response: { status: 201, description: "Created.", schema: S.Product },
     handler: async ({ user, body }) => {
-      if (!user.supplierId) throw forbidden("Your account is not linked to a supplier.", "NO_SUPPLIER");
+      const supplierId = requireSupplierId(user);
       await assertCategory(body.categoryId);
       const { wholesaleTiers, image, ...data } = body;
       const product = await prisma.product.create({
         data: {
           ...data,
           imageUrl: image ?? null,
-          supplierId: user.supplierId,
+          supplierId,
           wholesaleTiers: { create: wholesaleTiers },
         },
         include: productInclude,
@@ -148,7 +148,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
     tags: ["Catalog"],
     summary: "Update a product listing (supplier dashboard)",
     description: "Only the owning supplier or an admin. `wholesaleTiers`, when sent, replaces all tiers.",
-    access: ["supplier", "admin"],
+    access: "authenticated",
     params: S.ProductParams,
     body: S.UpdateProductInput,
     response: { status: 200, description: "Updated.", schema: S.Product },

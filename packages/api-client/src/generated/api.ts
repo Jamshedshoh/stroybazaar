@@ -241,8 +241,6 @@ export interface paths {
         /**
          * Create a product listing (supplier dashboard)
          * @description Suppliers list and price their own products (business model section 1).
-         *
-         *     **Roles:** supplier
          */
         post: {
             parameters: {
@@ -268,7 +266,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -320,8 +317,6 @@ export interface paths {
         /**
          * Update a product listing (supplier dashboard)
          * @description Only the owning supplier or an admin. `wholesaleTiers`, when sent, replaces all tiers.
-         *
-         *     **Roles:** supplier, admin
          */
         patch: {
             parameters: {
@@ -349,7 +344,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
@@ -367,8 +361,6 @@ export interface paths {
         /**
          * List the current supplier's products (supplier dashboard)
          * @description Includes hidden products, unlike `GET /products`.
-         *
-         *     **Roles:** supplier
          */
         get: {
             parameters: {
@@ -389,7 +381,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -529,7 +520,7 @@ export interface paths {
         };
         /**
          * List RFQs
-         * @description Buyers get their own RFQs with all quotes. Suppliers get RFQs they can quote on (`open` and `quoted` by default) with only their own quote. Admins get all RFQs.
+         * @description The caller's own RFQs as a buyer, with all quotes, for every user including supplier staff and moderators. Suppliers find RFQs to quote on in supplier-api.
          */
         get: {
             parameters: {
@@ -560,8 +551,6 @@ export interface paths {
         /**
          * Post a wholesale materials request
          * @description The contractor posts a materials list and suppliers reply with quotes. This is the key differentiator in business model section 2.
-         *
-         *     **Roles:** buyer
          */
         post: {
             parameters: {
@@ -587,7 +576,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -681,8 +669,6 @@ export interface paths {
         /**
          * Submit a quote (supplier role)
          * @description Called by the supplier dashboard, not by the buyer app. Only verified suppliers can quote, once per RFQ. The RFQ status becomes `quoted`.
-         *
-         *     **Roles:** supplier
          */
         post: {
             parameters: {
@@ -710,7 +696,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
@@ -735,8 +720,6 @@ export interface paths {
         /**
          * Accept a quote
          * @description Buyer-only. Sets status to `awarded` and records `awardedQuoteId`.
-         *
-         *     **Roles:** buyer
          */
         post: {
             parameters: {
@@ -764,7 +747,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
@@ -790,8 +772,6 @@ export interface paths {
          * Generate demo supplier quotes
          * @deprecated
          * @description DEMO ONLY, mirrors `simulateSupplierQuotes` in the mobile mock client. Disabled when `NODE_ENV=production` or `DEMO_ENDPOINTS=false`. Real quotes arrive via `POST /rfqs/{rfqId}/quotes`.
-         *
-         *     **Roles:** buyer
          */
         post: {
             parameters: {
@@ -814,7 +794,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
@@ -836,7 +815,7 @@ export interface paths {
         };
         /**
          * List orders
-         * @description Buyers get their own orders, suppliers get orders placed with them, admins get all orders.
+         * @description The caller's own orders as a buyer, for every user including supplier staff and moderators. Suppliers see orders placed with them in supplier-api.
          */
         get: {
             parameters: {
@@ -868,8 +847,6 @@ export interface paths {
         /**
          * Place a retail order
          * @description Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog and wholesale tiers. All lines must come from one supplier. A new order starts at `placed`; commission accrues only on receipt confirmation.
-         *
-         *     **Roles:** buyer
          */
         post: {
             parameters: {
@@ -895,7 +872,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
@@ -947,10 +923,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Update order status (supplier/admin only)
+         * Update order status (supplier staff and moderators)
          * @description Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead.
-         *
-         *     **Roles:** supplier, admin
          */
         patch: {
             parameters: {
@@ -978,7 +952,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
@@ -999,8 +972,6 @@ export interface paths {
         /**
          * Buyer confirms receipt
          * @description The core commission-leakage control (business model section 4). Sets status to `confirmed_receipt`, records the commission, and makes the order reviewable. Allowed once the supplier has accepted the order. Idempotent: confirming again returns the order unchanged.
-         *
-         *     **Roles:** buyer
          */
         post: {
             parameters: {
@@ -1023,7 +994,6 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
@@ -1048,8 +1018,6 @@ export interface paths {
         /**
          * Submit a supplier review
          * @description Typically called right after receipt confirmation. With `orderId`, the order must be yours, from this supplier and receipt-confirmed, and can have only one review. Updates the supplier's rating.
-         *
-         *     **Roles:** buyer
          */
         post: {
             parameters: {
@@ -1075,7 +1043,6 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
@@ -1135,11 +1102,14 @@ export interface components {
              * @example +992925550101
              */
             phone: string;
-            /** @enum {string} */
-            role: "buyer" | "supplier" | "admin";
+            /**
+             * @description `admin` is a moderator. Everyone can buy.
+             * @enum {string}
+             */
+            role: "buyer" | "admin";
             name: string | null;
             language: components["schemas"]["Language"];
-            /** @description Set for supplier staff accounts. */
+            /** @description Set when the user is staff of a supplier. Staff can also buy as themselves. */
             supplierId: string | null;
         };
         /** @enum {string} */

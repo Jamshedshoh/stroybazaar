@@ -72,7 +72,7 @@ export async function verifyOtp(prev: LoginState, form: FormData): Promise<Login
   }
   await setToken(session.token, session.expiresAt);
   (await cookies()).set(LOCALE_COOKIE, session.user.language, { path: "/", maxAge: 60 * 60 * 24 * 365 });
-  redirect(session.user.role === "supplier" ? safeNext(form.get("next")) : "/no-access");
+  redirect(session.user.supplierId ? safeNext(form.get("next")) : "/no-access");
 }
 
 export async function logout() {

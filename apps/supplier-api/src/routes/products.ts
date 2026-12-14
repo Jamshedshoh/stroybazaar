@@ -26,7 +26,7 @@ export function registerProductRoutes(api: ApiRouter) {
     tags: ["Products"],
     summary: "List your products",
     description: "Includes hidden products. Newest first.",
-    access: ["supplier"],
+    access: "authenticated",
     query: z.object({
       active: z
         .enum(["true", "false"])
@@ -50,7 +50,7 @@ export function registerProductRoutes(api: ApiRouter) {
     path: "/products/{productId}",
     tags: ["Products"],
     summary: "Get one of your products",
-    access: ["supplier"],
+    access: "authenticated",
     params: S.ProductParams,
     response: { status: 200, description: "OK.", schema: S.Product },
     errors: [404],
@@ -63,7 +63,7 @@ export function registerProductRoutes(api: ApiRouter) {
     tags: ["Products"],
     summary: "Add a product listing",
     description: "Pending suppliers can list products; only quoting needs verification.",
-    access: ["supplier"],
+    access: "authenticated",
     body: S.CreateProductRequest,
     response: { status: 201, description: "Created.", schema: S.Product },
     handler: async ({ user, body }) => {
@@ -84,7 +84,7 @@ export function registerProductRoutes(api: ApiRouter) {
     tags: ["Products"],
     summary: "Update a product listing",
     description: "Send only the fields to change. `wholesaleTiers`, when sent, replaces all tiers.",
-    access: ["supplier"],
+    access: "authenticated",
     params: S.ProductParams,
     body: S.UpdateProductRequest,
     response: { status: 200, description: "Updated.", schema: S.Product },

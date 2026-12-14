@@ -77,8 +77,9 @@ describe("admin-api", () => {
     await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "buyer" }).expect(200);
 
     await prisma.user.update({ where: { id: buyer.id }, data: { supplierId: created.body.id } });
-    const staffToAdmin = await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "admin" }).expect(409);
-    expect(staffToAdmin.body.code).toBe("USER_IS_STAFF");
+    // Users are multirole: staff can also be moderators.
+    const staffModerator = await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "admin" }).expect(200);
+    expect(staffModerator.body).toMatchObject({ role: "admin", supplierId: created.body.id });
   });
 
   it("manages a supplier's staff logins", async () => {
@@ -109,8 +110,10 @@ describe("admin-api", () => {
       .send({ phone: "+992900000050" })
       .expect(409);
     expect(taken.body.code).toBe("STAFF_OF_OTHER_SUPPLIER");
-    const moderator = await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "+992900000009" }).expect(409);
-    expect(moderator.body.code).toBe("USER_IS_ADMIN");
+    // A moderator can also be staff, and stays a moderator.
+    const moderator = await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "+992900000009" }).expect(201);
+    expect(moderator.body).toMatchObject({ role: "admin", supplierId: supplier.id });
+    await http().delete(`${staffUrl}/${moderator.body.id}`).set(bearer(adminToken)).expect(204);
     await http().post(staffUrl).set(bearer(adminToken)).send({ phone: "992900000050" }).expect(422);
 
     // Removing through the wrong supplier is not found; removing properly only drops the supplier link.
