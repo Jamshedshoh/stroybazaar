@@ -267,6 +267,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -345,6 +346,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
@@ -382,6 +384,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -697,6 +700,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
@@ -953,6 +957,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
@@ -1018,7 +1023,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a supplier review
-         * @description Typically called right after receipt confirmation. With `orderId`, the order must be yours, from this supplier and receipt-confirmed, and can have only one review. Updates the supplier's rating.
+         * @description Typically called right after receipt confirmation. With `orderId`, the order must be yours, from this supplier and receipt-confirmed, and can have only one review. Updates the supplier's rating. Staff of the supplier get 403 `OWN_SUPPLIER`.
          */
         post: {
             parameters: {
@@ -1044,6 +1049,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];

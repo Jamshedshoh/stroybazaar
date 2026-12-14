@@ -22,6 +22,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     access: "authenticated",
     query: z.object({ status: S.OrderStatus.optional() }),
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.Order) },
+    errors: [403],
     handler: async ({ user, query }) => {
       const orders = await prisma.order.findMany({
         where: { supplierId: supplierIdOf(user), status: query.status },
@@ -40,7 +41,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     access: "authenticated",
     params: S.OrderParams,
     response: { status: 200, description: "OK.", schema: S.Order },
-    errors: [404],
+    errors: [403, 404],
     handler: async ({ user, params }) => serializeOrder(await ownOrder(user, params.orderId)),
   });
 
@@ -55,7 +56,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     params: S.OrderParams,
     body: S.UpdateOrderStatusRequest,
     response: { status: 200, description: "Updated order.", schema: S.Order },
-    errors: [404, 409],
+    errors: [403, 404, 409],
     handler: async ({ user, params, body }) => {
       const order = await ownOrder(user, params.orderId);
       const allowed = NEXT_STATUS[order.status] ?? null;

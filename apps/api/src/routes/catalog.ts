@@ -106,6 +106,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
     description: "Includes hidden products, unlike `GET /products`.",
     access: "authenticated",
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.SupplierProduct) },
+    errors: [403],
     handler: async ({ user }) => {
       const products = await prisma.product.findMany({
         where: { supplierId: requireSupplierId(user) },
@@ -125,6 +126,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
     access: "authenticated",
     body: S.ProductInput,
     response: { status: 201, description: "Created.", schema: S.Product },
+    errors: [403],
     handler: async ({ user, body }) => {
       const supplierId = requireSupplierId(user);
       await assertCategory(body.categoryId);
@@ -152,7 +154,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
     params: S.ProductParams,
     body: S.UpdateProductInput,
     response: { status: 200, description: "Updated.", schema: S.Product },
-    errors: [404],
+    errors: [403, 404],
     handler: async ({ user, params, body }) => {
       await ownedProduct(user, params.productId);
       if (body.categoryId) await assertCategory(body.categoryId);

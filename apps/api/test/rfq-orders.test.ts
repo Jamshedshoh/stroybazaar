@@ -205,6 +205,16 @@ describe("orders", () => {
     expect(staffRfqs.body.map((r: { id: string }) => r.id)).toEqual([rfq.id]);
   });
 
+  it("does not let supplier staff review their own supplier", async () => {
+    const review = { supplierId: world.supplierA.id, rating: 5, comment: "Best yard" };
+    const own = await http().post("/v1/reviews").set(bearer(world.tokens.supplierA)).send(review).expect(403);
+    expect(own.body.code).toBe("OWN_SUPPLIER");
+    // Reviewing another supplier as a buyer is fine.
+    await http().post("/v1/reviews").set(bearer(world.tokens.supplierB)).send(review).expect(201);
+    const supplier = await http().get(`/v1/suppliers/${world.supplierA.id}`).expect(200);
+    expect(supplier.body.reviewCount).toBe(1);
+  });
+
   it("accrues commission once on receipt confirmation", async () => {
     const order = await placeOrder();
     const early = await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.buyer)).expect(409);

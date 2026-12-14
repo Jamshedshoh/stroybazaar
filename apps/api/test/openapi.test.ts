@@ -43,6 +43,17 @@ describe("OpenAPI document", () => {
     );
   });
 
+  it("documents 403 on supplier actions", async () => {
+    const { body } = await http().get("/openapi.json").expect(200);
+    const responses = (path: string, method: string) => Object.keys(body.paths[path][method].responses);
+    expect(responses("/rfqs/{rfqId}/quotes", "post")).toContain("403");
+    expect(responses("/orders/{orderId}", "patch")).toContain("403");
+    expect(responses("/products", "post")).toContain("403");
+    expect(responses("/products/{productId}", "patch")).toContain("403");
+    expect(responses("/me/products", "get")).toContain("403");
+    expect(responses("/reviews", "post")).toContain("403");
+  });
+
   it("marks public endpoints as not needing a token", async () => {
     const { body } = await http().get("/openapi.json").expect(200);
     expect(body.paths["/products"].get.security).toEqual([]);

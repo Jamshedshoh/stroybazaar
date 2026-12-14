@@ -158,7 +158,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     params: S.OrderParams,
     body: S.UpdateOrderStatusRequest,
     response: { status: 200, description: "Updated order.", schema: S.Order },
-    errors: [404, 409],
+    errors: [403, 404, 409],
     handler: async ({ user, params, body }) => {
       const order = await soldOrder(user, params.orderId);
       if (body.status === "confirmed_receipt") {

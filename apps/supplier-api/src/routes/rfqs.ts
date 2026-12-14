@@ -45,6 +45,7 @@ export function registerRfqRoutes(api: ApiRouter) {
     access: "authenticated",
     query: z.object({ filter: S.RfqFilter.optional() }),
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.RFQ) },
+    errors: [403],
     handler: async ({ user, query }) => {
       const supplierId = supplierIdOf(user);
       const rfqs = await prisma.rfq.findMany({
@@ -66,7 +67,7 @@ export function registerRfqRoutes(api: ApiRouter) {
     access: "authenticated",
     params: S.RfqParams,
     response: { status: 200, description: "OK.", schema: S.RFQ },
-    errors: [404],
+    errors: [403, 404],
     handler: async ({ user, params }) => {
       const { rfq, supplierId } = await visibleRfq(user, params.rfqId);
       return serializeRfq(rfq, supplierId);
@@ -83,7 +84,7 @@ export function registerRfqRoutes(api: ApiRouter) {
     params: S.RfqParams,
     body: S.CreateQuoteRequest,
     response: { status: 201, description: "Quote sent; returns the updated request.", schema: S.RFQ },
-    errors: [404, 409],
+    errors: [403, 404, 409],
     handler: async ({ user, params, body }) => {
       const supplier = await supplierOf(user);
       if (supplier.status !== "verified") {

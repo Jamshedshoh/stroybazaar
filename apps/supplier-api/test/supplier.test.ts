@@ -77,10 +77,19 @@ describe("supplier-api", () => {
     );
   });
 
+  it("documents 403 NO_SUPPLIER on every endpoint", async () => {
+    const { body } = await http().get("/openapi.json").expect(200);
+    const missing = Object.entries(body.paths as Record<string, Record<string, { responses: object }>>).flatMap(
+      ([path, ops]) => Object.entries(ops).filter(([, op]) => !("403" in op.responses)).map(([m]) => `${m} ${path}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
   it("is for linked supplier staff only", async () => {
     await http().get("/v1/me").expect(401);
     expect((await http().get("/v1/me").set(bearer(buyerToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
     expect((await http().get("/v1/products").set(bearer(unlinkedToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
+    expect((await http().get("/v1/categories").set(bearer(buyerToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
 
     const me = await http().get("/v1/me").set(bearer(staffToken)).expect(200);
     expect(me.body).toMatchObject({ user: { phone: "+992900000001" }, supplier: { id: supplierId, status: "verified" } });

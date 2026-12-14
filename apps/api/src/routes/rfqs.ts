@@ -149,7 +149,7 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     params: S.RfqParams,
     body: S.CreateQuoteRequest,
     response: { status: 201, description: "Quote created.", schema: S.Quote },
-    errors: [404, 409],
+    errors: [403, 404, 409],
     handler: async ({ user, params, body }) => {
       const supplierId = await verifiedSupplierId(user);
       const rfq = await prisma.rfq.findUnique({ where: { id: params.rfqId } });

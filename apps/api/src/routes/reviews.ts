@@ -1,5 +1,5 @@
 import { prisma, Prisma } from "@stroybazaar/db";
-import { conflict, unprocessable, type ApiRouter } from "@stroybazaar/server";
+import { conflict, forbidden, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { reviewInclude, serializeReview } from "../serializers";
 
@@ -12,12 +12,16 @@ export function registerReviewRoutes(api: ApiRouter) {
     tags: ["Reviews"],
     summary: "Submit a supplier review",
     description:
-      "Typically called right after receipt confirmation. With `orderId`, the order must be yours, from this supplier and receipt-confirmed, and can have only one review. Updates the supplier's rating.",
+      "Typically called right after receipt confirmation. With `orderId`, the order must be yours, from this supplier and receipt-confirmed, and can have only one review. Updates the supplier's rating. Staff of the supplier get 403 `OWN_SUPPLIER`.",
     access: "authenticated",
     body: S.SubmitReviewRequest,
     response: { status: 201, description: "Created.", schema: S.Review },
-    errors: [409],
+    errors: [403, 409],
     handler: async ({ user, body }) => {
+      // Users are multirole: staff can buy, but must not rate their own supplier.
+      if (user.supplierId === body.supplierId) {
+        throw forbidden("You can't review a supplier you work for.", "OWN_SUPPLIER");
+      }
       const supplier = await prisma.supplier.findFirst({
         where: { id: body.supplierId, status: { not: "suspended" } },
       });

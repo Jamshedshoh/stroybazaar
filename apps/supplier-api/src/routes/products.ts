@@ -35,6 +35,7 @@ export function registerProductRoutes(api: ApiRouter) {
         .openapi({ description: "Only visible (`true`) or only hidden (`false`) products." }),
     }),
     response: { status: 200, description: "OK.", schema: z.array(S.Product) },
+    errors: [403],
     handler: async ({ user, query }) => {
       const products = await prisma.product.findMany({
         where: { supplierId: supplierIdOf(user), active: query.active },
@@ -53,7 +54,7 @@ export function registerProductRoutes(api: ApiRouter) {
     access: "authenticated",
     params: S.ProductParams,
     response: { status: 200, description: "OK.", schema: S.Product },
-    errors: [404],
+    errors: [403, 404],
     handler: async ({ user, params }) => serializeProduct(await ownProduct(user, params.productId)),
   });
 
@@ -66,6 +67,7 @@ export function registerProductRoutes(api: ApiRouter) {
     access: "authenticated",
     body: S.CreateProductRequest,
     response: { status: 201, description: "Created.", schema: S.Product },
+    errors: [403],
     handler: async ({ user, body }) => {
       const supplierId = supplierIdOf(user);
       await assertCategory(body.categoryId);
@@ -88,7 +90,7 @@ export function registerProductRoutes(api: ApiRouter) {
     params: S.ProductParams,
     body: S.UpdateProductRequest,
     response: { status: 200, description: "Updated.", schema: S.Product },
-    errors: [404],
+    errors: [403, 404],
     handler: async ({ user, params, body }) => {
       const product = await ownProduct(user, params.productId);
       if (body.categoryId) await assertCategory(body.categoryId);
