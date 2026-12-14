@@ -9,7 +9,9 @@ export const LocalizedText = z
   .openapi("LocalizedText");
 
 export const SupplierStatus = z.enum(["pending", "verified", "suspended"]).openapi("SupplierStatus");
-export const UserRole = z.enum(["buyer", "supplier", "admin"]).openapi("UserRole");
+export const UserRole = z
+  .enum(["buyer", "admin"])
+  .openapi("UserRole", { description: "`admin` is a moderator. Supplier staff are users with a `supplierId`." });
 export const OrderStatus = z
   .enum(["placed", "confirmed", "out_for_delivery", "delivered", "confirmed_receipt"])
   .openapi("OrderStatus");
@@ -116,7 +118,6 @@ export const UpdateUserRequest = z
   .object({
     name: z.string().trim().min(1).nullable(),
     role: UserRole,
-    supplierId: z.string().nullable().openapi({ description: "Required when role is `supplier`." }),
   })
   .partial()
   .openapi("UpdateUserRequest");

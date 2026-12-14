@@ -6,7 +6,7 @@ import { getI18n } from "@/lib/i18n";
 
 export default async function NoAccessPage() {
   const [{ t }, viewer] = await Promise.all([getI18n(), getViewer()]);
-  const isSupplier = viewer?.role === "supplier";
+  const isSupplier = Boolean(viewer?.supplierId);
   return (
     <div className="grid min-h-screen place-items-center px-4">
       <Card className="max-w-md space-y-4 p-8 text-center">

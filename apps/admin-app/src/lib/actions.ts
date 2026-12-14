@@ -181,16 +181,7 @@ export async function updateCategory(_prev: ActionState, form: FormData): Promis
 export async function updateUser(_prev: ActionState, form: FormData): Promise<ActionState> {
   const userId = text(form, "userId");
   const role = text(form, "role") as Admin["UserRole"];
-  const supplierId = text(form, "supplierId") || null;
-  if (role === "supplier" && !supplierId) {
-    return { error: (await getI18n()).t("users.supplierRequired") };
-  }
   return mutate(["/admin/users"], async () =>
-    unwrap(
-      (await admin()).PATCH("/users/{userId}", {
-        params: { path: { userId } },
-        body: { role, ...(role === "supplier" && { supplierId }) },
-      }),
-    ),
+    unwrap((await admin()).PATCH("/users/{userId}", { params: { path: { userId } }, body: { role } })),
   );
 }

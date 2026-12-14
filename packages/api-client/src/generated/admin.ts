@@ -301,7 +301,7 @@ export interface paths {
         put?: never;
         /**
          * Give a phone number a staff login for this supplier
-         * @description Creates the account if the number has never logged in, or turns an existing buyer account into staff. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.
+         * @description Creates the account if the number has never logged in, or links an existing account to this supplier. Staff can still buy as themselves. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.
          *
          *     **Roles:** admin
          */
@@ -356,7 +356,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a staff login
-         * @description The account becomes an ordinary buyer account again and loses supplier app access immediately, since roles are checked on every request.
+         * @description The account loses supplier app access immediately, since the supplier link is checked on every request. It keeps its buyer history.
          *
          *     **Roles:** admin
          */
@@ -535,6 +535,7 @@ export interface paths {
                 query?: {
                     page?: number;
                     pageSize?: number;
+                    /** @description `admin` is a moderator. Supplier staff are users with a `supplierId`. */
                     role?: components["schemas"]["UserRole"];
                     /** @description Phone number prefix or fragment. */
                     phone?: string;
@@ -582,8 +583,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a user's role or supplier link
-         * @description Make a user supplier staff with `{ role: "supplier", supplierId }`. Users sign up through `POST /auth/otp/verify` on the public API.
+         * Change a user's name or make them a moderator
+         * @description Supplier staff links are managed with `/suppliers/{supplierId}/staff`. Staff can't be moderators. Users sign up through `POST /auth/otp/verify` on the public API.
          *
          *     **Roles:** admin
          */
@@ -615,6 +616,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -811,8 +813,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
-        /** @enum {string} */
-        UserRole: "buyer" | "supplier" | "admin";
+        /**
+         * @description `admin` is a moderator. Supplier staff are users with a `supplierId`.
+         * @enum {string}
+         */
+        UserRole: "buyer" | "admin";
         AddStaffRequest: {
             /** @example +992925550101 */
             phone: string;
@@ -850,8 +855,6 @@ export interface components {
         UpdateUserRequest: {
             name?: string | null;
             role?: components["schemas"]["UserRole"];
-            /** @description Required when role is `supplier`. */
-            supplierId?: string | null;
         };
         OrderPage: {
             items: components["schemas"]["AdminOrder"][];

@@ -11,6 +11,12 @@ datasource db {
 
 enum UserRole {
   buyer
+  admin
+}
+
+/// Which app a login came from.
+enum LoginApp {
+  buyer
   supplier
   admin
 }
@@ -52,15 +58,29 @@ model User {
   name       String?
   role       UserRole  @default(buyer)
   language   Language  @default(ru)
-  // Set for supplier staff accounts.
-  supplierId String?
-  supplier   Supplier? @relation(fields: [supplierId], references: [id])
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  // Set when the user is staff of a supplier. Staff can still buy as themselves.
+  supplierId  String?
+  supplier    Supplier? @relation(fields: [supplierId], references: [id])
+  // Copy of the newest Login's time, so user lists can sort by it.
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   rfqs    Rfq[]
   orders  Order[]
   reviews Review[]
+  logins  Login[]
+}
+
+/// One successful login, recorded at OTP verification.
+model Login {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  app       LoginApp
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model OtpCode {

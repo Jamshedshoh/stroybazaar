@@ -7,7 +7,7 @@ import { updateUser } from "@/lib/actions";
 import { admin, getViewer, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
-const ROLES: Admin["UserRole"][] = ["buyer", "supplier", "admin"];
+const ROLES: Admin["UserRole"][] = ["buyer", "admin"];
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("users.title") };
@@ -28,6 +28,8 @@ export default async function UsersPage({
     unwrap(client.GET("/users", { params: { query: { role, phone: query.phone || undefined, page, pageSize: 20 } } })),
     unwrap(client.GET("/suppliers", { params: { query: { pageSize: 100 } } })),
   ]);
+
+  const supplierNames = new Map(suppliers.items.map((s) => [s.id, s.name]));
 
   return (
     <>
@@ -52,6 +54,14 @@ export default async function UsersPage({
             <Td>{user.name ?? "—"}</Td>
             <Td className="whitespace-nowrap text-stone-500">{date(user.createdAt)}</Td>
             <Td>
+              {user.supplierId && (
+                <div className="mb-1 text-xs text-stone-500">
+                  {t("users.staffOf")}{" "}
+                  <a href={`/admin/suppliers/${user.supplierId}`} className="font-medium text-amber-700 hover:underline">
+                    {supplierNames.get(user.supplierId) ?? user.supplierId}
+                  </a>
+                </div>
+              )}
               {user.id === viewer?.id ? (
                 t(`role.${user.role}`)
               ) : (
@@ -61,14 +71,6 @@ export default async function UsersPage({
                     {ROLES.map((r) => (
                       <option key={r} value={r}>
                         {t(`role.${r}`)}
-                      </option>
-                    ))}
-                  </select>
-                  <select name="supplierId" defaultValue={user.supplierId ?? ""} className={`${inputClass} w-auto`}>
-                    <option value="">—</option>
-                    {suppliers.items.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
                       </option>
                     ))}
                   </select>

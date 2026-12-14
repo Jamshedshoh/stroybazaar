@@ -116,7 +116,7 @@ const en = {
 
   "users.title": "Users",
   "users.phoneFilter": "Phone contains",
-  "users.supplierRequired": "Choose a supplier for supplier accounts.",
+  "users.staffOf": "Staff of",
 
   "orders.title": "Orders",
   "commissions.title": "Commissions",
@@ -244,7 +244,7 @@ const ru: AdminDictionary = {
 
   "users.title": "Пользователи",
   "users.phoneFilter": "Телефон содержит",
-  "users.supplierRequired": "Для аккаунта поставщика выберите поставщика.",
+  "users.staffOf": "Сотрудник",
 
   "orders.title": "Заказы",
   "commissions.title": "Комиссии",
@@ -370,7 +370,7 @@ const tj: AdminDictionary = {
 
   "users.title": "Корбарон",
   "users.phoneFilter": "Телефон дорад",
-  "users.supplierRequired": "Барои ҳисоби таъминкунанда таъминкунандаро интихоб кунед.",
+  "users.staffOf": "Корманди",
 
   "orders.title": "Фармоишҳо",
   "commissions.title": "Комиссияҳо",

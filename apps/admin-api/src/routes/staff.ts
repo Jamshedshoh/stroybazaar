@@ -26,7 +26,7 @@ export function registerStaffRoutes(api: ApiRouter) {
     handler: async ({ params }) => {
       await assertSupplier(params.supplierId);
       const staff = await prisma.user.findMany({
-        where: { supplierId: params.supplierId, role: "supplier" },
+        where: { supplierId: params.supplierId },
         orderBy: { createdAt: "asc" },
       });
       return staff.map(serializeUser);
@@ -39,7 +39,7 @@ export function registerStaffRoutes(api: ApiRouter) {
     tags: ["Suppliers"],
     summary: "Give a phone number a staff login for this supplier",
     description:
-      "Creates the account if the number has never logged in, or turns an existing buyer account into staff. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.",
+      "Creates the account if the number has never logged in, or links an existing account to this supplier. Staff can still buy as themselves. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.",
     access: ["admin"],
     params: S.SupplierParams,
     body: S.AddStaffRequest,
@@ -52,7 +52,7 @@ export function registerStaffRoutes(api: ApiRouter) {
       if (existing?.role === "admin") {
         throw conflict("USER_IS_ADMIN", "This number belongs to a moderator account.");
       }
-      if (existing?.role === "supplier" && existing.supplierId && existing.supplierId !== params.supplierId) {
+      if (existing?.supplierId && existing.supplierId !== params.supplierId) {
         throw conflict("STAFF_OF_OTHER_SUPPLIER", "This number is already staff of another supplier.", {
           supplierId: existing.supplierId,
         });
@@ -60,8 +60,8 @@ export function registerStaffRoutes(api: ApiRouter) {
 
       const user = await prisma.user.upsert({
         where: { phone: body.phone },
-        update: { role: "supplier", supplierId: params.supplierId, ...(body.name && { name: body.name }) },
-        create: { phone: body.phone, role: "supplier", supplierId: params.supplierId, name: body.name ?? null },
+        update: { supplierId: params.supplierId, ...(body.name && { name: body.name }) },
+        create: { phone: body.phone, supplierId: params.supplierId, name: body.name ?? null },
       });
       console.info(`[staff] linked user=${user.id} supplier=${params.supplierId}`);
       return serializeUser(user);
@@ -74,15 +74,15 @@ export function registerStaffRoutes(api: ApiRouter) {
     tags: ["Suppliers"],
     summary: "Remove a staff login",
     description:
-      "The account becomes an ordinary buyer account again and loses supplier app access immediately, since roles are checked on every request.",
+      "The account loses supplier app access immediately, since the supplier link is checked on every request. It keeps its buyer history.",
     access: ["admin"],
     params: S.StaffParams,
     response: { status: 204, description: "Removed." },
     errors: [404],
     handler: async ({ params }) => {
       const removed = await prisma.user.updateMany({
-        where: { id: params.userId, supplierId: params.supplierId, role: "supplier" },
-        data: { role: "buyer", supplierId: null },
+        where: { id: params.userId, supplierId: params.supplierId },
+        data: { supplierId: null },
       });
       if (removed.count === 0) throw notFound("Staff login");
       console.info(`[staff] unlinked user=${params.userId} supplier=${params.supplierId}`);
