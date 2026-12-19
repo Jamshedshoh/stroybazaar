@@ -55,9 +55,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
+// Built by hand: React Native's URLSearchParams ignores an array of pairs, which silently
+// dropped the city filter on phones (web was fine).
 const query = (params: Record<string, string | undefined>) => {
-  const entries = Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1]));
-  return entries.length ? `?${new URLSearchParams(entries).toString()}` : '';
+  const parts = Object.entries(params)
+    .filter((entry): entry is [string, string] => Boolean(entry[1]))
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+  return parts.length ? `?${parts.join('&')}` : '';
 };
 
 // Login
