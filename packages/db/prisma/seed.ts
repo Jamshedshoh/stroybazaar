@@ -6,6 +6,8 @@ const t = (en: string, ru: string, tj: string) => ({ en, ru, tj });
 
 const dushanbeTileHouse = {
   name: "Dushanbe Tile House",
+  // Verified, so the default city can run the whole quote-request demo.
+  status: "verified",
   location: t("Korvon market, Dushanbe", "Рынок Корвон, Душанбе", "Бозори Корвон, Душанбе"),
   cities: ["dushanbe", "tursunzade"],
 } satisfies Prisma.SupplierUpdateInput;
@@ -100,7 +102,6 @@ async function main() {
     await prisma.supplier.create({
       data: {
         ...dushanbeTileHouse,
-        status: "pending",
         phones: ["+992 92 555 0303"],
         languages: ["ru"],
         products: {
@@ -124,7 +125,10 @@ async function main() {
     where: { name: "Ghafurov Cement Yard" },
     data: { cities: ["khujand", "istaravshan", "isfara"] },
   });
-  await prisma.supplier.updateMany({ where: { name: "Khujand Tile House" }, data: dushanbeTileHouse });
+  await prisma.supplier.updateMany({
+    where: { name: { in: ["Khujand Tile House", dushanbeTileHouse.name] } },
+    data: dushanbeTileHouse,
+  });
 
   const adminPhone = process.env.ADMIN_PHONE;
   if (adminPhone) {
