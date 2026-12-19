@@ -1,5 +1,5 @@
 import type { Admin } from "@stroybazaar/api-client";
-import { LOCALES, type Translator } from "@stroybazaar/shared";
+import { CITIES, cityName, LOCALES, type Translator } from "@stroybazaar/shared";
 import { Field, inputClass } from "@stroybazaar/ui";
 import type { AdminDictionary } from "@/lib/dictionaries";
 import { LocalizedInputs } from "./console-ui";
@@ -8,7 +8,7 @@ const LANGUAGE_NAMES = { tj: "Тоҷикӣ", ru: "Русский", en: "English"
 
 /** Inputs for creating or editing a supplier; submitted with the surrounding form. */
 export function SupplierFields({ supplier, i18n }: { supplier?: Admin["AdminSupplier"]; i18n: Translator<AdminDictionary> }) {
-  const { t } = i18n;
+  const { t, locale } = i18n;
   return (
     <div className="space-y-5">
       <Field label={t("field.name")}>
@@ -31,6 +31,23 @@ export function SupplierFields({ supplier, i18n }: { supplier?: Admin["AdminSupp
                 className="h-4 w-4 accent-brand-600"
               />
               {LANGUAGE_NAMES[code]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium text-stone-700">{t("field.cities")}</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {CITIES.map((city) => (
+            <label key={city} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="cities"
+                value={city}
+                defaultChecked={supplier ? supplier.cities.includes(city) : city === "khujand"}
+                className="h-4 w-4 accent-brand-600"
+              />
+              {cityName(city, locale)}
             </label>
           ))}
         </div>

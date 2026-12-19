@@ -37,7 +37,7 @@ const en: Tree = {
   },
   home: {
     greeting: 'Welcome to StroyBazaar',
-    subtitle: 'Compare materials from verified suppliers in Khujand and get them delivered to your site.',
+    subtitle: 'Compare materials from verified suppliers in Tajikistan and get them delivered to your site.',
     shopByCategory: 'Shop by category',
     featuredProducts: 'Popular materials',
     viewAll: 'View all',
@@ -88,7 +88,7 @@ const en: Tree = {
   checkout: {
     title: 'Checkout',
     deliveryAddress: 'Delivery address',
-    addressPlaceholder: 'Site address or landmark in Khujand',
+    addressPlaceholder: 'Site address or landmark',
     paymentMethod: 'Payment method',
     cod: 'Cash on delivery',
     codHint: 'Pay the supplier when materials arrive.',
@@ -201,7 +201,7 @@ const en: Tree = {
     retail: 'Retail buyer',
     wholesale: 'Contractor / wholesale buyer',
     aboutApp: 'About StroyBazaar',
-    aboutText: 'An asset-light marketplace connecting buyers with verified construction material suppliers in Khujand. Suppliers hold stock, set prices and deliver; the platform provides trust, discovery and the transaction flow.',
+    aboutText: 'An asset-light marketplace connecting buyers with verified construction material suppliers in Tajikistan. Suppliers hold stock, set prices and deliver; the platform provides trust, discovery and the transaction flow.',
   },
 };
 
@@ -238,7 +238,7 @@ const ru: Tree = {
   },
   home: {
     greeting: 'Добро пожаловать в StroyBazaar',
-    subtitle: 'Сравнивайте материалы проверенных поставщиков в Худжанде и доставляйте на объект.',
+    subtitle: 'Сравнивайте материалы проверенных поставщиков в Таджикистане и доставляйте на объект.',
     shopByCategory: 'Категории',
     featuredProducts: 'Популярные материалы',
     viewAll: 'Смотреть все',
@@ -289,7 +289,7 @@ const ru: Tree = {
   checkout: {
     title: 'Оформление',
     deliveryAddress: 'Адрес доставки',
-    addressPlaceholder: 'Адрес объекта или ориентир в Худжанде',
+    addressPlaceholder: 'Адрес объекта или ориентир',
     paymentMethod: 'Способ оплаты',
     cod: 'Оплата при получении',
     codHint: 'Оплатите поставщику при получении материалов.',
@@ -402,7 +402,7 @@ const ru: Tree = {
     retail: 'Розничный покупатель',
     wholesale: 'Подрядчик / оптовый покупатель',
     aboutApp: 'О StroyBazaar',
-    aboutText: 'Маркетплейс, соединяющий покупателей с проверенными поставщиками стройматериалов в Худжанде. Поставщики хранят товар, устанавливают цены и доставляют; платформа обеспечивает доверие, поиск и сделку.',
+    aboutText: 'Маркетплейс, соединяющий покупателей с проверенными поставщиками стройматериалов в Таджикистане. Поставщики хранят товар, устанавливают цены и доставляют; платформа обеспечивает доверие, поиск и сделку.',
   },
 };
 
@@ -439,7 +439,7 @@ const tj: Tree = {
   },
   home: {
     greeting: 'Хуш омадед ба StroyBazaar',
-    subtitle: 'Материалҳоро аз таъминкунандагони тасдиқшуда дар Хуҷанд муқоиса кунед ва ба макони сохтмон расонанд.',
+    subtitle: 'Материалҳоро аз таъминкунандагони тасдиқшуда дар Тоҷикистон муқоиса кунед ва ба макони сохтмон расонанд.',
     shopByCategory: 'Категорияҳо',
     featuredProducts: 'Материалҳои машҳур',
     viewAll: 'Ҳамаро дидан',
@@ -490,7 +490,7 @@ const tj: Tree = {
   checkout: {
     title: 'Харифтан',
     deliveryAddress: 'Суроғаи расонидан',
-    addressPlaceholder: 'Суроғаи макон ё нишона дар Хуҷанд',
+    addressPlaceholder: 'Суроғаи макон ё нишона',
     paymentMethod: 'Усули пардохт',
     cod: 'Пардохт ҳангоми гирифтан',
     codHint: 'Ҳангоми расидани маҳсулот ба таъминкунанда пардохт кунед.',
@@ -603,7 +603,7 @@ const tj: Tree = {
     retail: 'Харидори чакана',
     wholesale: 'Пудратчӣ / харидори яклухт',
     aboutApp: 'Дар бораи StroyBazaar',
-    aboutText: 'Маркетплейсе, ки харидоронро бо таъминкунандагони тасдиқшудаи маҳсулоти сохтмонӣ дар Хуҷанд мепайвандад. Таъминкунандагон мол доранд, нарх муайян мекунанд ва мерасонанд; платформа эътимод, ҷустуҷӯ ва муомиларо таъмин мекунад.',
+    aboutText: 'Маркетплейсе, ки харидоронро бо таъминкунандагони тасдиқшудаи маҳсулоти сохтмонӣ дар Тоҷикистон мепайвандад. Таъминкунандагон мол доранд, нарх муайян мекунанд ва мерасонанд; платформа эътимод, ҷустуҷӯ ва муомиларо таъмин мекунад.',
   },
 };
 

@@ -1,21 +1,28 @@
-import { prisma, Prisma } from "@stroybazaar/db";
+import { prisma, Prisma, type City } from "@stroybazaar/db";
 import { conflict, forbidden, notFound, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { rfqInclude, serializeRfq } from "../serializers";
-import { SupplierHeader, type SupplierHeaders, supplierIdOf, supplierOf } from "../supplier";
+import { SupplierHeader, type SupplierHeaders, supplierOf } from "../supplier";
 
 const UNDECIDED = { status: { in: ["open", "quoted"] } } satisfies Prisma.RfqWhereInput;
 
-/** Requests a supplier may see: any undecided one, plus decided ones they quoted on. */
-const visibleTo = (supplierId: string): Prisma.RfqWhereInput => ({
-  OR: [UNDECIDED, { quotes: { some: { supplierId } } }],
+/**
+ * Requests a supplier may see: undecided ones from cities it serves, plus any it quoted on.
+ * A supplier that leaves a city keeps the requests it already quoted on there.
+ */
+const visibleTo = (supplierId: string, cities: City[]): Prisma.RfqWhereInput => ({
+  OR: [{ ...UNDECIDED, city: { in: cities } }, { quotes: { some: { supplierId } } }],
 });
 
-function filterFor(supplierId: string, filter: z.infer<typeof S.RfqFilter> | undefined): Prisma.RfqWhereInput {
+export function filterFor(
+  supplierId: string,
+  cities: City[],
+  filter: z.infer<typeof S.RfqFilter> | undefined,
+): Prisma.RfqWhereInput {
   const quotedByMe = { quotes: { some: { supplierId } } };
   switch (filter) {
     case "open":
-      return { ...UNDECIDED, quotes: { none: { supplierId } } };
+      return { ...UNDECIDED, city: { in: cities }, quotes: { none: { supplierId } } };
     case "quoted":
       return { ...UNDECIDED, ...quotedByMe };
     case "won":
@@ -23,13 +30,13 @@ function filterFor(supplierId: string, filter: z.infer<typeof S.RfqFilter> | und
       // Narrowed to won/lost after loading, since Prisma cannot compare two columns.
       return { status: "awarded", ...quotedByMe };
     default:
-      return visibleTo(supplierId);
+      return visibleTo(supplierId, cities);
   }
 }
 
 async function visibleRfq(user: AuthUser, rfqId: string, headers: SupplierHeaders) {
-  const supplierId = supplierIdOf(user, headers);
-  const rfq = await prisma.rfq.findFirst({ where: { id: rfqId, ...visibleTo(supplierId) }, include: rfqInclude });
+  const { id: supplierId, cities } = await supplierOf(user, headers);
+  const rfq = await prisma.rfq.findFirst({ where: { id: rfqId, ...visibleTo(supplierId, cities) }, include: rfqInclude });
   if (!rfq) throw notFound("RFQ");
   return { rfq, supplierId };
 }
@@ -41,16 +48,16 @@ export function registerRfqRoutes(api: ApiRouter) {
     tags: ["Quote requests"],
     summary: "List buyers' quote requests",
     description:
-      "Without `filter`: every open request plus decided ones you quoted on. You only ever see your own quote; other suppliers' quotes are counted in `quoteCount`.",
+      "Without `filter`: every undecided request from a city you serve, plus any you quoted on. You only ever see your own quote; other suppliers' quotes are counted in `quoteCount`.",
     access: "authenticated",
     headers: SupplierHeader,
     query: z.object({ filter: S.RfqFilter.optional() }),
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.RFQ) },
     errors: [403, 409],
     handler: async ({ user, headers, query }) => {
-      const supplierId = supplierIdOf(user, headers);
+      const { id: supplierId, cities } = await supplierOf(user, headers);
       const rfqs = await prisma.rfq.findMany({
-        where: filterFor(supplierId, query.filter),
+        where: filterFor(supplierId, cities, query.filter),
         include: rfqInclude,
         orderBy: { createdAt: "desc" },
       });

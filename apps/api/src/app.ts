@@ -59,7 +59,7 @@ export function buildDocument(api: ApiRouter, options: Required<AppOptions>) {
       title: "StroyBazaar Marketplace API",
       version: "0.2.0",
       description: [
-        "Backend contract for the StroyBazaar construction-materials marketplace (Khujand), used by the mobile app and the supplier dashboard. Generated from the server's route definitions.",
+        "Backend contract for the StroyBazaar construction-materials marketplace in Tajikistan, used by the mobile app and the supplier dashboard. Generated from the server's route definitions.",
         "",
         "Conventions:",
         "- All request/response bodies are `application/json`.",

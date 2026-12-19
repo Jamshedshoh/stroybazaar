@@ -1,7 +1,7 @@
 "use server";
 
 import { ApiRequestError, createApiClient, unwrap, type Admin, type Api } from "@stroybazaar/api-client";
-import { isLocale } from "@stroybazaar/shared";
+import { isCity, isLocale } from "@stroybazaar/shared";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -99,6 +99,7 @@ function supplierFields(form: FormData) {
     location: localized(form, "location"),
     phones: lines(form, "phones"),
     languages: form.getAll("languages").filter(isLocale),
+    cities: form.getAll("cities").filter(isCity),
   };
 }
 

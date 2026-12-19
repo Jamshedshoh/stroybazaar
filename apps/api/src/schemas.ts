@@ -1,3 +1,4 @@
+import { City as CityEnum } from "@stroybazaar/db";
 import { z } from "@stroybazaar/server";
 
 // Component names match the original hand-written contract so existing mobile clients keep working.
@@ -13,6 +14,8 @@ export const Phone = z
   .openapi({ example: "+992925550101", description: "E.164 format." });
 
 export const Language = z.enum(["en", "ru", "tj"]).openapi("Language");
+
+export const City = z.enum(CityEnum).openapi("City", { example: "dushanbe" });
 
 export const LocalizedText = z
   .object({ en: z.string(), ru: z.string(), tj: z.string() })
@@ -36,6 +39,7 @@ export const Supplier = z
     location: LocalizedText,
     phones: z.array(z.string()).openapi({ example: ["+992 92 555 0101"] }),
     languages: z.array(Language),
+    cities: z.array(City).openapi({ description: "Cities where this supplier's listings appear." }),
     joinedAt: DateOnly,
   })
   .openapi("Supplier");
@@ -117,6 +121,10 @@ export const Quote = z
     deliveryDays: z.number().int().openapi({ example: 2 }),
     note: LocalizedText,
     createdAt: DateTime,
+    available: z.boolean().openapi({
+      example: true,
+      description: "False when the supplier no longer serves the request's city; such a quote can't be awarded.",
+    }),
   })
   .openapi("Quote");
 
@@ -126,6 +134,7 @@ export const RFQ = z
   .object({
     id: Id("rfq-1"),
     items: z.array(RFQItem),
+    city: City,
     deliveryLocation: z.string().openapi({ example: "Site X, Ghafurov district" }),
     neededBy: DateOnly,
     status: RFQStatus,
@@ -145,6 +154,7 @@ export const CreateRFQRequest = z
         }),
       )
       .min(1),
+    city: City,
     deliveryLocation: z.string().trim().min(1).openapi({ example: "Site X, Ghafurov district" }),
     neededBy: z.iso.date().openapi({ example: "2026-11-25" }),
   })
@@ -188,6 +198,7 @@ export const Order = z
     total: Money.openapi({ example: 750 }),
     paymentMethod: PaymentMethod,
     status: OrderStatus,
+    city: City,
     deliveryAddress: z.string().openapi({ example: "12 Lenin Street, Khujand" }),
     createdAt: DateTime,
     hasReview: z.boolean().openapi({ example: false }),
@@ -205,6 +216,7 @@ export const CreateOrderRequest = z
       )
       .min(1),
     paymentMethod: PaymentMethod,
+    city: City,
     deliveryAddress: z.string().trim().min(1).openapi({ example: "12 Lenin Street, Khujand" }),
   })
   .openapi("CreateOrderRequest");

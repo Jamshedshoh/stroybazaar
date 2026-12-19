@@ -4,14 +4,15 @@ import { CategoryIcon } from "@/components/category-icon";
 import { ProductCard } from "@/components/product-card";
 import { ButtonLink, Card } from "@stroybazaar/ui";
 import { api, getSupplierNames, unwrap } from "@/lib/api";
+import { getCity } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
 export default async function HomePage() {
-  const client = await api();
+  const [client, city] = await Promise.all([api(), getCity()]);
   const [i18n, categories, products, supplierNames] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/categories")),
-    unwrap(client.GET("/products")),
+    unwrap(client.GET("/products", { params: { query: { city } } })),
     getSupplierNames(),
   ]);
   const { t, text } = i18n;

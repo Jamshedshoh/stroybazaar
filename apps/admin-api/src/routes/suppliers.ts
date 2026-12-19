@@ -14,6 +14,7 @@ function serialize(supplier: Prisma.SupplierGetPayload<{ include: typeof include
     location: supplier.location as z.input<typeof S.LocalizedText>,
     phones: supplier.phones,
     languages: supplier.languages,
+    cities: supplier.cities,
     productCount: supplier._count.products,
     createdAt: supplier.createdAt.toISOString(),
   };

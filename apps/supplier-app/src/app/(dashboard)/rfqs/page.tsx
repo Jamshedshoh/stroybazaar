@@ -1,4 +1,5 @@
 import type { SupplierApi } from "@stroybazaar/api-client";
+import { cityName } from "@stroybazaar/shared";
 import { EmptyState, PageHeader } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RfqsPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
   const { filter: filterParam } = await searchParams;
   const filter = isFilter(filterParam) ? filterParam : undefined;
-  const [{ t, text, date, money }, rfqs] = await Promise.all([
+  const [{ t, text, date, money, locale }, rfqs] = await Promise.all([
     getI18n(),
     unwrap((await supplierApi()).GET("/rfqs", { params: { query: { filter } } })),
   ]);
@@ -43,7 +44,7 @@ export default async function RfqsPage({ searchParams }: { searchParams: Promise
               <div className="min-w-48 flex-1">
                 <p className="font-medium">{rfq.items.map((item) => text(item.productName)).join(", ")}</p>
                 <p className="text-sm text-stone-500">
-                  {rfq.deliveryLocation} · {t("field.neededBy")}: {date(rfq.neededBy)}
+                  {cityName(rfq.city, locale)}, {rfq.deliveryLocation} · {t("field.neededBy")}: {date(rfq.neededBy)}
                 </p>
               </div>
               <span className="text-sm text-stone-600">

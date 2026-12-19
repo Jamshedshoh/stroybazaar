@@ -22,7 +22,7 @@ export default function ProfileScreen({ navigation }: TabProps<'Profile'>) {
         </View>
         <View>
           <Text style={styles.name}>{t('profile.retail')}</Text>
-          <Text style={styles.subtitle}>Khujand, Tajikistan</Text>
+          <Text style={styles.subtitle}>Tajikistan</Text>
         </View>
       </View>
 

@@ -1,6 +1,8 @@
 # StroyBazaar
 
-Construction materials marketplace for Khujand.
+Construction materials marketplace for Tajikistan: Dushanbe, Khujand, Kulob, Bokhtar, Khorog, Isfara,
+Istaravshan, Panjakent and Tursunzade. Buyers choose their city in the header and see the suppliers who
+deliver there; suppliers choose their cities in supplier-app Settings.
 
 - [Local development](docs/development.md): setup, running, database, testing, troubleshooting
 - [API integration](docs/api-integration.md): connecting the mobile app
@@ -42,7 +44,7 @@ pnpm install
 cp .env.example .env
 podman compose up -d        # local Postgres on port 5433
 pnpm db:migrate             # apply migrations
-pnpm db:seed                # categories, demo suppliers and products, admin and supplier users
+pnpm db:seed                # categories, demo suppliers (Khujand and Dushanbe) and products, admin and supplier users
 pnpm dev                    # run all apps
 ```
 

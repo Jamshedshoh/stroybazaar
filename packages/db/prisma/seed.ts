@@ -1,8 +1,16 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
 const t = (en: string, ru: string, tj: string) => ({ en, ru, tj });
+
+const dushanbeTileHouse = {
+  name: "Dushanbe Tile House",
+  // Verified, so the default city can run the whole quote-request demo.
+  status: "verified",
+  location: t("Korvon market, Dushanbe", "Рынок Корвон, Душанбе", "Бозори Корвон, Душанбе"),
+  cities: ["dushanbe", "tursunzade"],
+} satisfies Prisma.SupplierUpdateInput;
 
 const categories = [
   { id: "cement", icon: "layers", name: t("Cement", "Цемент", "Семент") },
@@ -33,6 +41,7 @@ async function main() {
         location: t("Ghafurov district, Khujand", "Гафуровский район, Худжанд", "Ноҳияи Ғафуров, Хуҷанд"),
         phones: ["+992 92 555 0101"],
         languages: ["ru", "tj"],
+        cities: ["khujand", "istaravshan", "isfara"],
         products: {
           create: [
             {
@@ -65,6 +74,7 @@ async function main() {
         location: t("Panjshanbe market, Khujand", "Рынок Панчшанбе, Худжанд", "Бозори Панҷшанбе, Хуҷанд"),
         phones: ["+992 92 555 0202"],
         languages: ["ru", "tj", "en"],
+        cities: ["khujand"],
         products: {
           create: [
             {
@@ -91,9 +101,7 @@ async function main() {
 
     await prisma.supplier.create({
       data: {
-        name: "Khujand Tile House",
-        status: "pending",
-        location: t("Lenin Street, Khujand", "Улица Ленина, Худжанд", "Кӯчаи Ленин, Хуҷанд"),
+        ...dushanbeTileHouse,
         phones: ["+992 92 555 0303"],
         languages: ["ru"],
         products: {
@@ -111,6 +119,16 @@ async function main() {
       },
     });
   }
+
+  // Databases seeded before cities existed: move the demo suppliers to their cities.
+  await prisma.supplier.updateMany({
+    where: { name: "Ghafurov Cement Yard" },
+    data: { cities: ["khujand", "istaravshan", "isfara"] },
+  });
+  await prisma.supplier.updateMany({
+    where: { name: { in: ["Khujand Tile House", dushanbeTileHouse.name] } },
+    data: dushanbeTileHouse,
+  });
 
   const adminPhone = process.env.ADMIN_PHONE;
   if (adminPhone) {

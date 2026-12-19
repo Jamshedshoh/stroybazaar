@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AwardButton, SimulateQuotesButton } from "@/components/rfq-actions";
+import { CityNotice } from "@/components/city-notice";
 import { RfqStatusBadge } from "@/components/status";
 import { Badge, Card, cx } from "@stroybazaar/ui";
 import { api, requireViewer, unwrap } from "@/lib/api";
 import { DEMO_ENABLED } from "@/lib/config";
 import { getI18n } from "@/lib/i18n";
+import { cityName } from "@stroybazaar/shared";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("rfq.title") };
@@ -21,7 +23,8 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
   if (!rfq) notFound();
 
   const [i18n, suppliers] = await Promise.all([getI18n(), unwrap(client.GET("/suppliers"))]);
-  const { t, text, money, number, date } = i18n;
+  const { t, text, money, number, date, locale } = i18n;
+  const rfqCity = cityName(rfq.city, locale);
   const supplierById = new Map(suppliers.map((s) => [s.id, s]));
   const best = rfq.quotes.reduce<number | undefined>((min, q) => (min === undefined || q.total < min ? q.total : min), undefined);
   const awarded = rfq.quotes.find((q) => q.id === rfq.awardedQuoteId);
@@ -36,7 +39,9 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
         <h1 className="text-2xl font-semibold tracking-tight">{rfq.deliveryLocation}</h1>
         <RfqStatusBadge status={rfq.status} i18n={i18n} />
       </div>
-      <p className="text-stone-600">{t("rfq.neededBy", { date: date(rfq.neededBy) })}</p>
+      <p className="text-stone-600">
+        {rfqCity} · {t("rfq.neededBy", { date: date(rfq.neededBy) })}
+      </p>
 
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <Card className="h-fit overflow-hidden">
@@ -89,7 +94,12 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
                     <p className="text-sm text-stone-500">{t("rfq.detail.delivery", { days: quote.deliveryDays })}</p>
                   </div>
                   <p className="text-xl font-semibold">{money(quote.total)}</p>
-                  {rfq.status !== "awarded" && <AwardButton rfqId={rfq.id} quoteId={quote.id} />}
+                  {rfq.status !== "awarded" &&
+                    (quote.available ? (
+                      <AwardButton rfqId={rfq.id} quoteId={quote.id} />
+                    ) : (
+                      <CityNotice>{t("city.quoteUnavailable", { city: rfqCity })}</CityNotice>
+                    ))}
                   {isAwarded && <Badge tone="success">{t("rfq.detail.awarded")}</Badge>}
                 </Card>
               );

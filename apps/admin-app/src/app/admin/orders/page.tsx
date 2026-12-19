@@ -1,3 +1,4 @@
+import { cityName } from "@stroybazaar/shared";
 import type { Api } from "@stroybazaar/api-client";
 import { Field, inputClass, PageHeader } from "@stroybazaar/ui";
 import type { Metadata } from "next";
@@ -27,7 +28,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const page = Math.max(1, Number(query.page) || 1);
   const filters = { status, supplierId: query.supplierId || undefined, from: query.from || undefined, to: query.to || undefined };
   const client = await admin();
-  const [{ t, money, dateTime }, orders, suppliers] = await Promise.all([
+  const [{ t, money, dateTime, locale }, orders, suppliers] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/orders", { params: { query: { ...filters, page, pageSize: 25 } } })),
     unwrap(client.GET("/suppliers", { params: { query: { pageSize: 100 } } })),
@@ -59,15 +60,16 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         </Field>
       </FilterBar>
       <Table
-        head={[t("field.order"), t("common.created"), t("field.buyer"), t("field.supplier"), t("field.total"), t("field.payment"), t("field.status"), t("field.commission")]}
+        head={[t("field.order"), t("common.created"), t("field.buyer"), t("field.supplier"), t("field.city"), t("field.total"), t("field.payment"), t("field.status"), t("field.commission")]}
       >
-        {orders.items.length === 0 && <EmptyRow colSpan={8} t={t} />}
+        {orders.items.length === 0 && <EmptyRow colSpan={9} t={t} />}
         {orders.items.map((order) => (
           <tr key={order.id}>
             <Td className="font-mono text-xs">#{shortId(order.id)}</Td>
             <Td className="whitespace-nowrap text-stone-500">{dateTime(order.createdAt)}</Td>
             <Td className="whitespace-nowrap">{order.buyerPhone}</Td>
             <Td>{order.supplierName}</Td>
+            <Td>{cityName(order.city, locale)}</Td>
             <Td className="font-medium whitespace-nowrap">{money(order.total)}</Td>
             <Td>{t(`payment.${order.paymentMethod}`)}</Td>
             <Td>

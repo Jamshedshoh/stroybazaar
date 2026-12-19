@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RfqBuilder } from "@/components/rfq-builder";
 import { PageHeader } from "@stroybazaar/ui";
 import { api, getSupplierNames, requireViewer, unwrap } from "@/lib/api";
+import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,10 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewRfqPage({ searchParams }: { searchParams: Promise<{ product?: string }> }) {
   const { product } = await searchParams;
   await requireViewer("/rfqs/new");
-  const client = await api();
+  const [client, { city, label: cityLabel }] = await Promise.all([api(), getCityLabel()]);
   const [{ t }, products, categories, supplierNames] = await Promise.all([
     getI18n(),
-    unwrap(client.GET("/products")),
+    unwrap(client.GET("/products", { params: { query: { city } } })),
     unwrap(client.GET("/categories")),
     getSupplierNames(),
   ]);
@@ -27,6 +28,7 @@ export default async function NewRfqPage({ searchParams }: { searchParams: Promi
         categories={categories}
         supplierNames={Object.fromEntries(supplierNames)}
         initialProductId={product}
+        cityLabel={cityLabel}
       />
     </div>
   );

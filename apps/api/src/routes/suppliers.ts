@@ -16,10 +16,13 @@ export function registerSupplierRoutes(api: ApiRouter) {
     tags: ["Suppliers"],
     summary: "List suppliers (verified first)",
     access: "public",
+    query: z.object({
+      city: S.City.optional().openapi({ description: "Only suppliers serving this city." }),
+    }),
     response: { status: 200, description: "OK. Verified first, then by rating.", schema: z.array(S.Supplier) },
-    handler: async () => {
+    handler: async ({ query }) => {
       const suppliers = await prisma.supplier.findMany({
-        where: { status: { not: "suspended" } },
+        where: { status: { not: "suspended" }, cities: query.city && { has: query.city } },
         orderBy: [{ rating: "desc" }, { name: "asc" }],
       });
       const verified = suppliers.filter((s) => s.status === "verified");

@@ -27,6 +27,19 @@ enum Language {
   tj
 }
 
+// Matches CITIES in @stroybazaar/shared.
+enum City {
+  dushanbe
+  khujand
+  kulob
+  bokhtar
+  khorog
+  isfara
+  istaravshan
+  panjakent
+  tursunzade
+}
+
 enum SupplierStatus {
   pending
   verified
@@ -118,6 +131,8 @@ model Supplier {
   location    Json
   phones      String[]
   languages   Language[]
+  // Cities where the supplier's listings appear; never empty.
+  cities      City[]         @default([khujand])
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -177,6 +192,7 @@ model Rfq {
   id               String    @id @default(cuid())
   buyerId          String
   buyer            User      @relation(fields: [buyerId], references: [id])
+  city             City
   deliveryLocation String
   neededBy         DateTime  @db.Date
   status           RfqStatus @default(open)
@@ -189,6 +205,7 @@ model Rfq {
 
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([status])
+  @@index([city, status])
 }
 
 model RfqItem {
@@ -227,6 +244,7 @@ model Order {
   total             Decimal       @db.Decimal(12, 2)
   paymentMethod     PaymentMethod
   status            OrderStatus   @default(placed)
+  city              City
   deliveryAddress   String
   receiptConfirmedAt DateTime?
   createdAt         DateTime      @default(now())

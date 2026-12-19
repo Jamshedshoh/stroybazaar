@@ -20,11 +20,14 @@ export function RfqBuilder({
   categories,
   supplierNames,
   initialProductId,
+  cityLabel,
 }: {
   products: Api["Product"][];
   categories: Api["Category"][];
   supplierNames: Record<string, string>;
   initialProductId?: string;
+  /** The buyer's chosen city; the request goes to suppliers serving it. */
+  cityLabel: string;
 }) {
   const { t, text } = useI18n();
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
@@ -119,6 +122,9 @@ export function RfqBuilder({
       </Card>
 
       <Card className="grid gap-4 p-5 sm:grid-cols-2">
+        <Field label={t("city.label")}>
+          <p className="py-2 text-sm font-medium">{cityLabel}</p>
+        </Field>
         <Field label={t("rfq.form.location")}>
           <input name="deliveryLocation" required placeholder={t("rfq.form.locationPlaceholder")} className={inputClass} />
         </Field>

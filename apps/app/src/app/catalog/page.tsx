@@ -5,6 +5,7 @@ import { CategoryIcon } from "@/components/category-icon";
 import { ProductCard } from "@/components/product-card";
 import { buttonClass, cx, EmptyState, inputClass, PageHeader } from "@stroybazaar/ui";
 import { api, getSupplierNames, unwrap } from "@/lib/api";
+import { getCity } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +23,7 @@ export default async function CatalogPage({
   const [i18n, categories, products, supplierNames] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/categories")),
-    unwrap(client.GET("/products", { params: { query: { categoryId: category, search } } })),
+    unwrap(client.GET("/products", { params: { query: { categoryId: category, search, city: await getCity() } } })),
     getSupplierNames(),
   ]);
   const { t, text } = i18n;

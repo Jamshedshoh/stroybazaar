@@ -54,7 +54,7 @@ describe("admin-api", () => {
     const created = await http()
       .post("/v1/suppliers")
       .set(bearer(adminToken))
-      .send({ name: "Cement Yard", location: t("Khujand"), phones: ["+992 92 555 0101"], languages: ["ru"] })
+      .send({ name: "Cement Yard", location: t("Khujand"), phones: ["+992 92 555 0101"], languages: ["ru"], cities: ["khujand"] })
       .expect(201);
     expect(created.body).toMatchObject({ status: "pending", productCount: 0 });
 
@@ -80,6 +80,24 @@ describe("admin-api", () => {
     // Users are multirole: staff can also be moderators.
     const staffModerator = await http().patch(`/v1/users/${buyer.id}`).set(bearer(adminToken)).send({ role: "admin" }).expect(200);
     expect(staffModerator.body).toMatchObject({ role: "admin", suppliers: [{ id: created.body.id }] });
+  });
+
+  it("sets a supplier's cities", async () => {
+    const body = { name: "Pamir Build", location: t("Khorog"), phones: ["+992 92 555 0404"], languages: ["tj"] };
+    await http().post("/v1/suppliers").set(bearer(adminToken)).send(body).expect(422);
+    const created = await http()
+      .post("/v1/suppliers")
+      .set(bearer(adminToken))
+      .send({ ...body, cities: ["khorog"] })
+      .expect(201);
+    expect(created.body.cities).toEqual(["khorog"]);
+
+    const url = `/v1/suppliers/${created.body.id}`;
+    const updated = await http().patch(url).set(bearer(adminToken)).send({ cities: ["khorog", "dushanbe"] }).expect(200);
+    expect(updated.body.cities).toEqual(["khorog", "dushanbe"]);
+    await http().patch(url).set(bearer(adminToken)).send({ cities: [] }).expect(422);
+    const list = await http().get("/v1/suppliers").set(bearer(adminToken)).expect(200);
+    expect(list.body.items[0].cities).toEqual(["khorog", "dushanbe"]);
   });
 
   it("manages a supplier's staff logins", async () => {
@@ -183,7 +201,7 @@ describe("admin-api", () => {
       await prisma.user.update({ where: { id: staffId }, data: { lastLoginAt: at(3) } });
       await prisma.user.update({ where: { id: adminId }, data: { lastLoginAt: at(0) } });
       await prisma.order.create({
-        data: { buyerId: staffId, supplierId, total: 100, paymentMethod: "cod", deliveryAddress: "X" },
+        data: { buyerId: staffId, supplierId, total: 100, paymentMethod: "cod", city: "khujand", deliveryAddress: "X" },
       });
     });
 
@@ -207,7 +225,7 @@ describe("admin-api", () => {
     });
 
     it("counts buyers by orders and RFQs as well as buyer logins", async () => {
-      await prisma.rfq.create({ data: { buyerId: neverId, deliveryLocation: "X", neededBy: new Date("2027-01-01") } });
+      await prisma.rfq.create({ data: { buyerId: neverId, city: "khujand", deliveryLocation: "X", neededBy: new Date("2027-01-01") } });
       expect(ids(await get("/v1/users?type=buyer")).sort()).toEqual([buyerId, staffId, neverId].sort());
     });
 
@@ -259,7 +277,7 @@ describe("admin-api", () => {
     const buyer = await prisma.user.findUniqueOrThrow({ where: { phone: "+992925550101" } });
     for (const [status, total] of [["confirmed_receipt", 1000], ["delivered", 500], ["placed", 200]] as const) {
       const order = await prisma.order.create({
-        data: { buyerId: buyer.id, supplierId: supplier.id, total, paymentMethod: "cod", status, deliveryAddress: "X" },
+        data: { buyerId: buyer.id, supplierId: supplier.id, total, paymentMethod: "cod", status, city: "khujand", deliveryAddress: "X" },
       });
       if (status === "confirmed_receipt") {
         await prisma.commission.create({ data: { orderId: order.id, rate: 0.02, amount: 20 } });

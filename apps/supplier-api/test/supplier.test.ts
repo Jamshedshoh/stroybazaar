@@ -72,10 +72,11 @@ async function createProduct(token = staffToken, body: object = productBody, act
   return res.body as { id: string };
 }
 
-async function createRfq(productId: string) {
+async function createRfq(productId: string, city: "khujand" | "kulob" = "khujand") {
   return prisma.rfq.create({
     data: {
       buyerId,
+      city,
       deliveryLocation: "Site X",
       neededBy: new Date("2030-01-01"),
       items: { create: [{ productId, quantity: 200 }] },
@@ -203,6 +204,7 @@ describe("supplier-api", () => {
     const order = await prisma.order.create({
       data: {
         buyerId,
+        city: "khujand",
         supplierId,
         total: 780,
         paymentMethod: "cod",
@@ -211,7 +213,7 @@ describe("supplier-api", () => {
       },
     });
     await prisma.order.create({
-      data: { buyerId, supplierId, total: 500, paymentMethod: "cod", deliveryAddress: "X", status: "confirmed_receipt", receiptConfirmedAt: new Date() },
+      data: { buyerId, supplierId, total: 500, paymentMethod: "cod", city: "khujand", deliveryAddress: "X", status: "confirmed_receipt", receiptConfirmedAt: new Date() },
     });
 
     await http().get(`/v1/orders/${order.id}`).set(bearer(otherStaffToken)).expect(404);
@@ -259,7 +261,7 @@ describe("supplier-api", () => {
       const theirs = await createProduct(otherStaffToken);
       await createRfq(theirs.id);
       await prisma.order.create({
-        data: { buyerId, supplierId: otherSupplierId, total: 100, paymentMethod: "cod", deliveryAddress: "X" },
+        data: { buyerId, supplierId: otherSupplierId, total: 100, paymentMethod: "cod", city: "khujand", deliveryAddress: "X" },
       });
 
       const asMine = await http().get("/v1/products").set(bearer(bothToken)).set(as(supplierId)).expect(200);
@@ -300,6 +302,75 @@ describe("supplier-api", () => {
       const me = await http().get("/v1/me").set(bearer(staffToken)).expect(200);
       expect(me.body.supplier).toMatchObject({ id: supplierId });
       expect(me.body.suppliers).toEqual([{ id: supplierId, name: "Mine", status: "verified" }]);
+    });
+  });
+
+  describe("cities", () => {
+    const quote = (rfqId: string) =>
+      http().post(`/v1/rfqs/${rfqId}/quotes`).set(bearer(staffToken)).send({ total: 15000, deliveryDays: 1, note: t("Mine") });
+
+    it("saves the supplier's cities", async () => {
+      const res = await http()
+        .put("/v1/me/cities")
+        .set(bearer(staffToken))
+        .send({ cities: ["dushanbe", "kulob"] })
+        .expect(200);
+      expect(res.body.cities).toEqual(["dushanbe", "kulob"]);
+      const me = await http().get("/v1/me").set(bearer(staffToken)).expect(200);
+      expect(me.body.supplier.cities).toEqual(["dushanbe", "kulob"]);
+    });
+
+    it("needs at least one city", async () => {
+      await http().put("/v1/me/cities").set(bearer(staffToken)).send({ cities: [] }).expect(422);
+      await http().put("/v1/me/cities").set(bearer(staffToken)).send({ cities: ["kulob", "kulob"] }).expect(422);
+      const supplier = await prisma.supplier.findUniqueOrThrow({ where: { id: supplierId } });
+      expect(supplier.cities).toEqual(["khujand"]);
+    });
+
+    it("sets cities only for the chosen supplier", async () => {
+      await http()
+        .put("/v1/me/cities")
+        .set(bearer(bothToken))
+        .set(as(otherSupplierId))
+        .send({ cities: ["khorog"] })
+        .expect(200);
+      expect((await prisma.supplier.findUniqueOrThrow({ where: { id: otherSupplierId } })).cities).toEqual(["khorog"]);
+      expect((await prisma.supplier.findUniqueOrThrow({ where: { id: supplierId } })).cities).toEqual(["khujand"]);
+    });
+
+    it("shows only open requests from its cities", async () => {
+      const product = await createProduct();
+      const far = await createRfq(product.id, "kulob");
+      const near = await createRfq(product.id, "khujand");
+
+      const all = await http().get("/v1/rfqs").set(bearer(staffToken)).expect(200);
+      expect(all.body.map((r: { id: string }) => r.id)).toEqual([near.id]);
+      expect(all.body[0].city).toBe("khujand");
+      const open = await http().get("/v1/rfqs?filter=open").set(bearer(staffToken)).expect(200);
+      expect(open.body.map((r: { id: string }) => r.id)).toEqual([near.id]);
+      await http().get(`/v1/rfqs/${far.id}`).set(bearer(staffToken)).expect(404);
+      await quote(far.id).expect(404);
+    });
+
+    it("keeps a request it quoted on after leaving the city", async () => {
+      const product = await createProduct();
+      const rfq = await createRfq(product.id, "khujand");
+      await quote(rfq.id).expect(201);
+      await http().put("/v1/me/cities").set(bearer(staffToken)).send({ cities: ["dushanbe"] }).expect(200);
+
+      const all = await http().get("/v1/rfqs").set(bearer(staffToken)).expect(200);
+      expect(all.body.map((r: { id: string }) => r.id)).toEqual([rfq.id]);
+      const quoted = await http().get("/v1/rfqs?filter=quoted").set(bearer(staffToken)).expect(200);
+      expect(quoted.body.map((r: { id: string }) => r.id)).toEqual([rfq.id]);
+      await http().get(`/v1/rfqs/${rfq.id}`).set(bearer(staffToken)).expect(200);
+    });
+
+    it("counts only requests from its cities on the dashboard", async () => {
+      const product = await createProduct();
+      await createRfq(product.id, "khujand");
+      await createRfq(product.id, "kulob");
+      const res = await http().get("/v1/dashboard").set(bearer(staffToken)).expect(200);
+      expect(res.body.rfqs.awaitingQuote).toBe(1);
     });
   });
 });

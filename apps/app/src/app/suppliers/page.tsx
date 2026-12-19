@@ -2,8 +2,9 @@ import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SupplierBadge } from "@/components/supplier";
-import { PageHeader } from "@stroybazaar/ui";
+import { EmptyState, PageHeader } from "@stroybazaar/ui";
 import { api, unwrap } from "@/lib/api";
+import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,12 +12,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SuppliersPage() {
-  const [i18n, suppliers] = await Promise.all([getI18n(), unwrap((await api()).GET("/suppliers"))]);
+  const { city, label } = await getCityLabel();
+  const [i18n, suppliers] = await Promise.all([
+    getI18n(),
+    unwrap((await api()).GET("/suppliers", { params: { query: { city } } })),
+  ]);
   const { t, text } = i18n;
 
   return (
     <>
       <PageHeader title={t("suppliers.title")} subtitle={t("suppliers.subtitle")} />
+      {suppliers.length === 0 && <EmptyState>{t("city.noSuppliers", { city: label })}</EmptyState>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {suppliers.map((supplier) => (
           <Link

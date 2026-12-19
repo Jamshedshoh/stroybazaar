@@ -13,6 +13,7 @@ const listedProduct = {
 const ProductsQuery = z.object({
   categoryId: z.string().optional().openapi({ example: "cement" }),
   supplierId: z.string().optional().openapi({ example: "sup-1" }),
+  city: S.City.optional().openapi({ description: "Only products of suppliers serving this city." }),
   search: z
     .string()
     .trim()
@@ -71,7 +72,13 @@ export function registerCatalogRoutes(api: ApiRouter) {
     handler: async ({ query }) => {
       const ids = query.search ? await searchProductIds(query.search) : undefined;
       const products = await prisma.product.findMany({
-        where: { ...listedProduct, categoryId: query.categoryId, supplierId: query.supplierId, id: ids && { in: ids } },
+        where: {
+          ...listedProduct,
+          ...(query.city && { supplier: { ...listedProduct.supplier, cities: { has: query.city } } }),
+          categoryId: query.categoryId,
+          supplierId: query.supplierId,
+          id: ids && { in: ids },
+        },
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });

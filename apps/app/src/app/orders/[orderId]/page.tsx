@@ -7,6 +7,7 @@ import { ORDER_STEPS, OrderStatusBadge } from "@/components/status";
 import { Card, cx } from "@stroybazaar/ui";
 import { api, getSupplierNames, requireViewer } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
+import { cityName } from "@stroybazaar/shared";
 import { shortId } from "@/lib/format";
 
 export async function generateMetadata({ params }: { params: Promise<{ orderId: string }> }): Promise<Metadata> {
@@ -85,7 +86,9 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           <Card className="space-y-3 p-5 text-sm">
             <div>
               <p className="text-stone-500">{t("orders.address")}</p>
-              <p className="font-medium">{order.deliveryAddress}</p>
+              <p className="font-medium">
+                {order.deliveryAddress}, {cityName(order.city, i18n.locale)}
+              </p>
             </div>
             <div>
               <p className="text-stone-500">{t("orders.payment")}</p>
