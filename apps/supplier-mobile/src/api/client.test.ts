@@ -1,0 +1,54 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSession } from '@/store/session';
+import { useLocale } from '@/store/locale';
+import { ApiError, media, supplier, SUPPLIER_API_URL } from './client';
+
+const respond = (status: number, body: unknown) =>
+  vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+
+describe('API client', () => {
+  beforeEach(() => {
+    useSession.setState({ token: 'tok', phone: '+992900000001', supplierId: 's1' });
+    useLocale.setState({ locale: 'tj' });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends the login, the supplier and the language', async () => {
+    const fetch = respond(200, { ok: true });
+    vi.stubGlobal('fetch', fetch);
+    await supplier.get('/orders?status=placed');
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${SUPPLIER_API_URL}/orders?status=placed`);
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Supplier-Id': 's1', 'Accept-Language': 'tj' });
+  });
+
+  it('sends JSON bodies', async () => {
+    const fetch = respond(200, {});
+    vi.stubGlobal('fetch', fetch);
+    await supplier.patch('/orders/A1', { status: 'confirmed' });
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.method).toBe('PATCH');
+    expect(init.body).toBe('{"status":"confirmed"}');
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/json' });
+  });
+
+  it('401 clears session', async () => {
+    vi.stubGlobal('fetch', respond(401, { code: 'UNAUTHORIZED', message: 'Log in again.' }));
+    await expect(supplier.get('/me')).rejects.toMatchObject({ status: 401 });
+    expect(useSession.getState().token).toBeNull();
+    expect(useSession.getState().supplierId).toBeNull();
+  });
+
+  it('error message from API body', async () => {
+    vi.stubGlobal('fetch', respond(409, { code: 'NOT_VERIFIED', message: 'Your supplier account is not verified yet.' }));
+    const error = await supplier.post('/rfqs/r1/quotes', {}).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 409, code: 'NOT_VERIFIED', message: 'Your supplier account is not verified yet.' });
+    expect(useSession.getState().token).toBe('tok');
+  });
+
+  it('says which server it could not reach', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Network request failed'); }));
+    await expect(media.get('/library')).rejects.toThrow('http://localhost:4003');
+  });
+});

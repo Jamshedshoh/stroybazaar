@@ -2,24 +2,20 @@ import 'react-native-gesture-handler';
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Text } from 'react-native';
-import { Screen } from '@/components/ui';
-import { useT } from '@/i18n';
-
-function Placeholder() {
-  const { t } = useT();
-  return (
-    <Screen>
-      <Text>{t('app.title')}</Text>
-    </Screen>
-  );
-}
+import { NavigationContainer } from '@react-navigation/native';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from '@/api/queryClient';
+import RootNavigator from '@/navigation';
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Placeholder />
+      <QueryClientProvider client={queryClient}>
+        <NavigationContainer>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </NavigationContainer>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,0 +1,96 @@
+import type { MediaApi } from '@stroybazaar/api-client';
+import { translator } from '@/i18n';
+import { useLocale } from '@/store/locale';
+import { useSession } from '@/store/session';
+
+const base = (value: string | undefined, fallback: string) => (value ?? fallback).replace(/\/$/, '');
+
+/**
+ * Where the APIs are. On a phone, `localhost` is the phone itself: set these to your
+ * computer's LAN address (see .env.example).
+ */
+export const API_URL = base(process.env.EXPO_PUBLIC_API_URL, 'http://localhost:4000/v1');
+export const SUPPLIER_API_URL = base(process.env.EXPO_PUBLIC_SUPPLIER_API_URL, 'http://localhost:4002/v1');
+export const MEDIA_API_URL = base(process.env.EXPO_PUBLIC_MEDIA_API_URL, 'http://localhost:4003/v1');
+
+/** An error response from an API (`{ code, message }`), or 0 / NETWORK when it can't be reached. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+interface Options {
+  method?: string;
+  body?: unknown;
+  form?: FormData;
+  /** Send the login and X-Supplier-Id (supplier-api, media-api). */
+  asSupplier?: boolean;
+}
+
+async function call<T>(root: string, path: string, { method = 'GET', body, form, asSupplier = true }: Options = {}): Promise<T> {
+  const { token, supplierId, signOut } = useSession.getState();
+  const locale = useLocale.getState().locale;
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': locale };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (asSupplier && token) headers.Authorization = `Bearer ${token}`;
+  if (asSupplier && supplierId) headers['X-Supplier-Id'] = supplierId;
+
+  let response: Response;
+  try {
+    response = await fetch(`${root}${path}`, {
+      method,
+      headers,
+      body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', translator(locale).t('common.offline', { url: root }));
+  }
+  if (response.status === 204) return undefined as T;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    // An expired or revoked login: forget it so the app asks again.
+    if (response.status === 401 && asSupplier && token) signOut();
+    throw new ApiError(response.status, data.code ?? 'HTTP_ERROR', data.message ?? translator(locale).t('common.error'));
+  }
+  return data as T;
+}
+
+const client = (root: string) => ({
+  get: <T>(path: string) => call<T>(root, path),
+  post: <T>(path: string, body: unknown) => call<T>(root, path, { method: 'POST', body }),
+  patch: <T>(path: string, body: unknown) => call<T>(root, path, { method: 'PATCH', body }),
+  put: <T>(path: string, body: unknown) => call<T>(root, path, { method: 'PUT', body }),
+  delete: <T>(path: string) => call<T>(root, path, { method: 'DELETE' }),
+});
+
+export const supplier = client(SUPPLIER_API_URL);
+
+export const media = {
+  ...client(MEDIA_API_URL),
+  /** Upload an image (JPEG, PNG or WebP, at most 5 MB) as one of your supplier's uploads. */
+  upload(file: { uri: string; name: string; type: string }, caption?: string): Promise<MediaApi['Media']> {
+    const form = new FormData();
+    // React Native sends a { uri, name, type } object as a file part.
+    form.append('file', file as unknown as Blob);
+    if (caption?.trim()) form.append('caption', caption.trim());
+    return call(MEDIA_API_URL, '/uploads', { method: 'POST', form });
+  },
+};
+
+/** Phone login, from the public api that every app shares. */
+export const auth = {
+  requestOtp: (phone: string) =>
+    call<{ sent: boolean; expiresIn: number }>(API_URL, '/auth/otp/request', { method: 'POST', body: { phone }, asSupplier: false }),
+  verifyOtp: (phone: string, code: string) =>
+    call<{ token: string }>(API_URL, '/auth/otp/verify', { method: 'POST', body: { phone, code }, asSupplier: false }),
+};
+
+/** A message to show for any error. */
+export const errorText = (error: unknown, fallback: string) =>
+  error instanceof Error && error.message ? error.message : fallback;

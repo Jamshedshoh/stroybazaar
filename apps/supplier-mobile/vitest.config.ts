@@ -4,6 +4,11 @@ import { defineConfig } from 'vitest/config';
 // Unit tests cover the app's plain modules (API client, forms, translations); screens are
 // checked by bundling and by screenshots of the web build.
 export default defineConfig({
-  resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, 'src'),
+      '@react-native-async-storage/async-storage': path.resolve(__dirname, 'test/async-storage.ts'),
+    },
+  },
   test: { include: ['src/**/*.test.ts'] },
 });
