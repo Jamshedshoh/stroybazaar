@@ -1,3 +1,4 @@
+import { cityName } from "@stroybazaar/shared";
 import type { Admin } from "@stroybazaar/api-client";
 import { ButtonLink, Field, inputClass, PageHeader } from "@stroybazaar/ui";
 import { Plus } from "lucide-react";
@@ -30,7 +31,7 @@ export default async function SuppliersPage({
     ? (query.status as Admin["SupplierStatus"])
     : undefined;
   const page = Math.max(1, Number(query.page) || 1);
-  const [{ t, text, date }, result] = await Promise.all([
+  const [{ t, text, date, locale }, result] = await Promise.all([
     getI18n(),
     unwrap(
       (await admin()).GET("/suppliers", {
@@ -61,8 +62,8 @@ export default async function SuppliersPage({
           options={SUPPLIER_STATUSES.map((s) => ({ value: s, label: t(`supplierStatus.${s}`) }))}
         />
       </FilterBar>
-      <Table head={[t("field.name"), t("field.status"), t("field.location"), t("field.products"), t("field.rating"), t("common.created")]}>
-        {result.items.length === 0 && <EmptyRow colSpan={6} t={t} />}
+      <Table head={[t("field.name"), t("field.status"), t("field.location"), t("field.cities"), t("field.products"), t("field.rating"), t("common.created")]}>
+        {result.items.length === 0 && <EmptyRow colSpan={7} t={t} />}
         {result.items.map((supplier) => (
           <tr key={supplier.id} className="hover:bg-stone-50">
             <Td>
@@ -75,6 +76,7 @@ export default async function SuppliersPage({
               <SupplierStatusBadge status={supplier.status} t={t} />
             </Td>
             <Td>{text(supplier.location)}</Td>
+            <Td>{supplier.cities.map((city) => cityName(city, locale)).join(", ")}</Td>
             <Td>{supplier.productCount}</Td>
             <Td>{supplier.reviewCount > 0 ? `${supplier.rating.toFixed(1)} (${supplier.reviewCount})` : "—"}</Td>
             <Td className="whitespace-nowrap text-stone-500">{date(supplier.createdAt)}</Td>
