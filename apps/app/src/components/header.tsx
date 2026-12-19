@@ -3,14 +3,16 @@ import { ShoppingCart, User } from "lucide-react";
 import Link from "next/link";
 import { logout, setLocale } from "@/lib/actions";
 import { getViewer } from "@/lib/api";
+import { getCity } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 import { CartCount } from "./cart";
+import { CitySelect } from "./city-select";
 import { buttonClass, cx } from "@stroybazaar/ui";
 
 export const LOCALE_LABELS = { tj: "Тоҷ", ru: "Рус", en: "Eng" } as const;
 
 export async function Header() {
-  const [{ t, locale }, viewer] = await Promise.all([getI18n(), getViewer()]);
+  const [{ t, locale }, viewer, city] = await Promise.all([getI18n(), getViewer(), getCity()]);
   const nav = [
     { href: "/catalog", label: t("nav.catalog") },
     { href: "/suppliers", label: t("nav.suppliers") },
@@ -38,6 +40,7 @@ export async function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
+          <CitySelect city={city} />
           <form action={setLocale} className="flex rounded-lg border border-stone-200 p-0.5" aria-label={t("language.label")}>
             {LOCALES.map((code) => (
               <button

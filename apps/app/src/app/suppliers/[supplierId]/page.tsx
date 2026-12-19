@@ -1,10 +1,12 @@
 import { MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CityNotice } from "@/components/city-notice";
 import { ProductCard } from "@/components/product-card";
 import { Stars, SupplierBadge } from "@/components/supplier";
 import { Card, EmptyState } from "@stroybazaar/ui";
 import { api, unwrap } from "@/lib/api";
+import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
 const LANGUAGE_NAMES = { tj: "Тоҷикӣ", ru: "Русский", en: "English" } as const;
@@ -24,11 +26,12 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
   if (!supplier) notFound();
 
   const client = await api();
-  const [i18n, products, reviews, categories] = await Promise.all([
+  const [i18n, products, reviews, categories, { city, label: cityLabel }] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/products", { params: { query: { supplierId } } })),
     unwrap(client.GET("/suppliers/{supplierId}/reviews", { params: { path: { supplierId } } })),
     unwrap(client.GET("/categories")),
+    getCityLabel(),
   ]);
   const { t, text, date } = i18n;
   const icons = new Map(categories.map((c) => [c.id, c.icon]));
@@ -43,6 +46,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
             <MapPin className="h-4 w-4" /> {text(supplier.location)}
           </p>
           <p className="text-sm text-stone-500">{t("supplier.since", { date: date(supplier.joinedAt) })}</p>
+          {!supplier.cities.includes(city) && <CityNotice>{t("city.notServed", { city: cityLabel })}</CityNotice>}
         </div>
         <div className="space-y-2 text-sm">
           <p className="font-medium">{t("supplier.contact")}</p>

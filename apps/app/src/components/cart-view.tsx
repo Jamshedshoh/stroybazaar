@@ -7,10 +7,22 @@ import { useState, useTransition } from "react";
 import { placeOrder } from "@/lib/actions";
 import { QuantityInput } from "./add-to-cart";
 import { useCart, type CartItem } from "./cart";
+import { CityNotice } from "./city-notice";
 import { useI18n } from "./i18n-provider";
 import { Alert, ButtonLink, buttonClass, Card, EmptyState, Field, inputClass } from "@stroybazaar/ui";
 
-export function CartView({ signedIn, supplierNames }: { signedIn: boolean; supplierNames: Record<string, string> }) {
+export function CartView({
+  signedIn,
+  supplierNames,
+  servingSupplierIds,
+  cityLabel,
+}: {
+  signedIn: boolean;
+  supplierNames: Record<string, string>;
+  /** Suppliers delivering to the buyer's chosen city; other groups can't be ordered. */
+  servingSupplierIds: string[];
+  cityLabel: string;
+}) {
   const { t } = useI18n();
   const { items, ready } = useCart();
 
@@ -35,6 +47,8 @@ export function CartView({ signedIn, supplierNames }: { signedIn: boolean; suppl
           supplierName={supplierNames[supplierId] ?? supplierId}
           items={groupItems}
           signedIn={signedIn}
+          servesCity={servingSupplierIds.includes(supplierId)}
+          cityLabel={cityLabel}
         />
       ))}
       <p className="text-xs text-stone-500">{t("cart.priceNote")}</p>
@@ -42,7 +56,19 @@ export function CartView({ signedIn, supplierNames }: { signedIn: boolean; suppl
   );
 }
 
-function SupplierOrder({ supplierName, items, signedIn }: { supplierName: string; items: CartItem[]; signedIn: boolean }) {
+function SupplierOrder({
+  supplierName,
+  items,
+  signedIn,
+  servesCity,
+  cityLabel,
+}: {
+  supplierName: string;
+  items: CartItem[];
+  signedIn: boolean;
+  servesCity: boolean;
+  cityLabel: string;
+}) {
   const { t, text, money } = useI18n();
   const { setQuantity, remove } = useCart();
   const router = useRouter();
@@ -103,8 +129,13 @@ function SupplierOrder({ supplierName, items, signedIn }: { supplierName: string
           <span>{t("cart.subtotal")}</span>
           <span className="font-semibold">{money(subtotal)}</span>
         </div>
-        {signedIn ? (
+        {!servesCity ? (
+          <CityNotice>{t("city.notServed", { city: cityLabel })}</CityNotice>
+        ) : signedIn ? (
           <form action={submit} className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("city.label")}>
+              <p className="py-2 text-sm font-medium">{cityLabel}</p>
+            </Field>
             <Field label={t("cart.address")}>
               <input name="deliveryAddress" required placeholder={t("cart.addressPlaceholder")} className={inputClass} />
             </Field>

@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/add-to-cart";
+import { CityNotice } from "@/components/city-notice";
 import { ProductImage } from "@/components/product-card";
 import { SupplierBadge } from "@/components/supplier";
 import { ButtonLink, Card } from "@stroybazaar/ui";
 import { api } from "@/lib/api";
+import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
 async function loadProduct(productId: string) {
@@ -24,11 +26,13 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   if (!product) notFound();
 
   const client = await api();
-  const [i18n, supplier, categories] = await Promise.all([
+  const [i18n, supplier, categories, { city, label: cityLabel }] = await Promise.all([
     getI18n(),
     client.GET("/suppliers/{supplierId}", { params: { path: { supplierId: product.supplierId } } }),
     client.GET("/categories"),
+    getCityLabel(),
   ]);
+  const servesCity = supplier.data?.cities.includes(city) ?? false;
   const { t, text, money, number } = i18n;
   const category = categories.data?.find((c) => c.id === product.categoryId);
   const unit = text(product.unit);
@@ -74,10 +78,16 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
           </Card>
         )}
 
-        {product.stock > 0 && <AddToCart product={product} />}
-        <ButtonLink href={`/rfqs/new?product=${product.id}`} variant="secondary">
-          {t("home.requestQuote")}
-        </ButtonLink>
+        {servesCity ? (
+          <>
+            {product.stock > 0 && <AddToCart product={product} />}
+            <ButtonLink href={`/rfqs/new?product=${product.id}`} variant="secondary">
+              {t("home.requestQuote")}
+            </ButtonLink>
+          </>
+        ) : (
+          <CityNotice>{t("city.notServed", { city: cityLabel })}</CityNotice>
+        )}
 
         {supplier.data && (
           <Card className="p-4">

@@ -1,11 +1,12 @@
 "use server";
 
 import { ApiRequestError, createApiClient, unwrap, type Api } from "@stroybazaar/api-client";
-import { isLocale } from "@stroybazaar/shared";
+import { isCity, isLocale } from "@stroybazaar/shared";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { api } from "./api";
+import { CITY_COOKIE, getCity } from "./city";
 import { API_URL } from "./config";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
 import { normalizePhone } from "./phone";
@@ -73,6 +74,13 @@ export async function setLocale(form: FormData) {
   revalidatePath("/", "layout");
 }
 
+export async function setCity(form: FormData) {
+  const city = form.get("city");
+  if (!isCity(city)) return;
+  (await cookies()).set(CITY_COOKIE, city, { path: "/", maxAge: 60 * 60 * 24 * 365 });
+  revalidatePath("/", "layout");
+}
+
 export async function updateProfile(_prev: ActionState, form: FormData): Promise<ActionState> {
   const name = String(form.get("name") ?? "").trim();
   const language = form.get("language");
@@ -92,11 +100,13 @@ export async function updateProfile(_prev: ActionState, form: FormData): Promise
   }
 }
 
+/** The order goes to the buyer's chosen city, read from their cookie rather than from the client. */
 export async function placeOrder(
-  input: Api["CreateOrderRequest"],
+  input: Omit<Api["CreateOrderRequest"], "city">,
 ): Promise<ActionState & { orderId?: string }> {
   try {
-    const order = await unwrap((await api()).POST("/orders", { body: input }));
+    const body = { ...input, city: await getCity() };
+    const order = await unwrap((await api()).POST("/orders", { body }));
     revalidatePath("/orders");
     return { ok: true, orderId: order.id };
   } catch (error) {
@@ -104,10 +114,11 @@ export async function placeOrder(
   }
 }
 
-export async function createRfq(input: Api["CreateRFQRequest"]): Promise<ActionState> {
+export async function createRfq(input: Omit<Api["CreateRFQRequest"], "city">): Promise<ActionState> {
   let rfqId: string;
   try {
-    rfqId = (await unwrap((await api()).POST("/rfqs", { body: input }))).id;
+    const body = { ...input, city: await getCity() };
+    rfqId = (await unwrap((await api()).POST("/rfqs", { body }))).id;
   } catch (error) {
     return { error: await errorMessage(error) };
   }

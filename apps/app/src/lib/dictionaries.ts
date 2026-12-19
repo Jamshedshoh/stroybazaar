@@ -1,7 +1,7 @@
 import type { Locale } from "@stroybazaar/shared";
 
 const en = {
-  "brand.tagline": "Construction materials in Khujand",
+  "brand.tagline": "Construction materials in Tajikistan",
   "nav.catalog": "Catalog",
   "nav.suppliers": "Suppliers",
   "nav.rfqs": "Quote requests",
@@ -11,8 +11,12 @@ const en = {
   "nav.account": "Account",
   "nav.logout": "Log out",
   "language.label": "Language",
+  "city.label": "City",
+  "city.notServed": "Doesn't deliver to {city}",
+  "city.quoteUnavailable": "No longer delivers to {city}",
+  "city.noSuppliers": "No suppliers deliver to {city} yet. Choose another city at the top of the page.",
 
-  "home.title": "Building materials from verified Khujand suppliers",
+  "home.title": "Building materials from verified suppliers in Tajikistan",
   "home.subtitle":
     "Compare prices, order at retail or wholesale prices, or post a materials list and let suppliers compete with quotes.",
   "home.browse": "Browse the catalog",
@@ -152,7 +156,7 @@ const en = {
 export type WebDictionary = Record<keyof typeof en, string>;
 
 const ru: WebDictionary = {
-  "brand.tagline": "Стройматериалы в Худжанде",
+  "brand.tagline": "Стройматериалы в Таджикистане",
   "nav.catalog": "Каталог",
   "nav.suppliers": "Поставщики",
   "nav.rfqs": "Запросы цен",
@@ -162,8 +166,12 @@ const ru: WebDictionary = {
   "nav.account": "Профиль",
   "nav.logout": "Выйти",
   "language.label": "Язык",
+  "city.label": "Город",
+  "city.notServed": "Не доставляет в город: {city}",
+  "city.quoteUnavailable": "Больше не доставляет в город: {city}",
+  "city.noSuppliers": "В город {city} пока никто не доставляет. Выберите другой город вверху страницы.",
 
-  "home.title": "Стройматериалы от проверенных поставщиков Худжанда",
+  "home.title": "Стройматериалы от проверенных поставщиков Таджикистана",
   "home.subtitle":
     "Сравнивайте цены, заказывайте в розницу и оптом или разместите список материалов, и поставщики предложат свою цену.",
   "home.browse": "Открыть каталог",
@@ -301,7 +309,7 @@ const ru: WebDictionary = {
 };
 
 const tj: WebDictionary = {
-  "brand.tagline": "Масолеҳи сохтмонӣ дар Хуҷанд",
+  "brand.tagline": "Масолеҳи сохтмонӣ дар Тоҷикистон",
   "nav.catalog": "Феҳрист",
   "nav.suppliers": "Таъминкунандагон",
   "nav.rfqs": "Дархости нарх",
@@ -311,8 +319,12 @@ const tj: WebDictionary = {
   "nav.account": "Профил",
   "nav.logout": "Баромад",
   "language.label": "Забон",
+  "city.label": "Шаҳр",
+  "city.notServed": "Ба шаҳри {city} намерасонад",
+  "city.quoteUnavailable": "Дигар ба шаҳри {city} намерасонад",
+  "city.noSuppliers": "Ҳоло ба шаҳри {city} ҳеҷ кас намерасонад. Дар болои саҳифа шаҳри дигарро интихоб кунед.",
 
-  "home.title": "Масолеҳи сохтмонӣ аз таъминкунандагони санҷидашудаи Хуҷанд",
+  "home.title": "Масолеҳи сохтмонӣ аз таъминкунандагони санҷидашудаи Тоҷикистон",
   "home.subtitle":
     "Нархҳоро муқоиса кунед, чакана ё яклухт фармоиш диҳед, ё рӯйхати масолеҳро гузоред, то таъминкунандагон нархи худро пешниҳод кунанд.",
   "home.browse": "Феҳристро кушоед",
