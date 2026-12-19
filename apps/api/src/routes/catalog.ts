@@ -2,7 +2,7 @@ import { prisma, type Prisma } from "@stroybazaar/db";
 import { forbidden, notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { isStaffOf, requireStaff, requireSupplierId } from "../supplier";
-import { productInclude, serializeCategory, serializeProduct } from "../serializers";
+import { productInclude, serializeCategory, serializeProduct, withMedia, withMediaOne } from "../serializers";
 
 /** Products from suspended suppliers and hidden products never reach the public catalog. */
 const listedProduct = {
@@ -82,7 +82,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });
-      return products.map(serializeProduct);
+      return (await withMedia(products)).map(serializeProduct);
     },
   });
 
@@ -101,7 +101,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
         include: productInclude,
       });
       if (!product) throw notFound("Product");
-      return serializeProduct(product);
+      return serializeProduct(await withMediaOne(product));
     },
   });
 
@@ -121,7 +121,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });
-      return products.map((product) => ({ ...serializeProduct(product), active: product.active }));
+      return (await withMedia(products)).map((product) => ({ ...serializeProduct(product), active: product.active }));
     },
   });
 
@@ -148,7 +148,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
         },
         include: productInclude,
       });
-      return serializeProduct(product);
+      return serializeProduct(await withMediaOne(product));
     },
   });
 
@@ -176,7 +176,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
         },
         include: productInclude,
       });
-      return serializeProduct(product);
+      return serializeProduct(await withMediaOne(product));
     },
   });
 }

@@ -12,13 +12,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { fetchProducts } from '@/api/client';
+import CityPicker from '@/components/CityPicker';
 import ProductCard from '@/components/ProductCard';
-import { Chip, EmptyState, LoadingState } from '@/components/ui';
-import { categories } from '@/data/mockData';
+import CategoryCard from '@/components/CategoryCard';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
+import { ionicon, useCategories } from '@/hooks/useCatalog';
 import type { TabProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
 import type { CategoryId } from '@/types';
-import { localize } from '@/utils/format';
+import { cityLabel, localize } from '@/utils/format';
 import { selectCartCount, useStore } from '@/store/useStore';
 
 type Sort = 'default' | 'asc' | 'desc';
@@ -31,12 +33,17 @@ export default function CatalogScreen({ navigation, route }: TabProps<'Catalog'>
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('default');
   const count = useStore(selectCartCount);
+  const city = useStore((state) => state.city);
+  const { data: categories } = useCategories();
 
   useEffect(() => {
     setCategoryId(route.params?.categoryId);
   }, [route.params?.categoryId]);
 
-  const { data: products, isLoading } = useQuery({ queryKey: ['products'], queryFn: () => fetchProducts() });
+  const { data: products, isLoading, error, refetch } = useQuery({
+    queryKey: ['products', { city }],
+    queryFn: () => fetchProducts({ city }),
+  });
 
   const filtered = useMemo(() => {
     let list = products ?? [];
@@ -58,6 +65,8 @@ export default function CatalogScreen({ navigation, route }: TabProps<'Catalog'>
     <View style={styles.screen}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{t('catalog.title')}</Text>
+        <View style={styles.headerActions}>
+        <CityPicker />
         <Pressable onPress={() => navigation.navigate('Cart')} hitSlop={8} style={styles.cartButton}>
           <Ionicons name="cart-outline" size={24} color={colors.ink} />
           {count > 0 ? (
@@ -66,6 +75,7 @@ export default function CatalogScreen({ navigation, route }: TabProps<'Catalog'>
             </View>
           ) : null}
         </Pressable>
+        </View>
       </View>
 
       <View style={styles.searchRow}>
@@ -92,12 +102,23 @@ export default function CatalogScreen({ navigation, route }: TabProps<'Catalog'>
         </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-        <Chip label={t('catalog.allCategories')} selected={!categoryId} onPress={() => setCategoryId(undefined)} />
-        {categories.map((category) => (
-          <Chip
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chips}
+        contentContainerStyle={styles.chipsContent}
+      >
+        <CategoryCard
+          label={t('catalog.allCategories')}
+          icon="apps-outline"
+          selected={!categoryId}
+          onPress={() => setCategoryId(undefined)}
+        />
+        {categories?.map((category) => (
+          <CategoryCard
             key={category.id}
             label={localize(category.name)}
+            icon={ionicon(category.icon)}
             selected={categoryId === category.id}
             onPress={() => setCategoryId(category.id)}
           />
@@ -109,6 +130,10 @@ export default function CatalogScreen({ navigation, route }: TabProps<'Catalog'>
         {sort !== 'default' ? <Text style={styles.sortLabel}>{sortLabel}</Text> : null}
         {isLoading ? (
           <LoadingState />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => void refetch()} />
+        ) : products?.length === 0 ? (
+          <EmptyState icon="location-outline" title={t('city.noSuppliers', { city: cityLabel(city) })} />
         ) : filtered.length === 0 ? (
           <EmptyState icon="search-outline" title={t('catalog.empty')} />
         ) : (
@@ -141,6 +166,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   headerTitle: { fontSize: 20, fontWeight: '800', color: colors.ink },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   cartButton: { position: 'relative', padding: 4 },
   cartBadge: {
     position: 'absolute',
@@ -178,7 +204,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chips: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  // A horizontal ScrollView grows to fill free space by default, stretching the chips
+  // when few products are listed; keep the row as tall as its chips.
+  chips: { flexGrow: 0, flexShrink: 0 },
+  chipsContent: { paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: spacing.md },
   list: { flex: 1 },
   listContent: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
   resultCount: { fontSize: 12, color: colors.muted, marginBottom: spacing.sm },

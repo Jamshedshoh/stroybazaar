@@ -5,9 +5,9 @@ import { isCity, isLocale } from "@stroybazaar/shared";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { admin, homeFor } from "./api";
+import { admin, homeFor, media } from "./api";
 import { API_URL } from "./config";
-import { lines, localized, text } from "./form";
+import { lines, localized, localizedOrNull, text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
 import { normalizePhone } from "./phone";
 import { clearToken, setToken } from "./session";
@@ -178,6 +178,55 @@ export async function updateCategory(_prev: ActionState, form: FormData): Promis
         body: { name: localized(form, "name"), icon: text(form, "icon"), sortOrder: Number(text(form, "sortOrder") || 0) },
       }),
     ),
+  );
+}
+
+// Admin: media library and caption moderation
+
+const MEDIA_PATHS = ["/admin/library", "/admin/moderation"];
+
+/** Adds an image to the library; moderators' text needs no moderation. */
+export async function addLibraryImage(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: (await getI18n()).t("library.chooseFile") };
+  const body = new FormData();
+  body.set("file", file, file.name);
+  for (const field of ["caption", "description", "categoryId"]) {
+    if (text(form, field)) body.set(field, text(form, field));
+  }
+  return mutate(MEDIA_PATHS, async () =>
+    unwrap((await media()).POST("/library", { body: body as never, bodySerializer: () => body })),
+  );
+}
+
+/**
+ * Saves an image's caption and description (and category, for library images). `decision`, from the
+ * button pressed, approves or rejects; without one, a moderator's edit is approved.
+ */
+export async function saveMedia(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const mediaId = text(form, "mediaId");
+  const decision = text(form, "decision");
+  return mutate(MEDIA_PATHS, async () =>
+    unwrap(
+      (await media()).PATCH("/media/{mediaId}", {
+        params: { path: { mediaId } },
+        body: {
+          caption: localizedOrNull(form, "caption"),
+          description: localizedOrNull(form, "description"),
+          ...(form.has("categoryId") && { categoryId: text(form, "categoryId") || null }),
+          ...(decision === "approve" && { textStatus: "approved" as const }),
+          ...(decision === "reject" && { textStatus: "rejected" as const }),
+        },
+      }),
+    ),
+  );
+}
+
+/** Deletes an image; products showing it lose it. */
+export async function deleteMedia(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const mediaId = text(form, "mediaId");
+  return mutate(MEDIA_PATHS, async () =>
+    unwrap((await media()).DELETE("/media/{mediaId}", { params: { path: { mediaId } } })),
   );
 }
 

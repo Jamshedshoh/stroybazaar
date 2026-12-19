@@ -149,6 +149,18 @@ export const WholesaleTier = z
   })
   .openapi("WholesaleTier");
 
+export const ProductMedia = z
+  .object({
+    id: z.string(),
+    kind: z.enum(["library", "upload"]),
+    url: z.string().openapi({ format: "uri" }),
+    caption: LocalizedText.nullable(),
+    textStatus: z.enum(["pending", "approved", "rejected"]).openapi({
+      description: "Buyers see the caption once approved.",
+    }),
+  })
+  .openapi("ProductMedia", { description: "An image from the media library or your uploads (media-api)." });
+
 export const Product = z
   .object({
     id: Id("p-1"),
@@ -159,7 +171,8 @@ export const Product = z
       description: "Retail price per unit.",
     }),
     unit: LocalizedText,
-    image: z.string().nullable().openapi({ format: "uri" }),
+    image: z.string().nullable().openapi({ format: "uri", description: "A link to an image elsewhere. `media` is shown instead when set." }),
+    media: ProductMedia.nullable(),
     stock: z.number().int().openapi({ example: 2400 }),
     attributes: LocalizedText,
     wholesaleTiers: z.array(WholesaleTier),
@@ -180,6 +193,12 @@ export const CreateProductRequest = z
     price: Money.positive().openapi({ example: 78 }),
     stock: z.number().int().min(0).openapi({ example: 2400 }),
     image: z.url().nullable().optional(),
+    mediaId: z
+      .string()
+      .min(1)
+      .nullable()
+      .optional()
+      .openapi({ description: "A library image or one of your uploads, from media-api. null removes it." }),
     wholesaleTiers: z
       .array(WholesaleTier)
       .default([])

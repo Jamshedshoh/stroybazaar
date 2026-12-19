@@ -4,21 +4,31 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { fetchSuppliers } from '@/api/client';
 import SupplierCard from '@/components/SupplierCard';
-import { LoadingState } from '@/components/ui';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
+import { useStore } from '@/store/useStore';
 import { colors, spacing } from '@/theme';
+import { cityLabel } from '@/utils/format';
 
 export default function SuppliersScreen({ navigation }: RootProps<'Suppliers'>) {
   useScreenTitle(navigation, 'suppliers.title');
   const { t } = useTranslation();
-  const { data: suppliers, isLoading } = useQuery({ queryKey: ['suppliers'], queryFn: fetchSuppliers });
+  const city = useStore((state) => state.city);
+  const { data: suppliers, isLoading, error, refetch } = useQuery({
+    queryKey: ['suppliers', { city }],
+    queryFn: () => fetchSuppliers(city),
+  });
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.subtitle}>{t('suppliers.subtitle')}</Text>
-      {isLoading ? (
+      {error ? (
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      ) : isLoading ? (
         <LoadingState />
+      ) : suppliers?.length === 0 ? (
+        <EmptyState icon="location-outline" title={t('city.noSuppliers', { city: cityLabel(city) })} />
       ) : (
         suppliers?.map((supplier) => (
           <SupplierCard

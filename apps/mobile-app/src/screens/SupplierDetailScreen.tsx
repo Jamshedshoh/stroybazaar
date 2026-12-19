@@ -9,7 +9,8 @@ import { Badge, Card, LoadingState, SectionHeader, StarRating, VerifiedBadge } f
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { colors, spacing } from '@/theme';
-import { formatDate, localize } from '@/utils/format';
+import { useStore } from '@/store/useStore';
+import { cityLabel, formatDate, localize } from '@/utils/format';
 
 export default function SupplierDetailScreen({ navigation, route }: RootProps<'SupplierDetail'>) {
   useScreenTitle(navigation, 'suppliers.title');
@@ -22,7 +23,11 @@ export default function SupplierDetailScreen({ navigation, route }: RootProps<'S
     queryKey: ['supplier', supplierId],
     queryFn: () => fetchSupplier(supplierId),
   });
-  const { data: products } = useQuery({ queryKey: ['products'], queryFn: () => fetchProducts() });
+  const city = useStore((state) => state.city);
+  const { data: ownProducts = [] } = useQuery({
+    queryKey: ['products', { supplierId }],
+    queryFn: () => fetchProducts({ supplierId }),
+  });
   const { data: reviews } = useQuery({
     queryKey: ['reviews', supplierId],
     queryFn: () => fetchReviews(supplierId),
@@ -30,7 +35,6 @@ export default function SupplierDetailScreen({ navigation, route }: RootProps<'S
 
   if (isLoading || !supplier) return <LoadingState />;
 
-  const ownProducts = products?.filter((p) => p.supplierId === supplier.id) ?? [];
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -54,6 +58,12 @@ export default function SupplierDetailScreen({ navigation, route }: RootProps<'S
         <Text style={styles.languages}>
           {t('supplierDetail.languages')}: {supplier.languages.join(' · ').toUpperCase()}
         </Text>
+        <Text style={styles.languages}>
+          {t('city.label')}: {supplier.cities.map(cityLabel).join(' · ')}
+        </Text>
+        {!supplier.cities.includes(city) ? (
+          <Text style={styles.notServed}>{t('city.notServed', { city: cityLabel(city) })}</Text>
+        ) : null}
       </Card>
 
       <SectionHeader title={t('supplierDetail.contact')} />
@@ -101,6 +111,7 @@ export default function SupplierDetailScreen({ navigation, route }: RootProps<'S
 }
 
 const styles = StyleSheet.create({
+  notServed: { fontSize: 13, color: colors.danger, marginTop: 8 },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: 40 },
   headRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },

@@ -4,12 +4,14 @@ import {
   type RouteConfig,
 } from "@asteasolutions/zod-to-openapi";
 import type { UserRole } from "@stroybazaar/db";
-import express, { type Request, type Response } from "express";
+import express, { type Request, type RequestHandler, type Response } from "express";
+import multer from "multer";
 import swaggerUi from "swagger-ui-express";
 import { stringify } from "yaml";
 import type { z as zod } from "zod";
+import { z } from "./zod";
 import type { AuthUser } from "./auth";
-import { ErrorSchema, forbidden, unauthorized } from "./errors";
+import { ErrorSchema, forbidden, unauthorized, unprocessable } from "./errors";
 
 type OpenAPIObjectConfig = Parameters<OpenApiGeneratorV3["generateDocument"]>[0];
 type ZodObject = zod.ZodObject<zod.ZodRawShape>;
@@ -32,6 +34,22 @@ const ERROR_RESPONSES: Record<ErrorStatus, [name: string, description: string]> 
   500: ["ServerError", "Unexpected error."],
 };
 
+/** A file sent as `multipart/form-data`, held in memory. */
+export interface UploadedFile {
+  buffer: Buffer;
+  mimetype: string;
+  originalname: string;
+  size: number;
+}
+
+/** A route that takes one file as `multipart/form-data`; the other form fields are validated by `body`. */
+export interface UploadSpec {
+  /** Form field holding the file. */
+  field: string;
+  maxBytes: number;
+  description?: string;
+}
+
 export interface HandlerContext<P, Q, H, B> {
   req: Request;
   res: Response;
@@ -41,6 +59,8 @@ export interface HandlerContext<P, Q, H, B> {
   body: Infer<B>;
   /** The authenticated user. Only present when `access` is not `public`. */
   user: AuthUser;
+  /** The uploaded file, for routes with `upload`. */
+  file?: UploadedFile;
 }
 
 export interface RouteDefinition<
@@ -62,6 +82,8 @@ export interface RouteDefinition<
   query?: Q;
   headers?: H;
   body?: B;
+  /** Take a file as `multipart/form-data` instead of a JSON body. */
+  upload?: UploadSpec;
   response: { status: 200 | 201 | 204; description: string; schema?: R };
   /** Extra documented error responses. 401/403/422/500 are added automatically where they apply. */
   errors?: ErrorStatus[];
@@ -103,7 +125,8 @@ export class ApiRouter {
     this.registry.registerPath(toRouteConfig(def));
 
     const expressPath = def.path.replace(/\{(\w+)\}/g, ":$1");
-    this.router[def.method](expressPath, async (req, res) => {
+    const middleware: RequestHandler[] = def.upload ? [singleFile(def.upload)] : [];
+    this.router[def.method](expressPath, ...middleware, async (req, res) => {
       checkAccess(req, def.access);
 
       const ctx = {
@@ -112,8 +135,9 @@ export class ApiRouter {
         params: def.params ? def.params.parse(req.params) : undefined,
         query: def.query ? def.query.parse(req.query) : undefined,
         headers: def.headers ? def.headers.parse(req.headers) : undefined,
-        body: def.body ? def.body.parse(req.body) : undefined,
+        body: def.body ? def.body.parse(req.body ?? {}) : undefined,
         user: req.user,
+        file: req.file,
       } as HandlerContext<P, Q, H, B>;
 
       const result = await def.handler(ctx);
@@ -136,6 +160,26 @@ export class ApiRouter {
   }
 }
 
+/** Parses one file from `multipart/form-data` into memory, refusing oversized or extra files with 422. */
+function singleFile(spec: UploadSpec): RequestHandler {
+  const parse = multer({ storage: multer.memoryStorage(), limits: { fileSize: spec.maxBytes, files: 1 } }).single(
+    spec.field,
+  );
+  return (req, res, next) => {
+    parse(req, res, (err: unknown) => {
+      if (err instanceof multer.MulterError) {
+        if (err.code === "LIMIT_FILE_SIZE") {
+          return next(
+            unprocessable("FILE_TOO_LARGE", `The file is larger than ${spec.maxBytes} bytes.`, { maxBytes: spec.maxBytes }),
+          );
+        }
+        return next(unprocessable("BAD_UPLOAD", err.message, { field: err.field }));
+      }
+      next(err);
+    });
+  };
+}
+
 function checkAccess(req: Request, access: Access) {
   if (access === "public") return;
   if (!req.user) throw unauthorized();
@@ -149,7 +193,7 @@ function toRouteConfig(def: RouteDefinition<any, any, any, any, any>): RouteConf
   if (def.access !== "public") errors.add(401);
   if (Array.isArray(def.access)) errors.add(403);
   if (def.body) errors.add(400);
-  if (def.body || def.query || def.params) errors.add(422);
+  if (def.body || def.query || def.params || def.upload) errors.add(422);
   errors.add(500);
 
   const responses: RouteConfig["responses"] = {
@@ -175,10 +219,24 @@ function toRouteConfig(def: RouteDefinition<any, any, any, any, any>): RouteConf
       params: def.params,
       query: def.query,
       headers: def.headers,
-      body: def.body && { required: true, content: { "application/json": { schema: def.body } } },
+      body: def.upload
+        ? { required: true, content: { "multipart/form-data": { schema: uploadSchema(def.upload, def.body) } } }
+        : def.body && { required: true, content: { "application/json": { schema: def.body } } },
     },
     responses,
   };
+}
+
+/** The form a file upload takes: the file field plus the route's other fields. */
+function uploadSchema(spec: UploadSpec, body: ZodType | undefined) {
+  const fields = (body ?? z.object({})) as ZodObject;
+  return fields.extend({
+    [spec.field]: z.string().openapi({
+      type: "string",
+      format: "binary",
+      description: spec.description ?? `The file, at most ${spec.maxBytes} bytes.`,
+    }),
+  });
 }
 
 /** Serves `/openapi.json`, `/openapi.yaml` and Swagger UI at `/docs`. */

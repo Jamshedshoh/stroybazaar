@@ -1,12 +1,19 @@
 import { prisma } from "@stroybazaar/db";
+import { findUsableMedia } from "@stroybazaar/media-store";
 import { notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
-import { productInclude, serializeProduct } from "../serializers";
+import { productInclude, serializeProduct, withMedia, withMediaOne } from "../serializers";
 import { SupplierHeader, type SupplierHeaders, supplierIdOf } from "../supplier";
 
 async function assertCategory(categoryId: string) {
   const category = await prisma.category.findUnique({ where: { id: categoryId } });
   if (!category) throw unprocessable("UNKNOWN_CATEGORY", `Category "${categoryId}" does not exist.`);
+}
+
+/** A library image, or an upload of this supplier; anything else is unknown to it. */
+async function assertMedia(mediaId: string | null | undefined, supplierId: string) {
+  if (!mediaId) return;
+  if (!(await findUsableMedia(mediaId, supplierId))) throw unprocessable("UNKNOWN_MEDIA", "Choose an image from the library or your uploads.");
 }
 
 /** Another supplier's product is reported as not found, so ids cannot be probed. */
@@ -43,7 +50,7 @@ export function registerProductRoutes(api: ApiRouter) {
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });
-      return products.map(serializeProduct);
+      return (await withMedia(products)).map(serializeProduct);
     },
   });
 
@@ -57,7 +64,8 @@ export function registerProductRoutes(api: ApiRouter) {
     params: S.ProductParams,
     response: { status: 200, description: "OK.", schema: S.Product },
     errors: [403, 404, 409],
-    handler: async ({ user, headers, params }) => serializeProduct(await ownProduct(user, params.productId, headers)),
+    handler: async ({ user, headers, params }) =>
+      serializeProduct(await withMediaOne(await ownProduct(user, params.productId, headers))),
   });
 
   api.route({
@@ -74,12 +82,13 @@ export function registerProductRoutes(api: ApiRouter) {
     handler: async ({ user, headers, body }) => {
       const supplierId = supplierIdOf(user, headers);
       await assertCategory(body.categoryId);
+      await assertMedia(body.mediaId, supplierId);
       const { wholesaleTiers, image, ...data } = body;
       const product = await prisma.product.create({
         data: { ...data, imageUrl: image ?? null, supplierId, wholesaleTiers: { create: wholesaleTiers } },
         include: productInclude,
       });
-      return serializeProduct(product);
+      return serializeProduct(await withMediaOne(product));
     },
   });
 
@@ -98,6 +107,7 @@ export function registerProductRoutes(api: ApiRouter) {
     handler: async ({ user, headers, params, body }) => {
       const product = await ownProduct(user, params.productId, headers);
       if (body.categoryId) await assertCategory(body.categoryId);
+      await assertMedia(body.mediaId, product.supplierId);
       const { wholesaleTiers, image, ...data } = body;
       const updated = await prisma.product.update({
         where: { id: product.id },
@@ -108,7 +118,7 @@ export function registerProductRoutes(api: ApiRouter) {
         },
         include: productInclude,
       });
-      return serializeProduct(updated);
+      return serializeProduct(await withMediaOne(updated));
     },
   });
 }

@@ -1,13 +1,18 @@
 import "server-only";
-import { createAdminClient, createApiClient, unwrap, type Api } from "@stroybazaar/api-client";
+import { createAdminClient, createApiClient, createMediaClient, unwrap, type Api } from "@stroybazaar/api-client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { ADMIN_API_URL, API_URL } from "./config";
+import { ADMIN_API_URL, API_URL, MEDIA_API_URL } from "./config";
 import { getToken } from "./session";
 
 /** apps/admin-api client as the signed-in user (admin console). */
 export async function admin() {
   return createAdminClient(ADMIN_API_URL, await getToken());
+}
+
+/** apps/media-api client as the signed-in user (image library and caption moderation). */
+export async function media() {
+  return createMediaClient(MEDIA_API_URL, await getToken());
 }
 
 export const getViewer = cache(async (): Promise<Api["User"] | null> => {

@@ -1179,9 +1179,10 @@ export interface components {
             unit: components["schemas"]["LocalizedText"];
             /**
              * Format: uri
-             * @description May be null in the MVP (placeholder icon is rendered client-side).
+             * @description The supplier's chosen image (served by media-api) or image link; null shows a placeholder icon.
              */
             image: string | null;
+            imageCaption: components["schemas"]["LocalizedText"] & unknown;
             /** @example 2400 */
             stock: number;
             attributes: components["schemas"]["LocalizedText"];

@@ -1,216 +1,181 @@
-import {
-  categories,
-  products,
-  reviews as seedReviews,
-  seedOrders,
-  seedRFQs,
-  suppliers,
-} from '@/data/mockData';
+import { useStore } from '@/store/useStore';
 import type {
   Category,
+  City,
   Order,
-  OrderLine,
   PaymentMethod,
   Product,
   RFQ,
-  RFQItem,
   Review,
   Supplier,
+  User,
 } from '@/types';
 
-// `rfqs as unusedRfqs` above keeps imports tolerant if the seed file changes;
-// the working copies live here so mutations survive navigation.
-let rfqs: RFQ[] = [...seedRFQs];
-let orders: Order[] = [...seedOrders];
-let reviewList: Review[] = [...seedReviews];
+/**
+ * The public StroyBazaar API (apps/api). Set EXPO_PUBLIC_API_URL for a phone on your network,
+ * e.g. http://192.168.1.10:4000/v1; `localhost` only works on web and simulators.
+ */
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000/v1').replace(/\/$/, '');
 
-const delay = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
+/** An error response from the API: `{ code, message, details? }`. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
-const daysAgo = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString();
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const { session, language, setSession } = useStore.getState();
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        'Accept-Language': language,
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(session && { Authorization: `Bearer ${session.token}` }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', `Can't reach the server at ${API_URL}.`);
+  }
+  if (response.status === 204) return undefined as T;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    // An expired or revoked login: sign out so the app asks again.
+    if (response.status === 401 && session) setSession(null);
+    throw new ApiError(response.status, data.code ?? 'HTTP_ERROR', data.message ?? `Request failed (${response.status})`);
+  }
+  return data as T;
+}
+
+// Built by hand: React Native's URLSearchParams ignores an array of pairs, which silently
+// dropped the city filter on phones (web was fine).
+const query = (params: Record<string, string | undefined>) => {
+  const parts = Object.entries(params)
+    .filter((entry): entry is [string, string] => Boolean(entry[1]))
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+  return parts.length ? `?${parts.join('&')}` : '';
 };
 
-const todayPlus = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
-};
+// Login
+
+export async function requestOtp(phone: string): Promise<{ sent: boolean; expiresIn: number }> {
+  return request('POST', '/auth/otp/request', { phone });
+}
+
+export async function verifyOtp(phone: string, code: string): Promise<{ token: string; user: User }> {
+  return request('POST', '/auth/otp/verify', { phone, code });
+}
+
+// Catalog (public)
 
 export async function fetchCategories(): Promise<Category[]> {
-  await delay(100);
-  return categories;
+  return request('GET', '/categories');
 }
 
-export async function fetchProducts(categoryId?: string): Promise<Product[]> {
-  await delay();
-  return categoryId ? products.filter((p) => p.categoryId === categoryId) : products;
+/** Products, only those of suppliers delivering to `city` when given. */
+export async function fetchProducts(filter: { categoryId?: string; supplierId?: string; city?: City } = {}): Promise<Product[]> {
+  return request('GET', `/products${query(filter)}`);
 }
 
-export async function fetchProduct(id: string): Promise<Product | undefined> {
-  await delay(150);
-  return products.find((p) => p.id === id);
+export async function fetchProduct(id: string): Promise<Product> {
+  return request('GET', `/products/${encodeURIComponent(id)}`);
 }
 
-export async function fetchSuppliers(): Promise<Supplier[]> {
-  await delay();
-  return suppliers;
+/** Verified suppliers, only those delivering to `city` when given. */
+export async function fetchSuppliers(city?: City): Promise<Supplier[]> {
+  return request('GET', `/suppliers${query({ city })}`);
 }
 
-export async function fetchSupplier(id: string): Promise<Supplier | undefined> {
-  await delay(150);
-  return suppliers.find((s) => s.id === id);
+export async function fetchSupplier(id: string): Promise<Supplier> {
+  return request('GET', `/suppliers/${encodeURIComponent(id)}`);
 }
 
 export async function fetchReviews(supplierId: string): Promise<Review[]> {
-  await delay(150);
-  return reviewList.filter((r) => r.supplierId === supplierId);
+  return request('GET', `/suppliers/${encodeURIComponent(supplierId)}/reviews`);
 }
+
+// Quote requests (signed in)
 
 export async function fetchRFQs(): Promise<RFQ[]> {
-  await delay();
-  return [...rfqs];
+  return request('GET', '/rfqs');
 }
 
-export async function fetchRFQ(id: string): Promise<RFQ | undefined> {
-  await delay(150);
-  return rfqs.find((r) => r.id === id);
+export async function fetchRFQ(id: string): Promise<RFQ> {
+  return request('GET', `/rfqs/${encodeURIComponent(id)}`);
 }
 
 export interface CreateRFQInput {
-  items: RFQItem[];
+  items: { productId: string; quantity: number }[];
+  city: City;
   deliveryLocation: string;
   neededBy: string;
 }
 
 export async function createRFQ(input: CreateRFQInput): Promise<RFQ> {
-  await delay(400);
-  const rfq: RFQ = {
-    id: `rfq-${Date.now().toString(36)}`,
-    items: input.items,
-    deliveryLocation: input.deliveryLocation,
-    neededBy: input.neededBy,
-    status: 'open',
-    quotes: [],
-    createdAt: new Date().toISOString(),
-  };
-  rfqs = [rfq, ...rfqs];
-  return rfq;
+  return request('POST', '/rfqs', input);
 }
 
-/** Demo helper: simulates quotes arriving from suppliers. Replace with real pushes later. */
-export async function simulateSupplierQuotes(rfqId: string): Promise<RFQ | undefined> {
-  await delay(600);
-  const rfq = rfqs.find((r) => r.id === rfqId);
-  if (!rfq || rfq.quotes.length > 0) return rfq;
-
-  const bidders = suppliers.filter((s) => s.verified).slice(0, 2);
-  rfq.quotes = bidders.map((supplier, index) => {
-    const total = rfq.items.reduce((sum, item) => {
-      const product = products.find((p) => p.id === item.productId);
-      const tier = [...(product?.wholesaleTiers ?? [])]
-        .sort((a, b) => b.minQty - a.minQty)
-        .find((t) => item.quantity >= t.minQty);
-      return sum + (tier?.pricePerUnit ?? product?.price ?? 0) * item.quantity;
-    }, 0);
-    return {
-      id: `q-${Date.now()}-${index}`,
-      supplierId: supplier.id,
-      total: Math.round(total * (index === 0 ? 1 : 1.04)),
-      deliveryDays: index === 0 ? 3 : 2,
-      note: {
-        en: 'All items in stock. Price includes delivery to site.',
-        ru: 'Все позиции в наличии. Цена включает доставку на объект.',
-        tj: 'Ҳама номгӯйҳо мавҷуданд. Нарх расониданро дар бар мегирад.',
-      },
-      createdAt: new Date().toISOString(),
-    };
-  });
-  rfq.status = 'quoted';
-  return rfq;
+/** Demo only: verified suppliers in the request's city reply with quotes. */
+export async function simulateSupplierQuotes(rfqId: string): Promise<RFQ> {
+  return request('POST', `/rfqs/${encodeURIComponent(rfqId)}/quotes/simulate`);
 }
 
-export async function awardQuote(rfqId: string, quoteId: string): Promise<RFQ | undefined> {
-  await delay(300);
-  const rfq = rfqs.find((r) => r.id === rfqId);
-  if (!rfq) return undefined;
-  rfq.status = 'awarded';
-  rfq.awardedQuoteId = quoteId;
-  return rfq;
+export async function awardQuote(rfqId: string, quoteId: string): Promise<RFQ> {
+  return request('POST', `/rfqs/${encodeURIComponent(rfqId)}/award`, { quoteId });
 }
+
+// Orders (signed in)
 
 export async function fetchOrders(): Promise<Order[]> {
-  await delay();
-  return [...orders];
+  return request('GET', '/orders');
 }
 
-export interface CreateOrderInput {
-  lines: OrderLine[];
-  total: number;
+export interface CreateOrdersInput {
+  lines: { productId: string; supplierId: string; quantity: number }[];
+  city: City;
   paymentMethod: PaymentMethod;
   deliveryAddress: string;
 }
 
-export async function createOrder(input: CreateOrderInput): Promise<Order> {
-  await delay(400);
-  const product = products.find((p) => p.id === input.lines[0]?.productId);
-  const order: Order = {
-    id: Math.random().toString(36).slice(2, 6).toUpperCase(),
-    supplierId: product?.supplierId ?? 'sup-1',
-    lines: input.lines,
-    total: input.total,
-    paymentMethod: input.paymentMethod,
-    status: 'placed',
-    deliveryAddress: input.deliveryAddress,
-    createdAt: new Date().toISOString(),
-    hasReview: false,
-  };
-  orders = [order, ...orders];
-  return order;
+/** The API takes one supplier per order, so the cart becomes one order per supplier. */
+export async function createOrders(input: CreateOrdersInput): Promise<Order[]> {
+  const bySupplier = new Map<string, { productId: string; quantity: number }[]>();
+  for (const { supplierId, productId, quantity } of input.lines) {
+    bySupplier.set(supplierId, [...(bySupplier.get(supplierId) ?? []), { productId, quantity }]);
+  }
+  const orders: Order[] = [];
+  for (const lines of bySupplier.values()) {
+    orders.push(
+      await request<Order>('POST', '/orders', {
+        lines,
+        city: input.city,
+        paymentMethod: input.paymentMethod,
+        deliveryAddress: input.deliveryAddress,
+      }),
+    );
+  }
+  return orders;
 }
 
-export async function advanceOrderStatus(orderId: string): Promise<Order | undefined> {
-  await delay(300);
-  const order = orders.find((o) => o.id === orderId);
-  if (!order) return undefined;
-  const flow: Order['status'][] = ['placed', 'confirmed', 'out_for_delivery', 'delivered'];
-  const idx = flow.indexOf(order.status);
-  if (idx >= 0 && idx < flow.length - 1) order.status = flow[idx + 1];
-  return order;
-}
-
-export async function confirmReceipt(orderId: string): Promise<Order | undefined> {
-  await delay(300);
-  const order = orders.find((o) => o.id === orderId);
-  if (!order) return undefined;
-  order.status = 'confirmed_receipt';
-  return order;
+export async function confirmReceipt(orderId: string): Promise<Order> {
+  return request('POST', `/orders/${encodeURIComponent(orderId)}/confirm-receipt`);
 }
 
 export interface SubmitReviewInput {
   supplierId: string;
+  orderId?: string;
   rating: number;
   comment: string;
-  orderId?: string;
 }
 
 export async function submitReview(input: SubmitReviewInput): Promise<Review> {
-  await delay(350);
-  const review: Review = {
-    id: `rev-${Date.now().toString(36)}`,
-    supplierId: input.supplierId,
-    author: 'You',
-    rating: input.rating,
-    comment: input.comment,
-    createdAt: new Date().toISOString(),
-  };
-  reviewList = [review, ...reviewList];
-  if (input.orderId) {
-    const order = orders.find((o) => o.id === input.orderId);
-    if (order) order.hasReview = true;
-  }
-  return review;
+  return request('POST', '/reviews', input);
 }
-
-export const demoHelpers = { daysAgo, todayPlus };

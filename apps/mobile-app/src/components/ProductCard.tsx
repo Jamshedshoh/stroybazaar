@@ -2,14 +2,10 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
-import { categories } from '@/data/mockData';
 import { colors, radius, shadow, spacing } from '@/theme';
-import type { CategoryId, Product } from '@/types';
+import type { Product } from '@/types';
 import { formatMoney, localize } from '@/utils/format';
-
-export function categoryIcon(categoryId: CategoryId): string {
-  return categories.find((c) => c.id === categoryId)?.icon ?? 'cube-outline';
-}
+import ProductImage from './ProductImage';
 
 export default function ProductCard({
   product,
@@ -27,14 +23,13 @@ export default function ProductCard({
       onPress={onPress}
       android_ripple={{ color: colors.line, borderless: false }}
     >
-      <View style={styles.image}>
-        <Ionicons name={categoryIcon(product.categoryId) as never} size={42} color={colors.primaryDark} />
+      <ProductImage product={product} style={styles.image}>
         {product.wholesaleTiers.length > 0 ? (
           <View style={styles.wholesaleFlag}>
             <Text style={styles.wholesaleFlagText}>{t('common.wholesale')}</Text>
           </View>
         ) : null}
-      </View>
+      </ProductImage>
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={2}>
           {localize(product.name)}
@@ -62,12 +57,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     ...shadow.card,
   },
-  image: {
-    height: 108,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  image: { height: 108 },
   wholesaleFlag: {
     position: 'absolute',
     top: 8,

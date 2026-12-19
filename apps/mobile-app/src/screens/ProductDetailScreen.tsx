@@ -4,20 +4,21 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { fetchProduct, fetchSupplier } from '@/api/client';
-import { categoryIcon } from '@/components/ProductCard';
-import { Badge, Button, Card, LoadingState, SectionHeader, StarRating, Stepper, VerifiedBadge } from '@/components/ui';
+import ProductImage from '@/components/ProductImage';
+import { Badge, Button, Card, ErrorState, LoadingState, SectionHeader, StarRating, Stepper, VerifiedBadge } from '@/components/ui';
 import { useStore } from '@/store/useStore';
 import type { RootProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
-import { formatMoney, getUnitPrice, getWholesaleTier, localize } from '@/utils/format';
+import { cityLabel, formatMoney, getUnitPrice, getWholesaleTier, localize } from '@/utils/format';
 
 export default function ProductDetailScreen({ navigation, route }: RootProps<'ProductDetail'>) {
   const { t } = useTranslation();
   const { productId } = route.params;
   const [quantity, setQuantity] = useState(1);
   const addItem = useStore((state) => state.addItem);
+  const city = useStore((state) => state.city);
 
-  const { data: product, isLoading } = useQuery({
+  const { data: product, isLoading, error, refetch } = useQuery({
     queryKey: ['product', productId],
     queryFn: () => fetchProduct(productId),
   });
@@ -31,7 +32,12 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
     if (product) navigation.setOptions({ title: localize(product.name) });
   }, [product, navigation]);
 
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (isLoading || !product) return <LoadingState />;
+
+  // Buying is only offered when the supplier delivers to the buyer's city (the API refuses otherwise).
+  const servesCity = !supplier || supplier.cities.includes(city);
+  const caption = product.imageCaption ? localize(product.imageCaption) : '';
 
   const tier = getWholesaleTier(product, quantity);
   const unitPrice = getUnitPrice(product, quantity);
@@ -43,14 +49,14 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.hero}>
-        <Ionicons name={categoryIcon(product.categoryId) as never} size={84} color={colors.primaryDark} />
+      <ProductImage product={product} iconSize={84} style={[styles.hero, caption ? styles.heroWithCaption : null]}>
         {product.wholesaleTiers.length > 0 ? (
           <View style={styles.heroBadge}>
             <Badge label={t('common.wholesale')} tone="primary" />
           </View>
         ) : null}
-      </View>
+      </ProductImage>
+      {caption ? <Text style={styles.caption}>{caption}</Text> : null}
 
       <Text style={styles.name}>{localize(product.name)}</Text>
       <Text style={styles.attributes}>{localize(product.attributes)}</Text>
@@ -116,6 +122,12 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
         <Text style={styles.stockText}>{t('product.stock', { count: product.stock })}</Text>
       </Card>
 
+      {!servesCity ? (
+        <Card style={styles.notice}>
+          <Ionicons name="location-outline" size={18} color={colors.danger} />
+          <Text style={styles.noticeText}>{t('city.notServed', { city: cityLabel(city) })}</Text>
+        </Card>
+      ) : (
       <View style={styles.purchaseBar}>
         <View style={styles.qtyWrap}>
           <Text style={styles.qtyLabel}>{t('common.qty')}</Text>
@@ -134,6 +146,7 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
           />
         </View>
       </View>
+      )}
     </ScrollView>
   );
 }
@@ -141,14 +154,11 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: 120 },
-  hero: {
-    height: 200,
-    backgroundColor: colors.primaryLight,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
+  hero: { height: 240, borderRadius: radius.lg, marginBottom: spacing.lg },
+  heroWithCaption: { marginBottom: spacing.sm },
+  caption: { fontSize: 12, color: colors.muted, textAlign: 'center', marginBottom: spacing.lg },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl },
+  noticeText: { flex: 1, fontSize: 14, color: colors.ink },
   heroBadge: { position: 'absolute', top: 12, right: 12 },
   name: { fontSize: 22, fontWeight: '800', color: colors.ink },
   attributes: { fontSize: 14, color: colors.muted, marginTop: 6 },

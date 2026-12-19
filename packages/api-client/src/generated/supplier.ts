@@ -808,8 +808,12 @@ export interface components {
              */
             price: number;
             unit: components["schemas"]["LocalizedText"];
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description A link to an image elsewhere. `media` is shown instead when set.
+             */
             image: string | null;
+            media: components["schemas"]["ProductMedia"];
             /** @example 2400 */
             stock: number;
             attributes: components["schemas"]["LocalizedText"];
@@ -827,6 +831,20 @@ export interface components {
              */
             updatedAt: string;
         };
+        /** @description An image from the media library or your uploads (media-api). */
+        ProductMedia: {
+            id: string;
+            /** @enum {string} */
+            kind: "library" | "upload";
+            /** Format: uri */
+            url: string;
+            caption: components["schemas"]["LocalizedText"] & unknown;
+            /**
+             * @description Buyers see the caption once approved.
+             * @enum {string}
+             */
+            textStatus: "pending" | "approved" | "rejected";
+        } | null;
         WholesaleTier: {
             /**
              * @description Minimum quantity to unlock this tier.
@@ -856,6 +874,8 @@ export interface components {
             stock: number;
             /** Format: uri */
             image?: string | null;
+            /** @description A library image or one of your uploads, from media-api. null removes it. */
+            mediaId?: string | null;
             /** @default [] */
             wholesaleTiers: components["schemas"]["WholesaleTier"][];
             /**
@@ -880,6 +900,8 @@ export interface components {
             stock?: number;
             /** Format: uri */
             image?: string | null;
+            /** @description A library image or one of your uploads, from media-api. null removes it. */
+            mediaId?: string | null;
             /** @description Replaces all tiers when sent. */
             wholesaleTiers?: components["schemas"]["WholesaleTier"][];
             active?: boolean;

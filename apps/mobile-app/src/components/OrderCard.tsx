@@ -3,19 +3,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, shadow, spacing } from '@/theme';
 import type { Order } from '@/types';
-import { formatDate, formatMoney, localize } from '@/utils/format';
+import { cityLabel, formatDate, formatMoney, localize } from '@/utils/format';
 import { Badge, Button } from './ui';
 
 export default function OrderCard({
   order,
   onConfirm,
   onReview,
-  onAdvance,
 }: {
   order: Order;
   onConfirm: () => void;
   onReview: () => void;
-  onAdvance: () => void;
 }) {
   const { t } = useTranslation();
   const tone = order.status === 'confirmed_receipt' ? 'success' : order.status === 'delivered' ? 'info' : 'primary';
@@ -27,7 +25,9 @@ export default function OrderCard({
         <Text style={styles.id}>{t('orders.orderNumber', { id: order.id })}</Text>
         <Badge label={t(`orders.status.${order.status}`)} tone={tone} />
       </View>
-      <Text style={styles.date}>{t('orders.placedOn', { date: formatDate(order.createdAt) })}</Text>
+      <Text style={styles.date}>
+        {t('orders.placedOn', { date: formatDate(order.createdAt) })} · {cityLabel(order.city)}
+      </Text>
 
       <View style={styles.lines}>
         {order.lines.map((line, index) => (
@@ -57,9 +57,6 @@ export default function OrderCard({
         ) : null}
         {order.status === 'confirmed_receipt' && !order.hasReview ? (
           <Button label={t('orders.reviewSupplier')} onPress={onReview} small variant="outline" icon="star-outline" />
-        ) : null}
-        {['placed', 'confirmed', 'out_for_delivery'].includes(order.status) ? (
-          <Button label={t('orders.status.delivered')} onPress={onAdvance} small variant="outline" icon="arrow-forward-outline" />
         ) : null}
       </View>
     </View>

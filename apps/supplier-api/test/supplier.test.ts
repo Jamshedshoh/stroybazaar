@@ -1,9 +1,10 @@
 import SwaggerParser from "@apidevtools/swagger-parser";
 import { prisma } from "@stroybazaar/db";
+import { mediaStore, ObjectId } from "@stroybazaar/media-store";
 import { signAccessToken } from "@stroybazaar/server";
 import type { OpenAPI } from "openapi-types";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 
 const app = createApp();
@@ -371,6 +372,63 @@ describe("supplier-api", () => {
       await createRfq(product.id, "kulob");
       const res = await http().get("/v1/dashboard").set(bearer(staffToken)).expect(200);
       expect(res.body.rfqs.awaitingQuote).toBe(1);
+    });
+  });
+
+  describe("product images", () => {
+    beforeEach(async () => (await mediaStore()).db.dropDatabase());
+    afterAll(async () => (await mediaStore()).close());
+
+    async function media(kind: "library" | "upload", owner: string | null) {
+      const _id = new ObjectId();
+      const now = new Date();
+      await (await mediaStore()).media.insertOne({
+        _id,
+        kind,
+        supplierId: owner,
+        categoryId: null,
+        uploadedById: buyerId,
+        mimeType: "image/png",
+        byteSize: 10,
+        caption: t("Cement bag"),
+        description: null,
+        textStatus: "approved",
+        moderatedById: null,
+        moderatedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      });
+      return { id: _id.toHexString() };
+    }
+
+    it("uses a library image or the supplier's own upload", async () => {
+      const library = await media("library", null);
+      const mine = await media("upload", supplierId);
+      const theirs = await media("upload", otherSupplierId);
+
+      const created = await createProduct(staffToken, { ...productBody, mediaId: library.id });
+      const read = await http().get(`/v1/products/${created.id}`).set(bearer(staffToken)).expect(200);
+      expect(read.body).toMatchObject({
+        image: null,
+        media: { id: library.id, kind: "library", url: `http://localhost:4003/files/${library.id}` },
+      });
+
+      const changed = await http()
+        .patch(`/v1/products/${created.id}`)
+        .set(bearer(staffToken))
+        .send({ mediaId: mine.id })
+        .expect(200);
+      expect(changed.body.media.id).toBe(mine.id);
+
+      const refused = await http()
+        .patch(`/v1/products/${created.id}`)
+        .set(bearer(staffToken))
+        .send({ mediaId: theirs.id })
+        .expect(422);
+      expect(refused.body.code).toBe("UNKNOWN_MEDIA");
+
+      const cleared = await http().patch(`/v1/products/${created.id}`).set(bearer(staffToken)).send({ mediaId: null }).expect(200);
+      expect(cleared.body.media).toBeNull();
     });
   });
 });

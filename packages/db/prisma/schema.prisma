@@ -66,20 +66,20 @@ enum PaymentMethod {
 }
 
 model User {
-  id         String    @id @default(cuid())
-  phone      String    @unique
-  name       String?
-  role       UserRole  @default(buyer)
-  language   Language  @default(ru)
+  id          String    @id @default(cuid())
+  phone       String    @unique
+  name        String?
+  role        UserRole  @default(buyer)
+  language    Language  @default(ru)
   // Copy of the newest Login's time, so user lists can sort by it.
   lastLoginAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  rfqs    Rfq[]
-  orders  Order[]
-  reviews Review[]
-  logins  Login[]
+  rfqs        Rfq[]
+  orders      Order[]
+  reviews     Review[]
+  logins      Login[]
   // Suppliers the user is staff of. Staff can still buy as themselves.
   memberships StaffMembership[]
 }
@@ -166,6 +166,9 @@ model Product {
   price      Decimal  @db.Decimal(12, 2)
   stock      Int      @default(0)
   imageUrl   String?
+  // An image from media-api (a MongoDB ObjectId): the library or the supplier's uploads. Shown
+  // instead of imageUrl when set; media-api clears it when the image is deleted.
+  mediaId    String?
   active     Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -176,6 +179,7 @@ model Product {
 
   @@index([categoryId])
   @@index([supplierId])
+  @@index([mediaId])
 }
 
 model WholesaleTier {
@@ -236,19 +240,19 @@ model Quote {
 }
 
 model Order {
-  id                String        @id @default(cuid())
-  buyerId           String
-  buyer             User          @relation(fields: [buyerId], references: [id])
-  supplierId        String
-  supplier          Supplier      @relation(fields: [supplierId], references: [id])
-  total             Decimal       @db.Decimal(12, 2)
-  paymentMethod     PaymentMethod
-  status            OrderStatus   @default(placed)
-  city              City
-  deliveryAddress   String
+  id                 String        @id @default(cuid())
+  buyerId            String
+  buyer              User          @relation(fields: [buyerId], references: [id])
+  supplierId         String
+  supplier           Supplier      @relation(fields: [supplierId], references: [id])
+  total              Decimal       @db.Decimal(12, 2)
+  paymentMethod      PaymentMethod
+  status             OrderStatus   @default(placed)
+  city               City
+  deliveryAddress    String
   receiptConfirmedAt DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   lines      OrderLine[]
   review     Review?

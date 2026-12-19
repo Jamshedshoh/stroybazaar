@@ -12,5 +12,16 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  # media-api: product images (GridFS) and their captions and descriptions.
+  mongo:
+    image: docker.io/library/mongo:8
+    container_name: stroybazaar-mongo
+    network_mode: pasta
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongodata:/data/db
+
 volumes:
   pgdata:
+  mongodata:

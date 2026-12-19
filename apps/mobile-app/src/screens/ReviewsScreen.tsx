@@ -4,13 +4,23 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { submitReview } from '@/api/client';
+import { RequireSession } from '@/components/SignIn';
 import { Button, Card } from '@/components/ui';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
 
-export default function ReviewsScreen({ navigation, route }: RootProps<'Reviews'>) {
-  useScreenTitle(navigation, 'reviews.title');
+export default function ReviewsScreen(props: RootProps<'Reviews'>) {
+  useScreenTitle(props.navigation, 'reviews.title');
+  const { t } = useTranslation();
+  return (
+    <RequireSession reason={t('auth.reviewReason')}>
+      <Reviews {...props} />
+    </RequireSession>
+  );
+}
+
+function Reviews({ navigation, route }: RootProps<'Reviews'>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { supplierId, orderId } = route.params;
@@ -59,12 +69,14 @@ export default function ReviewsScreen({ navigation, route }: RootProps<'Reviews'
           onPress={() => mutation.mutate()}
           style={styles.submit}
         />
+        {mutation.error ? <Text style={styles.error}>{mutation.error.message}</Text> : null}
       </Card>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  error: { color: colors.danger, fontSize: 13, marginTop: spacing.sm },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg },
   subtitle: { fontSize: 13, color: colors.muted, marginBottom: spacing.lg },

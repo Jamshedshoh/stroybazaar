@@ -5,13 +5,24 @@ import type { WebDictionary } from "@/lib/dictionaries";
 import { CategoryIcon } from "./category-icon";
 import { Badge } from "@stroybazaar/ui";
 
-export function ProductImage({ product, icon, className }: { product: Api["Product"]; icon?: string; className?: string }) {
+/** `alt`: the image's moderator-approved caption in the reader's language, when it has one. */
+export function ProductImage({
+  product,
+  icon,
+  className,
+  alt = "",
+}: {
+  product: Api["Product"];
+  icon?: string;
+  className?: string;
+  alt?: string;
+}) {
   return (
     <div className={`grid place-items-center overflow-hidden bg-stone-100 text-stone-400 ${className ?? ""}`}>
       {product.image ? (
         // Supplier-hosted images can come from any domain, so next/image is not used.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={product.image} alt="" className="h-full w-full object-cover" />
+        <img src={product.image} alt={alt} title={alt || undefined} className="h-full w-full object-cover" />
       ) : (
         <CategoryIcon name={icon ?? ""} className="h-12 w-12" />
       )}
@@ -37,7 +48,12 @@ export function ProductCard({
       href={`/products/${product.id}`}
       className="group flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:border-brand-500 hover:shadow-sm"
     >
-      <ProductImage product={product} icon={categoryIcon} className="aspect-[4/3]" />
+      <ProductImage
+        product={product}
+        icon={categoryIcon}
+        alt={product.imageCaption ? text(product.imageCaption) : ""}
+        className="aspect-[4/3]"
+      />
       <div className="flex flex-1 flex-col gap-1 p-4">
         <h3 className="font-medium leading-snug group-hover:text-brand-700">{text(product.name)}</h3>
         {supplierName && <p className="text-sm text-stone-500">{supplierName}</p>}

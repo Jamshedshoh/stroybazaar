@@ -2,7 +2,7 @@ import { PageHeader } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductForm } from "@/components/product-form";
-import { requireSupplier, supplierApi, unwrap } from "@/lib/api";
+import { getImageChoices, requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,10 +10,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewProductPage() {
-  const [{ t }, categories, { supplier }] = await Promise.all([
+  const { supplier } = await requireSupplier("/products/new");
+  const [{ t }, categories, images] = await Promise.all([
     getI18n(),
     unwrap((await supplierApi()).GET("/categories")),
-    requireSupplier("/products/new"),
+    getImageChoices(),
   ]);
   return (
     <div className="max-w-3xl">
@@ -21,7 +22,7 @@ export default async function NewProductPage() {
         ← {t("products.title")}
       </Link>
       <PageHeader title={t("products.new")} />
-      <ProductForm supplierId={supplier.id} categories={categories} />
+      <ProductForm supplierId={supplier.id} categories={categories} images={images} />
     </div>
   );
 }

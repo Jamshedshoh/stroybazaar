@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductForm } from "@/components/product-form";
-import { requireSupplier, supplierApi, unwrap } from "@/lib/api";
+import { getImageChoices, requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,10 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function EditProductPage({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
   const client = await supplierApi();
-  const [{ t, text }, { data: product, response }, categories] = await Promise.all([
+  const [{ t, text }, { data: product, response }, categories, images] = await Promise.all([
     getI18n(),
     client.GET("/products/{productId}", { params: { path: { productId } } }),
     unwrap(client.GET("/categories")),
+    getImageChoices(),
   ]);
   if (response.status === 404) notFound();
   if (!product) throw new Error(`supplier-api GET /products/${productId} failed with ${response.status}`);
@@ -27,7 +28,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ pr
         ← {t("products.title")}
       </Link>
       <PageHeader title={text(product.name)} subtitle={t("products.edit")} />
-      <ProductForm supplierId={(await requireSupplier(`/products/${productId}`)).supplier.id} product={product} categories={categories} />
+      <ProductForm supplierId={(await requireSupplier(`/products/${productId}`)).supplier.id} product={product} categories={categories} images={images} />
     </div>
   );
 }

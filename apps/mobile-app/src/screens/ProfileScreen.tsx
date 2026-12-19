@@ -2,6 +2,8 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
+import CityPicker from '@/components/CityPicker';
+import { SignInForm } from '@/components/SignIn';
 import { Button, Card, SectionHeader } from '@/components/ui';
 import { languageNames } from '@/i18n/translations';
 import type { TabProps } from '@/navigation/types';
@@ -13,6 +15,8 @@ export default function ProfileScreen({ navigation }: TabProps<'Profile'>) {
   const { t } = useTranslation();
   const language = useStore((state) => state.language);
   const setLanguage = useStore((state) => state.setLanguage);
+  const session = useStore((state) => state.session);
+  const setSession = useStore((state) => state.setSession);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -22,8 +26,22 @@ export default function ProfileScreen({ navigation }: TabProps<'Profile'>) {
         </View>
         <View>
           <Text style={styles.name}>{t('profile.retail')}</Text>
-          <Text style={styles.subtitle}>Tajikistan</Text>
+          <Text style={styles.subtitle}>
+            {session ? t('auth.signedInAs', { phone: session.phone }) : 'Tajikistan'}
+          </Text>
         </View>
+      </View>
+
+      {session ? (
+        <Button label={t('auth.signOut')} icon="log-out-outline" variant="outline" small onPress={() => setSession(null)} />
+      ) : (
+        <SignInForm />
+      )}
+
+      <SectionHeader title={t('city.label')} />
+      <Text style={styles.hint}>{t('city.hint')}</Text>
+      <View style={styles.cityRow}>
+        <CityPicker />
       </View>
 
       <SectionHeader title={t('profile.language')} />
@@ -78,6 +96,7 @@ const styles = StyleSheet.create({
   },
   name: { fontSize: 17, fontWeight: '800', color: colors.ink },
   subtitle: { fontSize: 12, color: colors.muted, marginTop: 3 },
+  cityRow: { flexDirection: 'row' },
   hint: { fontSize: 12, color: colors.muted, marginBottom: spacing.sm },
   langRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
   langRowBorder: { borderTopWidth: 1, borderTopColor: colors.line },

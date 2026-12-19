@@ -6,6 +6,14 @@ export function localized(form: FormData, prefix: string): Api["LocalizedText"] 
   return { en: value("en"), ru: value("ru"), tj: value("tj") };
 }
 
+/** Like `localized`, but null when all three are empty; an empty language takes the first filled one. */
+export function localizedOrNull(form: FormData, prefix: string): Api["LocalizedText"] | null {
+  const value = localized(form, prefix);
+  const fallback = value.ru || value.tj || value.en;
+  if (!fallback) return null;
+  return { en: value.en || fallback, ru: value.ru || fallback, tj: value.tj || fallback };
+}
+
 export const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
 export const lines = (form: FormData, name: string) =>
