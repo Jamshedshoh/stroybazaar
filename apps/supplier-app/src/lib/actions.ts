@@ -1,7 +1,7 @@
 "use server";
 
 import { ApiRequestError, createApiClient, unwrap, type Api, type SupplierApi } from "@stroybazaar/api-client";
-import { isLocale } from "@stroybazaar/shared";
+import { isCity, isLocale } from "@stroybazaar/shared";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -131,6 +131,17 @@ export async function saveProduct(
   revalidatePath("/products");
   revalidatePath("/");
   redirect("/products");
+}
+
+// Settings
+
+/** Saves the cities the supplier serves; at least one, checked here before calling the API. */
+export async function saveCities(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const cities = form.getAll("cities").filter(isCity);
+  if (cities.length === 0) return { error: (await getI18n()).t("settings.citiesRequired") };
+  return mutate(["/settings", "/"], async () =>
+    unwrap((await supplierApi(text(form, "supplierId"))).PUT("/me/cities", { body: { cities } })),
+  );
 }
 
 // Quote requests

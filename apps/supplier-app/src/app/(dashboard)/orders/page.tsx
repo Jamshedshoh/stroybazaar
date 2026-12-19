@@ -1,4 +1,5 @@
 import type { SupplierApi } from "@stroybazaar/api-client";
+import { cityName } from "@stroybazaar/shared";
 import { Card, EmptyState, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
@@ -20,7 +21,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const { status: statusParam } = await searchParams;
   const status = isStatus(statusParam) ? statusParam : undefined;
   const { supplier } = await requireSupplier("/orders");
-  const [{ t, text, money, number, dateTime, date }, orders] = await Promise.all([
+  const [{ t, text, money, number, dateTime, date, locale }, orders] = await Promise.all([
     getI18n(),
     unwrap((await supplierApi()).GET("/orders", { params: { query: { status } } })),
   ]);
@@ -54,7 +55,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 ))}
               </ul>
               <p className="text-sm text-stone-600">
-                {t("field.address")}: {order.deliveryAddress} · {t(`payment.${order.paymentMethod}`)}
+                {t("field.address")}: {order.deliveryAddress}, {cityName(order.city, locale)} · {t(`payment.${order.paymentMethod}`)}
               </p>
               {order.nextStatus ? (
                 <ActionForm action={advanceOrder} className="space-y-2" successMessage={false}>

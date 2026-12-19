@@ -1,4 +1,4 @@
-import { estimateUnitPrice } from "@stroybazaar/shared";
+import { cityName, estimateUnitPrice } from "@stroybazaar/shared";
 import { Alert, Card, Field, inputClass, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -19,7 +19,7 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
   const { data: rfq, response } = await client.GET("/rfqs/{rfqId}", { params: { path: { rfqId } } });
   if (response.status === 404) notFound();
   if (!rfq) throw new Error(`supplier-api GET /rfqs/${rfqId} failed with ${response.status}`);
-  const [{ t, text, money, number, date }, { supplier }, products] = await Promise.all([
+  const [{ t, text, money, number, date, locale }, { supplier }, products] = await Promise.all([
     getI18n(),
     requireSupplier(),
     unwrap(client.GET("/products")),
@@ -43,7 +43,7 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
         <RfqStatusBadge rfq={rfq} t={t} />
       </div>
       <p className="text-stone-600">
-        {t("field.neededBy")}: {date(rfq.neededBy)} · {t("rfqs.quoteCount", { count: rfq.quoteCount })}
+        {t("field.city")}: {cityName(rfq.city, locale)} · {t("field.neededBy")}: {date(rfq.neededBy)} · {t("rfqs.quoteCount", { count: rfq.quoteCount })}
       </p>
 
       <Card className="overflow-hidden">
