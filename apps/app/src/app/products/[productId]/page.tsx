@@ -39,7 +39,15 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
-      <ProductImage product={product} icon={category?.icon} className="aspect-square rounded-2xl" />
+      <div className="space-y-2">
+        <ProductImage
+          product={product}
+          icon={category?.icon}
+          alt={product.imageCaption ? text(product.imageCaption) : ""}
+          className="aspect-square rounded-2xl"
+        />
+        {product.imageCaption && <p className="text-center text-sm text-stone-500">{text(product.imageCaption)}</p>}
+      </div>
 
       <div className="space-y-6">
         <div className="space-y-2">
