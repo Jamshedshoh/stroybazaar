@@ -1,11 +1,11 @@
 "use server";
 
-import { ApiRequestError, createApiClient, unwrap, type Api, type SupplierApi } from "@stroybazaar/api-client";
+import { ApiRequestError, createApiClient, unwrap, type Api, type MediaApi, type SupplierApi } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getViewer, supplierApi, SupplierSwitchedError } from "./api";
+import { getViewer, mediaApi, supplierApi, SupplierSwitchedError } from "./api";
 import { API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -131,6 +131,23 @@ export async function saveProduct(
   revalidatePath("/products");
   revalidatePath("/");
   redirect("/products");
+}
+
+/** Uploads an image for the supplier the form was shown for; the form then selects it. */
+export async function uploadImage(supplierId: string, form: FormData): Promise<{ media?: MediaApi["Media"]; error?: string }> {
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: (await getI18n()).t("image.chooseFile") };
+  const body = new FormData();
+  body.set("file", file, file.name);
+  const caption = String(form.get("caption") ?? "").trim();
+  if (caption) body.set("caption", caption);
+  try {
+    const client = await mediaApi(supplierId);
+    const media = await unwrap(client.POST("/uploads", { body: body as never, bodySerializer: () => body }));
+    return { media };
+  } catch (error) {
+    return { error: await errorMessage(error) };
+  }
 }
 
 // Settings

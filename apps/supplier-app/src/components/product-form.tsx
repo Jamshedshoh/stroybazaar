@@ -6,6 +6,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { saveProduct } from "@/lib/actions";
 import { useI18n } from "./i18n-provider";
+import { ImagePicker, type ImageChoices } from "./image-picker";
 
 const LANGS = [
   ["ru", "field.nameRu"],
@@ -39,11 +40,13 @@ export function ProductForm({
   supplierId,
   product,
   categories,
+  images,
 }: {
   /** The supplier this form is shown for; saving refuses if the user has switched since. */
   supplierId: string;
   product?: SupplierApi["Product"];
   categories: SupplierApi["Category"][];
+  images: ImageChoices;
 }) {
   const { t, text } = useI18n();
   const [tiers, setTiers] = useState<SupplierApi["WholesaleTier"][]>(product?.wholesaleTiers ?? []);
@@ -62,6 +65,7 @@ export function ProductForm({
         price: Number(form.get("price")),
         stock: Number(form.get("stock")),
         image: image || null,
+        mediaId: String(form.get("mediaId") ?? "") || null,
         wholesaleTiers: tiers.filter((tier) => tier.minQty > 0 && tier.pricePerUnit > 0),
         active: form.get("active") === "on",
       });
@@ -89,17 +93,18 @@ export function ProductForm({
         <Localized name="name" label={t("field.name")} value={product?.name} />
         <Localized name="unit" label={t("field.unit")} value={product?.unit} />
         <Localized name="attributes" label={t("field.attributes")} value={product?.attributes} />
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("field.price")}>
             <input name="price" type="number" step="0.01" min="0.01" required defaultValue={product?.price} className={inputClass} />
           </Field>
           <Field label={t("field.stock")}>
             <input name="stock" type="number" min="0" required defaultValue={product?.stock ?? 0} className={inputClass} />
           </Field>
-          <Field label={t("field.image")}>
-            <input name="image" type="url" defaultValue={product?.image ?? ""} className={inputClass} />
-          </Field>
         </div>
+        <ImagePicker supplierId={supplierId} choices={images} initial={product?.media} />
+        <Field label={t("field.image")}>
+          <input name="image" type="url" defaultValue={product?.image ?? ""} className={inputClass} />
+        </Field>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="h-4 w-4 accent-brand-600" />
           {t("field.active")}

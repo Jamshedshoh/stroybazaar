@@ -7,6 +7,8 @@
     "NODE_ENV",
     "JWT_SECRET",
     "PUBLIC_URL",
+    "MEDIA_DIR",
+    "MEDIA_PUBLIC_URL",
     "EXPO_PUBLIC_*"
   ],
   "tasks": {

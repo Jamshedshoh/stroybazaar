@@ -30,6 +30,7 @@ Check that everything is up:
 | api | http://localhost:4000/health, docs at http://localhost:4000/docs |
 | admin-api | http://localhost:4001/health, docs at http://localhost:4001/docs |
 | supplier-api | http://localhost:4002/health, docs at http://localhost:4002/docs |
+| media-api | http://localhost:4003/health, docs at http://localhost:4003/docs |
 | app | http://localhost:3000 |
 | admin-app | http://localhost:3001 |
 | supplier-app | http://localhost:3002 |
@@ -56,6 +57,10 @@ All apps read the root `.env`.
 | `API_URL` | app, admin-app, supplier-app | `http://localhost:4000/v1` | api base URL, called from the Next.js server only |
 | `ADMIN_API_URL` | admin-app | `http://localhost:4001/v1` | admin-api base URL, called from the Next.js server only |
 | `SUPPLIER_API_URL` | supplier-app | `http://localhost:4002/v1` | supplier-api base URL, called from the Next.js server only |
+| `MEDIA_API_URL` | supplier-app, admin-app | `http://localhost:4003/v1` | media-api base URL, called from the Next.js server only |
+| `MEDIA_DIR` | media-api | `uploads` (in `apps/media-api`) | Folder image files are stored in |
+| `MEDIA_PUBLIC_URL` | api, supplier-api, media-api | `http://localhost:4003` | Where browsers load images from; image URLs in API responses start with it |
+| `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins | Comma-separated allowed CORS origins |
 
 The three web apps read their own `apps/<app>/.env.local` if present (see each app's `.env.example`).
 The defaults work for local development.
