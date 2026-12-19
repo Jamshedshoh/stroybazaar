@@ -1,9 +1,38 @@
 # StroyBazaar Supplier (mobile)
 
-The supplier website's features (`apps/supplier-app`) as an Expo app for suppliers' phones.
-Work in progress: see `docs/superpowers/plans/2026-12-19-supplier-mobile-app.md`.
+Expo app for supplier staff: everything the supplier website (`apps/supplier-app`) does, on a phone.
+
+- **Overview**: sales, orders to handle, quote requests waiting, products, rating.
+- **Orders**: filter by status, move an order to its next status.
+- **Quote requests**: open / quoted / awarded, send a quote with a catalog estimate.
+- **Products**: add and edit in Tajik, Russian and English, wholesale tiers, hide/show,
+  image from the library, your uploads, or the camera/gallery (shrunk to fit 5 MB).
+- **Settings**: cities you serve, language, switch supplier, log out.
+
+Sign-in is phone + SMS code, as on the website. Only phone numbers that are staff of a
+supplier get in; staff of several suppliers choose one (and can switch later).
+
+## Run
+
+Start Postgres/MongoDB and the APIs (`api` 4000, `supplier-api` 4002, `media-api` 4003), then:
 
 ```bash
-pnpm dev --filter=@stroybazaar/supplier-mobile   # Metro on http://localhost:8082
-pnpm --filter @stroybazaar/supplier-mobile test
+pnpm dev --filter=@stroybazaar/supplier-mobile   # Metro on 8082; press w for web, or scan with Expo Go
 ```
+
+On a real phone, `localhost` is the phone itself: copy `.env.example` to `.env` and point the
+three `EXPO_PUBLIC_*_URL` values at your computer's LAN address. In development the SMS code is
+printed in the `api` log as `[sms]`.
+
+## Checks
+
+```bash
+pnpm --filter @stroybazaar/supplier-mobile test        # Vitest: forms, numbers, API client, session, i18n
+pnpm --filter @stroybazaar/supplier-mobile typecheck
+```
+
+`scripts/drive.mjs` drives the web build in headless Edge for manual end-to-end checks
+(JSON step plans: click, type, eval, screenshot).
+
+Text comes from `src/i18n/dictionaries.ts`, a copy of the website's dictionaries plus a few
+app-only keys; a test checks every language has the same keys and the website's text unchanged.
