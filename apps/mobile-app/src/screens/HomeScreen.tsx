@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import CategoryCard from '@/components/CategoryCard';
 import CityPicker from '@/components/CityPicker';
 import ProductCard from '@/components/ProductCard';
 import SupplierCard from '@/components/SupplierCard';
@@ -68,18 +69,12 @@ export default function HomeScreen({ navigation }: TabProps<'Home'>) {
       />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categories}>
         {categories?.map((category) => (
-          <Pressable
+          <CategoryCard
             key={category.id}
-            style={styles.categoryCard}
+            label={localize(category.name)}
+            icon={ionicon(category.icon)}
             onPress={() => navigation.navigate('Catalog', { categoryId: category.id })}
-          >
-            <View style={styles.categoryIcon}>
-              <Ionicons name={ionicon(category.icon) as never} size={24} color={colors.primaryDark} />
-            </View>
-            <Text style={styles.categoryName} numberOfLines={2}>
-              {localize(category.name)}
-            </Text>
-          </Pressable>
+          />
         ))}
       </ScrollView>
 
@@ -147,23 +142,5 @@ const styles = StyleSheet.create({
   flowTitle: { color: colors.white, fontWeight: '800', fontSize: 15, marginTop: 10 },
   flowText: { color: 'rgba(255,255,255,0.9)', fontSize: 11, marginTop: 4, lineHeight: 16 },
   categories: { marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg },
-  categoryCard: {
-    width: 96,
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginRight: spacing.md,
-    ...shadow.card,
-  },
-  categoryIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  categoryName: { fontSize: 11, fontWeight: '700', color: colors.ink, textAlign: 'center', marginTop: 8 },
   productGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
 });

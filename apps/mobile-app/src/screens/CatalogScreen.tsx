@@ -14,8 +14,9 @@ import { useTranslation } from 'react-i18next';
 import { fetchProducts } from '@/api/client';
 import CityPicker from '@/components/CityPicker';
 import ProductCard from '@/components/ProductCard';
-import { Chip, EmptyState, ErrorState, LoadingState } from '@/components/ui';
-import { useCategories } from '@/hooks/useCatalog';
+import CategoryCard from '@/components/CategoryCard';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
+import { ionicon, useCategories } from '@/hooks/useCatalog';
 import type { TabProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
 import type { CategoryId } from '@/types';
@@ -101,12 +102,23 @@ export default function CatalogScreen({ navigation, route }: TabProps<'Catalog'>
         </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-        <Chip label={t('catalog.allCategories')} selected={!categoryId} onPress={() => setCategoryId(undefined)} />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chips}
+        contentContainerStyle={styles.chipsContent}
+      >
+        <CategoryCard
+          label={t('catalog.allCategories')}
+          icon="apps-outline"
+          selected={!categoryId}
+          onPress={() => setCategoryId(undefined)}
+        />
         {categories?.map((category) => (
-          <Chip
+          <CategoryCard
             key={category.id}
             label={localize(category.name)}
+            icon={ionicon(category.icon)}
             selected={categoryId === category.id}
             onPress={() => setCategoryId(category.id)}
           />
@@ -192,7 +204,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chips: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  // A horizontal ScrollView grows to fill free space by default, stretching the chips
+  // when few products are listed; keep the row as tall as its chips.
+  chips: { flexGrow: 0, flexShrink: 0 },
+  chipsContent: { paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: spacing.md },
   list: { flex: 1 },
   listContent: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
   resultCount: { fontSize: 12, color: colors.muted, marginBottom: spacing.sm },
