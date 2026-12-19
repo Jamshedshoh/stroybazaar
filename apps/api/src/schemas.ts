@@ -1,3 +1,4 @@
+import { City as CityEnum } from "@stroybazaar/db";
 import { z } from "@stroybazaar/server";
 
 // Component names match the original hand-written contract so existing mobile clients keep working.
@@ -13,6 +14,8 @@ export const Phone = z
   .openapi({ example: "+992925550101", description: "E.164 format." });
 
 export const Language = z.enum(["en", "ru", "tj"]).openapi("Language");
+
+export const City = z.enum(CityEnum).openapi("City", { example: "dushanbe" });
 
 export const LocalizedText = z
   .object({ en: z.string(), ru: z.string(), tj: z.string() })
@@ -36,6 +39,7 @@ export const Supplier = z
     location: LocalizedText,
     phones: z.array(z.string()).openapi({ example: ["+992 92 555 0101"] }),
     languages: z.array(Language),
+    cities: z.array(City).openapi({ description: "Cities where this supplier's listings appear." }),
     joinedAt: DateOnly,
   })
   .openapi("Supplier");

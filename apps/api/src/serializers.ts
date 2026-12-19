@@ -47,6 +47,7 @@ export function serializeSupplier(supplier: Prisma.SupplierGetPayload<object>): 
     location: text(supplier.location),
     phones: supplier.phones,
     languages: supplier.languages,
+    cities: supplier.cities,
     joinedAt: dateOnly(supplier.createdAt),
   };
 }

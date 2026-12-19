@@ -38,7 +38,14 @@ export async function seedMarketplace() {
     data: { name: "Cement Yard", status: "verified", location: t("Khujand"), phones: ["+992 1"], languages: ["ru"] },
   });
   const supplierB = await prisma.supplier.create({
-    data: { name: "Metal Base", status: "verified", location: t("Khujand"), phones: ["+992 2"], languages: ["tj"] },
+    data: {
+      name: "Metal Base",
+      status: "verified",
+      location: t("Khujand"),
+      phones: ["+992 2"],
+      languages: ["tj"],
+      cities: ["dushanbe", "khujand"],
+    },
   });
   const pending = await prisma.supplier.create({
     data: { name: "New Shop", status: "pending", location: t("Khujand"), phones: ["+992 3"], languages: ["ru"] },
