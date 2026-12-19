@@ -17,7 +17,7 @@ On Windows and macOS, Podman runs inside a VM. Start it once with `podman machin
 ```sh
 pnpm install
 cp .env.example .env          # then edit .env, see section 3
-podman compose up -d          # Postgres 17 on localhost:5433, MongoDB 8 on localhost:27017
+podman compose up -d          # Postgres 17 on localhost:5433, MongoDB 8 on localhost:27018
 pnpm db:migrate               # apply migrations
 pnpm db:seed                  # categories, demo suppliers and products, admin and supplier users
 pnpm dev                      # start all seven apps
@@ -43,7 +43,7 @@ All apps read the root `.env`.
 | Variable | Used by | Default | Purpose |
 |---|---|---|---|
 | `DATABASE_URL` | db, all APIs | none | Postgres connection. Port **5433** (see Troubleshooting) |
-| `MONGO_URL` | media-api, api, supplier-api | `mongodb://127.0.0.1:27017/stroybazaar` | MongoDB holding product images (GridFS) and their captions and descriptions |
+| `MONGO_URL` | media-api, api, supplier-api | `mongodb://127.0.0.1:27018/stroybazaar` | MongoDB holding product images (GridFS) and their captions and descriptions |
 | `TEST_MONGO_URL` | tests | `MONGO_URL` with database `stroybazaar_test_<app>` | MongoDB used by `pnpm test` |
 | `JWT_SECRET` | all APIs | insecure dev value | Signs login tokens. Must be the same for all APIs. **Required in production** |
 | `COMMISSION_RATE` | api | `0.02` | Commission recorded when a buyer confirms receipt |
@@ -274,6 +274,10 @@ cache can keep the old resolution.
 
 **`netavark ... nftables error` when starting Postgres.** Podman's bridge networking doesn't
 work on some WSL kernels. `compose.yaml` uses `network_mode: pasta` to avoid it. Keep that line.
+
+**MongoDB on 27018, not 27017.** Like Postgres, the container uses an uncommon port so it doesn't
+collide with a MongoDB already installed on your machine. To use your own MongoDB instead, set
+`MONGO_URL` in `.env`.
 
 **Port 5432 is already in use.** Many machines already run a Postgres on 5432, so the container
 uses **5433**. Make sure `DATABASE_URL` in `.env` uses 5433.

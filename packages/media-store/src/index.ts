@@ -31,7 +31,7 @@ export interface MediaDoc {
   updatedAt: Date;
 }
 
-export const DEFAULT_MONGO_URL = "mongodb://127.0.0.1:27017/stroybazaar";
+export const DEFAULT_MONGO_URL = "mongodb://127.0.0.1:27018/stroybazaar";
 
 export interface MediaStore {
   db: Db;
