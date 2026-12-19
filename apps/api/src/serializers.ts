@@ -52,7 +52,11 @@ export function serializeSupplier(supplier: Prisma.SupplierGetPayload<object>): 
   };
 }
 
-export function serializeQuote(quote: Prisma.QuoteGetPayload<object>): Out<typeof S.Quote> {
+export const quoteInclude = { supplier: { select: { cities: true } } } satisfies Prisma.QuoteInclude;
+export type QuoteWithSupplier = Prisma.QuoteGetPayload<{ include: typeof quoteInclude }>;
+
+/** `city` is the request's city: a quote from a supplier who left it is no longer available. */
+export function serializeQuote(quote: QuoteWithSupplier, city: Prisma.RfqGetPayload<object>["city"]): Out<typeof S.Quote> {
   return {
     id: quote.id,
     supplierId: quote.supplierId,
@@ -60,12 +64,13 @@ export function serializeQuote(quote: Prisma.QuoteGetPayload<object>): Out<typeo
     deliveryDays: quote.deliveryDays,
     note: text(quote.note),
     createdAt: quote.createdAt.toISOString(),
+    available: quote.supplier.cities.includes(city),
   };
 }
 
 export const rfqInclude = {
   items: { include: { product: true } },
-  quotes: { orderBy: { total: "asc" } },
+  quotes: { orderBy: { total: "asc" }, include: quoteInclude },
 } satisfies Prisma.RfqInclude;
 
 export type RfqWithRelations = Prisma.RfqGetPayload<{ include: typeof rfqInclude }>;
@@ -82,7 +87,8 @@ export function serializeRfq(rfq: RfqWithRelations, quotes = rfq.quotes): Out<ty
     deliveryLocation: rfq.deliveryLocation,
     neededBy: dateOnly(rfq.neededBy),
     status: rfq.status,
-    quotes: quotes.map(serializeQuote),
+    city: rfq.city,
+    quotes: quotes.map((quote) => serializeQuote(quote, rfq.city)),
     createdAt: rfq.createdAt.toISOString(),
     awardedQuoteId: rfq.awardedQuoteId,
   };
@@ -109,6 +115,7 @@ export function serializeOrder(
     total: num(order.total),
     paymentMethod: order.paymentMethod,
     status: order.status,
+    city: order.city,
     deliveryAddress: order.deliveryAddress,
     createdAt: order.createdAt.toISOString(),
     hasReview: order.review !== null,

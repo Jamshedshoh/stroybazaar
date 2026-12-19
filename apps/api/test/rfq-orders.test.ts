@@ -17,6 +17,7 @@ async function postRfq(token = world.tokens.buyer) {
     .set(bearer(token))
     .send({
       items: [{ productId: world.cement.id, quantity: 200 }],
+      city: "khujand",
       deliveryLocation: "Site X",
       neededBy: nextWeek(),
     })
@@ -98,14 +99,14 @@ describe("RFQ flow", () => {
     const res = await http()
       .post("/v1/rfqs")
       .set(bearer(world.tokens.buyer))
-      .send({ items: [{ productId: "missing", quantity: 1 }], deliveryLocation: "X", neededBy: nextWeek() })
+      .send({ items: [{ productId: "missing", quantity: 1 }], city: "khujand", deliveryLocation: "X", neededBy: nextWeek() })
       .expect(422);
     expect(res.body).toMatchObject({ code: "UNKNOWN_PRODUCT", details: { productIds: ["missing"] } });
 
     const past = await http()
       .post("/v1/rfqs")
       .set(bearer(world.tokens.buyer))
-      .send({ items: [{ productId: world.cement.id, quantity: 1 }], deliveryLocation: "X", neededBy: "2020-01-01" })
+      .send({ items: [{ productId: world.cement.id, quantity: 1 }], city: "khujand", deliveryLocation: "X", neededBy: "2020-01-01" })
       .expect(422);
     expect(past.body.code).toBe("NEEDED_BY_IN_PAST");
   });
@@ -126,6 +127,7 @@ describe("orders", () => {
       .send({
         lines: [{ productId: world.cement.id, quantity, unitPrice: 1 }],
         paymentMethod: "cod",
+        city: "khujand",
         deliveryAddress: "12 Lenin Street",
       })
       .expect(201);
@@ -151,6 +153,7 @@ describe("orders", () => {
           { productId: world.rebar.id, quantity: 1 },
         ],
         paymentMethod: "cod",
+        city: "khujand",
         deliveryAddress: "X",
       })
       .expect(422);
@@ -159,7 +162,7 @@ describe("orders", () => {
     const short = await http()
       .post("/v1/orders")
       .set(bearer(world.tokens.buyer))
-      .send({ lines: [{ productId: world.rebar.id, quantity: 6 }], paymentMethod: "cod", deliveryAddress: "X" })
+      .send({ lines: [{ productId: world.rebar.id, quantity: 6 }], paymentMethod: "cod", city: "khujand", deliveryAddress: "X" })
       .expect(409);
     expect(short.body).toMatchObject({ code: "INSUFFICIENT_STOCK", details: { products: [{ available: 5 }] } });
   });
@@ -170,7 +173,7 @@ describe("orders", () => {
     await advance(order.id, "confirmed", world.tokens.supplierB).expect(404);
     // Buying from another supplier doesn't let staff move that order along.
     const bought = await http().post("/v1/orders").set(bearer(world.tokens.supplierB))
-      .send({ lines: [{ productId: world.cement.id, quantity: 1 }], paymentMethod: "cod", deliveryAddress: "X" }).expect(201);
+      .send({ lines: [{ productId: world.cement.id, quantity: 1 }], paymentMethod: "cod", city: "khujand", deliveryAddress: "X" }).expect(201);
     await advance(bought.body.id, "confirmed", world.tokens.supplierB).expect(404);
 
     const skip = await advance(order.id, "delivered").expect(409);
@@ -189,7 +192,7 @@ describe("orders", () => {
 
   it("lets staff and moderators shop as themselves", async () => {
     const theirs = await placeOrder();
-    const body = { lines: [{ productId: world.rebar.id, quantity: 1 }], paymentMethod: "cod", deliveryAddress: "X" };
+    const body = { lines: [{ productId: world.rebar.id, quantity: 1 }], paymentMethod: "cod", city: "khujand", deliveryAddress: "X" };
     const byStaff = await http().post("/v1/orders").set(bearer(world.tokens.supplierA)).send(body).expect(201);
     const byModerator = await http().post("/v1/orders").set(bearer(world.tokens.admin)).send(body).expect(201);
 

@@ -52,7 +52,7 @@ describe("staff of several suppliers in the api", () => {
     const rfq = await http()
       .post("/v1/rfqs")
       .set(bearer(world.tokens.buyer))
-      .send({ items: [{ productId: world.cement.id, quantity: 200 }], deliveryLocation: "Site X", neededBy: nextWeek() })
+      .send({ items: [{ productId: world.cement.id, quantity: 200 }], city: "khujand", deliveryLocation: "Site X", neededBy: nextWeek() })
       .expect(201);
     const url = `/v1/rfqs/${rfq.body.id}/quotes`;
     expect((await http().post(url).set(ab()).send(quote).expect(422)).body.code).toBe("SUPPLIER_REQUIRED");
@@ -68,7 +68,7 @@ describe("staff of several suppliers in the api", () => {
         await http()
           .post("/v1/orders")
           .set(bearer(world.tokens.buyer))
-          .send({ lines: [{ productId, quantity: 1, unitPrice: 1 }], paymentMethod: "cod", deliveryAddress: "X" })
+          .send({ lines: [{ productId, quantity: 1, unitPrice: 1 }], paymentMethod: "cod", city: "khujand", deliveryAddress: "X" })
           .expect(201)
       ).body as { id: string };
     for (const o of [await order(world.cement.id), await order(world.rebar.id)]) {

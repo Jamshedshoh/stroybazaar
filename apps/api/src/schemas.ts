@@ -121,6 +121,10 @@ export const Quote = z
     deliveryDays: z.number().int().openapi({ example: 2 }),
     note: LocalizedText,
     createdAt: DateTime,
+    available: z.boolean().openapi({
+      example: true,
+      description: "False when the supplier no longer serves the request's city; such a quote can't be awarded.",
+    }),
   })
   .openapi("Quote");
 
@@ -130,6 +134,7 @@ export const RFQ = z
   .object({
     id: Id("rfq-1"),
     items: z.array(RFQItem),
+    city: City,
     deliveryLocation: z.string().openapi({ example: "Site X, Ghafurov district" }),
     neededBy: DateOnly,
     status: RFQStatus,
@@ -149,6 +154,7 @@ export const CreateRFQRequest = z
         }),
       )
       .min(1),
+    city: City,
     deliveryLocation: z.string().trim().min(1).openapi({ example: "Site X, Ghafurov district" }),
     neededBy: z.iso.date().openapi({ example: "2026-11-25" }),
   })
@@ -192,6 +198,7 @@ export const Order = z
     total: Money.openapi({ example: 750 }),
     paymentMethod: PaymentMethod,
     status: OrderStatus,
+    city: City,
     deliveryAddress: z.string().openapi({ example: "12 Lenin Street, Khujand" }),
     createdAt: DateTime,
     hasReview: z.boolean().openapi({ example: false }),
@@ -209,6 +216,7 @@ export const CreateOrderRequest = z
       )
       .min(1),
     paymentMethod: PaymentMethod,
+    city: City,
     deliveryAddress: z.string().trim().min(1).openapi({ example: "12 Lenin Street, Khujand" }),
   })
   .openapi("CreateOrderRequest");

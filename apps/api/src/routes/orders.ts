@@ -105,6 +105,14 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
         });
       }
 
+      const supplier = await prisma.supplier.findUniqueOrThrow({ where: { id: products[0]!.supplierId } });
+      if (!supplier.cities.includes(body.city)) {
+        throw unprocessable("SUPPLIER_NOT_IN_CITY", "This supplier doesn't deliver to the chosen city.", {
+          supplierId: supplier.id,
+          city: body.city,
+        });
+      }
+
       const short = products.filter((p) => quantities.get(p.id)! > p.stock);
       if (short.length) {
         throw conflict("INSUFFICIENT_STOCK", "Not enough stock for some products.", {
@@ -125,6 +133,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
           buyerId: user.id,
           supplierId: products[0]!.supplierId,
           paymentMethod: body.paymentMethod,
+          city: body.city,
           deliveryAddress: body.deliveryAddress,
           total,
           lines: { create: lines },

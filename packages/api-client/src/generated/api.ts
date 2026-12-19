@@ -213,6 +213,8 @@ export interface paths {
                 query?: {
                     categoryId?: string;
                     supplierId?: string;
+                    /** @description Only products of suppliers serving this city. */
+                    city?: components["schemas"]["City"];
                     /** @description Case-insensitive search across all localized names and attributes. */
                     search?: string;
                 };
@@ -410,7 +412,10 @@ export interface paths {
         /** List suppliers (verified first) */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Only suppliers serving this city. */
+                    city?: components["schemas"]["City"] & unknown;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -426,6 +431,7 @@ export interface paths {
                         "application/json": components["schemas"]["Supplier"][];
                     };
                 };
+                422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -728,7 +734,7 @@ export interface paths {
         put?: never;
         /**
          * Accept a quote
-         * @description Buyer-only. Sets status to `awarded` and records `awardedQuoteId`.
+         * @description Buyer-only. Sets status to `awarded` and records `awardedQuoteId`. Refused with 422 `SUPPLIER_NOT_IN_CITY` when the quote's supplier no longer serves the request's city.
          */
         post: {
             parameters: {
@@ -1194,6 +1200,12 @@ export interface components {
              */
             pricePerUnit: number;
         };
+        /**
+         * @description Only products of suppliers serving this city.
+         * @example dushanbe
+         * @enum {string}
+         */
+        City: "dushanbe" | "khujand" | "kulob" | "bokhtar" | "khorog" | "isfara" | "istaravshan" | "panjakent" | "tursunzade";
         SupplierProduct: components["schemas"]["Product"] & {
             /** @description Hidden from the catalog when false. */
             active: boolean;
@@ -1265,6 +1277,8 @@ export interface components {
              */
             phones: string[];
             languages: components["schemas"]["Language"][];
+            /** @description Cities where this supplier's listings appear. */
+            cities: components["schemas"]["City"][];
             /**
              * Format: date
              * @example 2026-11-25
@@ -1292,6 +1306,7 @@ export interface components {
             /** @example rfq-1 */
             id: string;
             items: components["schemas"]["RFQItem"][];
+            city: components["schemas"]["City"];
             /** @example Site X, Ghafurov district */
             deliveryLocation: string;
             /**
@@ -1340,6 +1355,11 @@ export interface components {
              * @example 2026-11-17T09:30:00.000Z
              */
             createdAt: string;
+            /**
+             * @description False when the supplier no longer serves the request's city; such a quote can't be awarded.
+             * @example true
+             */
+            available: boolean;
         };
         CreateRFQRequest: {
             items: {
@@ -1351,6 +1371,7 @@ export interface components {
                  */
                 quantity: number;
             }[];
+            city: components["schemas"]["City"];
             /** @example Site X, Ghafurov district */
             deliveryLocation: string;
             /**
@@ -1393,6 +1414,7 @@ export interface components {
             total: number;
             paymentMethod: components["schemas"]["PaymentMethod"];
             status: components["schemas"]["OrderStatus"];
+            city: components["schemas"]["City"];
             /** @example 12 Lenin Street, Khujand */
             deliveryAddress: string;
             /**
@@ -1433,6 +1455,7 @@ export interface components {
                 quantity: number;
             }[];
             paymentMethod: components["schemas"]["PaymentMethod"];
+            city: components["schemas"]["City"];
             /** @example 12 Lenin Street, Khujand */
             deliveryAddress: string;
         };

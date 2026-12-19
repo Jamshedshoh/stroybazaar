@@ -12,14 +12,15 @@ import {
 import { roundMoney, unitPriceFor } from "../pricing";
 import * as S from "../schemas";
 import { requireSupplierId } from "../supplier";
-import { rfqInclude, serializeQuote, serializeRfq, type RfqWithRelations } from "../serializers";
+import { quoteInclude, rfqInclude, serializeQuote, serializeRfq, type RfqWithRelations } from "../serializers";
 
 const OPEN_STATUSES: RfqStatus[] = ["open", "quoted"];
 
 /**
  * Loads an RFQ the user may see, with the quotes they may see:
- * the buyer who posted it sees every quote; supplier staff see open RFQs (or ones they quoted on)
- * with only their own quote; moderators see everything. Anything else is reported as not found.
+ * the buyer who posted it sees every quote; supplier staff see open RFQs in a city one of their suppliers
+ * serves (or ones they quoted on) with only their own quote; moderators see everything.
+ * Anything else is reported as not found.
  */
 async function visibleRfq(user: AuthUser, rfqId: string) {
   const rfq = await prisma.rfq.findUnique({ where: { id: rfqId }, include: rfqInclude });
@@ -27,8 +28,10 @@ async function visibleRfq(user: AuthUser, rfqId: string) {
   if (user.role === "admin") return { rfq, quotes: rfq.quotes };
   if (rfq.buyerId === user.id) return { rfq, quotes: rfq.quotes };
   const ownQuotes = rfq.quotes.filter((quote) => user.supplierIds.includes(quote.supplierId));
-  if (!user.supplierIds.length || (!OPEN_STATUSES.includes(rfq.status) && ownQuotes.length === 0)) {
-    throw notFound("RFQ");
+  if (!user.supplierIds.length) throw notFound("RFQ");
+  if (ownQuotes.length === 0) {
+    const servesCity = await prisma.supplier.count({ where: { id: { in: user.supplierIds }, cities: { has: rfq.city } } });
+    if (!OPEN_STATUSES.includes(rfq.status) || servesCity === 0) throw notFound("RFQ");
   }
   return { rfq, quotes: ownQuotes };
 }
@@ -39,13 +42,16 @@ async function ownRfq(user: AuthUser, rfqId: string): Promise<RfqWithRelations> 
   return rfq;
 }
 
-async function verifiedSupplierId(user: AuthUser, chosen?: string) {
+async function verifiedSupplier(user: AuthUser, chosen?: string) {
   const supplier = await prisma.supplier.findUniqueOrThrow({ where: { id: requireSupplierId(user, chosen) } });
   if (supplier.status !== "verified") {
     throw forbidden("Only verified suppliers can submit quotes.", "SUPPLIER_NOT_VERIFIED");
   }
-  return supplier.id;
+  return supplier;
 }
+
+const notInCity = () =>
+  unprocessable("SUPPLIER_NOT_IN_CITY", "This supplier doesn't deliver to the chosen city.");
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
@@ -97,6 +103,7 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
       const rfq = await prisma.rfq.create({
         data: {
           buyerId: user.id,
+          city: body.city,
           deliveryLocation: body.deliveryLocation,
           neededBy: new Date(body.neededBy),
           items: { create: body.items },
@@ -133,8 +140,8 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     response: { status: 200, description: "OK, cheapest first.", schema: z.array(S.Quote) },
     errors: [404],
     handler: async ({ user, params }) => {
-      const { quotes } = await visibleRfq(user, params.rfqId);
-      return quotes.map(serializeQuote);
+      const { rfq, quotes } = await visibleRfq(user, params.rfqId);
+      return quotes.map((quote) => serializeQuote(quote, rfq.city));
     },
   });
 
@@ -151,17 +158,19 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     response: { status: 201, description: "Quote created.", schema: S.Quote },
     errors: [403, 404, 409, 422],
     handler: async ({ user, params, body: { supplierId: chosen, ...body } }) => {
-      const supplierId = await verifiedSupplierId(user, chosen);
+      const supplier = await verifiedSupplier(user, chosen);
+      const supplierId = supplier.id;
       const rfq = await prisma.rfq.findUnique({ where: { id: params.rfqId } });
-      if (!rfq) throw notFound("RFQ");
+      // Requests from cities the supplier doesn't serve are invisible to it.
+      if (!rfq || !supplier.cities.includes(rfq.city)) throw notFound("RFQ");
       if (rfq.status === "awarded") throw conflict("RFQ_CLOSED", "This RFQ has already been awarded.");
 
       try {
         const [quote] = await prisma.$transaction([
-          prisma.quote.create({ data: { ...body, rfqId: rfq.id, supplierId } }),
+          prisma.quote.create({ data: { ...body, rfqId: rfq.id, supplierId }, include: quoteInclude }),
           prisma.rfq.updateMany({ where: { id: rfq.id, status: "open" }, data: { status: "quoted" } }),
         ]);
-        return serializeQuote(quote);
+        return serializeQuote(quote, rfq.city);
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
           throw conflict("QUOTE_ALREADY_SUBMITTED", "You have already quoted on this RFQ.");
@@ -176,16 +185,19 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
     path: "/rfqs/{rfqId}/award",
     tags: ["RFQ"],
     summary: "Accept a quote",
-    description: "Buyer-only. Sets status to `awarded` and records `awardedQuoteId`.",
+    description:
+      "Buyer-only. Sets status to `awarded` and records `awardedQuoteId`. Refused with 422 `SUPPLIER_NOT_IN_CITY` when the quote's supplier no longer serves the request's city.",
     access: "authenticated",
     params: S.RfqParams,
     body: S.AwardQuoteRequest,
     response: { status: 200, description: "Awarded RFQ.", schema: S.RFQ },
-    errors: [404, 409],
+    errors: [404, 409, 422],
     handler: async ({ user, params, body }) => {
       const rfq = await ownRfq(user, params.rfqId);
       if (rfq.status === "awarded") throw conflict("RFQ_ALREADY_AWARDED", "This RFQ has already been awarded.");
-      if (!rfq.quotes.some((quote) => quote.id === body.quoteId)) throw notFound("Quote");
+      const quote = rfq.quotes.find((q) => q.id === body.quoteId);
+      if (!quote) throw notFound("Quote");
+      if (!quote.supplier.cities.includes(rfq.city)) throw notInCity();
 
       const updated = await prisma.rfq.updateMany({
         where: { id: rfq.id, status: { not: "awarded" } },
@@ -216,7 +228,7 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
       if (rfq.status === "awarded") throw conflict("RFQ_CLOSED", "This RFQ has already been awarded.");
 
       const suppliers = await prisma.supplier.findMany({
-        where: { status: "verified", quotes: { none: { rfqId: rfq.id } } },
+        where: { status: "verified", cities: { has: rfq.city }, quotes: { none: { rfqId: rfq.id } } },
         take: 3,
       });
       if (suppliers.length === 0) {
