@@ -149,6 +149,9 @@ const en = {
   "orders.waitingBuyer": "Waiting for the buyer to confirm receipt",
   "orders.receivedAt": "Received {date}",
   // App-only text (not on the supplier website).
+  "form.link": "Enter a link that starts with https://",
+  "form.tiers": "Each tier needs a whole quantity of 1 or more and a price above 0.",
+  "image.change": "Change image",
   "form.positiveNumber": "Enter a number greater than 0.",
   "form.wholeNumber": "Enter a whole number, 0 or more.",
   "form.required": "Fill this in.",
@@ -311,6 +314,9 @@ const ru: SupplierDictionary = {
   "orders.waitingBuyer": "Ждём подтверждения получения от покупателя",
   "orders.receivedAt": "Получен {date}",
   // App-only text (not on the supplier website).
+  "form.link": "Введите ссылку, начинающуюся с https://",
+  "form.tiers": "В каждой ступени нужно целое количество от 1 и цена больше 0.",
+  "image.change": "Изменить изображение",
   "form.positiveNumber": "Введите число больше 0.",
   "form.wholeNumber": "Введите целое число, 0 или больше.",
   "form.required": "Заполните это поле.",
@@ -471,6 +477,9 @@ const tj: SupplierDictionary = {
   "orders.waitingBuyer": "Интизори тасдиқи гирифтан аз харидор",
   "orders.receivedAt": "Гирифта шуд {date}",
   // App-only text (not on the supplier website).
+  "form.link": "Пайвандеро ворид кунед, ки бо https:// оғоз мешавад",
+  "form.tiers": "Ҳар зина миқдори бутуни аз 1 ва нархи аз 0 зиёд лозим дорад.",
+  "image.change": "Иваз кардани тасвир",
   "form.positiveNumber": "Рақами аз 0 калонтарро ворид кунед.",
   "form.wholeNumber": "Рақами бутун, 0 ё зиёдро ворид кунед.",
   "form.required": "Ин майдонро пур кунед.",

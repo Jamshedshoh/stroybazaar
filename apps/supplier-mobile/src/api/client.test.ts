@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '@/store/session';
 import { useLocale } from '@/store/locale';
-import { API_URL, ApiError, auth, media, supplier, SUPPLIER_API_URL } from './client';
+import { API_URL, ApiError, auth, media, MEDIA_API_URL, supplier, SUPPLIER_API_URL } from './client';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -60,5 +60,21 @@ describe('API client', () => {
     expect(url).toBe(`${API_URL}/auth/otp/verify`);
     expect(JSON.parse(String(init.body))).toEqual({ phone: '+992900000001', code: '123456', app: 'supplier' });
     expect(init.headers).not.toHaveProperty('Authorization');
+  });
+
+  it('uploads an image as multipart, as the supplier', async () => {
+    const fetch = respond(201, { id: 'm1' });
+    vi.stubGlobal('fetch', fetch);
+    const blob = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' });
+    await media.upload(blob, 'photo.jpg', '  Cement bags ');
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${MEDIA_API_URL}/uploads`);
+    expect(init.method).toBe('POST');
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Supplier-Id': 's1' });
+    // The browser or phone sets the multipart boundary itself.
+    expect(init.headers).not.toHaveProperty('Content-Type');
+    const form = init.body as FormData;
+    expect((form.get('file') as File).name).toBe('photo.jpg');
+    expect(form.get('caption')).toBe('Cement bags');
   });
 });

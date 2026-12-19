@@ -73,11 +73,15 @@ export const supplier = client(SUPPLIER_API_URL);
 
 export const media = {
   ...client(MEDIA_API_URL),
-  /** Upload an image (JPEG, PNG or WebP, at most 5 MB) as one of your supplier's uploads. */
-  upload(file: { uri: string; name: string; type: string }, caption?: string): Promise<MediaApi['Media']> {
+  /**
+   * Upload an image (JPEG, PNG or WebP, at most 5 MB) as one of your supplier's uploads.
+   * On a phone pass `{ uri, name, type }` (React Native sends it as a file part); in a browser
+   * pass a Blob.
+   */
+  upload(file: Blob | { uri: string; name: string; type: string }, fileName: string, caption?: string): Promise<MediaApi['Media']> {
     const form = new FormData();
-    // React Native sends a { uri, name, type } object as a file part.
-    form.append('file', file as unknown as Blob);
+    if (file instanceof Blob) form.append('file', file, fileName);
+    else form.append('file', { ...file, name: fileName } as unknown as Blob);
     if (caption?.trim()) form.append('caption', caption.trim());
     return call(MEDIA_API_URL, '/uploads', { method: 'POST', form });
   },
