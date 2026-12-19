@@ -807,6 +807,7 @@ export interface components {
             location: components["schemas"]["LocalizedText"];
             phones: string[];
             languages: components["schemas"]["Language"][];
+            cities: components["schemas"]["City"][];
             productCount: number;
             /** Format: date-time */
             createdAt: string;
@@ -820,17 +821,26 @@ export interface components {
         };
         /** @enum {string} */
         Language: "en" | "ru" | "tj";
+        /**
+         * @example dushanbe
+         * @enum {string}
+         */
+        City: "dushanbe" | "khujand" | "kulob" | "bokhtar" | "khorog" | "isfara" | "istaravshan" | "panjakent" | "tursunzade";
         CreateSupplierRequest: {
             name: string;
             location: components["schemas"]["LocalizedText"];
             phones: string[];
             languages: components["schemas"]["Language"][];
+            /** @description Cities where the supplier's listings appear. */
+            cities: components["schemas"]["City"][];
         };
         UpdateSupplierRequest: {
             name?: string;
             location?: components["schemas"]["LocalizedText"];
             phones?: string[];
             languages?: components["schemas"]["Language"][];
+            /** @description Cities where the supplier's listings appear. */
+            cities?: components["schemas"]["City"][];
         };
         /** @description `verified` after license check, shop visit and sample orders (business model section 8). */
         UpdateSupplierStatusRequest: {
@@ -948,6 +958,7 @@ export interface components {
             /** @enum {string} */
             paymentMethod: "cod" | "bank_transfer";
             status: components["schemas"]["OrderStatus"];
+            city: components["schemas"]["City"];
             deliveryAddress: string;
             lineCount: number;
             /**

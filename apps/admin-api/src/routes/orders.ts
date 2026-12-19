@@ -19,6 +19,7 @@ function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInc
     total: Number(order.total),
     paymentMethod: order.paymentMethod,
     status: order.status,
+    city: order.city,
     deliveryAddress: order.deliveryAddress,
     lineCount: order._count.lines,
     commission: order.commission ? Number(order.commission.amount) : null,

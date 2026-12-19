@@ -1,9 +1,11 @@
+import { City as CityEnum } from "@stroybazaar/db";
 import { z } from "@stroybazaar/server";
 
 const DateTime = z.string().openapi({ format: "date-time" });
 const Money = z.number().openapi({ format: "float", description: "Amount in TJS (Somoni)." });
 
 export const Language = z.enum(["en", "ru", "tj"]).openapi("Language");
+export const City = z.enum(CityEnum).openapi("City", { example: "dushanbe" });
 export const LocalizedText = z
   .object({ en: z.string(), ru: z.string(), tj: z.string() })
   .openapi("LocalizedText");
@@ -41,6 +43,7 @@ export const AdminSupplier = z
     location: LocalizedText,
     phones: z.array(z.string()),
     languages: z.array(Language),
+    cities: z.array(City),
     productCount: z.number().int(),
     createdAt: DateTime,
   })
@@ -53,6 +56,11 @@ export const CreateSupplierRequest = z
     location: LocalizedText,
     phones: z.array(z.string().min(5)).min(1),
     languages: z.array(Language).min(1),
+    cities: z
+      .array(City)
+      .min(1)
+      .refine((cities) => new Set(cities).size === cities.length, "Each city only once.")
+      .openapi({ description: "Cities where the supplier's listings appear." }),
   })
   .openapi("CreateSupplierRequest");
 
@@ -153,6 +161,7 @@ export const AdminOrder = z
     total: Money,
     paymentMethod: z.enum(["cod", "bank_transfer"]),
     status: OrderStatus,
+    city: City,
     deliveryAddress: z.string(),
     lineCount: z.number().int(),
     commission: Money.nullable(),
