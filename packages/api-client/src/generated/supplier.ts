@@ -46,6 +46,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the cities you serve
+         * @description Your listings appear to buyers in these cities, and you see quote requests from them. Requests you already quoted on stay visible after you leave a city.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateCitiesRequest"];
+                };
+            };
+            responses: {
+                /** @description Updated. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierProfile"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dashboard": {
         parameters: {
             query?: never;
@@ -313,7 +365,7 @@ export interface paths {
         };
         /**
          * List buyers' quote requests
-         * @description Without `filter`: every open request plus decided ones you quoted on. You only ever see your own quote; other suppliers' quotes are counted in `quoteCount`.
+         * @description Without `filter`: every undecided request from a city you serve, plus any you quoted on. You only ever see your own quote; other suppliers' quotes are counted in `quoteCount`.
          */
         get: {
             parameters: {
@@ -631,6 +683,8 @@ export interface components {
                  */
                 phones: string[];
                 languages: components["schemas"]["Language"][];
+                /** @description Cities where your listings appear and whose quote requests you see. */
+                cities: components["schemas"]["City"][];
                 /**
                  * Format: date
                  * @example 2026-11-25
@@ -655,6 +709,49 @@ export interface components {
             en: string;
             ru: string;
             tj: string;
+        };
+        /**
+         * @example dushanbe
+         * @enum {string}
+         */
+        City: "dushanbe" | "khujand" | "kulob" | "bokhtar" | "khorog" | "isfara" | "istaravshan" | "panjakent" | "tursunzade";
+        SupplierProfile: {
+            /** @example sup-1 */
+            id: string;
+            /** @example Ghafurov Cement Yard */
+            name: string;
+            status: components["schemas"]["SupplierStatus"];
+            /**
+             * Format: float
+             * @example 4.8
+             */
+            rating: number;
+            /** @example 126 */
+            reviewCount: number;
+            location: components["schemas"]["LocalizedText"];
+            /**
+             * @example [
+             *       "+992 92 555 0101"
+             *     ]
+             */
+            phones: string[];
+            languages: components["schemas"]["Language"][];
+            /** @description Cities where your listings appear and whose quote requests you see. */
+            cities: components["schemas"]["City"][];
+            /**
+             * Format: date
+             * @example 2026-11-25
+             */
+            joinedAt: string;
+        };
+        UpdateCitiesRequest: {
+            /**
+             * @example [
+             *       "khujand",
+             *       "istaravshan"
+             *     ]
+             */
+            cities: components["schemas"]["City"][];
         };
         Dashboard: {
             products: {
@@ -791,6 +888,7 @@ export interface components {
             /** @example rfq-1 */
             id: string;
             items: components["schemas"]["RFQItem"][];
+            city: components["schemas"]["City"];
             /** @example Site X, Ghafurov district */
             deliveryLocation: string;
             /**
@@ -873,6 +971,7 @@ export interface components {
              * @enum {string|null}
              */
             nextStatus: "confirmed" | "out_for_delivery" | "delivered" | null;
+            city: components["schemas"]["City"];
             /** @example 12 Lenin Street, Khujand */
             deliveryAddress: string;
             /**

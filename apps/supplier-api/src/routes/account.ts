@@ -2,7 +2,8 @@ import { prisma } from "@stroybazaar/db";
 import { z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { serializeCategory, serializeSupplier } from "../serializers";
-import { activeSupplierId, SupplierHeader, supplierIdOf } from "../supplier";
+import { activeSupplierId, SupplierHeader, supplierIdOf, supplierOf } from "../supplier";
+import { filterFor } from "./rfqs";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,6 +36,27 @@ export function registerAccountRoutes(api: ApiRouter) {
   });
 
   api.route({
+    method: "put",
+    path: "/me/cities",
+    tags: ["Account"],
+    summary: "Choose the cities you serve",
+    description:
+      "Your listings appear to buyers in these cities, and you see quote requests from them. Requests you already quoted on stay visible after you leave a city.",
+    access: "authenticated",
+    headers: SupplierHeader,
+    body: S.UpdateCitiesRequest,
+    response: { status: 200, description: "Updated.", schema: S.SupplierProfile },
+    errors: [403, 409],
+    handler: async ({ user, headers, body }) => {
+      const supplier = await prisma.supplier.update({
+        where: { id: supplierIdOf(user, headers) },
+        data: { cities: body.cities },
+      });
+      return serializeSupplier(supplier);
+    },
+  });
+
+  api.route({
     method: "get",
     path: "/dashboard",
     tags: ["Account"],
@@ -44,14 +66,14 @@ export function registerAccountRoutes(api: ApiRouter) {
     response: { status: 200, description: "OK.", schema: S.Dashboard },
     errors: [403, 409],
     handler: async ({ user, headers }) => {
-      const supplierId = supplierIdOf(user, headers);
+      const { id: supplierId, cities } = await supplierOf(user, headers);
       const undecided = { status: { in: ["open" as const, "quoted" as const] } };
 
       const [products, outOfStock, awaitingQuote, quoted, decided, orders, revenue30, revenueAll] =
         await Promise.all([
           prisma.product.groupBy({ by: ["active"], where: { supplierId }, _count: true }),
           prisma.product.count({ where: { supplierId, active: true, stock: 0 } }),
-          prisma.rfq.count({ where: { ...undecided, quotes: { none: { supplierId } } } }),
+          prisma.rfq.count({ where: filterFor(supplierId, cities, "open") }),
           prisma.rfq.count({ where: { ...undecided, quotes: { some: { supplierId } } } }),
           prisma.quote.findMany({
             where: { supplierId, rfq: { status: "awarded" } },

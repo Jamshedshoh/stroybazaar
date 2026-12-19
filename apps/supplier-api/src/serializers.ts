@@ -26,6 +26,7 @@ export function serializeSupplier(supplier: Prisma.SupplierGetPayload<object>): 
     location: text(supplier.location),
     phones: supplier.phones,
     languages: supplier.languages,
+    cities: supplier.cities,
     joinedAt: dateOnly(supplier.createdAt),
   };
 }
@@ -79,6 +80,7 @@ export function serializeRfq(
       unit: text(item.product.unit),
       quantity: num(item.quantity),
     })),
+    city: rfq.city,
     deliveryLocation: rfq.deliveryLocation,
     neededBy: dateOnly(rfq.neededBy),
     status: rfq.status,
@@ -115,6 +117,7 @@ export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof o
     paymentMethod: order.paymentMethod,
     status: order.status,
     nextStatus: NEXT_STATUS[order.status] ?? null,
+    city: order.city,
     deliveryAddress: order.deliveryAddress,
     createdAt: order.createdAt.toISOString(),
     receiptConfirmedAt: order.receiptConfirmedAt?.toISOString() ?? null,

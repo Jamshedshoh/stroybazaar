@@ -1,3 +1,4 @@
+import { City as CityEnum } from "@stroybazaar/db";
 import { z } from "@stroybazaar/server";
 
 // Shared component names (LocalizedText, Product, RFQ, Order, ...) match apps/api so the shapes
@@ -13,6 +14,8 @@ const Money = z
 const Id = (example: string) => z.string().min(1).openapi({ example });
 
 export const Language = z.enum(["en", "ru", "tj"]).openapi("Language");
+
+export const City = z.enum(CityEnum).openapi("City", { example: "dushanbe" });
 
 export const LocalizedText = z
   .object({ en: z.string(), ru: z.string(), tj: z.string() })
@@ -34,10 +37,21 @@ const supplierProfileShape = z.object({
   location: LocalizedText,
   phones: z.array(z.string()).openapi({ example: ["+992 92 555 0101"] }),
   languages: z.array(Language),
+  cities: z.array(City).openapi({ description: "Cities where your listings appear and whose quote requests you see." }),
   joinedAt: DateOnly,
 });
 
 export const SupplierProfile = supplierProfileShape.openapi("SupplierProfile");
+
+export const UpdateCitiesRequest = z
+  .object({
+    cities: z
+      .array(City)
+      .min(1)
+      .refine((cities) => new Set(cities).size === cities.length, "Each city only once.")
+      .openapi({ example: ["khujand", "istaravshan"] }),
+  })
+  .openapi("UpdateCitiesRequest");
 
 export const Me = z
   .object({
@@ -220,6 +234,7 @@ export const RFQ = z
   .object({
     id: Id("rfq-1"),
     items: z.array(RFQItem),
+    city: City,
     deliveryLocation: z
       .string()
       .openapi({ example: "Site X, Ghafurov district" }),
@@ -289,6 +304,7 @@ export const Order = z
       .openapi({
         description: "The status you can move this order to next, if any.",
       }),
+    city: City,
     deliveryAddress: z
       .string()
       .openapi({ example: "12 Lenin Street, Khujand" }),
