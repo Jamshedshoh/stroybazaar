@@ -1,5 +1,5 @@
 import type { Prisma } from "@stroybazaar/db";
-import type { z } from "@stroybazaar/server";
+import { mediaFileUrl, type z } from "@stroybazaar/server";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -11,6 +11,7 @@ const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
 
 export const productInclude = {
   wholesaleTiers: { orderBy: { minQty: "asc" } },
+  media: { select: { storageKey: true, caption: true, textStatus: true } },
 } satisfies Prisma.ProductInclude;
 
 export function serializeProduct(
@@ -23,7 +24,9 @@ export function serializeProduct(
     supplierId: product.supplierId,
     price: num(product.price),
     unit: text(product.unit),
-    image: product.imageUrl,
+    // A media-api image wins over a link; its caption shows once a moderator approved it.
+    image: product.media ? mediaFileUrl(product.media.storageKey) : product.imageUrl,
+    imageCaption: product.media?.textStatus === "approved" ? (product.media.caption as Localized | null) : null,
     stock: product.stock,
     attributes: text(product.attributes),
     wholesaleTiers: product.wholesaleTiers.map((tier) => ({

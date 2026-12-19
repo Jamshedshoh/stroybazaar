@@ -373,4 +373,50 @@ describe("supplier-api", () => {
       expect(res.body.rfqs.awaitingQuote).toBe(1);
     });
   });
+
+  describe("product images", () => {
+    async function media(kind: "library" | "upload", owner: string | null, n: number) {
+      return prisma.mediaAsset.create({
+        data: {
+          kind,
+          supplierId: owner,
+          storageKey: `${kind}/00000000-0000-0000-0000-00000000000${n}.png`,
+          mimeType: "image/png",
+          byteSize: 10,
+          uploadedById: buyerId,
+          caption: t("Cement bag"),
+        },
+      });
+    }
+
+    it("uses a library image or the supplier's own upload", async () => {
+      const library = await media("library", null, 1);
+      const mine = await media("upload", supplierId, 2);
+      const theirs = await media("upload", otherSupplierId, 3);
+
+      const created = await createProduct(staffToken, { ...productBody, mediaId: library.id });
+      const read = await http().get(`/v1/products/${created.id}`).set(bearer(staffToken)).expect(200);
+      expect(read.body).toMatchObject({
+        image: null,
+        media: { id: library.id, kind: "library", url: `http://localhost:4003/files/${library.storageKey}` },
+      });
+
+      const changed = await http()
+        .patch(`/v1/products/${created.id}`)
+        .set(bearer(staffToken))
+        .send({ mediaId: mine.id })
+        .expect(200);
+      expect(changed.body.media.id).toBe(mine.id);
+
+      const refused = await http()
+        .patch(`/v1/products/${created.id}`)
+        .set(bearer(staffToken))
+        .send({ mediaId: theirs.id })
+        .expect(422);
+      expect(refused.body.code).toBe("UNKNOWN_MEDIA");
+
+      const cleared = await http().patch(`/v1/products/${created.id}`).set(bearer(staffToken)).send({ mediaId: null }).expect(200);
+      expect(cleared.body.media).toBeNull();
+    });
+  });
 });

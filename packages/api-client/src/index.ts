@@ -1,6 +1,7 @@
 import createClient from "openapi-fetch";
 import type { components as AdminComponents, paths as AdminPaths } from "./generated/admin";
 import type { components as ApiComponents, paths as ApiPaths } from "./generated/api";
+import type { components as MediaComponents, paths as MediaPaths } from "./generated/media";
 import type { components as SupplierComponents, paths as SupplierPaths } from "./generated/supplier";
 
 export type Api = ApiComponents["schemas"];
@@ -9,6 +10,8 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 export type AdminClient = ReturnType<typeof createAdminClient>;
 export type SupplierApi = SupplierComponents["schemas"];
 export type SupplierClient = ReturnType<typeof createSupplierClient>;
+export type MediaApi = MediaComponents["schemas"];
+export type MediaClient = ReturnType<typeof createMediaClient>;
 
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
@@ -29,6 +32,17 @@ export function createAdminClient(baseUrl: string, token?: string) {
  */
 export function createSupplierClient(baseUrl: string, token?: string, supplierId?: string) {
   return createClient<SupplierPaths>({
+    baseUrl,
+    headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
+  });
+}
+
+/**
+ * Client for apps/media-api. `baseUrl` includes `/v1`.
+ * `supplierId` is sent as `X-Supplier-Id` on upload routes, as with supplier-api.
+ */
+export function createMediaClient(baseUrl: string, token?: string, supplierId?: string) {
+  return createClient<MediaPaths>({
     baseUrl,
     headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
   });

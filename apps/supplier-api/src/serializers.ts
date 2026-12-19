@@ -1,5 +1,5 @@
 import type { OrderStatus, Prisma } from "@stroybazaar/db";
-import type { z } from "@stroybazaar/server";
+import { mediaFileUrl, type z } from "@stroybazaar/server";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -37,6 +37,7 @@ export function serializeCategory(category: Prisma.CategoryGetPayload<object>): 
 
 export const productInclude = {
   wholesaleTiers: { orderBy: { minQty: "asc" } },
+  media: true,
 } satisfies Prisma.ProductInclude;
 
 export function serializeProduct(
@@ -49,6 +50,13 @@ export function serializeProduct(
     price: num(product.price),
     unit: text(product.unit),
     image: product.imageUrl,
+    media: product.media && {
+      id: product.media.id,
+      kind: product.media.kind,
+      url: mediaFileUrl(product.media.storageKey),
+      caption: product.media.caption as Localized | null,
+      textStatus: product.media.textStatus,
+    },
     stock: product.stock,
     attributes: text(product.attributes),
     wholesaleTiers: product.wholesaleTiers.map((tier) => ({

@@ -9,6 +9,15 @@ async function assertCategory(categoryId: string) {
   if (!category) throw unprocessable("UNKNOWN_CATEGORY", `Category "${categoryId}" does not exist.`);
 }
 
+/** A library image, or an upload of this supplier; anything else is unknown to it. */
+async function assertMedia(mediaId: string | null | undefined, supplierId: string) {
+  if (!mediaId) return;
+  const media = await prisma.mediaAsset.findFirst({
+    where: { id: mediaId, OR: [{ kind: "library" }, { kind: "upload", supplierId }] },
+  });
+  if (!media) throw unprocessable("UNKNOWN_MEDIA", "Choose an image from the library or your uploads.");
+}
+
 /** Another supplier's product is reported as not found, so ids cannot be probed. */
 async function ownProduct(user: AuthUser, productId: string, headers: SupplierHeaders) {
   const product = await prisma.product.findFirst({
@@ -74,6 +83,7 @@ export function registerProductRoutes(api: ApiRouter) {
     handler: async ({ user, headers, body }) => {
       const supplierId = supplierIdOf(user, headers);
       await assertCategory(body.categoryId);
+      await assertMedia(body.mediaId, supplierId);
       const { wholesaleTiers, image, ...data } = body;
       const product = await prisma.product.create({
         data: { ...data, imageUrl: image ?? null, supplierId, wholesaleTiers: { create: wholesaleTiers } },
@@ -98,6 +108,7 @@ export function registerProductRoutes(api: ApiRouter) {
     handler: async ({ user, headers, params, body }) => {
       const product = await ownProduct(user, params.productId, headers);
       if (body.categoryId) await assertCategory(body.categoryId);
+      await assertMedia(body.mediaId, product.supplierId);
       const { wholesaleTiers, image, ...data } = body;
       const updated = await prisma.product.update({
         where: { id: product.id },

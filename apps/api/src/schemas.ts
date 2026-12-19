@@ -62,7 +62,13 @@ export const Product = z
     image: z
       .string()
       .nullable()
-      .openapi({ format: "uri", description: "May be null in the MVP (placeholder icon is rendered client-side)." }),
+      .openapi({
+        format: "uri",
+        description: "The supplier's chosen image (served by media-api) or image link; null shows a placeholder icon.",
+      }),
+    imageCaption: LocalizedText.nullable().openapi({
+      description: "A moderator-approved caption for the image; use it as alt text. null when there is none.",
+    }),
     stock: z.number().int().openapi({ example: 2400 }),
     attributes: LocalizedText,
     wholesaleTiers: z.array(WholesaleTier),
