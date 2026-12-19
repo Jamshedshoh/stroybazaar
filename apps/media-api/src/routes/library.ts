@@ -1,23 +1,20 @@
 import { prisma } from "@stroybazaar/db";
+import { mediaStore, type MediaDoc } from "@stroybazaar/media-store";
 import { notLinked, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
+import type { Filter } from "mongodb";
 import { MAX_IMAGE_BYTES, requireImage } from "../images";
-import { jsonOrNull, serializeMedia, storeFile, textOf } from "../media";
+import { createMedia, serializeMedia, textOf } from "../media";
 import * as S from "../schemas";
-import type { MediaStorage } from "../storage";
 
 /** The library is for the people who list products: supplier staff and moderators. */
 function requireStaffOrModerator(user: AuthUser) {
   if (user.role !== "admin" && user.supplierIds.length === 0) throw notLinked();
 }
 
-async function searchIds(search: string) {
-  const pattern = `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  const rows = await prisma.$queryRaw<{ id: string }[]>`
-    SELECT id FROM "MediaAsset"
-    WHERE kind = 'library' AND (
-      caption->>'en' ILIKE ${pattern} OR caption->>'ru' ILIKE ${pattern} OR caption->>'tj' ILIKE ${pattern}
-      OR description->>'en' ILIKE ${pattern} OR description->>'ru' ILIKE ${pattern} OR description->>'tj' ILIKE ${pattern})`;
-  return rows.map((row) => row.id);
+/** Matches captions and descriptions in every language, case-insensitively. */
+function searchFilter(search: string): Filter<MediaDoc> {
+  const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  return { $or: ["caption", "description"].flatMap((field) => ["en", "ru", "tj"].map((lang) => ({ [`${field}.${lang}`]: pattern }))) };
 }
 
 export async function assertCategory(categoryId: string | null | undefined) {
@@ -27,7 +24,7 @@ export async function assertCategory(categoryId: string | null | undefined) {
   }
 }
 
-export function registerLibraryRoutes(api: ApiRouter, storage: MediaStorage) {
+export function registerLibraryRoutes(api: ApiRouter) {
   api.route({
     method: "get",
     path: "/library",
@@ -43,16 +40,20 @@ export function registerLibraryRoutes(api: ApiRouter, storage: MediaStorage) {
     errors: [403],
     handler: async ({ user, query }) => {
       requireStaffOrModerator(user);
-      const ids = query.search ? await searchIds(query.search) : undefined;
-      const where = { kind: "library" as const, categoryId: query.categoryId, id: ids && { in: ids } };
+      const filter: Filter<MediaDoc> = {
+        kind: "library",
+        ...(query.categoryId && { categoryId: query.categoryId }),
+        ...(query.search && searchFilter(query.search)),
+      };
+      const { media } = await mediaStore();
       const [items, total] = await Promise.all([
-        prisma.mediaAsset.findMany({
-          where,
-          orderBy: { createdAt: "desc" },
-          skip: (query.page - 1) * query.pageSize,
-          take: query.pageSize,
-        }),
-        prisma.mediaAsset.count({ where }),
+        media
+          .find(filter)
+          .sort({ createdAt: -1, _id: -1 })
+          .skip((query.page - 1) * query.pageSize)
+          .limit(query.pageSize)
+          .toArray(),
+        media.countDocuments(filter),
       ]);
       return { items: items.map(serializeMedia), total, page: query.page, pageSize: query.pageSize };
     },
@@ -71,21 +72,16 @@ export function registerLibraryRoutes(api: ApiRouter, storage: MediaStorage) {
     handler: async ({ user, body, file }) => {
       const image = requireImage(file);
       await assertCategory(body.categoryId);
-      const storageKey = await storeFile(storage, "library", image);
-      const asset = await prisma.mediaAsset.create({
-        data: {
-          kind: "library",
-          storageKey,
-          mimeType: image.mimeType,
-          byteSize: image.data.length,
-          categoryId: body.categoryId,
-          uploadedById: user.id,
-          caption: jsonOrNull(textOf(body.caption)),
-          description: jsonOrNull(textOf(body.description)),
-          textStatus: "approved",
-        },
+      const doc = await createMedia(image, {
+        kind: "library",
+        supplierId: null,
+        categoryId: body.categoryId ?? null,
+        uploadedById: user.id,
+        caption: textOf(body.caption),
+        description: textOf(body.description),
+        textStatus: "approved",
       });
-      return serializeMedia(asset);
+      return serializeMedia(doc);
     },
   });
 }

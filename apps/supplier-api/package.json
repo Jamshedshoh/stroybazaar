@@ -15,6 +15,7 @@
     "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@prisma/client": "^6.18.0",
     "@stroybazaar/db": "workspace:*",
+    "@stroybazaar/media-store": "workspace:*",
     "@stroybazaar/server": "workspace:*",
     "cors": "^2.8.5",
     "express": "^5.1.0",

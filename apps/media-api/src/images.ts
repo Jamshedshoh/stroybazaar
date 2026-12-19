@@ -20,5 +20,5 @@ export function requireImage(file: UploadedFile | undefined) {
   if (!file) throw unprocessable("FILE_REQUIRED", "Attach the image as the `file` form field.");
   const format = FORMATS.find((f) => f.matches(file.buffer));
   if (!format) throw unprocessable("UNSUPPORTED_IMAGE", "Only JPEG, PNG and WebP images are accepted.");
-  return { mimeType: format.mimeType, ext: format.ext, data: file.buffer };
+  return { mimeType: format.mimeType, data: file.buffer };
 }

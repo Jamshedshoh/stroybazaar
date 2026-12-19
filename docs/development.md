@@ -8,7 +8,7 @@ How to run StroyBazaar on your machine and work on it day to day.
 |---|---|---|
 | Node.js | 22.9 or newer (developed on 24) | `node -v` |
 | pnpm | 10.x | `corepack enable` picks up the version pinned in `package.json` |
-| Podman | 5 or newer, with `podman compose` | Runs Postgres. Docker also works: use `docker compose` instead |
+| Podman | 5 or newer, with `podman compose` | Runs Postgres and MongoDB. Docker also works: use `docker compose` instead |
 
 On Windows and macOS, Podman runs inside a VM. Start it once with `podman machine start`.
 
@@ -17,7 +17,7 @@ On Windows and macOS, Podman runs inside a VM. Start it once with `podman machin
 ```sh
 pnpm install
 cp .env.example .env          # then edit .env, see section 3
-podman compose up -d          # Postgres 17 on localhost:5433
+podman compose up -d          # Postgres 17 on localhost:5433, MongoDB 8 on localhost:27017
 pnpm db:migrate               # apply migrations
 pnpm db:seed                  # categories, demo suppliers and products, admin and supplier users
 pnpm dev                      # start all seven apps
@@ -43,6 +43,8 @@ All apps read the root `.env`.
 | Variable | Used by | Default | Purpose |
 |---|---|---|---|
 | `DATABASE_URL` | db, all APIs | none | Postgres connection. Port **5433** (see Troubleshooting) |
+| `MONGO_URL` | media-api, api, supplier-api | `mongodb://127.0.0.1:27017/stroybazaar` | MongoDB holding product images (GridFS) and their captions and descriptions |
+| `TEST_MONGO_URL` | tests | `MONGO_URL` with database `stroybazaar_test_<app>` | MongoDB used by `pnpm test` |
 | `JWT_SECRET` | all APIs | insecure dev value | Signs login tokens. Must be the same for all APIs. **Required in production** |
 | `COMMISSION_RATE` | api | `0.02` | Commission recorded when a buyer confirms receipt |
 | `DEMO_ENDPOINTS` | api | `true` outside production | Enables `POST /rfqs/{rfqId}/quotes/simulate` |
@@ -58,7 +60,6 @@ All apps read the root `.env`.
 | `ADMIN_API_URL` | admin-app | `http://localhost:4001/v1` | admin-api base URL, called from the Next.js server only |
 | `SUPPLIER_API_URL` | supplier-app | `http://localhost:4002/v1` | supplier-api base URL, called from the Next.js server only |
 | `MEDIA_API_URL` | supplier-app, admin-app | `http://localhost:4003/v1` | media-api base URL, called from the Next.js server only |
-| `MEDIA_DIR` | media-api | `uploads` (in `apps/media-api`) | Folder image files are stored in |
 | `MEDIA_PUBLIC_URL` | api, supplier-api, media-api | `http://localhost:4003` | Where browsers load images from; image URLs in API responses start with it |
 | `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins | Comma-separated allowed CORS origins |
 
@@ -83,7 +84,7 @@ pnpm dev --filter=@stroybazaar/mobile-app  # Expo/Metro for the mobile app
 The APIs restart on save (`tsx watch`), the Next.js apps hot-reload, and Metro
 serves the Expo app. Stop with `Ctrl+C`.
 Postgres keeps running until you stop it with `podman compose down`. Your data is kept in the
-`pgdata` volume. `podman compose down -v` deletes it.
+`pgdata` volume, and MongoDB's (product images) in `mongodata`. `podman compose down -v` deletes both.
 
 ## 5. Logging in during development
 
@@ -251,7 +252,8 @@ the build cache.
 
 The tests run against your local Postgres in a separate `test` schema, so they never touch your
 dev data. They apply migrations themselves and empty the tables before each test, so Postgres
-must be running. Test files are in `apps/*/test/`. `apps/api/test/helpers.ts` has fixtures and a
+must be running. Image tests (media-api, and product images in api and supplier-api) use their own
+MongoDB databases, `stroybazaar_test_<app>`, so MongoDB must be running too. Test files are in `apps/*/test/`. `apps/api/test/helpers.ts` has fixtures and a
 `login()` helper that runs the real OTP flow.
 
 Run a single file or test:

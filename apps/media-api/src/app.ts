@@ -1,4 +1,4 @@
-import { prisma } from "@stroybazaar/db";
+import { mediaStore, objectId } from "@stroybazaar/media-store";
 import { ApiRouter, authenticate, errorHandler, notFoundHandler, openApiDocs } from "@stroybazaar/server";
 import cors from "cors";
 import express from "express";
@@ -6,18 +6,12 @@ import helmet from "helmet";
 import { registerLibraryRoutes } from "./routes/library";
 import { registerModerationRoutes } from "./routes/moderation";
 import { registerUploadRoutes } from "./routes/uploads";
-import { diskStorage, STORAGE_KEY, type MediaStorage } from "./storage";
 
-export interface AppOptions {
-  /** Folder the image files are kept in. Defaults to `MEDIA_DIR`, then `./uploads`. */
-  storageDir?: string;
-}
-
-export function buildApi(storage: MediaStorage) {
+export function buildApi() {
   const api = new ApiRouter();
-  registerLibraryRoutes(api, storage);
-  registerUploadRoutes(api, storage);
-  registerModerationRoutes(api, storage);
+  registerLibraryRoutes(api);
+  registerUploadRoutes(api);
+  registerModerationRoutes(api);
   return api;
 }
 
@@ -31,7 +25,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
         "",
         "Tokens come from `POST /v1/auth/otp/verify` on the public API. Supplier staff of several suppliers send `X-Supplier-Id` on upload routes, as on supplier-api.",
         "",
-        "Images are served to anyone at `GET /files/{kind}/{name}` (the `url` of each image). Captions and descriptions written by suppliers are shown to buyers once a moderator approves them.",
+        "Images and their text are stored in MongoDB (files in GridFS). They are served to anyone at `GET /files/{id}` (the `url` of each image). Captions and descriptions written by suppliers are shown to buyers once a moderator approves them.",
       ].join("\n"),
     },
     servers: [{ url: `${publicUrl}/v1`, description: "This server" }],
@@ -43,9 +37,8 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
   });
 }
 
-export function createApp(options: AppOptions = {}) {
-  const storage = diskStorage(options.storageDir ?? process.env.MEDIA_DIR ?? "uploads");
-  const api = buildApi(storage);
+export function createApp() {
+  const api = buildApi();
   const publicUrl = process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4003}`;
 
   const app = express();
@@ -62,21 +55,29 @@ export function createApp(options: AppOptions = {}) {
   });
 
   // Images are shown on other origins (the websites and the mobile app).
-  app.get("/files/:kind/:name", async (req, res) => {
-    const key = `${req.params.kind}/${req.params.name}`;
-    const asset = STORAGE_KEY.test(key) ? await prisma.mediaAsset.findUnique({ where: { storageKey: key } }) : null;
-    const data = asset && (await storage.read(key));
-    if (!asset || !data) {
-      res.status(404).json({ code: "NOT_FOUND", message: "Image not found." });
-      return;
-    }
-    res
-      .set({
-        "Content-Type": asset.mimeType,
+  // An id's file never changes, so browsers may keep it.
+  app.get("/files/:id", async (req, res, next) => {
+    try {
+      const _id = objectId(req.params.id);
+      const store = await mediaStore();
+      const doc = _id && (await store.media.findOne({ _id }, { projection: { mimeType: 1, byteSize: 1 } }));
+      if (!_id || !doc) {
+        res.status(404).json({ code: "NOT_FOUND", message: "Image not found." });
+        return;
+      }
+      res.set({
+        "Content-Type": doc.mimeType,
+        "Content-Length": String(doc.byteSize),
         "Cache-Control": "public, max-age=31536000, immutable",
         "Cross-Origin-Resource-Policy": "cross-origin",
-      })
-      .send(data);
+      });
+      store.files
+        .openDownloadStream(_id)
+        .on("error", (error) => (res.headersSent ? res.destroy(error) : next(error)))
+        .pipe(res);
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.use(openApiDocs(() => buildDocument(api, publicUrl)));

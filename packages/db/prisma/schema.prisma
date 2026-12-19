@@ -76,14 +76,12 @@ model User {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  rfqs           Rfq[]
-  orders         Order[]
-  reviews        Review[]
-  logins         Login[]
+  rfqs        Rfq[]
+  orders      Order[]
+  reviews     Review[]
+  logins      Login[]
   // Suppliers the user is staff of. Staff can still buy as themselves.
-  memberships    StaffMembership[]
-  mediaUploaded  MediaAsset[]      @relation("MediaUploadedBy")
-  mediaModerated MediaAsset[]      @relation("MediaModeratedBy")
+  memberships StaffMembership[]
 }
 
 /// A user working as staff of a supplier. One user can be staff of several suppliers.
@@ -143,39 +141,37 @@ model Supplier {
   quotes   Quote[]
   orders   Order[]
   reviews  Review[]
-  media    MediaAsset[]
 }
 
 model Category {
   // Stable slug, e.g. "cement".
-  id        String       @id
+  id        String    @id
   // LocalizedText { en, ru, tj }
   name      Json
   icon      String
-  sortOrder Int          @default(0)
+  sortOrder Int       @default(0)
   products  Product[]
-  media     MediaAsset[]
 }
 
 model Product {
-  id         String      @id @default(cuid())
+  id         String   @id @default(cuid())
   categoryId String
-  category   Category    @relation(fields: [categoryId], references: [id])
+  category   Category @relation(fields: [categoryId], references: [id])
   supplierId String
-  supplier   Supplier    @relation(fields: [supplierId], references: [id])
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
   // LocalizedText fields. Supplier-written text is stored as given.
   name       Json
   unit       Json
   attributes Json
-  price      Decimal     @db.Decimal(12, 2)
-  stock      Int         @default(0)
+  price      Decimal  @db.Decimal(12, 2)
+  stock      Int      @default(0)
   imageUrl   String?
-  // An image from the media library or the supplier's uploads; shown instead of imageUrl when set.
+  // An image from media-api (a MongoDB ObjectId): the library or the supplier's uploads. Shown
+  // instead of imageUrl when set; media-api clears it when the image is deleted.
   mediaId    String?
-  media      MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
-  active     Boolean     @default(true)
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   wholesaleTiers WholesaleTier[]
   rfqItems       RfqItem[]
@@ -184,53 +180,6 @@ model Product {
   @@index([categoryId])
   @@index([supplierId])
   @@index([mediaId])
-}
-
-enum MediaKind {
-  // Kept by moderators; every supplier can use it.
-  library
-  // Uploaded by a supplier; only that supplier can use it.
-  upload
-}
-
-// Moderation of an image's caption and description (not of the image itself).
-enum MediaTextStatus {
-  pending
-  approved
-  rejected
-}
-
-model MediaAsset {
-  id            String          @id @default(cuid())
-  kind          MediaKind
-  // The owning supplier, for uploads.
-  supplierId    String?
-  supplier      Supplier?       @relation(fields: [supplierId], references: [id], onDelete: Cascade)
-  // Suggested category, for library images.
-  categoryId    String?
-  category      Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  uploadedById  String
-  uploadedBy    User            @relation("MediaUploadedBy", fields: [uploadedById], references: [id])
-  // Where the file lives in media storage.
-  storageKey    String          @unique
-  mimeType      String
-  byteSize      Int
-  // LocalizedText { en, ru, tj }, or null when there is none.
-  caption       Json?
-  description   Json?
-  // Buyers see caption and description only when approved.
-  textStatus    MediaTextStatus @default(approved)
-  moderatedById String?
-  moderatedBy   User?           @relation("MediaModeratedBy", fields: [moderatedById], references: [id])
-  moderatedAt   DateTime?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-
-  products Product[]
-
-  @@index([kind, createdAt(sort: Desc)])
-  @@index([supplierId, createdAt(sort: Desc)])
-  @@index([textStatus, createdAt])
 }
 
 model WholesaleTier {

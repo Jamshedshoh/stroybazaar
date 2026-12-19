@@ -1,16 +1,13 @@
 import SwaggerParser from "@apidevtools/swagger-parser";
 import { prisma } from "@stroybazaar/db";
+import { mediaStore } from "@stroybazaar/media-store";
 import { signAccessToken } from "@stroybazaar/server";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { OpenAPI } from "openapi-types";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 
-const storageDir = mkdtempSync(join(tmpdir(), "stroybazaar-media-test-"));
-const app = createApp({ storageDir });
+const app = createApp();
 const http = () => request(app);
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 const as = (id: string) => ({ "X-Supplier-Id": id });
@@ -29,6 +26,7 @@ beforeEach(async () => {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);
+  await (await mediaStore()).db.dropDatabase();
 
   await prisma.category.createMany({
     data: [
@@ -57,7 +55,7 @@ beforeEach(async () => {
   };
 });
 
-afterAll(() => rmSync(storageDir, { recursive: true, force: true }));
+afterAll(async () => (await mediaStore()).close());
 
 function addToLibrary(fields: Record<string, string> = {}, file = PNG, name = "cement.png") {
   const req = http().post("/v1/library").set(bearer(tokens.admin));
@@ -95,7 +93,7 @@ describe("media-api", () => {
         textStatus: "approved",
         supplierId: null,
       });
-      expect(added.body.url).toMatch(/^http:\/\/localhost:4003\/files\/library\/.+\.png$/);
+      expect(added.body.url).toBe(`http://localhost:4003/files/${added.body.id}`);
 
       for (const token of [tokens.staffA, tokens.staffB, tokens.admin]) {
         const list = await http().get("/v1/library").set(bearer(token)).expect(200);
@@ -147,8 +145,9 @@ describe("media-api", () => {
     });
 
     it("returns 404 for unknown files", async () => {
-      await http().get("/files/library/missing.png").expect(404);
-      await http().get("/files/..%2F..%2Fetc/passwd").expect(404);
+      await http().get("/files/0123456789abcdef01234567").expect(404);
+      await http().get("/files/not-an-id").expect(404);
+      await http().get("/files/..%2F..%2Fetc%2Fpasswd").expect(404);
     });
   });
 

@@ -1,14 +1,13 @@
-import { prisma } from "@stroybazaar/db";
+import { mediaStore } from "@stroybazaar/media-store";
 import { SupplierHeader, supplierIdOf, z, type ApiRouter } from "@stroybazaar/server";
 import { MAX_IMAGE_BYTES, requireImage } from "../images";
-import { deleteMedia, findMedia, jsonOrNull, serializeMedia, storeFile, textOf } from "../media";
+import { createMedia, deleteMedia, findMedia, serializeMedia, textOf, updateMedia } from "../media";
 import * as S from "../schemas";
-import type { MediaStorage } from "../storage";
 
 /** Text a supplier wrote waits for a moderator; no text has nothing to moderate. */
 const statusFor = (caption: unknown, description: unknown) => (caption || description ? "pending" : "approved");
 
-export function registerUploadRoutes(api: ApiRouter, storage: MediaStorage) {
+export function registerUploadRoutes(api: ApiRouter) {
   api.route({
     method: "get",
     path: "/uploads",
@@ -19,10 +18,11 @@ export function registerUploadRoutes(api: ApiRouter, storage: MediaStorage) {
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.Media) },
     errors: [403, 409],
     handler: async ({ user, headers }) => {
-      const uploads = await prisma.mediaAsset.findMany({
-        where: { kind: "upload", supplierId: supplierIdOf(user, headers) },
-        orderBy: { createdAt: "desc" },
-      });
+      const { media } = await mediaStore();
+      const uploads = await media
+        .find({ kind: "upload", supplierId: supplierIdOf(user, headers) })
+        .sort({ createdAt: -1, _id: -1 })
+        .toArray();
       return uploads.map(serializeMedia);
     },
   });
@@ -43,21 +43,16 @@ export function registerUploadRoutes(api: ApiRouter, storage: MediaStorage) {
     handler: async ({ user, headers, body, file }) => {
       const supplierId = supplierIdOf(user, headers);
       const image = requireImage(file);
-      const storageKey = await storeFile(storage, "upload", image);
-      const asset = await prisma.mediaAsset.create({
-        data: {
-          kind: "upload",
-          supplierId,
-          storageKey,
-          mimeType: image.mimeType,
-          byteSize: image.data.length,
-          uploadedById: user.id,
-          caption: jsonOrNull(textOf(body.caption)),
-          description: jsonOrNull(textOf(body.description)),
-          textStatus: statusFor(body.caption, body.description),
-        },
+      const doc = await createMedia(image, {
+        kind: "upload",
+        supplierId,
+        categoryId: null,
+        uploadedById: user.id,
+        caption: textOf(body.caption),
+        description: textOf(body.description),
+        textStatus: statusFor(body.caption, body.description),
       });
-      return serializeMedia(asset);
+      return serializeMedia(doc);
     },
   });
 
@@ -73,18 +68,15 @@ export function registerUploadRoutes(api: ApiRouter, storage: MediaStorage) {
     response: { status: 200, description: "Updated.", schema: S.Media },
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, body }) => {
-      const asset = await findMedia(params.mediaId, { kind: "upload", supplierId: supplierIdOf(user, headers) });
-      const caption = body.caption === undefined ? asset.caption : textOf(body.caption);
-      const description = body.description === undefined ? asset.description : textOf(body.description);
-      const updated = await prisma.mediaAsset.update({
-        where: { id: asset.id },
-        data: {
-          caption: jsonOrNull(caption as ReturnType<typeof textOf>),
-          description: jsonOrNull(description as ReturnType<typeof textOf>),
-          textStatus: statusFor(caption, description),
-          moderatedById: null,
-          moderatedAt: null,
-        },
+      const doc = await findMedia(params.mediaId, { kind: "upload", supplierId: supplierIdOf(user, headers) });
+      const caption = body.caption === undefined ? doc.caption : textOf(body.caption);
+      const description = body.description === undefined ? doc.description : textOf(body.description);
+      const updated = await updateMedia(doc, {
+        caption,
+        description,
+        textStatus: statusFor(caption, description),
+        moderatedById: null,
+        moderatedAt: null,
       });
       return serializeMedia(updated);
     },
@@ -102,8 +94,7 @@ export function registerUploadRoutes(api: ApiRouter, storage: MediaStorage) {
     response: { status: 204, description: "Deleted." },
     errors: [403, 404, 409],
     handler: async ({ user, headers, params }) => {
-      const asset = await findMedia(params.mediaId, { kind: "upload", supplierId: supplierIdOf(user, headers) });
-      await deleteMedia(storage, asset);
+      await deleteMedia(await findMedia(params.mediaId, { kind: "upload", supplierId: supplierIdOf(user, headers) }));
     },
   });
 }

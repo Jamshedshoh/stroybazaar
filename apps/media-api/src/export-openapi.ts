@@ -4,10 +4,9 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { stringify } from "yaml";
 import { buildApi, buildDocument } from "./app";
-import { diskStorage } from "./storage";
 
 const output = process.argv[2] && resolve(process.argv[2]);
-const yaml = stringify(buildDocument(buildApi(diskStorage("uploads")), "http://localhost:4003"));
+const yaml = stringify(buildDocument(buildApi(), "http://localhost:4003"));
 
 if (output) {
   writeFileSync(output, yaml);

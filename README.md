@@ -44,7 +44,7 @@ and responses with the same Zod schemas it documents.
 ```sh
 pnpm install
 cp .env.example .env
-podman compose up -d        # local Postgres on port 5433
+podman compose up -d        # local Postgres on port 5433 and MongoDB on 27017
 pnpm db:migrate             # apply migrations
 pnpm db:seed                # categories, demo suppliers (Khujand and Dushanbe) and products, admin and supplier users
 pnpm dev                    # run all apps

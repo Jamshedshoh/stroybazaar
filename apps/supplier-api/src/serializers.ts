@@ -1,5 +1,6 @@
 import type { OrderStatus, Prisma } from "@stroybazaar/db";
-import { mediaFileUrl, type z } from "@stroybazaar/server";
+import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
+import type { z } from "@stroybazaar/server";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -37,11 +38,30 @@ export function serializeCategory(category: Prisma.CategoryGetPayload<object>): 
 
 export const productInclude = {
   wholesaleTiers: { orderBy: { minQty: "asc" } },
-  media: true,
 } satisfies Prisma.ProductInclude;
 
+/**
+ * Adds each product's media-api image (stored in MongoDB) as `media`. If MongoDB can't be reached,
+ * products are shown with their image link instead of failing.
+ */
+export async function withMedia<T extends { mediaId: string | null }>(products: T[]): Promise<(T & { media: MediaDoc | null })[]> {
+  let media = new Map<string, MediaDoc>();
+  try {
+    media = await findMediaByIds(products.map((p) => p.mediaId));
+  } catch (error) {
+    console.error("media lookup failed", error);
+  }
+  return products.map((p) => ({ ...p, media: (p.mediaId && media.get(p.mediaId)) || null }));
+}
+
+export async function withMediaOne<T extends { mediaId: string | null }>(product: T) {
+  const [withImage] = await withMedia([product]);
+  return withImage!;
+}
+
+
 export function serializeProduct(
-  product: Prisma.ProductGetPayload<{ include: typeof productInclude }>,
+  product: Prisma.ProductGetPayload<{ include: typeof productInclude }> & { media: MediaDoc | null },
 ): Out<typeof S.Product> {
   return {
     id: product.id,
@@ -51,10 +71,10 @@ export function serializeProduct(
     unit: text(product.unit),
     image: product.imageUrl,
     media: product.media && {
-      id: product.media.id,
+      id: product.media._id.toHexString(),
       kind: product.media.kind,
-      url: mediaFileUrl(product.media.storageKey),
-      caption: product.media.caption as Localized | null,
+      url: mediaFileUrl(product.media._id),
+      caption: product.media.caption,
       textStatus: product.media.textStatus,
     },
     stock: product.stock,

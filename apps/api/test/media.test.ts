@@ -1,5 +1,6 @@
 import { prisma } from "@stroybazaar/db";
-import { beforeEach, describe, expect, it } from "vitest";
+import { mediaStore, ObjectId } from "@stroybazaar/media-store";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { http, resetDatabase, seedMarketplace } from "./helpers";
 
 let world: Awaited<ReturnType<typeof seedMarketplace>>;
@@ -7,32 +8,45 @@ let world: Awaited<ReturnType<typeof seedMarketplace>>;
 beforeEach(async () => {
   await resetDatabase();
   world = await seedMarketplace();
+  await (await mediaStore()).db.dropDatabase();
 });
+
+afterAll(async () => (await mediaStore()).close());
 
 const caption = { en: "Cement bag", ru: "Мешок цемента", tj: "Халтаи семент" };
 
 async function withImage(textStatus: "approved" | "pending") {
   const admin = await prisma.user.findFirstOrThrow({ where: { role: "admin" } });
-  const media = await prisma.mediaAsset.create({
-    data: {
-      kind: "library",
-      storageKey: "library/00000000-0000-0000-0000-000000000001.png",
-      mimeType: "image/png",
-      byteSize: 10,
-      uploadedById: admin.id,
-      caption,
-      textStatus,
-    },
+  const _id = new ObjectId();
+  const now = new Date();
+  await (await mediaStore()).media.insertOne({
+    _id,
+    kind: "library",
+    supplierId: null,
+    categoryId: null,
+    uploadedById: admin.id,
+    mimeType: "image/png",
+    byteSize: 10,
+    caption,
+    description: null,
+    textStatus,
+    moderatedById: null,
+    moderatedAt: null,
+    createdAt: now,
+    updatedAt: now,
   });
-  await prisma.product.update({ where: { id: world.cement.id }, data: { mediaId: media.id, imageUrl: "https://example.com/old.jpg" } });
-  return media;
+  const id = _id.toHexString();
+  await prisma.product.update({ where: { id: world.cement.id }, data: { mediaId: id, imageUrl: "https://example.com/old.jpg" } });
+  return id;
 }
 
 describe("product images", () => {
   it("shows the chosen media image with its approved caption", async () => {
-    const media = await withImage("approved");
+    const id = await withImage("approved");
     const res = await http().get(`/v1/products/${world.cement.id}`).expect(200);
-    expect(res.body).toMatchObject({ image: `http://localhost:4003/files/${media.storageKey}`, imageCaption: caption });
+    expect(res.body).toMatchObject({ image: `http://localhost:4003/files/${id}`, imageCaption: caption });
+    const list = await http().get("/v1/products?city=khujand").expect(200);
+    expect(list.body.find((p: { id: string }) => p.id === world.cement.id).image).toBe(`http://localhost:4003/files/${id}`);
   });
 
   it("hides a caption until a moderator approves it", async () => {

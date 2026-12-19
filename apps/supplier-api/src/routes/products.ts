@@ -1,7 +1,8 @@
 import { prisma } from "@stroybazaar/db";
+import { findUsableMedia } from "@stroybazaar/media-store";
 import { notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
-import { productInclude, serializeProduct } from "../serializers";
+import { productInclude, serializeProduct, withMedia, withMediaOne } from "../serializers";
 import { SupplierHeader, type SupplierHeaders, supplierIdOf } from "../supplier";
 
 async function assertCategory(categoryId: string) {
@@ -12,10 +13,7 @@ async function assertCategory(categoryId: string) {
 /** A library image, or an upload of this supplier; anything else is unknown to it. */
 async function assertMedia(mediaId: string | null | undefined, supplierId: string) {
   if (!mediaId) return;
-  const media = await prisma.mediaAsset.findFirst({
-    where: { id: mediaId, OR: [{ kind: "library" }, { kind: "upload", supplierId }] },
-  });
-  if (!media) throw unprocessable("UNKNOWN_MEDIA", "Choose an image from the library or your uploads.");
+  if (!(await findUsableMedia(mediaId, supplierId))) throw unprocessable("UNKNOWN_MEDIA", "Choose an image from the library or your uploads.");
 }
 
 /** Another supplier's product is reported as not found, so ids cannot be probed. */
@@ -52,7 +50,7 @@ export function registerProductRoutes(api: ApiRouter) {
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });
-      return products.map(serializeProduct);
+      return (await withMedia(products)).map(serializeProduct);
     },
   });
 
@@ -66,7 +64,8 @@ export function registerProductRoutes(api: ApiRouter) {
     params: S.ProductParams,
     response: { status: 200, description: "OK.", schema: S.Product },
     errors: [403, 404, 409],
-    handler: async ({ user, headers, params }) => serializeProduct(await ownProduct(user, params.productId, headers)),
+    handler: async ({ user, headers, params }) =>
+      serializeProduct(await withMediaOne(await ownProduct(user, params.productId, headers))),
   });
 
   api.route({
@@ -89,7 +88,7 @@ export function registerProductRoutes(api: ApiRouter) {
         data: { ...data, imageUrl: image ?? null, supplierId, wholesaleTiers: { create: wholesaleTiers } },
         include: productInclude,
       });
-      return serializeProduct(product);
+      return serializeProduct(await withMediaOne(product));
     },
   });
 
@@ -119,7 +118,7 @@ export function registerProductRoutes(api: ApiRouter) {
         },
         include: productInclude,
       });
-      return serializeProduct(updated);
+      return serializeProduct(await withMediaOne(updated));
     },
   });
 }
