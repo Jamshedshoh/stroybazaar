@@ -1,0 +1,7 @@
+{
+  "extends": "@stroybazaar/tsconfig/node.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}
