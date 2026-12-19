@@ -149,6 +149,9 @@ const en = {
   "orders.waitingBuyer": "Waiting for the buyer to confirm receipt",
   "orders.receivedAt": "Received {date}",
   // App-only text (not on the supplier website).
+  "form.positiveNumber": "Enter a number greater than 0.",
+  "form.wholeNumber": "Enter a whole number, 0 or more.",
+  "form.required": "Fill this in.",
   "common.retry": "Try again",
   "photo.camera": "Take a photo",
   "photo.gallery": "Choose from gallery",
@@ -308,6 +311,9 @@ const ru: SupplierDictionary = {
   "orders.waitingBuyer": "Ждём подтверждения получения от покупателя",
   "orders.receivedAt": "Получен {date}",
   // App-only text (not on the supplier website).
+  "form.positiveNumber": "Введите число больше 0.",
+  "form.wholeNumber": "Введите целое число, 0 или больше.",
+  "form.required": "Заполните это поле.",
   "common.retry": "Повторить",
   "photo.camera": "Сделать фото",
   "photo.gallery": "Выбрать из галереи",
@@ -465,6 +471,9 @@ const tj: SupplierDictionary = {
   "orders.waitingBuyer": "Интизори тасдиқи гирифтан аз харидор",
   "orders.receivedAt": "Гирифта шуд {date}",
   // App-only text (not on the supplier website).
+  "form.positiveNumber": "Рақами аз 0 калонтарро ворид кунед.",
+  "form.wholeNumber": "Рақами бутун, 0 ё зиёдро ворид кунед.",
+  "form.required": "Ин майдонро пур кунед.",
   "common.retry": "Аз нав кӯшиш кунед",
   "photo.camera": "Акс гирифтан",
   "photo.gallery": "Аз галерея интихоб кардан",

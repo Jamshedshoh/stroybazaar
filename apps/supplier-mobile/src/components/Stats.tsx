@@ -32,11 +32,18 @@ export function Section({ title, more, onMore, children }: { title: string; more
   );
 }
 
-/** A yellow (warning) or red notice across the top of a screen. */
-export function Notice({ text, tone = 'warning' }: { text: string; tone?: 'warning' | 'danger' }) {
+const NOTICE = {
+  warning: { icon: 'time-outline', color: colors.primaryDark, bg: colors.primaryLight, border: colors.primary },
+  danger: { icon: 'alert-circle', color: colors.danger, bg: '#FEE2E2', border: colors.danger },
+  success: { icon: 'checkmark-circle', color: colors.success, bg: colors.successLight, border: colors.success },
+} as const;
+
+/** A notice across a screen: yellow (warning), red (danger) or green (success). */
+export function Notice({ text, tone = 'warning' }: { text: string; tone?: keyof typeof NOTICE }) {
+  const look = NOTICE[tone];
   return (
-    <View style={[styles.notice, tone === 'danger' ? styles.noticeDanger : styles.noticeWarning]} accessibilityRole="alert">
-      <Ionicons name={tone === 'danger' ? 'alert-circle' : 'time-outline'} size={18} color={tone === 'danger' ? colors.danger : colors.primaryDark} />
+    <View style={[styles.notice, { backgroundColor: look.bg, borderColor: look.border }]} accessibilityRole="alert">
+      <Ionicons name={look.icon} size={18} color={look.color} />
       <Text style={styles.noticeText}>{text}</Text>
     </View>
   );
@@ -53,7 +60,5 @@ const styles = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   moreText: { fontSize: 13, color: colors.primaryDark, fontWeight: '600' },
   notice: { flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1 },
-  noticeWarning: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
-  noticeDanger: { backgroundColor: '#FEE2E2', borderColor: colors.danger },
   noticeText: { flex: 1, fontSize: 13, color: colors.ink, lineHeight: 19 },
 });
