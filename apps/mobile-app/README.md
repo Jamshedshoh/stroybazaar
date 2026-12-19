@@ -1,8 +1,8 @@
 # StroyBazaar — Construction Materials Marketplace (Tajikistan)
 
-A React Native (Expo + TypeScript) MVP scaffold based on `docs/business-model.md`.
-It implements the platform's core loops with **mock data** so the flows can be
-tested before a backend exists.
+A React Native (Expo + TypeScript) buyer app for StroyBazaar, running on the real
+public API (`apps/api`): catalog, suppliers, cart and orders, quote requests and
+reviews, in the buyer's chosen city, with product images from `apps/media-api`.
 
 ## What is implemented
 
@@ -13,6 +13,9 @@ tested before a backend exists.
 | Low-touch commission model | Orders are only counted/confirmed when the buyer confirms receipt in-app |
 | Supplier verification, ratings & reviews | Supplier list/detail with `verified` badge, rating and review screen |
 | Multilingual (Tajik / Russian / English) | Language selector in **Profile**; categories, units and UI translated via i18next |
+| Cities | City chip on **Home** and **Catalog** (and in **Profile**); the catalog, suppliers and quote requests show suppliers that deliver there, and the cart blocks items from suppliers that don't. Default Dushanbe |
+| Product images | Image chosen by the supplier from the media library or their uploads, with its moderator-approved caption (read by screen readers and shown on the product page); category icon otherwise |
+| Phone login | SMS code login (API OTP) when ordering, requesting quotes, reviewing, or opening **Orders** / **RFQ** |
 | Order tracking | **Orders** tab with status timeline and "Confirm receipt" action |
 | Metrics hooks | Data layer exposes orders, RFQs, response times (ready for analytics) |
 
@@ -20,8 +23,8 @@ tested before a backend exists.
 
 - React Native with Expo + TypeScript
 - React Navigation (bottom tabs + native stack)
-- TanStack Query for server state (mock async API)
-- Zustand for client state (cart, language) with AsyncStorage persistence
+- TanStack Query for server state (`src/api/client.ts`, the public API)
+- Zustand for client state (cart, language, city, login) with AsyncStorage persistence
 - i18next / react-i18next for Tajik, Russian, English
 - Expo Vector Icons
 
@@ -29,15 +32,14 @@ tested before a backend exists.
 
 ```
 src/
-├── api/          mock async API used by TanStack Query
-├── components/   reusable UI (ProductCard, SupplierRow, etc.)
-├── data/         seed catalog, suppliers, categories
+├── api/          public API client used by TanStack Query
+├── components/   reusable UI (ProductCard, ProductImage, CityPicker, SignIn, etc.)
 ├── i18n/         translations and i18next setup
 ├── navigation/   navigators and param types
 ├── screens/      app screens
 ├── store/        Zustand stores
 ├── theme/        colors and shared styles
-└── types/        domain models
+└── types/        domain models (the API's types from @stroybazaar/api-client)
 ```
 
 ## Run it
@@ -71,15 +73,22 @@ shell) to point at a backend. Turbo hashes `EXPO_PUBLIC_*` variables.
 
 ## Backend API
 
-- [`docs/openapi.yaml`](docs/openapi.yaml) — OpenAPI 3.0 contract (18 paths, 24 schemas)
-- [`docs/api-integration.md`](docs/api-integration.md) — endpoint mapping, auth, client code, server rules
+The app calls `EXPO_PUBLIC_API_URL` (default `http://localhost:4000/v1`). Start the
+APIs first (`pnpm dev` from the repo root, or at least `apps/api` and `apps/media-api`).
 
-Validate the spec with `pnpm --filter @stroybazaar/mobile-app validate:api`. To connect
-a backend, set `EXPO_PUBLIC_API_URL` and replace `src/api/client.ts`; no screen changes needed.
+- **Web and simulators** reach `localhost` as is.
+- **A phone with Expo Go** needs your computer's LAN address, both for the API and for
+  images: set `EXPO_PUBLIC_API_URL=http://192.168.1.10:4000/v1` in `apps/mobile-app/.env`,
+  and `MEDIA_PUBLIC_URL=http://192.168.1.10:4003` in the root `.env` (image URLs in API
+  responses start with it). Restart Metro and the APIs after changing them.
+
+Log in with any phone number; in development the SMS code is printed in the api's log.
+The live contract is http://localhost:4000/openapi.json; `docs/openapi.yaml` is the
+original design document and is no longer kept in sync.
 
 ## Notes / next steps
 
-- Replace `src/api/client.ts` with real Express calls (see `docs/api-integration.md`).
+- Supplier and moderator work happens in `apps/supplier-app` and `apps/admin-app`.
 - The supplier dashboard and admin console already exist as `apps/admin-app` (model §11).
 - Add local wallet/card payments (Alif) and contractor credit in later phases
   (model §5).

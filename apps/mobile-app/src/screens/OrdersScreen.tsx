@@ -3,20 +3,26 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { advanceOrderStatus, confirmReceipt, fetchOrders } from '@/api/client';
+import { confirmReceipt, fetchOrders } from '@/api/client';
 import OrderCard from '@/components/OrderCard';
-import { LoadingState } from '@/components/ui';
+import { SignInForm } from '@/components/SignIn';
+import { ErrorState, LoadingState } from '@/components/ui';
 import type { TabProps } from '@/navigation/types';
+import { useStore } from '@/store/useStore';
 import { colors, spacing } from '@/theme';
 
 export default function OrdersScreen({ navigation }: TabProps<'Orders'>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { data: orders, isLoading } = useQuery({ queryKey: ['orders'], queryFn: fetchOrders });
+  const session = useStore((state) => state.session);
+  const { data: orders, isLoading, error, refetch } = useQuery({
+    queryKey: ['orders', session?.phone],
+    queryFn: fetchOrders,
+    enabled: Boolean(session),
+  });
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['orders'] });
   const confirm = useMutation({ mutationFn: (id: string) => confirmReceipt(id), onSuccess: refresh });
-  const advance = useMutation({ mutationFn: (id: string) => advanceOrderStatus(id), onSuccess: refresh });
 
   return (
     <View style={styles.screen}>
@@ -25,7 +31,11 @@ export default function OrdersScreen({ navigation }: TabProps<'Orders'>) {
         <Ionicons name="receipt-outline" size={24} color={colors.primaryDark} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        {isLoading ? (
+        {!session ? (
+          <SignInForm reason={t('auth.ordersReason')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => void refetch()} />
+        ) : isLoading ? (
           <LoadingState />
         ) : orders && orders.length > 0 ? (
           orders.map((order) => (
@@ -33,7 +43,6 @@ export default function OrdersScreen({ navigation }: TabProps<'Orders'>) {
               key={order.id}
               order={order}
               onConfirm={() => confirm.mutate(order.id)}
-              onAdvance={() => advance.mutate(order.id)}
               onReview={() => navigation.navigate('Reviews', { supplierId: order.supplierId, orderId: order.id })}
             />
           ))

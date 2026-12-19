@@ -1,45 +1,55 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { createOrder, fetchProducts } from '@/api/client';
-import { Button, Card, LoadingState, SectionHeader } from '@/components/ui';
+import { createOrders } from '@/api/client';
+import { RequireSession } from '@/components/SignIn';
+import { Button, Card, ErrorState, LoadingState, SectionHeader } from '@/components/ui';
+import { useCartLines } from '@/hooks/useCart';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
 import { colors, radius, spacing } from '@/theme';
-import type { OrderLine, PaymentMethod } from '@/types';
-import { formatMoney, getUnitPrice, localize } from '@/utils/format';
+import type { PaymentMethod } from '@/types';
+import { cityLabel, formatMoney, getUnitPrice, localize } from '@/utils/format';
 
-export default function CheckoutScreen({ navigation }: RootProps<'Checkout'>) {
-  useScreenTitle(navigation, 'checkout.title');
+export default function CheckoutScreen(props: RootProps<'Checkout'>) {
+  useScreenTitle(props.navigation, 'checkout.title');
+  const { t } = useTranslation();
+  return (
+    <RequireSession reason={t('auth.checkoutReason')}>
+      <Checkout {...props} />
+    </RequireSession>
+  );
+}
+
+function Checkout({ navigation }: RootProps<'Checkout'>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const items = useStore((state) => state.items);
   const clearCart = useStore((state) => state.clearCart);
   const [address, setAddress] = useState('');
   const [payment, setPayment] = useState<PaymentMethod>('cod');
+  const { city, lines: cartLines, blocked, isLoading, error, refetch } = useCartLines();
 
-  const { data: products, isLoading } = useQuery({ queryKey: ['products'], queryFn: () => fetchProducts() });
-  const lines: OrderLine[] = items
-    .map((item) => {
-      const product = products?.find((p) => p.id === item.productId);
-      if (!product) return null;
-      return {
-        productId: product.id,
-        productName: product.name,
-        unit: product.unit,
-        quantity: item.quantity,
-        unitPrice: getUnitPrice(product, item.quantity),
-      };
-    })
-    .filter((line): line is OrderLine => Boolean(line));
+  // Prices shown here are estimates; the API recomputes them from the catalog.
+  const lines = cartLines.map(({ product, quantity }) => ({
+    productId: product.id,
+    supplierId: product.supplierId,
+    productName: product.name,
+    quantity,
+    unitPrice: getUnitPrice(product, quantity),
+  }));
   const total = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
 
   const placeOrder = useMutation({
     mutationFn: () =>
-      createOrder({ lines, total, paymentMethod: payment, deliveryAddress: address.trim() }),
+      createOrders({
+        lines: lines.map(({ productId, supplierId, quantity }) => ({ productId, supplierId, quantity })),
+        city,
+        paymentMethod: payment,
+        deliveryAddress: address.trim(),
+      }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['orders'] });
       clearCart();
@@ -49,11 +59,15 @@ export default function CheckoutScreen({ navigation }: RootProps<'Checkout'>) {
     },
   });
 
+  if (error) return <ErrorState error={error} onRetry={refetch} />;
   if (isLoading) return <LoadingState />;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <SectionHeader title={t('checkout.deliveryAddress')} />
+      <Text style={styles.city}>
+        {t('city.label')}: {cityLabel(city)}
+      </Text>
       <TextInput
         value={address}
         onChangeText={setAddress}
@@ -98,7 +112,7 @@ export default function CheckoutScreen({ navigation }: RootProps<'Checkout'>) {
       <Button
         label={t('checkout.placeOrder')}
         icon="checkmark-circle-outline"
-        disabled={placeOrder.isPending || lines.length === 0}
+        disabled={placeOrder.isPending || lines.length === 0 || blocked}
         onPress={() => {
           if (!address.trim()) {
             Alert.alert(t('checkout.addressRequired'));
@@ -108,6 +122,7 @@ export default function CheckoutScreen({ navigation }: RootProps<'Checkout'>) {
         }}
         style={styles.placeButton}
       />
+      {placeOrder.error ? <Text style={styles.error}>{placeOrder.error.message}</Text> : null}
     </ScrollView>
   );
 }
@@ -189,4 +204,6 @@ const styles = StyleSheet.create({
   totalLabel: { fontSize: 15, fontWeight: '700', color: colors.ink },
   totalValue: { fontSize: 20, fontWeight: '800', color: colors.primaryDark },
   placeButton: { marginTop: spacing.xl },
+  city: { fontSize: 13, color: colors.muted, marginBottom: spacing.sm },
+  error: { color: colors.danger, fontSize: 13, marginTop: spacing.sm, textAlign: 'center' },
 });

@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, shadow, spacing } from '@/theme';
 import type { RFQ } from '@/types';
-import { formatDate, localize } from '@/utils/format';
+import { cityLabel, formatDate, localize } from '@/utils/format';
 import { Badge } from './ui';
 
 export default function RFQCard({ rfq, onPress }: { rfq: RFQ; onPress: () => void }) {
@@ -23,7 +23,7 @@ export default function RFQCard({ rfq, onPress }: { rfq: RFQ; onPress: () => voi
         <View style={styles.metaRow}>
           <Ionicons name="location-outline" size={14} color={colors.muted} />
           <Text style={styles.metaText}>
-            {t('rfq.deliveryTo')}: {rfq.deliveryLocation}
+            {cityLabel(rfq.city)} · {rfq.deliveryLocation}
           </Text>
         </View>
         <View style={styles.metaRow}>

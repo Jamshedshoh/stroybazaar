@@ -12,13 +12,14 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { createRFQ, fetchProducts } from '@/api/client';
-import { Button, Card, LoadingState } from '@/components/ui';
+import { createRFQ, fetchProducts, type CreateRFQInput } from '@/api/client';
+import { RequireSession } from '@/components/SignIn';
+import { Button, Card, EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
+import { useStore } from '@/store/useStore';
 import { colors, radius, spacing } from '@/theme';
-import type { RFQItem } from '@/types';
-import { localize } from '@/utils/format';
+import { cityLabel, localize } from '@/utils/format';
 
 interface DraftItem {
   productId: string;
@@ -31,11 +32,25 @@ const defaultDate = () => {
   return d.toISOString().slice(0, 10);
 };
 
-export default function CreateRFQScreen({ navigation }: RootProps<'CreateRFQ'>) {
-  useScreenTitle(navigation, 'createRfq.title');
+export default function CreateRFQScreen(props: RootProps<'CreateRFQ'>) {
+  useScreenTitle(props.navigation, 'createRfq.title');
+  const { t } = useTranslation();
+  return (
+    <RequireSession reason={t('auth.rfqReason')}>
+      <CreateRFQ {...props} />
+    </RequireSession>
+  );
+}
+
+function CreateRFQ({ navigation }: RootProps<'CreateRFQ'>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { data: products, isLoading } = useQuery({ queryKey: ['products'], queryFn: () => fetchProducts() });
+  const city = useStore((state) => state.city);
+  // Quotes come from suppliers delivering to the buyer's city, so only their products are offered.
+  const { data: products, isLoading, error, refetch } = useQuery({
+    queryKey: ['products', { city }],
+    queryFn: () => fetchProducts({ city }),
+  });
 
   const [items, setItems] = useState<DraftItem[]>([{ productId: '', quantity: '' }]);
   const [location, setLocation] = useState('');
@@ -43,7 +58,7 @@ export default function CreateRFQScreen({ navigation }: RootProps<'CreateRFQ'>) 
   const [modalIndex, setModalIndex] = useState<number | null>(null);
 
   const mutation = useMutation({
-    mutationFn: (input: { items: RFQItem[]; deliveryLocation: string; neededBy: string }) => createRFQ(input),
+    mutationFn: (input: CreateRFQInput) => createRFQ(input),
     onSuccess: async (rfq) => {
       await queryClient.invalidateQueries({ queryKey: ['rfqs'] });
       navigation.replace('RFQDetail', { rfqId: rfq.id });
@@ -70,23 +85,22 @@ export default function CreateRFQScreen({ navigation }: RootProps<'CreateRFQ'>) 
       Alert.alert(t('createRfq.locationRequired'));
       return;
     }
-    const rfqItems: RFQItem[] = valid.map((item) => {
-      const product = products!.find((p) => p.id === item.productId)!;
-      return {
-        productId: product.id,
-        productName: product.name,
-        unit: product.unit,
-        quantity: Number(item.quantity),
-      };
-    });
-    mutation.mutate({ items: rfqItems, deliveryLocation: location.trim(), neededBy });
+    const rfqItems = valid.map((item) => ({ productId: item.productId, quantity: Number(item.quantity) }));
+    mutation.mutate({ items: rfqItems, city, deliveryLocation: location.trim(), neededBy });
   };
 
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (isLoading) return <LoadingState />;
+  if (products?.length === 0) {
+    return <EmptyState icon="location-outline" title={t('city.noSuppliers', { city: cityLabel(city) })} />;
+  }
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.hint}>{t('createRfq.hint')}</Text>
+      <Text style={styles.hint}>
+        {t('city.label')}: {cityLabel(city)}
+      </Text>
 
       {items.map((item, index) => {
         const product = products?.find((p) => p.id === item.productId);
@@ -155,6 +169,7 @@ export default function CreateRFQScreen({ navigation }: RootProps<'CreateRFQ'>) 
         onPress={submit}
         style={styles.submitButton}
       />
+      {mutation.error ? <Text style={styles.error}>{mutation.error.message}</Text> : null}
 
       <Modal visible={modalIndex !== null} animationType="slide" transparent={false}>
         <View style={styles.modal}>
@@ -187,6 +202,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: 40 },
   hint: { fontSize: 13, color: colors.muted, marginBottom: spacing.lg },
+  error: { color: colors.danger, fontSize: 13, marginTop: spacing.sm, textAlign: 'center' },
   itemCard: { marginBottom: spacing.md },
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   itemLabel: { fontSize: 12, fontWeight: '700', color: colors.ink },

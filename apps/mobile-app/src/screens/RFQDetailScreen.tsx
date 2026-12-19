@@ -4,23 +4,33 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { awardQuote, fetchRFQ, fetchSuppliers, simulateSupplierQuotes } from '@/api/client';
-import { Badge, Button, Card, LoadingState, SectionHeader } from '@/components/ui';
+import { RequireSession } from '@/components/SignIn';
+import { Badge, Button, Card, ErrorState, LoadingState, SectionHeader } from '@/components/ui';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
-import { formatDate, formatMoney, localize } from '@/utils/format';
+import { cityLabel, formatDate, formatMoney, localize } from '@/utils/format';
 
-export default function RFQDetailScreen({ navigation, route }: RootProps<'RFQDetail'>) {
-  useScreenTitle(navigation, 'rfqDetail.title');
+export default function RFQDetailScreen(props: RootProps<'RFQDetail'>) {
+  useScreenTitle(props.navigation, 'rfqDetail.title');
+  const { t } = useTranslation();
+  return (
+    <RequireSession reason={t('auth.rfqReason')}>
+      <RFQDetail {...props} />
+    </RequireSession>
+  );
+}
+
+function RFQDetail({ route }: RootProps<'RFQDetail'>) {
   const { t } = useTranslation();
   const { rfqId } = route.params;
   const queryClient = useQueryClient();
 
-  const { data: rfq, isLoading, refetch } = useQuery({
+  const { data: rfq, isLoading, error, refetch } = useQuery({
     queryKey: ['rfq', rfqId],
     queryFn: () => fetchRFQ(rfqId),
   });
-  const { data: suppliers } = useQuery({ queryKey: ['suppliers'], queryFn: fetchSuppliers });
+  const { data: suppliers } = useQuery({ queryKey: ['suppliers', 'all'], queryFn: () => fetchSuppliers() });
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['rfqs'] });
@@ -39,7 +49,9 @@ export default function RFQDetailScreen({ navigation, route }: RootProps<'RFQDet
     },
   });
 
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (isLoading || !rfq) return <LoadingState />;
+  const actionError = (simulate.error ?? award.error) as Error | null;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -50,6 +62,12 @@ export default function RFQDetailScreen({ navigation, route }: RootProps<'RFQDet
         </View>
         <Text style={styles.date}>{t('rfq.createdOn', { date: formatDate(rfq.createdAt) })}</Text>
 
+        <View style={styles.metaRow}>
+          <Ionicons name="business-outline" size={15} color={colors.muted} />
+          <Text style={styles.metaText}>
+            {t('city.label')}: {cityLabel(rfq.city)}
+          </Text>
+        </View>
         <View style={styles.metaRow}>
           <Ionicons name="location-outline" size={15} color={colors.muted} />
           <Text style={styles.metaText}>
@@ -82,6 +100,7 @@ export default function RFQDetailScreen({ navigation, route }: RootProps<'RFQDet
         onAction={refresh}
       />
       <Text style={styles.quotesMeta}>{t('rfqDetail.quotesFrom', { count: rfq.quotes.length })}</Text>
+      {actionError ? <Text style={styles.error}>{actionError.message}</Text> : null}
 
       {rfq.quotes.length === 0 ? (
         <Card>
@@ -111,12 +130,15 @@ export default function RFQDetailScreen({ navigation, route }: RootProps<'RFQDet
                 {accepted ? <Badge label={t('rfqDetail.accepted')} tone="success" /> : null}
               </View>
               <Text style={styles.note}>{localize(quote.note)}</Text>
+              {!quote.available ? (
+                <Text style={styles.error}>{t('city.quoteUnavailable', { city: cityLabel(rfq.city) })}</Text>
+              ) : null}
               <View style={styles.quoteFooter}>
                 <View>
                   <Text style={styles.totalLabel}>{t('rfqDetail.totalLabel')}</Text>
                   <Text style={styles.totalValue}>{formatMoney(quote.total)}</Text>
                 </View>
-                {!accepted && rfq.status !== 'awarded' ? (
+                {!accepted && rfq.status !== 'awarded' && quote.available ? (
                   <Button
                     label={t('rfqDetail.acceptQuote')}
                     small
@@ -145,6 +167,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, gap: 12 },
   lineName: { fontSize: 13, color: colors.ink, flexShrink: 1 },
   lineQty: { fontSize: 13, fontWeight: '600', color: colors.primaryDark },
+  error: { color: colors.danger, fontSize: 13, marginBottom: spacing.sm },
   quotesMeta: { fontSize: 12, color: colors.muted, marginBottom: spacing.md },
   emptyQuotes: { fontSize: 14, color: colors.muted, textAlign: 'center', paddingVertical: 12 },
   simulateButton: { marginTop: spacing.sm },

@@ -1,9 +1,11 @@
 # API integration guide
 
-This document connects the React Native app to a real backend. The canonical
-contract is **[`openapi.yaml`](./openapi.yaml)** (OpenAPI 3.0.3). The app
-currently talks to an in-memory mock in `src/api/client.ts`; replacing that one
-file is enough to switch to a live API.
+> **Status:** done. `src/api/client.ts` calls the public API (`apps/api`), with phone
+> OTP login, the buyer's city on catalog, quote request and order calls, and product
+> images served by `apps/media-api`. The live contract is the API's
+> `/openapi.json`; this guide and `openapi.yaml` are the original design notes.
+
+This document connects the React Native app to a real backend.
 
 ---
 

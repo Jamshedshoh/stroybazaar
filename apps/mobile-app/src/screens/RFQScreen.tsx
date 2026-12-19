@@ -5,13 +5,20 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { fetchRFQs } from '@/api/client';
 import RFQCard from '@/components/RFQCard';
-import { Button, LoadingState } from '@/components/ui';
+import { SignInForm } from '@/components/SignIn';
+import { Button, ErrorState, LoadingState } from '@/components/ui';
 import type { TabProps } from '@/navigation/types';
+import { useStore } from '@/store/useStore';
 import { colors, spacing } from '@/theme';
 
 export default function RFQScreen({ navigation }: TabProps<'RFQ'>) {
   const { t } = useTranslation();
-  const { data: rfqs, isLoading, refetch } = useQuery({ queryKey: ['rfqs'], queryFn: fetchRFQs });
+  const session = useStore((state) => state.session);
+  const { data: rfqs, isLoading, error, refetch } = useQuery({
+    queryKey: ['rfqs', session?.phone],
+    queryFn: fetchRFQs,
+    enabled: Boolean(session),
+  });
 
   return (
     <View style={styles.screen}>
@@ -31,7 +38,11 @@ export default function RFQScreen({ navigation }: TabProps<'RFQ'>) {
       />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {isLoading ? (
+        {!session ? (
+          <SignInForm reason={t('auth.rfqReason')} />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => void refetch()} />
+        ) : isLoading ? (
           <LoadingState />
         ) : rfqs && rfqs.length > 0 ? (
           rfqs.map((rfq) => (

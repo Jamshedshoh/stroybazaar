@@ -1,37 +1,28 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { fetchProducts } from '@/api/client';
-import { Button, Card, EmptyState, LoadingState, Stepper } from '@/components/ui';
+import ProductImage from '@/components/ProductImage';
+import { Button, Card, EmptyState, ErrorState, LoadingState, Stepper } from '@/components/ui';
+import { useCartLines } from '@/hooks/useCart';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
 import { colors, radius, spacing } from '@/theme';
-import type { Product } from '@/types';
-import { formatMoney, getUnitPrice, localize } from '@/utils/format';
+import { cityLabel, formatMoney, getUnitPrice, localize } from '@/utils/format';
 
 export default function CartScreen({ navigation }: RootProps<'Cart'>) {
   useScreenTitle(navigation, 'cart.title');
   const { t } = useTranslation();
-  const items = useStore((state) => state.items);
   const setQuantity = useStore((state) => state.setQuantity);
   const removeItem = useStore((state) => state.removeItem);
-  const { data: products, isLoading } = useQuery({ queryKey: ['products'], queryFn: () => fetchProducts() });
+  const { city, lines, blocked, isLoading, error, refetch } = useCartLines();
 
-  const lines = items
-    .map((item) => {
-      const product = products?.find((p) => p.id === item.productId);
-      return product ? { product, quantity: item.quantity } : null;
-    })
-    .filter((line): line is { product: Product; quantity: number } => Boolean(line));
+  const subtotal = lines
+    .filter((line) => line.available)
+    .reduce((sum, line) => sum + getUnitPrice(line.product, line.quantity) * line.quantity, 0);
 
-  const subtotal = lines.reduce(
-    (sum, line) => sum + getUnitPrice(line.product, line.quantity) * line.quantity,
-    0,
-  );
-
+  if (error) return <ErrorState error={error} onRetry={refetch} />;
   if (isLoading) return <LoadingState />;
 
   return (
@@ -47,19 +38,22 @@ export default function CartScreen({ navigation }: RootProps<'Cart'>) {
           />
         ) : (
           <>
-            {lines.map(({ product, quantity }) => {
+            {lines.map(({ product, quantity, supplier, available }) => {
               const unitPrice = getUnitPrice(product, quantity);
               return (
-                <Card key={product.id} style={styles.itemCard}>
+                <Card key={product.id} style={[styles.itemCard, !available && styles.unavailable]}>
                   <View style={styles.itemHeader}>
-                    <View style={styles.itemIcon}>
-                      <Ionicons name="cube-outline" size={22} color={colors.primaryDark} />
-                    </View>
+                    <ProductImage product={product} iconSize={22} style={styles.itemIcon} />
                     <View style={styles.itemInfo}>
                       <Text style={styles.itemName} numberOfLines={2}>
                         {localize(product.name)}
                       </Text>
-                      <Text style={styles.itemUnit}>/ {localize(product.unit)}</Text>
+                      <Text style={styles.itemUnit}>
+                        {supplier ? `${supplier.name} · ` : ''}/ {localize(product.unit)}
+                      </Text>
+                      {!available ? (
+                        <Text style={styles.blocked}>{t('city.cartBlocked', { city: cityLabel(city) })}</Text>
+                      ) : null}
                     </View>
                     <Ionicons name="trash-outline" size={20} color={colors.danger} onPress={() => removeItem(product.id)} />
                   </View>
@@ -88,7 +82,12 @@ export default function CartScreen({ navigation }: RootProps<'Cart'>) {
             <Text style={styles.subtotalLabel}>{t('cart.subtotal')}</Text>
             <Text style={styles.subtotalValue}>{formatMoney(subtotal)}</Text>
           </View>
-          <Button label={t('cart.checkout')} onPress={() => navigation.navigate('Checkout')} icon="arrow-forward-outline" />
+          <Button
+            label={t('cart.checkout')}
+            disabled={blocked}
+            onPress={() => navigation.navigate('Checkout')}
+            icon="arrow-forward-outline"
+          />
         </View>
       ) : null}
     </View>
@@ -100,14 +99,9 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, paddingBottom: 40 },
   itemCard: { marginBottom: spacing.md },
   itemHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  itemIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  itemIcon: { width: 52, height: 52, borderRadius: radius.sm },
+  unavailable: { borderWidth: 1, borderColor: colors.danger },
+  blocked: { fontSize: 12, color: colors.danger, marginTop: 4 },
   itemInfo: { flex: 1 },
   itemName: { fontSize: 14, fontWeight: '700', color: colors.ink },
   itemUnit: { fontSize: 12, color: colors.muted, marginTop: 2 },

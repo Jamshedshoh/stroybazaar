@@ -174,12 +174,12 @@ export function LoadingState() {
   );
 }
 
-export function ErrorState({ onRetry }: { onRetry?: () => void }) {
+export function ErrorState({ onRetry, error }: { onRetry?: () => void; error?: unknown }) {
   const { t } = useTranslation();
   return (
     <View style={styles.stateCenter}>
       <Ionicons name="alert-circle-outline" size={36} color={colors.danger} />
-      <Text style={styles.emptySubtitle}>{t('common.retry')}</Text>
+      {error instanceof Error ? <Text style={styles.emptySubtitle}>{error.message}</Text> : null}
       {onRetry ? (
         <Pressable style={styles.primaryButton} onPress={onRetry}>
           <Text style={styles.primaryButtonText}>{t('common.retry')}</Text>

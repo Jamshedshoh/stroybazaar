@@ -1,10 +1,16 @@
 import i18n from '@/i18n';
-import type { Language, LocalizedText, Product } from '@/types';
+import { CITY_NAMES } from '@stroybazaar/shared';
+import type { City, Language, LocalizedText, Product } from '@/types';
 
 export function localize(value?: LocalizedText): string {
   if (!value) return '';
   const lang = (i18n.language?.split('-')[0] ?? 'en') as Language;
   return value[lang] || value.en || '';
+}
+
+/** A city's name in the app's language. */
+export function cityLabel(city: City): string {
+  return localize(CITY_NAMES[city]);
 }
 
 export function formatMoney(value: number): string {
