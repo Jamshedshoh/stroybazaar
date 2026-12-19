@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { auth } from '@/api/client';
+import { ApiError, auth } from '@/api/client';
 import { Field, FormError, formStyles } from '@/components/Field';
 import { Button, Card } from '@/components/ui';
 import { LanguagePicker } from '@/components/LanguagePicker';
@@ -31,6 +31,8 @@ export default function SignInScreen() {
     onSuccess: ({ token, to }) => signIn(token, to),
   });
   const error = (sentTo ? verify.error : send.error) as Error | null;
+  // Not staff of any supplier: the website's explanation, not the api's terse message.
+  const message = error instanceof ApiError && error.code === 'NO_SUPPLIER' ? t('noAccess.body') : error?.message;
   const digits = phone.replace(/\D/g, '');
 
   return (
@@ -91,7 +93,7 @@ export default function SignInScreen() {
               />
             </>
           )}
-          <FormError message={error?.message} />
+          <FormError message={message} />
           {__DEV__ ? <Text style={styles.dev}>{t('login.devHint')}</Text> : null}
         </Card>
         <LanguagePicker />

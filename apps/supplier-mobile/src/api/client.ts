@@ -88,7 +88,9 @@ export const auth = {
   requestOtp: (phone: string) =>
     call<{ sent: boolean; expiresIn: number }>(API_URL, '/auth/otp/request', { method: 'POST', body: { phone }, asSupplier: false }),
   verifyOtp: (phone: string, code: string) =>
-    call<{ token: string }>(API_URL, '/auth/otp/verify', { method: 'POST', body: { phone, code }, asSupplier: false }),
+    // `app: 'supplier'`: the api refuses numbers that aren't supplier staff (403 NO_SUPPLIER)
+    // and records the login as a supplier-app login, as for the supplier website.
+    call<{ token: string }>(API_URL, '/auth/otp/verify', { method: 'POST', body: { phone, code, app: 'supplier' }, asSupplier: false }),
 };
 
 /** A message to show for any error. */

@@ -1,4 +1,6 @@
 import type { SupplierApi } from '@stroybazaar/api-client';
+import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 export type TabParamList = {
   Overview: undefined;
@@ -9,9 +11,12 @@ export type TabParamList = {
 };
 
 export type RootStackParamList = {
-  Tabs: undefined;
+  Tabs: NavigatorScreenParams<TabParamList> | undefined;
   OrderDetail: { orderId: string };
   RfqDetail: { rfqId: string };
   ProductForm: { productId?: string };
   ChooseSupplier: undefined;
 };
+
+/** For any screen: open stack screens and switch tabs. */
+export type Nav = NativeStackNavigationProp<RootStackParamList>;

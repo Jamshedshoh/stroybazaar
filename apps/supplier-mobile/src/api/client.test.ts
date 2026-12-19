@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '@/store/session';
 import { useLocale } from '@/store/locale';
-import { ApiError, media, supplier, SUPPLIER_API_URL } from './client';
+import { API_URL, ApiError, auth, media, supplier, SUPPLIER_API_URL } from './client';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -50,5 +50,15 @@ describe('API client', () => {
   it('says which server it could not reach', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Network request failed'); }));
     await expect(media.get('/library')).rejects.toThrow('http://localhost:4003');
+  });
+
+  it('logs in to the supplier app, without a stale login', async () => {
+    const fetch = respond(200, { token: 't2' });
+    vi.stubGlobal('fetch', fetch);
+    await auth.verifyOtp('+992900000001', '123456');
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${API_URL}/auth/otp/verify`);
+    expect(JSON.parse(String(init.body))).toEqual({ phone: '+992900000001', code: '123456', app: 'supplier' });
+    expect(init.headers).not.toHaveProperty('Authorization');
   });
 });

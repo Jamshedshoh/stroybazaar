@@ -78,20 +78,47 @@ await send('Emulation.setDeviceMetricsOverride', { width: plan.width ?? 412, hei
 await send('Page.navigate', { url: plan.url ?? 'http://localhost:8082' });
 await sleep(plan.loadWait ?? 8000);
 
+// A code already in the log before this run is stale.
+let lastCode = (() => {
+  const log = plan.steps.find((step) => step.otpFromLog)?.otpFromLog.log;
+  try {
+    return log ? [...readFileSync(log, 'utf8').matchAll(/\[sms\][^\n]*?\b(\d{6})\b/g)].at(-1)?.[1] : undefined;
+  } catch {
+    return undefined;
+  }
+})();
+
 for (const step of plan.steps) {
   let result = 'ok';
   if (step.click) result = await click(step.click);
   else if (step.type) result = await type(step.type.label, step.type.text);
   else if (step.otpFromLog) {
-    const codes = [...readFileSync(step.otpFromLog.log, 'utf8').matchAll(/\b(\d{6})\b/g)];
-    result = codes.length ? await type(step.otpFromLog.label, codes.at(-1)[1]) : 'no code in log';
+    // The newest code the api printed (`[sms] to <phone>: ... 123456 ...`), waiting up to 10 s for it.
+    const latest = () => [...readFileSync(step.otpFromLog.log, 'utf8').matchAll(/\[sms\][^\n]*?\b(\d{6})\b/g)].at(-1)?.[1];
+    let code;
+    for (let i = 0; i < 20 && (!code || code === lastCode); i++) {
+      code = latest();
+      if (!code || code === lastCode) await sleep(500);
+    }
+    lastCode = code;
+    result = code ? await type(step.otpFromLog.label, code) : 'no code in log';
   } else if (step.eval) result = JSON.stringify(await evaluate(step.eval));
+  else if (step.session) {
+    // Start signed in: { token, phone, supplierId } from a file (e.g. a locally minted dev
+    // token), written where the app persists its session, then reload.
+    const session = JSON.parse(readFileSync(step.session.file, 'utf8'));
+    const persisted = (state) => JSON.stringify(JSON.stringify({ state, version: 0 }));
+    await evaluate(`localStorage.setItem('stroybazaar-supplier-session', ${persisted(session)});
+      localStorage.setItem('stroybazaar-supplier-locale', ${persisted({ locale: step.session.locale ?? 'en' })});
+      location.reload(); 'ok'`);
+    await sleep(plan.loadWait ?? 8000);
+  }
   else if (step.shot) {
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(step.shot, Buffer.from(shot.result.data, 'base64'));
   }
   // Typed values (phone numbers, codes) are never printed.
-  const label = step.type ? `type ${step.type.label}` : step.otpFromLog ? 'otp' : step.shot ? `shot ${step.shot.split(/[\\/]/).at(-1)}` : JSON.stringify(step).slice(0, 80);
+  const label = step.session ? 'session' : step.type ? `type ${step.type.label}` : step.otpFromLog ? 'otp' : step.shot ? `shot ${step.shot.split(/[\\/]/).at(-1)}` : JSON.stringify(step).slice(0, 80);
   console.log(label, '→', result);
   if (result === 'not found') problems.push(`step failed: ${label}`);
   await sleep(step.wait ?? (step.shot ? 0 : 1200));
