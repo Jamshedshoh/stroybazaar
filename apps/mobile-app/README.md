@@ -1,4 +1,4 @@
-# StroyBazaar — Construction Materials Marketplace (Khujand)
+# StroyBazaar — Construction Materials Marketplace (Tajikistan)
 
 A React Native (Expo + TypeScript) MVP scaffold based on `docs/business-model.md`.
 It implements the platform's core loops with **mock data** so the flows can be
