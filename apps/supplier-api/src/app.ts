@@ -51,7 +51,9 @@ export function createApp() {
 
   const app = express();
   app.use(helmet());
-  app.use(cors({ origin: process.env.SUPPLIER_APP_ORIGIN ?? "http://localhost:3002" }));
+  // Comma-separated: the supplier website, plus the supplier mobile app's web build in development.
+  const origins = (process.env.SUPPLIER_APP_ORIGIN ?? "http://localhost:3002,http://localhost:8082").split(",");
+  app.use(cors({ origin: origins.map((origin) => origin.trim()) }));
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/health", (_req, res) => {

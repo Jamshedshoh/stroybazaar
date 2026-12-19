@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "StroyBazaar Supplier",
+    "slug": "stroybazaar-supplier",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": { "resizeMode": "contain", "backgroundColor": "#F59E0B" },
+    "assetBundlePatterns": ["**/*"],
+    "ios": { "supportsTablet": true, "bundleIdentifier": "tj.stroybazaar.supplier" },
+    "android": { "adaptiveIcon": { "backgroundColor": "#F59E0B" }, "package": "tj.stroybazaar.supplier" },
+    "web": { "bundler": "metro" },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "StroyBazaar Supplier uses your photos for product images.",
+          "cameraPermission": "StroyBazaar Supplier uses the camera to photograph your products."
+        }
+      ]
+    ]
+  }
+}

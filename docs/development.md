@@ -35,6 +35,7 @@ Check that everything is up:
 | admin-app | http://localhost:3001 |
 | supplier-app | http://localhost:3002 |
 | mobile-app | Expo/Metro at http://localhost:8081 (Expo Go on a device uses 19000) |
+| supplier-mobile | Expo/Metro at http://localhost:8082 |
 
 ## 3. Environment variables
 
@@ -51,17 +52,19 @@ All apps read the root `.env`.
 | `OTP_RATE_LIMIT` | api | `10` | OTP requests per IP per 15 minutes |
 | `PUBLIC_URL` | all APIs | `http://localhost:<port>` | Server URL shown in the OpenAPI document |
 | `ADMIN_APP_ORIGIN` | admin-api | `http://localhost:3001` | Allowed CORS origin |
-| `SUPPLIER_APP_ORIGIN` | supplier-api | `http://localhost:3002` | Allowed CORS origin |
+| `SUPPLIER_APP_ORIGIN` | supplier-api | `http://localhost:3002,http://localhost:8082` | Comma-separated allowed CORS origins (the supplier website, and supplier-mobile's web build) |
 | `ADMIN_PHONE` | seed | none | `pnpm db:seed` makes this phone number an admin |
 | `SUPPLIER_PHONE` | seed | none | `pnpm db:seed` links this phone number to the first demo supplier |
 | `TEST_DATABASE_URL` | tests | `DATABASE_URL` with `schema=test` | Database used by `pnpm test` |
-| `EXPO_PUBLIC_API_URL` | mobile-app | `http://localhost:4000/v1` | API base URL for the Expo app (also reads `apps/mobile-app/.env`). On a phone use your LAN IP, and set `MEDIA_PUBLIC_URL` to it too so images load |
+| `EXPO_PUBLIC_API_URL` | mobile-app, supplier-mobile | `http://localhost:4000/v1` | API base URL for the Expo app (also reads `apps/mobile-app/.env`). On a phone use your LAN IP, and set `MEDIA_PUBLIC_URL` to it too so images load |
+| `EXPO_PUBLIC_SUPPLIER_API_URL` | supplier-mobile | `http://localhost:4002` | supplier-api base URL (also reads `apps/supplier-mobile/.env`); LAN IP on a phone |
+| `EXPO_PUBLIC_MEDIA_API_URL` | supplier-mobile | `http://localhost:4003` | media-api base URL; LAN IP on a phone |
 | `API_URL` | app, admin-app, supplier-app | `http://localhost:4000/v1` | api base URL, called from the Next.js server only |
 | `ADMIN_API_URL` | admin-app | `http://localhost:4001/v1` | admin-api base URL, called from the Next.js server only |
 | `SUPPLIER_API_URL` | supplier-app | `http://localhost:4002/v1` | supplier-api base URL, called from the Next.js server only |
 | `MEDIA_API_URL` | supplier-app, admin-app | `http://localhost:4003/v1` | media-api base URL, called from the Next.js server only |
 | `MEDIA_PUBLIC_URL` | api, supplier-api, media-api | `http://localhost:4003` | Where browsers load images from; image URLs in API responses start with it |
-| `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins | Comma-separated allowed CORS origins |
+| `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins and supplier-mobile's web build (8082) | Comma-separated allowed CORS origins |
 
 The three web apps read their own `apps/<app>/.env.local` if present (see each app's `.env.example`).
 The defaults work for local development.
@@ -79,6 +82,7 @@ pnpm dev                                    # everything
 pnpm dev --filter=@stroybazaar/api          # one app
 pnpm dev --filter=@stroybazaar/api --filter=@stroybazaar/admin-api   # both APIs
 pnpm dev --filter=@stroybazaar/mobile-app  # Expo/Metro for the mobile app
+pnpm dev --filter=@stroybazaar/supplier-mobile  # Expo/Metro for the supplier mobile app (8082)
 ```
 
 The APIs restart on save (`tsx watch`), the Next.js apps hot-reload, and Metro
