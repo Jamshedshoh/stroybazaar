@@ -45,7 +45,7 @@ export function createApp() {
   app.use(helmet());
   app.use(
     cors({
-      origin: (process.env.MEDIA_CORS_ORIGINS ?? "http://localhost:3000,http://localhost:3001,http://localhost:3002").split(","),
+      origin: (process.env.MEDIA_CORS_ORIGINS ?? "http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:8082").split(","),
     }),
   );
   app.use(express.json({ limit: "100kb" }));

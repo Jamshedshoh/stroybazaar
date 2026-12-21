@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": [
+        "src/*"
+      ],
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/jsx-runtime": [
+        "./node_modules/@types/react/jsx-runtime"
+      ],
+      "react/jsx-dev-runtime": [
+        "./node_modules/@types/react/jsx-dev-runtime"
+      ],
+      "@stroybazaar/api-client": [
+        "../../packages/api-client/src/index.ts"
+      ]
+    }
+  },
+  "exclude": [
+    "**/*.test.ts",
+    "vitest.config.ts"
+  ]
+}
