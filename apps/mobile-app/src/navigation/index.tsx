@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme';
 import type { TabParamList, RootStackParamList } from './types';
 
@@ -32,8 +33,11 @@ const tabIcons: Record<keyof TabParamList, { active: string; inactive: string }>
 
 function MainTabs() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
+      // The tabs have no header, so keep them below the phone's status bar.
+      sceneContainerStyle={{ paddingTop: insets.top, backgroundColor: colors.background }}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: colors.primaryDark,
