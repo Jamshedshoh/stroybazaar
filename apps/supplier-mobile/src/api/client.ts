@@ -1,13 +1,15 @@
 import type { MediaApi } from '@stroybazaar/api-client';
+import { onHost, parseOnHost } from '@stroybazaar/shared';
+import { devHost } from '@/api/host';
 import { translator } from '@/i18n';
 import { useLocale } from '@/store/locale';
 import { useSession } from '@/store/session';
 
-const base = (value: string | undefined, fallback: string) => (value ?? fallback).replace(/\/$/, '');
+const base = (value: string | undefined, fallback: string) => onHost((value ?? fallback).replace(/\/$/, ''), devHost);
 
 /**
- * Where the APIs are. On a phone, `localhost` is the phone itself: set these to your
- * computer's LAN address (see .env.example).
+ * Where the APIs are. On a phone (Expo Go), localhost becomes the computer the app was loaded
+ * from; set EXPO_PUBLIC_* only for servers elsewhere (see .env.example).
  */
 export const API_URL = base(process.env.EXPO_PUBLIC_API_URL, 'http://localhost:4000/v1');
 export const SUPPLIER_API_URL = base(process.env.EXPO_PUBLIC_SUPPLIER_API_URL, 'http://localhost:4002/v1');
@@ -52,7 +54,10 @@ async function call<T>(root: string, path: string, { method = 'GET', body, form,
     throw new ApiError(0, 'NETWORK', translator(locale).t('common.offline', { url: root }));
   }
   if (response.status === 204) return undefined as T;
-  const data = await response.json().catch(() => ({}));
+  const data = await response
+    .text()
+    .then((text) => parseOnHost(text, devHost))
+    .catch(() => ({}));
   if (!response.ok) {
     // An expired or revoked login: forget it so the app asks again.
     if (response.status === 401 && asSupplier && token) signOut();

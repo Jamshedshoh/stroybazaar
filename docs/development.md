@@ -56,9 +56,9 @@ All apps read the root `.env`.
 | `ADMIN_PHONE` | seed | none | `pnpm db:seed` makes this phone number an admin |
 | `SUPPLIER_PHONE` | seed | none | `pnpm db:seed` links this phone number to the first demo supplier |
 | `TEST_DATABASE_URL` | tests | `DATABASE_URL` with `schema=test` | Database used by `pnpm test` |
-| `EXPO_PUBLIC_API_URL` | mobile-app, supplier-mobile | `http://localhost:4000/v1` | API base URL for the Expo app (also reads `apps/mobile-app/.env`). On a phone use your LAN IP, and set `MEDIA_PUBLIC_URL` to it too so images load |
-| `EXPO_PUBLIC_SUPPLIER_API_URL` | supplier-mobile | `http://localhost:4002/v1` | supplier-api base URL (also reads `apps/supplier-mobile/.env`); LAN IP on a phone |
-| `EXPO_PUBLIC_MEDIA_API_URL` | supplier-mobile | `http://localhost:4003/v1` | media-api base URL; LAN IP on a phone |
+| `EXPO_PUBLIC_API_URL` | mobile-app, supplier-mobile | `http://localhost:4000/v1` | API base URL for the Expo app (also reads `apps/mobile-app/.env`). On a phone (Expo Go) localhost, also in image URLs, becomes the computer the app was loaded from |
+| `EXPO_PUBLIC_SUPPLIER_API_URL` | supplier-mobile | `http://localhost:4002/v1` | supplier-api base URL (also reads `apps/supplier-mobile/.env`); same on a phone |
+| `EXPO_PUBLIC_MEDIA_API_URL` | supplier-mobile | `http://localhost:4003/v1` | media-api base URL; same on a phone |
 | `API_URL` | app, admin-app, supplier-app | `http://localhost:4000/v1` | api base URL, called from the Next.js server only |
 | `ADMIN_API_URL` | admin-app | `http://localhost:4001/v1` | admin-api base URL, called from the Next.js server only |
 | `SUPPLIER_API_URL` | supplier-app | `http://localhost:4002/v1` | supplier-api base URL, called from the Next.js server only |
