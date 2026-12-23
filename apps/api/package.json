@@ -19,7 +19,6 @@
     "@stroybazaar/server": "workspace:*",
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "express-rate-limit": "^8.7.4",
     "helmet": "^8.1.0",
     "jose": "^6.2.17",
     "swagger-ui-express": "^5.0.1",

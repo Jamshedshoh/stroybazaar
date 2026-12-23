@@ -32,6 +32,7 @@ function secretKey() {
   return new TextEncoder().encode(secret ?? DEV_SECRET);
 }
 
+/** Signs a login token (auth-api issues them; tests mint them directly). */
 export async function signAccessToken(userId: string) {
   const expiresAt = new Date(Date.now() + TOKEN_TTL_SECONDS * 1000);
   const token = await new SignJWT({})
@@ -41,6 +42,16 @@ export async function signAccessToken(userId: string) {
     .setExpirationTime(Math.floor(expiresAt.getTime() / 1000))
     .sign(secretKey());
   return { token, expiresAt };
+}
+
+/** The user id in a token signed by auth-api, or null when it is invalid or expired. */
+export async function verifyAccessToken(token: string): Promise<string | null> {
+  try {
+    const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
+    return payload.sub ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -55,13 +66,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   const [scheme, token] = header.split(" ");
   if (scheme?.toLowerCase() !== "bearer" || !token) throw unauthorized();
 
-  let userId: string | undefined;
-  try {
-    const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
-    userId = payload.sub;
-  } catch {
-    throw unauthorized();
-  }
+  const userId = await verifyAccessToken(token);
   if (!userId) throw unauthorized();
 
   const user = await prisma.user.findUnique({

@@ -20,7 +20,7 @@ cp .env.example .env          # then edit .env, see section 3
 podman compose up -d          # Postgres 17 on localhost:5433, MongoDB 8 on localhost:27018
 pnpm db:migrate               # apply migrations
 pnpm db:seed                  # categories, demo suppliers and products, admin and supplier users
-pnpm dev                      # start all seven apps
+pnpm dev                      # start every app
 ```
 
 Check that everything is up:
@@ -31,6 +31,7 @@ Check that everything is up:
 | admin-api | http://localhost:4001/health, docs at http://localhost:4001/docs |
 | supplier-api | http://localhost:4002/health, docs at http://localhost:4002/docs |
 | media-api | http://localhost:4003/health, docs at http://localhost:4003/docs |
+| auth-api | http://localhost:4004/health, docs at http://localhost:4004/docs |
 | app | http://localhost:3000 |
 | admin-app | http://localhost:3001 |
 | supplier-app | http://localhost:3002 |
@@ -46,20 +47,22 @@ All apps read the root `.env`.
 | `DATABASE_URL` | db, all APIs | none | Postgres connection. Port **5433** (see Troubleshooting) |
 | `MONGO_URL` | media-api, api, supplier-api | `mongodb://127.0.0.1:27018/stroybazaar` | MongoDB holding product images (GridFS) and their captions and descriptions |
 | `TEST_MONGO_URL` | tests | `MONGO_URL` with database `stroybazaar_test_<app>` | MongoDB used by `pnpm test` |
-| `JWT_SECRET` | all APIs | insecure dev value | Signs login tokens. Must be the same for all APIs. **Required in production** |
+| `JWT_SECRET` | all APIs | insecure dev value | auth-api signs login tokens with it and the other APIs check them, so it must be the same for all APIs. **Required in production** |
 | `COMMISSION_RATE` | api | `0.02` | Commission recorded when a buyer confirms receipt |
 | `DEMO_ENDPOINTS` | api | `true` outside production | Enables `POST /rfqs/{rfqId}/quotes/simulate` |
-| `OTP_RATE_LIMIT` | api | `10` | OTP requests per IP per 15 minutes |
+| `OTP_RATE_LIMIT` | auth-api | `10` | OTP requests per IP per 15 minutes |
 | `PUBLIC_URL` | all APIs | `http://localhost:<port>` | Server URL shown in the OpenAPI document |
 | `ADMIN_APP_ORIGIN` | admin-api | `http://localhost:3001` | Allowed CORS origin |
 | `SUPPLIER_APP_ORIGIN` | supplier-api | `http://localhost:3002,http://localhost:8082` | Comma-separated allowed CORS origins (the supplier website, and supplier-mobile's web build) |
 | `ADMIN_PHONE` | seed | none | `pnpm db:seed` makes this phone number an admin |
 | `SUPPLIER_PHONE` | seed | none | `pnpm db:seed` links this phone number to the first demo supplier |
 | `TEST_DATABASE_URL` | tests | `DATABASE_URL` with `schema=test` | Database used by `pnpm test` |
-| `EXPO_PUBLIC_API_URL` | mobile-app, supplier-mobile | `http://localhost:4000/v1` | API base URL for the Expo app (also reads `apps/mobile-app/.env`). On a phone (Expo Go) localhost, also in image URLs, becomes the computer the app was loaded from |
+| `EXPO_PUBLIC_API_URL` | mobile-app | `http://localhost:4000/v1` | API base URL for the Expo app (also reads `apps/mobile-app/.env`). On a phone (Expo Go) localhost, also in image URLs, becomes the computer the app was loaded from |
+| `EXPO_PUBLIC_AUTH_API_URL` | mobile-app, supplier-mobile | `http://localhost:4004/v1` | auth-api base URL for sign-in; same on a phone |
 | `EXPO_PUBLIC_SUPPLIER_API_URL` | supplier-mobile | `http://localhost:4002/v1` | supplier-api base URL (also reads `apps/supplier-mobile/.env`); same on a phone |
 | `EXPO_PUBLIC_MEDIA_API_URL` | supplier-mobile | `http://localhost:4003/v1` | media-api base URL; same on a phone |
-| `API_URL` | app, admin-app, supplier-app | `http://localhost:4000/v1` | api base URL, called from the Next.js server only |
+| `API_URL` | app, admin-app | `http://localhost:4000/v1` | api base URL, called from the Next.js server only |
+| `AUTH_API_URL` | app, admin-app, supplier-app | `http://localhost:4004/v1` | auth-api base URL for sign-in, called from the Next.js server only |
 | `ADMIN_API_URL` | admin-app | `http://localhost:4001/v1` | admin-api base URL, called from the Next.js server only |
 | `SUPPLIER_API_URL` | supplier-app | `http://localhost:4002/v1` | supplier-api base URL, called from the Next.js server only |
 | `MEDIA_API_URL` | supplier-app, admin-app | `http://localhost:4003/v1` | media-api base URL, called from the Next.js server only |
@@ -92,13 +95,13 @@ Postgres keeps running until you stop it with `podman compose down`. Your data i
 
 ## 5. Logging in during development
 
-There is no SMS provider yet. The api prints login codes to its console instead:
+There is no SMS provider yet. auth-api prints login codes to its console instead:
 
 ```
 [sms] to +992900000000: StroyBazaar code: 896514
 ```
 
-In the apps, enter a phone number on the login page and type the code from the api console:
+In the apps, enter a phone number on the login page and type the code from the auth-api console:
 
 Users are **multirole**: one phone number can be a buyer, staff of any number of suppliers and a
 moderator at once. Each app lets in only the people it is for, and every login is recorded with its app:
@@ -119,11 +122,12 @@ moderator.
 
 To call the APIs directly instead:
 
-1. Open http://localhost:4000/docs.
+1. Open auth-api's docs at http://localhost:4004/docs.
 2. Call `POST /auth/otp/request` with a phone number in E.164 format, e.g. `+992925550101`.
-3. Copy the code from the api console and call `POST /auth/otp/verify`. Add `"app": "supplier"` or
+3. Copy the code from the auth-api console and call `POST /auth/otp/verify`. Add `"app": "supplier"` or
    `"app": "admin"` to log in as those apps (the default is `buyer`).
-4. Click **Authorize** and paste the `token` from the response.
+4. Open the docs of the API you want (api at http://localhost:4000/docs, and so on), click
+   **Authorize** and paste the `token` from the response. Every API accepts it.
 
 The first buyer login with a new number creates the account. For the other roles:
 
@@ -302,9 +306,9 @@ attempts. Request a new code.
 restart `pnpm dev`.
 
 To try it yourself in Swagger UI:
-1. Call POST /auth/otp/request with +992900000000 (the admin) or any other number (which creates a buyer).
-2. Copy the 6-digit code from the api console output.
-3. Call POST /auth/otp/verify and paste the returned token into Authorize.
+1. On auth-api (http://localhost:4004/docs), call POST /auth/otp/request with +992900000000 (the admin) or any other number (which creates a buyer).
+2. Copy the 6-digit code from the auth-api console output.
+3. Call POST /auth/otp/verify and paste the returned token into Authorize on the API you want.
 
 The same token works on admin-api if the number is an admin.
 

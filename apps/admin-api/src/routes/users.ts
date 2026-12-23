@@ -114,7 +114,7 @@ export function registerUserRoutes(api: ApiRouter) {
     tags: ["Users"],
     summary: "Change a user's name or make them a moderator",
     description:
-      "Users are multirole: anyone can buy, supplier staff links are managed with `/suppliers/{supplierId}/staff`, and this sets whether they are a moderator. Users sign up through `POST /auth/otp/verify` on the public API.",
+      "Users are multirole: anyone can buy, supplier staff links are managed with `/suppliers/{supplierId}/staff`, and this sets whether they are a moderator. Users sign up through `POST /auth/otp/verify` on auth-api.",
     access: ["admin"],
     params: S.UserParams,
     body: S.UpdateUserRequest,

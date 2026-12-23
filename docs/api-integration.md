@@ -36,14 +36,15 @@ or a tunnel.
 
 ## 2. Authentication
 
-The model specifies **SMS OTP phone login**. Flow:
+The model specifies **SMS OTP phone login**. Sign-in is on auth-api (`http://localhost:4004/v1`,
+`EXPO_PUBLIC_AUTH_API_URL`); everything else is on api. Flow:
 
 1. `POST /auth/otp/request` with `{ "phone": "+992925550101" }`
 2. `POST /auth/otp/verify` with `{ "phone": "...", "code": "123456" }`. The mobile app can omit
    `app`, which defaults to `"buyer"`; that login creates the account on first use and is recorded
    in the user's login history.
 3. Store the returned JWT and send `Authorization: Bearer <token>` on
-   protected requests.
+   protected requests to api (and the other APIs).
 
 Add the token to the existing persisted Zustand store:
 
@@ -86,8 +87,8 @@ Public endpoints (catalog, suppliers, reviews) need no token. Everything under
 | `confirmReceipt(id)` | `POST /orders/{orderId}/confirm-receipt` | buyer | Idempotent; triggers commission + review prompt |
 | `submitReview(input)` | `POST /reviews` | buyer | One review per order |
 
-New endpoints the mock has no equivalent for: `POST /auth/otp/request`,
-`POST /auth/otp/verify`, `GET /me`, `PATCH /me` (name, language),
+New endpoints the mock has no equivalent for: `POST /auth/otp/request` and
+`POST /auth/otp/verify` (on auth-api), `GET /me`, `PATCH /me` (name, language),
 `GET /rfqs/{rfqId}/quotes`, and for the supplier dashboard
 `POST /rfqs/{rfqId}/quotes`, `POST /products`, `PATCH /products/{productId}`.
 `GET /rfqs` and `GET /orders` accept an optional `status` filter and return
@@ -263,7 +264,7 @@ Example requests:
 
 ```bash
 # Request an OTP
-curl -X POST http://localhost:4000/v1/auth/otp/request \
+curl -X POST http://localhost:4004/v1/auth/otp/request \
   -H 'Content-Type: application/json' \
   -d '{"phone":"+992925550101"}'
 

@@ -1,11 +1,14 @@
 import createClient from "openapi-fetch";
 import type { components as AdminComponents, paths as AdminPaths } from "./generated/admin";
 import type { components as ApiComponents, paths as ApiPaths } from "./generated/api";
+import type { components as AuthComponents, paths as AuthPaths } from "./generated/auth";
 import type { components as MediaComponents, paths as MediaPaths } from "./generated/media";
 import type { components as SupplierComponents, paths as SupplierPaths } from "./generated/supplier";
 
 export type Api = ApiComponents["schemas"];
 export type Admin = AdminComponents["schemas"];
+export type Auth = AuthComponents["schemas"];
+export type AuthClient = ReturnType<typeof createAuthClient>;
 export type ApiClient = ReturnType<typeof createApiClient>;
 export type AdminClient = ReturnType<typeof createAdminClient>;
 export type SupplierApi = SupplierComponents["schemas"];
@@ -16,7 +19,12 @@ export type MediaClient = ReturnType<typeof createMediaClient>;
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
 
-/** Client for apps/api (mobile app, buyer website, and login for every app). `baseUrl` includes `/v1`. */
+/** Client for apps/auth-api: phone/SMS sign-in for every app. `baseUrl` includes `/v1`. */
+export function createAuthClient(baseUrl: string) {
+  return createClient<AuthPaths>({ baseUrl });
+}
+
+/** Client for apps/api (mobile app, buyer website, and every app's `GET /me`). `baseUrl` includes `/v1`. */
 export function createApiClient(baseUrl: string, token?: string) {
   return createClient<ApiPaths>({ baseUrl, headers: authHeaders(token) });
 }

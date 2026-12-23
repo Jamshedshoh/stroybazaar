@@ -17,8 +17,6 @@ describe("OpenAPI document", () => {
     );
     expect(operations).toEqual(
       expect.arrayContaining([
-        "POST /auth/otp/request",
-        "POST /auth/otp/verify",
         "GET /me",
         "GET /categories",
         "GET /products",

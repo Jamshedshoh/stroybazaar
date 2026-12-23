@@ -12,9 +12,10 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 
 | Path | What | Port |
 |---|---|---|
-| `apps/api` | Public API for the mobile app and buyer website; login for every app | 4000 |
+| `apps/api` | Public API for the mobile app and buyer website; every app's `/me` | 4000 |
 | `apps/admin-api` | Platform management API (moderators only) | 4001 |
 | `apps/supplier-api` | Supplier API: own products, quote requests, orders and dashboard numbers (supplier staff only) | 4002 |
+| `apps/auth-api` | Sign-in for every app: phone + SMS code, issues the token the other APIs accept | 4004 |
 | `apps/media-api` | Media API: product image library kept by moderators, supplier uploads, caption moderation; serves the image files | 4003 |
 | `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews | 3000 |
 | `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, commissions | 3001 |
@@ -30,12 +31,13 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 
 ## API docs
 
-All four APIs generate their OpenAPI document from their route definitions:
+All five APIs generate their OpenAPI document from their route definitions:
 
 - api: http://localhost:4000/docs (Swagger UI), http://localhost:4000/openapi.json
 - admin-api: http://localhost:4001/docs, http://localhost:4001/openapi.json
 - supplier-api: http://localhost:4002/docs, http://localhost:4002/openapi.json
 - media-api: http://localhost:4003/docs, http://localhost:4003/openapi.json
+- auth-api: http://localhost:4004/docs, http://localhost:4004/openapi.json
 
 Routes are declared with `api.route({ ... })` from `@stroybazaar/server`, which validates requests
 and responses with the same Zod schemas it documents.

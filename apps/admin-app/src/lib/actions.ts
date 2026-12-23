@@ -1,12 +1,12 @@
 "use server";
 
-import { ApiRequestError, createApiClient, unwrap, type Admin, type Api } from "@stroybazaar/api-client";
+import { ApiRequestError, createAuthClient, unwrap, type Admin, type Auth } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { admin, homeFor, media } from "./api";
-import { API_URL } from "./config";
+import { AUTH_API_URL } from "./config";
 import { lines, localized, localizedOrNull, text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
 import { normalizePhone } from "./phone";
@@ -53,7 +53,7 @@ const safeNext = (value: FormDataEntryValue | null) =>
 export async function requestOtp(_prev: LoginState, form: FormData): Promise<LoginState> {
   const phone = normalizePhone(text(form, "phone"));
   try {
-    await unwrap(createApiClient(API_URL).POST("/auth/otp/request", { body: { phone } }));
+    await unwrap(createAuthClient(AUTH_API_URL).POST("/auth/otp/request", { body: { phone } }));
     return { step: "code", phone };
   } catch (error) {
     return { step: "phone", phone, error: await errorMessage(error) };
@@ -62,13 +62,13 @@ export async function requestOtp(_prev: LoginState, form: FormData): Promise<Log
 
 export async function verifyOtp(prev: LoginState, form: FormData): Promise<LoginState> {
   const phone = text(form, "phone") || prev.phone || "";
-  let session: Api["AuthToken"];
+  let session: Auth["AuthToken"];
   try {
     session = await unwrap(
-      createApiClient(API_URL).POST("/auth/otp/verify", { body: { phone, code: text(form, "code"), app: "admin" } }),
+      createAuthClient(AUTH_API_URL).POST("/auth/otp/verify", { body: { phone, code: text(form, "code"), app: "admin" } }),
     );
   } catch (error) {
-    // The api refuses numbers that aren't moderators, so no session is created.
+    // auth-api refuses numbers that aren't moderators, so no session is created.
     if (error instanceof ApiRequestError && error.code === "NOT_A_MODERATOR") {
       return { step: "code", phone, error: (await getI18n()).t("noAccess.body") };
     }

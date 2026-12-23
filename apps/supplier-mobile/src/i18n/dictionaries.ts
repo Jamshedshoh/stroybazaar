@@ -25,7 +25,7 @@ const en = {
   "login.verify": "Log in",
   "login.codeSent": "We sent a code to {phone}.",
   "login.changePhone": "Use another number",
-  "login.devHint": "Development: the code is printed in the api console.",
+  "login.devHint": "Development: the code is printed in the auth-api console.",
   "noAccess.title": "No supplier access",
   "noAccess.body": "This account is not linked to a supplier. Ask StroyBazaar to link it to your company.",
 
@@ -190,7 +190,7 @@ const ru: SupplierDictionary = {
   "login.verify": "Войти",
   "login.codeSent": "Мы отправили код на {phone}.",
   "login.changePhone": "Другой номер",
-  "login.devHint": "Режим разработки: код выводится в консоли api.",
+  "login.devHint": "Режим разработки: код выводится в консоли auth-api.",
   "noAccess.title": "Нет доступа поставщика",
   "noAccess.body": "Этот аккаунт не привязан к поставщику. Попросите StroyBazaar привязать его к вашей компании.",
 
@@ -353,7 +353,7 @@ const tj: SupplierDictionary = {
   "login.verify": "Даромад",
   "login.codeSent": "Мо рамзро ба {phone} фиристодем.",
   "login.changePhone": "Рақами дигар",
-  "login.devHint": "Реҷаи таҳия: рамз дар консоли api намоиш дода мешавад.",
+  "login.devHint": "Реҷаи таҳия: рамз дар консоли auth-api намоиш дода мешавад.",
   "noAccess.title": "Дастрасии таъминкунанда нест",
   "noAccess.body": "Ин ҳисоб ба таъминкунанда пайваст нашудааст. Аз StroyBazaar хоҳиш кунед, ки онро ба ширкати шумо пайваст кунад.",
 

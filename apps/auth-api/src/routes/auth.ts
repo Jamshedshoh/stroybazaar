@@ -2,7 +2,6 @@ import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { prisma } from "@stroybazaar/db";
 import { ApiError, forbidden, signAccessToken, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
-import { serializeUser } from "../serializers";
 import type { SmsSender } from "../sms";
 
 const OTP_TTL_SECONDS = 300;
@@ -13,6 +12,16 @@ const OTP_PER_PHONE_WINDOW_MS = 10 * 60 * 1000;
 
 const hashCode = (phone: string, code: string) =>
   createHash("sha256").update(`${phone}:${code}`).digest("hex");
+
+/** The account as the login response shows it. */
+const serializeUser = (user: { id: string; phone: string; name: string | null; role: "buyer" | "admin"; language: "en" | "ru" | "tj"; supplierIds: string[] }) => ({
+  id: user.id,
+  phone: user.phone,
+  role: user.role,
+  name: user.name,
+  language: user.language,
+  supplierIds: user.supplierIds,
+});
 
 const invalidCode = () => new ApiError(401, "OTP_INVALID", "The code is invalid or has expired.");
 
@@ -127,30 +136,6 @@ export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
       console.info(`[auth] login app=${body.app} phone=${body.phone} user=${user.id} ip=${req.ip}`);
 
       return { token, tokenType: "Bearer" as const, expiresAt: expiresAt.toISOString(), user: serializeUser(user) };
-    },
-  });
-
-  api.route({
-    method: "get",
-    path: "/me",
-    tags: ["Auth"],
-    summary: "Current user profile",
-    access: "authenticated",
-    response: { status: 200, description: "OK.", schema: S.User },
-    handler: ({ user }) => serializeUser(user),
-  });
-
-  api.route({
-    method: "patch",
-    path: "/me",
-    tags: ["Auth"],
-    summary: "Update the current user's name or language",
-    access: "authenticated",
-    body: S.UpdateMeRequest,
-    response: { status: 200, description: "Updated profile.", schema: S.User },
-    handler: async ({ user, body }) => {
-      const updated = await prisma.user.update({ where: { id: user.id }, data: body, include: membershipsInclude });
-      return serializeUser(withSupplierIds(updated));
     },
   });
 }
