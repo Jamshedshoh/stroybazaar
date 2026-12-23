@@ -77,10 +77,8 @@ The app calls `EXPO_PUBLIC_API_URL` (default `http://localhost:4000/v1`). Start 
 APIs first (`pnpm dev` from the repo root, or at least `apps/api` and `apps/media-api`).
 
 - **Web and simulators** reach `localhost` as is.
-- **A phone with Expo Go** needs your computer's LAN address, both for the API and for
-  images: set `EXPO_PUBLIC_API_URL=http://192.168.1.10:4000/v1` in `apps/mobile-app/.env`,
-  and `MEDIA_PUBLIC_URL=http://192.168.1.10:4003` in the root `.env` (image URLs in API
-  responses start with it). Restart Metro and the APIs after changing them.
+- **A phone with Expo Go** uses the computer it loaded the app from (e.g. `192.168.1.65`),
+  for the API and for images. No `.env` is needed; the phone must be on the same Wi-Fi.
 
 Log in with any phone number; in development the SMS code is printed in the api's log.
 The live contract is http://localhost:4000/openapi.json; `docs/openapi.yaml` is the

@@ -1,3 +1,5 @@
+import { onHost, parseOnHost } from '@stroybazaar/shared';
+import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
 import type {
   Category,
@@ -12,10 +14,10 @@ import type {
 } from '@/types';
 
 /**
- * The public StroyBazaar API (apps/api). Set EXPO_PUBLIC_API_URL for a phone on your network,
- * e.g. http://192.168.1.10:4000/v1; `localhost` only works on web and simulators.
+ * The public StroyBazaar API (apps/api). On a phone (Expo Go), localhost becomes the computer the
+ * app was loaded from; set EXPO_PUBLIC_API_URL only for a server elsewhere.
  */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000/v1').replace(/\/$/, '');
+export const API_URL = onHost((process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000/v1').replace(/\/$/, ''), devHost);
 
 /** An error response from the API: `{ code, message, details? }`. */
 export class ApiError extends Error {
@@ -46,7 +48,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(0, 'NETWORK', `Can't reach the server at ${API_URL}.`);
   }
   if (response.status === 204) return undefined as T;
-  const data = await response.json().catch(() => ({}));
+  const data = await response
+    .text()
+    .then((text) => parseOnHost(text, devHost))
+    .catch(() => ({}));
   if (!response.ok) {
     // An expired or revoked login: sign out so the app asks again.
     if (response.status === 401 && session) setSession(null);

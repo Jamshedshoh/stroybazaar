@@ -20,9 +20,9 @@ Start Postgres/MongoDB and the APIs (`api` 4000, `supplier-api` 4002, `media-api
 pnpm dev --filter=@stroybazaar/supplier-mobile   # Metro on 8082; press w for web, or scan with Expo Go
 ```
 
-On a real phone, `localhost` is the phone itself: copy `.env.example` to `.env` and point the
-three `EXPO_PUBLIC_*_URL` values at your computer's LAN address. In development the SMS code is
-printed in the `api` log as `[sms]`.
+On a phone with Expo Go, the app calls the APIs (and loads images) on the computer it was loaded
+from, e.g. `192.168.1.65`; in the laptop's browser it uses `localhost`. No `.env` is needed; the
+phone must be on the same Wi-Fi. In development the SMS code is printed in the `api` log as `[sms]`.
 
 ## Checks
 
