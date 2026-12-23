@@ -32,7 +32,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       title: "StroyBazaar Admin API",
       version: "0.2.0",
       description:
-        "Platform management for StroyBazaar staff. Every endpoint requires a JWT for a user with the `admin` role. Tokens come from `POST /v1/auth/otp/verify` on the public API.",
+        "Platform management for StroyBazaar staff. Every endpoint requires a JWT for a user with the `admin` role. Tokens come from `POST /v1/auth/otp/verify` on auth-api.",
     },
     servers: [{ url: `${publicUrl}/v1`, description: "This server" }],
     tags: [

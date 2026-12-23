@@ -11,7 +11,7 @@ const base = (value: string | undefined, fallback: string) => onHost((value ?? f
  * Where the APIs are. On a phone (Expo Go), localhost becomes the computer the app was loaded
  * from; set EXPO_PUBLIC_* only for servers elsewhere (see .env.example).
  */
-export const API_URL = base(process.env.EXPO_PUBLIC_API_URL, 'http://localhost:4000/v1');
+export const AUTH_API_URL = base(process.env.EXPO_PUBLIC_AUTH_API_URL, 'http://localhost:4004/v1');
 export const SUPPLIER_API_URL = base(process.env.EXPO_PUBLIC_SUPPLIER_API_URL, 'http://localhost:4002/v1');
 export const MEDIA_API_URL = base(process.env.EXPO_PUBLIC_MEDIA_API_URL, 'http://localhost:4003/v1');
 
@@ -92,14 +92,14 @@ export const media = {
   },
 };
 
-/** Phone login, from the public api that every app shares. */
+/** Phone login, from auth-api, which every app shares. */
 export const auth = {
   requestOtp: (phone: string) =>
-    call<{ sent: boolean; expiresIn: number }>(API_URL, '/auth/otp/request', { method: 'POST', body: { phone }, asSupplier: false }),
+    call<{ sent: boolean; expiresIn: number }>(AUTH_API_URL, '/auth/otp/request', { method: 'POST', body: { phone }, asSupplier: false }),
   verifyOtp: (phone: string, code: string) =>
-    // `app: 'supplier'`: the api refuses numbers that aren't supplier staff (403 NO_SUPPLIER)
+    // `app: 'supplier'`: auth-api refuses numbers that aren't supplier staff (403 NO_SUPPLIER)
     // and records the login as a supplier-app login, as for the supplier website.
-    call<{ token: string }>(API_URL, '/auth/otp/verify', { method: 'POST', body: { phone, code, app: 'supplier' }, asSupplier: false }),
+    call<{ token: string }>(AUTH_API_URL, '/auth/otp/verify', { method: 'POST', body: { phone, code, app: 'supplier' }, asSupplier: false }),
 };
 
 /** A message to show for any error. */

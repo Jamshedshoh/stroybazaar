@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '@/store/session';
 import { useLocale } from '@/store/locale';
-import { API_URL, ApiError, auth, media, MEDIA_API_URL, supplier, SUPPLIER_API_URL } from './client';
+import { ApiError, AUTH_API_URL, auth, media, MEDIA_API_URL, supplier, SUPPLIER_API_URL } from './client';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -57,7 +57,8 @@ describe('API client', () => {
     vi.stubGlobal('fetch', fetch);
     await auth.verifyOtp('+992900000001', '123456');
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe(`${API_URL}/auth/otp/verify`);
+    expect(url).toBe('http://localhost:4004/v1/auth/otp/verify');
+    expect(AUTH_API_URL).toBe('http://localhost:4004/v1');
     expect(JSON.parse(String(init.body))).toEqual({ phone: '+992900000001', code: '123456', app: 'supplier' });
     expect(init.headers).not.toHaveProperty('Authorization');
   });

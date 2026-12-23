@@ -9,6 +9,7 @@ import openapiTS, { astToString } from "openapi-typescript";
 
 const targets = [
   { name: "api", pkg: "@stroybazaar/api" },
+  { name: "auth", pkg: "@stroybazaar/auth-api" },
   { name: "admin", pkg: "@stroybazaar/admin-api" },
   { name: "supplier", pkg: "@stroybazaar/supplier-api" },
   { name: "media", pkg: "@stroybazaar/media-api" },

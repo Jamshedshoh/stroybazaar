@@ -18,6 +18,8 @@ import type {
  * app was loaded from; set EXPO_PUBLIC_API_URL only for a server elsewhere.
  */
 export const API_URL = onHost((process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000/v1').replace(/\/$/, ''), devHost);
+/** Phone/SMS sign-in (apps/auth-api), shared by every app. */
+export const AUTH_API_URL = onHost((process.env.EXPO_PUBLIC_AUTH_API_URL ?? 'http://localhost:4004/v1').replace(/\/$/, ''), devHost);
 
 /** An error response from the API: `{ code, message, details? }`. */
 export class ApiError extends Error {
@@ -30,11 +32,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, root = API_URL): Promise<T> {
   const { session, language, setSession } = useStore.getState();
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(`${root}${path}`, {
       method,
       headers: {
         Accept: 'application/json',
@@ -45,7 +47,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'NETWORK', `Can't reach the server at ${API_URL}.`);
+    throw new ApiError(0, 'NETWORK', `Can't reach the server at ${root}.`);
   }
   if (response.status === 204) return undefined as T;
   const data = await response
@@ -72,11 +74,11 @@ const query = (params: Record<string, string | undefined>) => {
 // Login
 
 export async function requestOtp(phone: string): Promise<{ sent: boolean; expiresIn: number }> {
-  return request('POST', '/auth/otp/request', { phone });
+  return request('POST', '/auth/otp/request', { phone }, AUTH_API_URL);
 }
 
 export async function verifyOtp(phone: string, code: string): Promise<{ token: string; user: User }> {
-  return request('POST', '/auth/otp/verify', { phone, code });
+  return request('POST', '/auth/otp/verify', { phone, code }, AUTH_API_URL);
 }
 
 // Catalog (public)

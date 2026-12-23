@@ -10,7 +10,7 @@ async function assertSupplier(supplierId: string) {
 
 /**
  * Staff logins: the phone numbers that can sign in to the supplier app for a supplier.
- * Login itself is the normal SMS code flow on the public API; these routes only decide
+ * Login itself is the normal SMS code flow on auth-api; these routes only decide
  * which numbers belong to which supplier.
  */
 export function registerStaffRoutes(api: ApiRouter) {

@@ -74,13 +74,13 @@ shell) to point at a backend. Turbo hashes `EXPO_PUBLIC_*` variables.
 ## Backend API
 
 The app calls `EXPO_PUBLIC_API_URL` (default `http://localhost:4000/v1`). Start the
-APIs first (`pnpm dev` from the repo root, or at least `apps/api` and `apps/media-api`).
+APIs first (`pnpm dev` from the repo root, or at least `apps/api`, `apps/auth-api` and `apps/media-api`).
 
 - **Web and simulators** reach `localhost` as is.
 - **A phone with Expo Go** uses the computer it loaded the app from (e.g. `192.168.1.65`),
   for the API and for images. No `.env` is needed; the phone must be on the same Wi-Fi.
 
-Log in with any phone number; in development the SMS code is printed in the api's log.
+Log in with any phone number; in development the SMS code is printed in the auth-api log.
 The live contract is http://localhost:4000/openapi.json; `docs/openapi.yaml` is the
 original design document and is no longer kept in sync.
 

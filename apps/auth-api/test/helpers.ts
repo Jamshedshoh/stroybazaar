@@ -1,0 +1,58 @@
+import { prisma } from "@stroybazaar/db";
+import request from "supertest";
+import { createApp } from "../src/app";
+import type { SmsSender } from "../src/sms";
+
+export const sent: { phone: string; message: string }[] = [];
+const captureSms: SmsSender = {
+  async send(phone, message) {
+    sent.push({ phone, message });
+  },
+};
+
+export const app = createApp({ sms: captureSms, otpRateLimit: 1000 });
+export const http = () => request(app);
+
+export async function resetDatabase() {
+  sent.length = 0;
+  const tables = await prisma.$queryRaw<{ tablename: string }[]>`
+    SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
+  await prisma.$executeRawUnsafe(
+    `TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`,
+  );
+}
+
+const t = (en: string) => ({ en, ru: `${en} (ru)`, tj: `${en} (tj)` });
+
+/** A supplier with a staff account, a moderator, and a buyer. */
+export async function seedAccounts() {
+  const supplier = await prisma.supplier.create({
+    data: { name: "Cement Yard", status: "verified", location: t("Khujand"), phones: ["+992 1"], languages: ["ru"] },
+  });
+  await prisma.user.create({ data: { phone: "+992900000001", memberships: { create: { supplierId: supplier.id } } } });
+  await prisma.user.create({ data: { phone: "+992900000009", role: "admin" } });
+  await prisma.user.create({ data: { phone: "+992925550101" } });
+  return { supplier };
+}
+
+export type LoginApp = "buyer" | "supplier" | "admin";
+
+/** Requests a code and verifies it for `app`, returning the raw response. */
+export async function verify(phone: string, app?: LoginApp) {
+  await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
+  return http().post("/v1/auth/otp/verify").send({ phone, code: lastCodeFor(phone), ...(app && { app }) });
+}
+
+/** Full OTP login, reading the code from the captured SMS. */
+export async function login(phone: string, app?: LoginApp) {
+  const res = await verify(phone, app);
+  if (res.status !== 200) throw new Error(`Login failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as { token: string; user: { id: string } };
+}
+
+export function lastCodeFor(phone: string) {
+  const message = sent.filter((m) => m.phone === phone).at(-1)?.message;
+  const code = message?.match(/\d{6}/)?.[0];
+  if (!code) throw new Error(`No OTP sent to ${phone}`);
+  return code;
+}

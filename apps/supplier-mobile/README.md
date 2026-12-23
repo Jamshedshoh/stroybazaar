@@ -14,7 +14,7 @@ supplier get in; staff of several suppliers choose one (and can switch later).
 
 ## Run
 
-Start Postgres/MongoDB and the APIs (`api` 4000, `supplier-api` 4002, `media-api` 4003), then:
+Start Postgres/MongoDB and the APIs (`auth-api` 4004, `supplier-api` 4002, `media-api` 4003), then:
 
 ```bash
 pnpm dev --filter=@stroybazaar/supplier-mobile   # Metro on 8082; press w for web, or scan with Expo Go
@@ -22,7 +22,7 @@ pnpm dev --filter=@stroybazaar/supplier-mobile   # Metro on 8082; press w for we
 
 On a phone with Expo Go, the app calls the APIs (and loads images) on the computer it was loaded
 from, e.g. `192.168.1.65`; in the laptop's browser it uses `localhost`. No `.env` is needed; the
-phone must be on the same Wi-Fi. In development the SMS code is printed in the `api` log as `[sms]`.
+phone must be on the same Wi-Fi. In development the SMS code is printed in the `auth-api` log as `[sms]`.
 
 ## Checks
 
