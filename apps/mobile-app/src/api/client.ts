@@ -77,6 +77,31 @@ export async function requestOtp(phone: string): Promise<{ sent: boolean; expire
   return request('POST', '/auth/otp/request', { phone }, AUTH_API_URL);
 }
 
+/** Email sign-in, step 1: auth-api checks the password, then emails a code. */
+export async function requestEmailCode(email: string, password: string): Promise<{ sent: boolean; expiresIn: number }> {
+  return request('POST', '/auth/email/request', { email: email.trim().toLowerCase(), password }, AUTH_API_URL);
+}
+
+/** Email sign-in, step 2: the emailed code. */
+export async function verifyEmailCode(email: string, code: string): Promise<{ token: string; user: User }> {
+  return request('POST', '/auth/email/verify', { email, code }, AUTH_API_URL);
+}
+
+/** Adding email sign-in to the signed-in account, step 1: a code to the email. */
+export async function requestEmailLink(email: string): Promise<{ sent: boolean; expiresIn: number }> {
+  return request('POST', '/auth/email/link/request', { email: email.trim().toLowerCase() }, AUTH_API_URL);
+}
+
+/** Step 2: the code and a password (12+ characters, one special). */
+export async function confirmEmailLink(email: string, code: string, password: string): Promise<User> {
+  return request('POST', '/auth/email/link/confirm', { email, code, password }, AUTH_API_URL);
+}
+
+/** The signed-in account, including its email if it added email sign-in. */
+export async function fetchMe(): Promise<User> {
+  return request('GET', '/me');
+}
+
 export async function verifyOtp(phone: string, code: string): Promise<{ token: string; user: User }> {
   return request('POST', '/auth/otp/verify', { phone, code }, AUTH_API_URL);
 }

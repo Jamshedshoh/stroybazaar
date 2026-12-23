@@ -97,6 +97,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/email/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check email and password, then email a sign-in code
+         * @description A wrong password and an email no account uses get the same 401 `INVALID_CREDENTIALS`, and nothing is sent. With the right password a code is emailed (at most 3 per 10 minutes; extra requests get the same response). Rate limited per IP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailSignInRequest"];
+                };
+            };
+            responses: {
+                /** @description Code sent (or throttled). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtpRequestResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify the emailed code and receive a JWT
+         * @description Second step of email sign-in, after `POST /auth/email/request`. Same `app` rules and token as phone sign-in; never creates an account.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailVerifyRequest"];
+                };
+            };
+            responses: {
+                /** @description Authenticated. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthToken"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/link/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email a code to confirm an email for your account
+         * @description First step of adding (or replacing) your email and password. 409 `EMAIL_TAKEN` when another account uses the email.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkEmailRequest"];
+                };
+            };
+            responses: {
+                /** @description Code sent (or throttled). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtpRequestResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/link/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the code and save your email and password
+         * @description The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Only the account that requested the code can use it. Replaces an earlier email and password.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkEmailConfirm"];
+                };
+            };
+            responses: {
+                /** @description Saved; the updated account. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["User"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -145,6 +339,8 @@ export interface components {
              * @example +992925550101
              */
             phone: string;
+            /** @description Set once added with a password; then usable to sign in. */
+            email: string | null;
             /**
              * @description `admin` is a moderator. Everyone can buy.
              * @enum {string}
@@ -171,6 +367,51 @@ export interface components {
              * @enum {string}
              */
             app: "buyer" | "supplier" | "admin";
+        };
+        EmailSignInRequest: {
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email: string;
+            /** Format: password */
+            password: string;
+        };
+        EmailVerifyRequest: {
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email: string;
+            /** @example 123456 */
+            code: string;
+            /**
+             * @description As for phone sign-in; never creates an account.
+             * @default buyer
+             * @enum {string}
+             */
+            app: "buyer" | "supplier" | "admin";
+        };
+        LinkEmailRequest: {
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email: string;
+        };
+        LinkEmailConfirm: {
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email: string;
+            /** @example 123456 */
+            code: string;
+            /**
+             * Format: password
+             * @description At least 12 characters, one of them a special character.
+             */
+            password: string;
         };
     };
     responses: {

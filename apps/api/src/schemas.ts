@@ -257,6 +257,7 @@ export const User = z
   .object({
     id: z.string(),
     phone: Phone,
+    email: z.string().nullable().openapi({ description: "Set once added with a password on auth-api; then usable to sign in." }),
     role: z.enum(["buyer", "admin"]).openapi({ description: "`admin` is a moderator. Everyone can buy." }),
     name: z.string().nullable(),
     language: Language,

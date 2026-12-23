@@ -11,10 +11,26 @@ const Phone = z
 
 const Language = z.enum(["en", "ru", "tj"]).openapi("Language");
 
+const Email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email address")
+  .openapi({ example: "ali@example.com", description: "Compared without case or surrounding spaces." });
+
+const Code = z.string().regex(/^\d{6}$/).openapi({ example: "123456" });
+
+const App = z.enum(["buyer", "supplier", "admin"]).default("buyer").openapi({
+  description:
+    "The app logging in. `buyer` (web or mobile) creates the account on first login. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403 and no account is created.",
+});
+
 export const User = z
   .object({
     id: z.string(),
     phone: Phone,
+    email: z.string().nullable().openapi({ description: "Set once added with a password; then usable to sign in." }),
     role: z.enum(["buyer", "admin"]).openapi({ description: "`admin` is a moderator. Everyone can buy." }),
     name: z.string().nullable(),
     language: Language,
@@ -45,10 +61,25 @@ export const OtpRequestResult = z
 export const OtpVerify = z
   .object({
     phone: Phone,
-    code: z.string().regex(/^\d{6}$/).openapi({ example: "123456" }),
-    app: z.enum(["buyer", "supplier", "admin"]).default("buyer").openapi({
-      description:
-        "The app logging in. `buyer` (web or mobile) creates the account on first login. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403 and no account is created.",
-    }),
+    code: Code,
+    app: App,
   })
   .openapi("OtpVerifyRequest");
+
+const Password = z.string().min(1).max(256).openapi({ format: "password" });
+
+export const EmailSignInRequest = z.object({ email: Email, password: Password }).openapi("EmailSignInRequest");
+
+export const EmailVerify = z
+  .object({ email: Email, code: Code, app: App.openapi({ description: "As for phone sign-in; never creates an account." }) })
+  .openapi("EmailVerifyRequest");
+
+export const LinkEmailRequest = z.object({ email: Email }).openapi("LinkEmailRequest");
+
+export const LinkEmailConfirm = z
+  .object({
+    email: Email,
+    code: Code,
+    password: Password.openapi({ description: "At least 12 characters, one of them a special character." }),
+  })
+  .openapi("LinkEmailConfirm");

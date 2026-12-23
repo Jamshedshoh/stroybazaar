@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { supplier } from '@/api/client';
 import { FormError } from '@/components/Field';
+import { EmailSignInCard } from '@/components/EmailSignInCard';
 import { LanguagePicker } from '@/components/LanguagePicker';
 import { Button, Card, LoadingState } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
@@ -72,6 +73,10 @@ export default function SettingsScreen() {
         <FormError message={invalid ? t('settings.citiesRequired') : save.error?.message} />
         {saved ? <Text style={styles.saved}>{t('common.saved')}</Text> : null}
         <Button label={t('settings.save')} icon="checkmark" disabled={save.isPending} onPress={submit} />
+      </Card>
+
+      <Card>
+        <EmailSignInCard email={me.data?.user.email ?? null} />
       </Card>
 
       <Card>

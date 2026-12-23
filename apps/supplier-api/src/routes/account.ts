@@ -25,7 +25,7 @@ export function registerAccountRoutes(api: ApiRouter) {
       const byId = new Map(suppliers.map((s) => [s.id, s]));
       const active = activeId ? byId.get(activeId) : undefined;
       return {
-        user: { id: user.id, phone: user.phone, name: user.name, language: user.language },
+        user: { id: user.id, phone: user.phone, email: user.email, name: user.name, language: user.language },
         supplier: active ? serializeSupplier(active) : null,
         suppliers: user.supplierIds.flatMap((id) => {
           const s = byId.get(id);

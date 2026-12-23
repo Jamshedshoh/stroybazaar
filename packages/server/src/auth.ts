@@ -6,6 +6,8 @@ import { unauthorized } from "./errors";
 export interface AuthUser {
   id: string;
   phone: string;
+  /** Set once the user adds email sign-in. */
+  email: string | null;
   name: string | null;
   role: UserRole;
   language: Language;
@@ -74,6 +76,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
     select: {
       id: true,
       phone: true,
+      email: true,
       name: true,
       role: true,
       language: true,

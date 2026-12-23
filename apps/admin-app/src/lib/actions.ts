@@ -2,6 +2,7 @@
 
 import { ApiRequestError, createAuthClient, unwrap, type Admin, type Auth } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
+import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -17,10 +18,8 @@ export interface ActionState {
   error?: string;
 }
 
-export interface LoginState extends ActionState {
-  step: "phone" | "code";
-  phone?: string;
-}
+/** Where a sign-in (or adding an email) has got to; shared with the form in @stroybazaar/ui. */
+export type LoginState = SignInState;
 
 async function errorMessage(error: unknown) {
   if (error instanceof ApiRequestError) {
@@ -68,15 +67,52 @@ export async function verifyOtp(prev: LoginState, form: FormData): Promise<Login
       createAuthClient(AUTH_API_URL).POST("/auth/otp/verify", { body: { phone, code: text(form, "code"), app: "admin" } }),
     );
   } catch (error) {
-    // auth-api refuses numbers that aren't moderators, so no session is created.
-    if (error instanceof ApiRequestError && error.code === "NOT_A_MODERATOR") {
-      return { step: "code", phone, error: (await getI18n()).t("noAccess.body") };
-    }
-    return { step: "code", phone, error: await errorMessage(error) };
+    return { step: "code", phone, error: await refusalMessage(error) };
   }
+  await finishLogin(session, form);
+  return { step: "code", phone };
+}
+
+// auth-api refuses accounts that aren't moderators, so no session is created.
+async function refusalMessage(error: unknown) {
+  if (error instanceof ApiRequestError && error.code === "NOT_A_MODERATOR") return (await getI18n()).t("noAccess.body");
+  return errorMessage(error);
+}
+
+async function finishLogin(session: Auth["AuthToken"], form: FormData) {
   await setToken(session.token, session.expiresAt);
   (await cookies()).set(LOCALE_COOKIE, session.user.language, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   redirect(safeNext(form.get("next")) ?? homeFor(session.user.role));
+}
+
+/** Email sign-in, step 1: auth-api checks the password, then emails a code. */
+export async function requestEmailCode(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  try {
+    await unwrap(
+      createAuthClient(AUTH_API_URL).POST("/auth/email/request", { body: { email, password: String(form.get("password") ?? "") } }),
+    );
+    return { step: "emailCode", email };
+  } catch (error) {
+    return { step: "email", email, error: await errorMessage(error) };
+  }
+}
+
+/** Email sign-in, step 2: the emailed code. */
+export async function verifyEmailCode(prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get("email") ?? prev.email ?? "");
+  let session: Auth["AuthToken"];
+  try {
+    session = await unwrap(
+      createAuthClient(AUTH_API_URL).POST("/auth/email/verify", {
+        body: { email, code: String(form.get("code") ?? "").trim(), app: "admin" },
+      }),
+    );
+  } catch (error) {
+    return { step: "emailCode", email, error: await refusalMessage(error) };
+  }
+  await finishLogin(session, form);
+  return { step: "emailCode", email };
 }
 
 export async function logout() {

@@ -2,6 +2,7 @@
 
 import { ApiRequestError, createAuthClient, unwrap, type Api, type Auth } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
+import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -10,17 +11,15 @@ import { CITY_COOKIE, getCity } from "./city";
 import { AUTH_API_URL } from "./config";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
 import { normalizePhone } from "./phone";
-import { clearToken, setToken } from "./session";
+import { clearToken, getToken, setToken } from "./session";
 
 export interface ActionState {
   ok?: boolean;
   error?: string;
 }
 
-export interface LoginState extends ActionState {
-  step: "phone" | "code";
-  phone?: string;
-}
+/** Where a sign-in (or adding an email) has got to; shared with the form in @stroybazaar/ui. */
+export type LoginState = SignInState;
 
 async function errorMessage(error: unknown) {
   if (error instanceof ApiRequestError) {
@@ -57,9 +56,71 @@ export async function verifyOtp(prev: LoginState, form: FormData): Promise<Login
   } catch (error) {
     return { step: "code", phone, error: await errorMessage(error) };
   }
+  await finishLogin(session, form);
+  return { step: "code", phone };
+}
+
+async function finishLogin(session: Auth["AuthToken"], form: FormData) {
   await setToken(session.token, session.expiresAt);
   (await cookies()).set(LOCALE_COOKIE, session.user.language, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   redirect(safeNext(form.get("next")));
+}
+
+/** Email sign-in, step 1: auth-api checks the password, then emails a code. */
+export async function requestEmailCode(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  try {
+    await unwrap(
+      createAuthClient(AUTH_API_URL).POST("/auth/email/request", { body: { email, password: String(form.get("password") ?? "") } }),
+    );
+    return { step: "emailCode", email };
+  } catch (error) {
+    return { step: "email", email, error: await errorMessage(error) };
+  }
+}
+
+/** Email sign-in, step 2: the emailed code. */
+export async function verifyEmailCode(prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get("email") ?? prev.email ?? "");
+  let session: Auth["AuthToken"];
+  try {
+    session = await unwrap(
+      createAuthClient(AUTH_API_URL).POST("/auth/email/verify", {
+        body: { email, code: String(form.get("code") ?? "").trim(), app: "buyer" },
+      }),
+    );
+  } catch (error) {
+    return { step: "emailCode", email, error: await errorMessage(error) };
+  }
+  await finishLogin(session, form);
+  return { step: "emailCode", email };
+}
+
+/** Adding email sign-in, step 1: a code to the new email (for the signed-in account). */
+export async function requestEmailLink(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  try {
+    await unwrap(createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/email/link/request", { body: { email } }));
+    return { step: "emailCode", email };
+  } catch (error) {
+    return { step: "email", email, error: await errorMessage(error) };
+  }
+}
+
+/** Adding email sign-in, step 2: the code and a password (12+ characters with a special one). */
+export async function confirmEmailLink(prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get("email") ?? prev.email ?? "");
+  try {
+    await unwrap(
+      createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/email/link/confirm", {
+        body: { email, code: String(form.get("code") ?? "").trim(), password: String(form.get("password") ?? "") },
+      }),
+    );
+  } catch (error) {
+    return { step: "emailCode", email, error: await errorMessage(error) };
+  }
+  revalidatePath("/", "layout");
+  return { step: "emailCode", email, ok: true };
 }
 
 export async function logout() {

@@ -46,6 +46,18 @@ The model specifies **SMS OTP phone login**. Sign-in is on auth-api (`http://loc
 3. Store the returned JWT and send `Authorization: Bearer <token>` on
    protected requests to api (and the other APIs).
 
+**Email sign-in** (second method, for accounts that added an email). Each sign-in needs the
+password and a fresh emailed code:
+
+1. `POST /auth/email/request` with `{ "email", "password" }`. A wrong password and an unknown email
+   both get `401 INVALID_CREDENTIALS`, and nothing is sent.
+2. `POST /auth/email/verify` with `{ "email", "code" }` (plus `app` as above) returns the same token.
+
+Adding the email, with the phone login's token: `POST /auth/email/link/request` with `{ "email" }`
+(`409 EMAIL_TAKEN` if another account has it), then `POST /auth/email/link/confirm` with
+`{ "email", "code", "password" }`. The password needs 12+ characters including a special character
+(`422 WEAK_PASSWORD`, `details.reason` `short` or `special`). `GET /me` shows the email.
+
 Add the token to the existing persisted Zustand store:
 
 ```ts
@@ -298,8 +310,8 @@ in `packages/db/prisma/schema.prisma`. Decisions behind the rules in section 5:
 - **Supplier accounts:** users sign up as buyers; an admin links them to a
   supplier with `PATCH /v1/users/{userId}` on `admin-api`. Only `verified`
   suppliers can quote. Suspended suppliers vanish from the catalog.
-- **OTP:** 6-digit codes, 5-minute expiry, 5 attempts, at most 3 SMS per phone
-  per 10 minutes (silently), plus a per-IP limit (`OTP_RATE_LIMIT`, default 10
+- **OTP:** 6-digit codes, 5-minute expiry, 5 attempts, at most 3 codes per phone
+  or email (and purpose) per 10 minutes (silently), plus a per-IP limit (`OTP_RATE_LIMIT`, default 10
   per 15 minutes, `429`). Plug a real SMS provider into `apps/api/src/sms.ts`.
 - **Demo endpoint:** `POST /rfqs/{rfqId}/quotes/simulate` exists only when
   `DEMO_ENDPOINTS=true` or `NODE_ENV` is not `production`.

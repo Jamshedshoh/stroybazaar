@@ -12,7 +12,7 @@ beforeEach(async () => {
 describe("me", () => {
   it("shows the signed-in user", async () => {
     const me = await http().get("/v1/me").set(bearer(world.tokens.buyer)).expect(200);
-    expect(me.body).toMatchObject({ phone: "+992925550101", role: "buyer", language: "ru", name: null, supplierIds: [] });
+    expect(me.body).toMatchObject({ phone: "+992925550101", email: null, role: "buyer", language: "ru", name: null, supplierIds: [] });
   });
 
   it("no longer signs in: that is auth-api", async () => {

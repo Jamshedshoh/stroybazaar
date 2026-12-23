@@ -5,7 +5,7 @@
 //
 // steps.json: { "url": "http://localhost:8082", "width": 412, "height": 900, "steps": [
 //   { "type": { "label": "Phone number", "text": "+992..." } },
-//   { "otpFromLog": { "label": "Code from SMS", "log": "path/to/api.log" } },
+//   { "otpFromLog": { "label": "Code from SMS", "log": "path/to/api.log" } },  (add "email": true for emailed codes)
 //   { "click": "Send code" }, { "wait": 2000 }, { "shot": "out.png" }, { "eval": "js" } ] }
 //
 // Browser: $BROWSER, else Edge's default Windows path. Prints console errors at the end.
@@ -62,7 +62,9 @@ const click = (text) =>
 // Types into the input with this accessible label like a keyboard: focus, select all, insert.
 const type = async (label, text) => {
   const found = await evaluate(`(() => {
-    const el = document.querySelector('[aria-label=' + JSON.stringify(${JSON.stringify(label)}) + ']');
+    // An accessible label (React Native web), else a <label> wrapping its text and the input (websites).
+    const el = document.querySelector('[aria-label=' + JSON.stringify(${JSON.stringify(label)}) + ']')
+      ?? [...document.querySelectorAll('label')].find((l) => l.querySelector('span')?.textContent.trim() === ${JSON.stringify(label)})?.querySelector('input, textarea');
     if (!el) return 'not found';
     el.focus();
     el.select?.();
@@ -78,30 +80,32 @@ await send('Emulation.setDeviceMetricsOverride', { width: plan.width ?? 412, hei
 await send('Page.navigate', { url: plan.url ?? 'http://localhost:8082' });
 await sleep(plan.loadWait ?? 8000);
 
-// A code already in the log before this run is stale.
-let lastCode = (() => {
-  const log = plan.steps.find((step) => step.otpFromLog)?.otpFromLog.log;
+// The newest code the auth-api printed: `[sms] to <phone>: ... 123456` or `[email] to <address>: ...`.
+const newestCode = (log, kind) => {
   try {
-    return log ? [...readFileSync(log, 'utf8').matchAll(/\[sms\][^\n]*?\b(\d{6})\b/g)].at(-1)?.[1] : undefined;
+    return [...readFileSync(log, 'utf8').matchAll(new RegExp(`\\[${kind}\\][^\\n]*?\\b(\\d{6})\\b`, 'g'))].at(-1)?.[1];
   } catch {
     return undefined;
   }
-})();
+};
+// A code already in the log before this run is stale.
+const otpLog = plan.steps.find((step) => step.otpFromLog)?.otpFromLog.log;
+const lastCode = { sms: otpLog && newestCode(otpLog, 'sms'), email: otpLog && newestCode(otpLog, 'email') };
 
 for (const step of plan.steps) {
   let result = 'ok';
   if (step.click) result = await click(step.click);
   else if (step.type) result = await type(step.type.label, step.type.text);
   else if (step.otpFromLog) {
-    // The newest code the api printed (`[sms] to <phone>: ... 123456 ...`), waiting up to 10 s for it.
-    const latest = () => [...readFileSync(step.otpFromLog.log, 'utf8').matchAll(/\[sms\][^\n]*?\b(\d{6})\b/g)].at(-1)?.[1];
+    // Waits up to 10 s for a code newer than any seen before.
+    const kind = step.otpFromLog.email ? 'email' : 'sms';
     let code;
-    for (let i = 0; i < 20 && (!code || code === lastCode); i++) {
-      code = latest();
-      if (!code || code === lastCode) await sleep(500);
+    for (let i = 0; i < 20 && (!code || code === lastCode[kind]); i++) {
+      code = newestCode(step.otpFromLog.log, kind);
+      if (!code || code === lastCode[kind]) await sleep(500);
     }
-    lastCode = code;
-    result = code ? await type(step.otpFromLog.label, code) : 'no code in log';
+    lastCode[kind] = code;
+    result = code && code !== undefined ? await type(step.otpFromLog.label, code) : 'no code in log';
   } else if (step.eval) result = JSON.stringify(await evaluate(step.eval));
   else if (step.session) {
     // Start signed in: { token, phone, supplierId } from a file (e.g. a locally minted dev

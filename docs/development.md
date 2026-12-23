@@ -95,11 +95,20 @@ Postgres keeps running until you stop it with `podman compose down`. Your data i
 
 ## 5. Logging in during development
 
-There is no SMS provider yet. auth-api prints login codes to its console instead:
+There is no SMS or email provider yet. auth-api prints login codes to its console instead:
 
 ```
 [sms] to +992900000000: StroyBazaar code: 896514
+[email] to someone@example.com: Your StroyBazaar sign-in code — Your code is 482913. ...
 ```
+
+**Email sign-in** is a second way in, for accounts that turn it on. Signed in by phone, open
+**Account** (buyer website), **Settings** (supplier website and supplier app) or **Profile** (buyer
+app) and add an email: auth-api emails a code to confirm it, and you choose a password of at least
+12 characters with at least one special character (`! ? - # @` …; letters, digits and spaces don't
+count). From then on, the login page's **Email** tab asks for the email and password, then a fresh
+code emailed every time. A wrong password and an unknown email get the same answer, and no code is
+sent. The same app rules apply as for phone sign-in (supplier staff only, moderators only).
 
 In the apps, enter a phone number on the login page and type the code from the auth-api console:
 

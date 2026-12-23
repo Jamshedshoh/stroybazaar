@@ -63,6 +63,31 @@ describe('API client', () => {
     expect(init.headers).not.toHaveProperty('Authorization');
   });
 
+  it('signs in by email: password first, then the emailed code, without a stale login', async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300 });
+    vi.stubGlobal('fetch', fetch);
+    await auth.requestEmailCode(' Ali@Example.com ', 'Cement-yard-2026');
+    await auth.verifyEmailCode('ali@example.com', '123456');
+    const [[requestUrl, request], [verifyUrl, verify]] = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(requestUrl).toBe('http://localhost:4004/v1/auth/email/request');
+    expect(JSON.parse(String(request.body))).toEqual({ email: 'ali@example.com', password: 'Cement-yard-2026' });
+    expect(request.headers).not.toHaveProperty('Authorization');
+    expect(verifyUrl).toBe('http://localhost:4004/v1/auth/email/verify');
+    expect(JSON.parse(String(verify.body))).toEqual({ email: 'ali@example.com', code: '123456', app: 'supplier' });
+  });
+
+  it('adds an email to the signed-in account', async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300 });
+    vi.stubGlobal('fetch', fetch);
+    await auth.requestEmailLink('ali@example.com');
+    await auth.confirmEmailLink('ali@example.com', '123456', 'Cement-yard-2026');
+    const [[requestUrl, request], [confirmUrl, confirm]] = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(requestUrl).toBe('http://localhost:4004/v1/auth/email/link/request');
+    expect(request.headers).toMatchObject({ Authorization: 'Bearer tok' });
+    expect(confirmUrl).toBe('http://localhost:4004/v1/auth/email/link/confirm');
+    expect(JSON.parse(String(confirm.body))).toEqual({ email: 'ali@example.com', code: '123456', password: 'Cement-yard-2026' });
+  });
+
   it('uploads an image as multipart, as the supplier', async () => {
     const fetch = respond(201, { id: 'm1' });
     vi.stubGlobal('fetch', fetch);

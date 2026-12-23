@@ -92,7 +92,7 @@ export const media = {
   },
 };
 
-/** Phone login, from auth-api, which every app shares. */
+/** Sign-in (phone or email) and adding email sign-in, from auth-api, which every app shares. */
 export const auth = {
   requestOtp: (phone: string) =>
     call<{ sent: boolean; expiresIn: number }>(AUTH_API_URL, '/auth/otp/request', { method: 'POST', body: { phone }, asSupplier: false }),
@@ -100,6 +100,22 @@ export const auth = {
     // `app: 'supplier'`: auth-api refuses numbers that aren't supplier staff (403 NO_SUPPLIER)
     // and records the login as a supplier-app login, as for the supplier website.
     call<{ token: string }>(AUTH_API_URL, '/auth/otp/verify', { method: 'POST', body: { phone, code, app: 'supplier' }, asSupplier: false }),
+  /** Email sign-in, step 1: auth-api checks the password, then emails a code. */
+  requestEmailCode: (email: string, password: string) =>
+    call<{ sent: boolean; expiresIn: number }>(AUTH_API_URL, '/auth/email/request', {
+      method: 'POST',
+      body: { email: email.trim().toLowerCase(), password },
+      asSupplier: false,
+    }),
+  /** Email sign-in, step 2: the emailed code; same supplier-app rules as phone sign-in. */
+  verifyEmailCode: (email: string, code: string) =>
+    call<{ token: string }>(AUTH_API_URL, '/auth/email/verify', { method: 'POST', body: { email, code, app: 'supplier' }, asSupplier: false }),
+  /** Adding email sign-in to the signed-in account, step 1: a code to the email. */
+  requestEmailLink: (email: string) =>
+    call<{ sent: boolean; expiresIn: number }>(AUTH_API_URL, '/auth/email/link/request', { method: 'POST', body: { email: email.trim().toLowerCase() } }),
+  /** Step 2: the code and a password (12+ characters, one special). */
+  confirmEmailLink: (email: string, code: string, password: string) =>
+    call<{ email: string | null }>(AUTH_API_URL, '/auth/email/link/confirm', { method: 'POST', body: { email, code, password } }),
 };
 
 /** A message to show for any error. */

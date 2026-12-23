@@ -2,13 +2,29 @@ import { useMutation } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { requestOtp, verifyOtp } from '@/api/client';
+import { requestEmailCode, requestOtp, verifyEmailCode, verifyOtp } from '@/api/client';
 import { useStore } from '@/store/useStore';
 import { colors, radius, spacing } from '@/theme';
-import { Button, Card } from './ui';
+import { Button, Card, Chip } from './ui';
 
-/** Phone + SMS code login against the API. */
+/** Phone + SMS code, or email + password + emailed code (accounts that added email sign-in). */
 export function SignInForm({ reason }: { reason?: string }) {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState<'phone' | 'email'>('phone');
+  return (
+    <Card>
+      <Text style={styles.title}>{t('auth.title')}</Text>
+      <Text style={styles.hint}>{reason ?? t('auth.hint')}</Text>
+      <View style={styles.modes}>
+        <Chip label={t('auth.usePhone')} selected={mode === 'phone'} onPress={() => setMode('phone')} />
+        <Chip label={t('auth.useEmail')} selected={mode === 'email'} onPress={() => setMode('email')} />
+      </View>
+      {mode === 'phone' ? <PhoneSignIn /> : <EmailSignIn />}
+    </Card>
+  );
+}
+
+function PhoneSignIn() {
   const { t } = useTranslation();
   const setSession = useStore((state) => state.setSession);
   const [phone, setPhone] = useState('+992');
@@ -24,9 +40,7 @@ export function SignInForm({ reason }: { reason?: string }) {
   const error = (step === 'phone' ? send.error : verify.error) as Error | null;
 
   return (
-    <Card>
-      <Text style={styles.title}>{t('auth.title')}</Text>
-      <Text style={styles.hint}>{reason ?? t('auth.hint')}</Text>
+    <>
       {step === 'phone' ? (
         <>
           <Text style={styles.label}>{t('auth.phone')}</Text>
@@ -68,7 +82,82 @@ export function SignInForm({ reason }: { reason?: string }) {
         </>
       )}
       {error ? <Text style={styles.error}>{error.message}</Text> : null}
-    </Card>
+    </>
+  );
+}
+
+function EmailSignIn() {
+  const { t } = useTranslation();
+  const setSession = useStore((state) => state.setSession);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  const send = useMutation({
+    mutationFn: () => requestEmailCode(email, password).then(() => email.trim().toLowerCase()),
+    onSuccess: (to) => {
+      setSentTo(to);
+      setPassword('');
+      setCode('');
+    },
+  });
+  const verify = useMutation({
+    mutationFn: (to: string) => verifyEmailCode(to, code),
+    // The profile shows `phone` as "signed in as"; the email is what this login used.
+    onSuccess: ({ token }, to) => setSession({ token, phone: to }),
+  });
+  const error = (sentTo ? verify.error : send.error) as Error | null;
+
+  return (
+    <>
+      {sentTo === null ? (
+        <>
+          <Text style={styles.hint}>{t('auth.emailHint')}</Text>
+          <Text style={styles.label}>{t('auth.email')}</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            style={styles.input}
+            accessibilityLabel={t('auth.email')}
+          />
+          <Text style={styles.label}>{t('auth.password')}</Text>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="password"
+            style={styles.input}
+            accessibilityLabel={t('auth.password')}
+          />
+          <Button
+            label={t('auth.sendCode')}
+            icon="mail-outline"
+            disabled={send.isPending || !email.includes('@') || !password}
+            onPress={() => send.mutate()}
+          />
+        </>
+      ) : (
+        <>
+          <Text style={styles.label}>{t('auth.emailCode', { email: sentTo })}</Text>
+          <TextInput
+            value={code}
+            onChangeText={(value) => setCode(value.replace(/\D/g, '').slice(0, 6))}
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            style={styles.input}
+            placeholder="000000"
+            placeholderTextColor={colors.muted}
+          />
+          <Button label={t('auth.signIn')} icon="log-in-outline" disabled={verify.isPending || code.length !== 6} onPress={() => verify.mutate(sentTo)} />
+          <Button label={t('auth.changeEmail')} variant="outline" small onPress={() => setSentTo(null)} style={styles.secondary} />
+        </>
+      )}
+      {error ? <Text style={styles.error}>{error.message}</Text> : null}
+    </>
   );
 }
 
@@ -100,5 +189,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   secondary: { marginTop: spacing.sm },
+  modes: { flexDirection: 'row', marginBottom: spacing.md },
   error: { color: colors.danger, fontSize: 13, marginTop: spacing.sm },
 });

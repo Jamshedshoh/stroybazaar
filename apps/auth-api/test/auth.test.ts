@@ -19,7 +19,7 @@ describe("auth", () => {
 
   it("logs in with an SMS code and creates a buyer", async () => {
     const { token, user } = await login(phone);
-    expect(user).toMatchObject({ phone, role: "buyer", language: "ru", name: null, supplierIds: [] });
+    expect(user).toMatchObject({ phone, email: null, role: "buyer", language: "ru", name: null, supplierIds: [] });
     // The token is the one every other API accepts.
     expect(await verifyAccessToken(token)).toBe(user.id);
   });
@@ -103,7 +103,7 @@ describe("auth", () => {
       const res = await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
       expect(res.body).toEqual({ sent: true, expiresIn: 300 });
     }
-    expect(await prisma.otpCode.count({ where: { phone } })).toBe(3);
+    expect(await prisma.otpCode.count({ where: { target: phone } })).toBe(3);
   });
 
   it("validates the phone format", async () => {
@@ -128,7 +128,14 @@ describe("server", () => {
   it("serves a valid OpenAPI document with only the sign-in routes", async () => {
     const res = await http().get("/openapi.json").expect(200);
     await expect(SwaggerParser.validate(structuredClone(res.body) as OpenAPI.Document)).resolves.toBeTruthy();
-    expect(Object.keys(res.body.paths).sort()).toEqual(["/auth/otp/request", "/auth/otp/verify"]);
+    expect(Object.keys(res.body.paths).sort()).toEqual([
+      "/auth/email/link/confirm",
+      "/auth/email/link/request",
+      "/auth/email/request",
+      "/auth/email/verify",
+      "/auth/otp/request",
+      "/auth/otp/verify",
+    ]);
   });
 
   it("lets the Expo web builds call it from the browser", async () => {

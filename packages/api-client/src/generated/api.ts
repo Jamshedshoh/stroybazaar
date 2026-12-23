@@ -995,6 +995,8 @@ export interface components {
              * @example +992925550101
              */
             phone: string;
+            /** @description Set once added with a password on auth-api; then usable to sign in. */
+            email: string | null;
             /**
              * @description `admin` is a moderator. Everyone can buy.
              * @enum {string}

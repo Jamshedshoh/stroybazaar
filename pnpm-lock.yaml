@@ -276,6 +276,9 @@ importers:
       '@stroybazaar/server':
         specifier: workspace:*
         version: link:../../packages/server
+      '@stroybazaar/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       cors:
         specifier: ^2.8.5
         version: 2.8.6
@@ -851,6 +854,10 @@ importers:
   packages/tsconfig: {}
 
   packages/ui:
+    dependencies:
+      '@stroybazaar/shared':
+        specifier: workspace:*
+        version: link:../shared
     devDependencies:
       '@stroybazaar/tsconfig':
         specifier: workspace:*
