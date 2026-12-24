@@ -21,6 +21,7 @@ export function UserBadges({ user, t }: { user: Admin["AdminUser"]; t: T["t"] })
         </Badge>
       ))}
       {user.role === "admin" && <Badge tone="warning">{t("users.moderator")}</Badge>}
+      {!user.phoneVerified && <Badge tone="danger">{t("users.unverified")}</Badge>}
       {none && <span className="text-stone-400">—</span>}
     </div>
   );

@@ -1,6 +1,8 @@
 import { prisma } from "@stroybazaar/db";
+import { signAccessToken, signSetupToken } from "@stroybazaar/server";
+import { SignJWT } from "jose";
 import { beforeEach, describe, expect, it } from "vitest";
-import { bearer, http, lastCodeFor, login, resetDatabase, seedMarketplace, verify } from "./helpers";
+import { bearer, http, resetDatabase, seedMarketplace } from "./helpers";
 
 let world: Awaited<ReturnType<typeof seedMarketplace>>;
 
@@ -9,95 +11,14 @@ beforeEach(async () => {
   world = await seedMarketplace();
 });
 
-describe("auth", () => {
-  const phone = "+992925559999";
-
-  it("logs in with an SMS code and creates a buyer", async () => {
-    const token = await login(phone);
-    const me = await http().get("/v1/me").set(bearer(token)).expect(200);
-    expect(me.body).toMatchObject({ phone, role: "buyer", language: "ru", name: null });
+describe("me", () => {
+  it("shows the signed-in user", async () => {
+    const me = await http().get("/v1/me").set(bearer(world.tokens.buyer)).expect(200);
+    expect(me.body).toMatchObject({ phone: "+992925550101", email: null, role: "buyer", language: "ru", name: null, supplierIds: [] });
   });
 
-  it("records each login with the app it came from", async () => {
-    await login(phone);
-    await login(phone, "buyer");
-    const user = await prisma.user.findUniqueOrThrow({
-      where: { phone },
-      include: { logins: { orderBy: { createdAt: "asc" } } },
-    });
-    expect(user.logins.map((l) => l.app)).toEqual(["buyer", "buyer"]);
-    expect(user.lastLoginAt).toEqual(user.logins[1]!.createdAt);
-  });
-
-  it("lets supplier staff into the supplier app and refuses everyone else", async () => {
-    await login("+992900000001", "supplier");
-    const staff = await prisma.user.findUniqueOrThrow({ where: { phone: "+992900000001" }, include: { logins: true } });
-    expect(staff.logins.map((l) => l.app)).toEqual(["supplier"]);
-
-    const before = await prisma.login.count();
-    const buyer = await verify("+992925550101", "supplier");
-    expect(buyer.status).toBe(403);
-    expect(buyer.body.code).toBe("NO_SUPPLIER");
-    expect(buyer.body.token).toBeUndefined();
-
-    // An unknown number gets no account from a supplier-app login.
-    const stranger = await verify(phone, "supplier");
-    expect(stranger.body.code).toBe("NO_SUPPLIER");
-    expect(await prisma.user.count({ where: { phone } })).toBe(0);
-    expect(await prisma.login.count()).toBe(before);
-  });
-
-  it("lets only moderators into the admin app", async () => {
-    await login("+992900000009", "admin");
-    const before = await prisma.login.count();
-    const buyer = await verify("+992925550101", "admin");
-    expect(buyer.status).toBe(403);
-    expect(buyer.body.code).toBe("NOT_A_MODERATOR");
-    const stranger = await verify(phone, "admin");
-    expect(stranger.body.code).toBe("NOT_A_MODERATOR");
-    expect(await prisma.user.count({ where: { phone } })).toBe(0);
-    expect(await prisma.login.count()).toBe(before);
-  });
-
-  it("lets staff and moderators log into the buyer site too", async () => {
-    await login("+992900000001", "buyer");
-    await login("+992900000009", "buyer");
-    expect(await prisma.login.count({ where: { app: "buyer", user: { phone: { in: ["+992900000001", "+992900000009"] } } } })).toBe(2);
-  });
-
-  it("rejects a wrong code, then a reused code", async () => {
-    await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
-    const code = lastCodeFor(phone);
-    const wrong = await http()
-      .post("/v1/auth/otp/verify")
-      .send({ phone, code: code === "111111" ? "222222" : "111111" })
-      .expect(401);
-    expect(wrong.body.code).toBe("OTP_INVALID");
-
-    await http().post("/v1/auth/otp/verify").send({ phone, code }).expect(200);
-    const reused = await http().post("/v1/auth/otp/verify").send({ phone, code }).expect(401);
-    expect(reused.body).toMatchObject({ code: "OTP_INVALID" });
-  });
-
-  it("locks a code after too many wrong attempts", async () => {
-    await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
-    const code = lastCodeFor(phone);
-    const wrong = code === "111111" ? "222222" : "111111";
-    for (let i = 0; i < 5; i++) await http().post("/v1/auth/otp/verify").send({ phone, code: wrong }).expect(401);
-    await http().post("/v1/auth/otp/verify").send({ phone, code }).expect(401);
-  });
-
-  it("throttles SMS per phone without revealing it", async () => {
-    for (let i = 0; i < 5; i++) {
-      const res = await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
-      expect(res.body).toEqual({ sent: true, expiresIn: 300 });
-    }
-    expect(await prisma.otpCode.count({ where: { phone } })).toBe(3);
-  });
-
-  it("validates the phone format", async () => {
-    const res = await http().post("/v1/auth/otp/request").send({ phone: "12345" }).expect(422);
-    expect(res.body.code).toBe("VALIDATION_ERROR");
+  it("no longer signs in: that is auth-api", async () => {
+    await http().post("/v1/auth/otp/request").send({ phone: "+992925559999" }).expect(404);
   });
 
   it("requires a valid token", async () => {
@@ -113,6 +34,35 @@ describe("auth", () => {
       .send({ name: "A. Rahimov", language: "tj" })
       .expect(200);
     expect(res.body).toMatchObject({ name: "A. Rahimov", language: "tj" });
+  });
+});
+
+describe("token versions", () => {
+  const buyerId = async () => (await prisma.user.findUniqueOrThrow({ where: { phone: "+992925550101" } })).id;
+
+  it("old tokens without tv keep working while the version is 0", async () => {
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET ?? "dev-only-insecure-jwt-secret-change-me");
+    const token = await new SignJWT({})
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject(await buyerId())
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(secret);
+    await http().get("/v1/me").set(bearer(token)).expect(200);
+  });
+
+  it("a bumped version refuses old tokens", async () => {
+    const id = await buyerId();
+    const { token: old } = await signAccessToken(id, 0);
+    await prisma.user.update({ where: { id }, data: { tokenVersion: 1 } });
+    await http().get("/v1/me").set(bearer(old)).expect(401);
+    const { token: fresh } = await signAccessToken(id, 1);
+    await http().get("/v1/me").set(bearer(fresh)).expect(200);
+  });
+
+  it("a setup token is not a session", async () => {
+    const { token } = await signSetupToken(await buyerId(), "buyer");
+    await http().get("/v1/me").set(bearer(token)).expect(401);
   });
 });
 

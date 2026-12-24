@@ -4,6 +4,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 import CityPicker from '@/components/CityPicker';
 import { SignInForm } from '@/components/SignIn';
+import { EmailSignInCard } from '@/components/EmailSignInCard';
+import { PasswordCard } from '@/components/PasswordCard';
+import { logOut } from '@/api/client';
 import { Button, Card, SectionHeader } from '@/components/ui';
 import { languageNames } from '@/i18n/translations';
 import type { TabProps } from '@/navigation/types';
@@ -16,7 +19,6 @@ export default function ProfileScreen({ navigation }: TabProps<'Profile'>) {
   const language = useStore((state) => state.language);
   const setLanguage = useStore((state) => state.setLanguage);
   const session = useStore((state) => state.session);
-  const setSession = useStore((state) => state.setSession);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -33,7 +35,11 @@ export default function ProfileScreen({ navigation }: TabProps<'Profile'>) {
       </View>
 
       {session ? (
-        <Button label={t('auth.signOut')} icon="log-out-outline" variant="outline" small onPress={() => setSession(null)} />
+        <>
+          <Button label={t('auth.signOut')} icon="log-out-outline" variant="outline" small onPress={() => void logOut()} />
+          <EmailSignInCard />
+          <PasswordCard />
+        </>
       ) : (
         <SignInForm />
       )}

@@ -166,6 +166,7 @@ export function serializeReview(
 export function serializeUser(user: {
   id: string;
   phone: string;
+  email: string | null;
   name: string | null;
   role: "buyer" | "admin";
   language: "en" | "ru" | "tj";
@@ -174,6 +175,7 @@ export function serializeUser(user: {
   return {
     id: user.id,
     phone: user.phone,
+    email: user.email,
     role: user.role,
     name: user.name,
     language: user.language,

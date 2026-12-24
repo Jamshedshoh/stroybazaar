@@ -1,0 +1,138 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { signInStep, type SignInContext } from "./sign-in";
+
+const session = { token: "t", tokenType: "Bearer", expiresAt: "2027-01-01T00:00:00.000Z", user: { id: "u" } };
+const ctx: SignInContext = { authUrl: "http://auth/v1", app: "supplier", allowSignUp: false, describe: async (e) => (e as Error).message };
+
+function respond(status: number, body: unknown) {
+  const fetch = vi.fn(async (_input: Request) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+const form = (fields: Record<string, string>) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+};
+
+const sentBody = async (fetch: ReturnType<typeof respond>) => {
+  const request = fetch.mock.calls[0]![0];
+  return { url: request.url, body: await request.json() };
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("signInStep", () => {
+  it("signs in with phone and password for the app", async () => {
+    const fetch = respond(200, session);
+    const result = await signInStep(form({ intent: "password", phone: "92 555 01 01", password: "pw" }), ctx);
+    expect(result).toEqual({ session });
+    expect(await sentBody(fetch)).toEqual({
+      url: "http://auth/v1/auth/password/login",
+      body: { phone: "+992925550101", password: "pw", app: "supplier" },
+    });
+  });
+
+  it("moves an account without a password to setup", async () => {
+    respond(409, { code: "PASSWORD_NOT_SET", message: "No password yet." });
+    const result = await signInStep(form({ intent: "password", phone: "+992925550101", password: "pw" }), ctx);
+    expect(result).toEqual({ state: { step: "needsSetup", phone: "+992925550101" } });
+  });
+
+  it("keeps the step and shows the error when refused", async () => {
+    respond(401, { code: "INVALID_CREDENTIALS", message: "Phone or password is incorrect." });
+    const result = await signInStep(form({ intent: "password", phone: "+992925550101", password: "pw" }), ctx);
+    expect(result).toEqual({ state: { step: "password", phone: "+992925550101", error: "Phone or password is incorrect." } });
+  });
+
+  it("carries the setup token from the code to the password", async () => {
+    respond(200, { setupToken: "setup-1", expiresIn: 600 });
+    const verified = await signInStep(form({ intent: "setupVerify", phone: "+992925550101", code: "123456" }), ctx);
+    expect(verified).toEqual({ state: { step: "setupPassword", phone: "+992925550101", setupToken: "setup-1" } });
+
+    const fetch = respond(200, session);
+    expect(await signInStep(form({ intent: "setupPassword", setupToken: "setup-1", password: "Strong-pass-123" }), ctx)).toEqual({ session });
+    expect((await sentBody(fetch)).body).toEqual({ setupToken: "setup-1", password: "Strong-pass-123" });
+  });
+
+  it("says where the reset code went", async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, channel: "email", to: "a***@example.com" });
+    const result = await signInStep(form({ intent: "resetRequest", email: " Ali@Example.com " }), ctx);
+    expect(result).toEqual({ state: { step: "resetCode", email: "ali@example.com", sentTo: "a***@example.com", channel: "email" } });
+    expect((await sentBody(fetch)).body).toEqual({ email: "ali@example.com", app: "supplier" });
+  });
+
+  it("refuses sign-up where the app doesn't offer it, without calling the API", async () => {
+    const fetch = respond(200, {});
+    await expect(signInStep(form({ intent: "signupRequest", phone: "+992925550101" }), ctx)).rejects.toThrow("Sign-up");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("password answer with codeRequired goes to loginCode with the token and masked number", async () => {
+    respond(200, { codeRequired: true, challengeToken: "c-1", expiresIn: 300, to: "+992*****0101" });
+    const result = await signInStep(form({ intent: "password", phone: "+992925550101", password: "pw" }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101" } });
+  });
+
+  it("loginVerify returns the session", async () => {
+    const fetch = respond(200, session);
+    const result = await signInStep(form({ intent: "loginVerify", phone: "+992925550101", challengeToken: "c-1", code: " 123456 " }), ctx);
+    expect(result).toEqual({ session });
+    expect(await sentBody(fetch)).toEqual({ url: "http://auth/v1/auth/password/login/verify", body: { challengeToken: "c-1", code: "123456" } });
+  });
+
+  it("loginResend stays on loginCode and keeps the token", async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101" });
+    const result = await signInStep(form({ intent: "loginResend", phone: "+992925550101", challengeToken: "c-1" }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101" } });
+    expect(await sentBody(fetch)).toEqual({ url: "http://auth/v1/auth/password/login/resend", body: { challengeToken: "c-1" } });
+  });
+
+  it("CHALLENGE_INVALID at loginVerify goes back to password", async () => {
+    respond(401, { code: "CHALLENGE_INVALID", message: "This sign-in has expired." });
+    const result = await signInStep(form({ intent: "loginVerify", phone: "+992925550101", challengeToken: "c-1", code: "123456" }), ctx);
+    expect(result).toEqual({ state: { step: "password", phone: "+992925550101", error: "This sign-in has expired." } });
+  });
+
+  it("a wrong code at loginVerify stays on the code step", async () => {
+    respond(401, { code: "OTP_INVALID", message: "The code is invalid." });
+    const result = await signInStep(
+      form({ intent: "loginVerify", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", code: "000000" }),
+      ctx,
+    );
+    expect(result).toEqual({
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", error: "The code is invalid." },
+    });
+  });
+
+  const buyer: SignInContext = { ...ctx, app: "buyer", allowSignUp: true };
+
+  it("signupRequest with codeSent false skips the code", async () => {
+    respond(200, { codeSent: false });
+    const requested = await signInStep(form({ intent: "signupRequest", phone: "+992925557777" }), buyer);
+    expect(requested).toEqual({ state: { step: "signupCode", phone: "+992925557777", signupWithoutCode: true } });
+
+    const fetch = respond(200, session);
+    const confirmed = await signInStep(
+      form({ intent: "signupConfirm", phone: "+992925557777", signupWithoutCode: "1", password: "Strong-pass-123" }),
+      buyer,
+    );
+    expect(confirmed).toEqual({ session });
+    expect((await sentBody(fetch)).body).toEqual({ phone: "+992925557777", password: "Strong-pass-123" });
+  });
+
+  it("signupRequest with codeSent true asks for the code", async () => {
+    respond(200, { codeSent: true, expiresIn: 300 });
+    const requested = await signInStep(form({ intent: "signupRequest", phone: "+992925557777" }), buyer);
+    expect(requested).toEqual({ state: { step: "signupCode", phone: "+992925557777" } });
+  });
+
+  it("CODE_REQUIRED at signupConfirm returns to the phone step", async () => {
+    respond(409, { code: "CODE_REQUIRED", message: "Sign-up now needs an SMS code." });
+    const result = await signInStep(
+      form({ intent: "signupConfirm", phone: "+992925557777", signupWithoutCode: "1", password: "Strong-pass-123" }),
+      buyer,
+    );
+    expect(result).toEqual({ state: { step: "signup", phone: "+992925557777", error: "Sign-up now needs an SMS code." } });
+  });
+});

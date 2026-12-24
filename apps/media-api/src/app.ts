@@ -23,7 +23,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       description: [
         "Product images: a library moderators keep for every supplier, and suppliers' own uploads.",
         "",
-        "Tokens come from `POST /v1/auth/otp/verify` on the public API. Supplier staff of several suppliers send `X-Supplier-Id` on upload routes, as on supplier-api.",
+        "Tokens come from auth-api: `POST /v1/auth/password/login` (phone + password) or the other sign-in routes there. Supplier staff of several suppliers send `X-Supplier-Id` on upload routes, as on supplier-api.",
         "",
         "Images and their text are stored in MongoDB (files in GridFS). They are served to anyone at `GET /files/{id}` (the `url` of each image). Captions and descriptions written by suppliers are shown to buyers once a moderator approves them.",
       ].join("\n"),

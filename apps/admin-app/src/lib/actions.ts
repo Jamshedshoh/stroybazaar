@@ -1,26 +1,24 @@
 "use server";
 
-import { ApiRequestError, createApiClient, unwrap, type Admin, type Api } from "@stroybazaar/api-client";
+import { ApiRequestError, createAuthClient, normalizePhone, signInStep, unwrap, type Admin, type Auth } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
+import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { admin, homeFor, media } from "./api";
-import { API_URL } from "./config";
+import { AUTH_API_URL } from "./config";
 import { lines, localized, localizedOrNull, text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
-import { normalizePhone } from "./phone";
-import { clearToken, setToken } from "./session";
+import { clearToken, getToken, setToken } from "./session";
 
 export interface ActionState {
   ok?: boolean;
   error?: string;
 }
 
-export interface LoginState extends ActionState {
-  step: "phone" | "code";
-  phone?: string;
-}
+/** Where a sign-in (or adding an email) has got to; shared with the form in @stroybazaar/ui. */
+export type LoginState = SignInState;
 
 async function errorMessage(error: unknown) {
   if (error instanceof ApiRequestError) {
@@ -50,36 +48,33 @@ async function mutate(paths: string[], run: () => Promise<unknown>): Promise<Act
 const safeNext = (value: FormDataEntryValue | null) =>
   typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && value !== "/" ? value : undefined;
 
-export async function requestOtp(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const phone = normalizePhone(text(form, "phone"));
-  try {
-    await unwrap(createApiClient(API_URL).POST("/auth/otp/request", { body: { phone } }));
-    return { step: "code", phone };
-  } catch (error) {
-    return { step: "phone", phone, error: await errorMessage(error) };
-  }
+/**
+ * Every step of the sign-in form (phone + password, first password, forgot password, email
+ * sign-in), chosen by the form's `intent`; redirects once signed in.
+ */
+export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const result = await signInStep(form, { authUrl: AUTH_API_URL, app: "admin", allowSignUp: false, describe: refusalMessage });
+  if ("state" in result) return result.state;
+  await finishLogin(result.session, form);
+  return { step: "password" };
 }
 
-export async function verifyOtp(prev: LoginState, form: FormData): Promise<LoginState> {
-  const phone = text(form, "phone") || prev.phone || "";
-  let session: Api["AuthToken"];
-  try {
-    session = await unwrap(
-      createApiClient(API_URL).POST("/auth/otp/verify", { body: { phone, code: text(form, "code"), app: "admin" } }),
-    );
-  } catch (error) {
-    // The api refuses numbers that aren't moderators, so no session is created.
-    if (error instanceof ApiRequestError && error.code === "NOT_A_MODERATOR") {
-      return { step: "code", phone, error: (await getI18n()).t("noAccess.body") };
-    }
-    return { step: "code", phone, error: await errorMessage(error) };
-  }
+// auth-api refuses accounts that aren't moderators, so no session is created.
+async function refusalMessage(error: unknown) {
+  if (error instanceof ApiRequestError && error.code === "NOT_A_MODERATOR") return (await getI18n()).t("noAccess.body");
+  return errorMessage(error);
+}
+
+async function finishLogin(session: Auth["AuthToken"], form: FormData) {
   await setToken(session.token, session.expiresAt);
   (await cookies()).set(LOCALE_COOKIE, session.user.language, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   redirect(safeNext(form.get("next")) ?? homeFor(session.user.role));
 }
 
 export async function logout() {
+  // Ends every session of the account on auth-api; the cookie goes even if that fails.
+  const token = await getToken();
+  if (token) await createAuthClient(AUTH_API_URL, token).POST("/auth/logout").catch(() => undefined);
   await clearToken();
   redirect("/login");
 }
@@ -239,4 +234,12 @@ export async function setModerator(_prev: ActionState, form: FormData): Promise<
   return mutate(["/admin/users", `/admin/users/${userId}`], async () =>
     unwrap((await admin()).PATCH("/users/{userId}", { params: { path: { userId } }, body: { role } })),
   );
+}
+
+// Admin: sign-in settings
+
+/** Unchecked boxes send nothing, so a missing field means off. */
+export async function saveAuthSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const body = { signUpCode: form.get("signUpCode") === "on", signInCode: form.get("signInCode") === "on" };
+  return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/auth", { body })));
 }

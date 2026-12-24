@@ -18,6 +18,8 @@ import type {
  * app was loaded from; set EXPO_PUBLIC_API_URL only for a server elsewhere.
  */
 export const API_URL = onHost((process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000/v1').replace(/\/$/, ''), devHost);
+/** Phone/SMS sign-in (apps/auth-api), shared by every app. */
+export const AUTH_API_URL = onHost((process.env.EXPO_PUBLIC_AUTH_API_URL ?? 'http://localhost:4004/v1').replace(/\/$/, ''), devHost);
 
 /** An error response from the API: `{ code, message, details? }`. */
 export class ApiError extends Error {
@@ -30,11 +32,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, root = API_URL): Promise<T> {
   const { session, language, setSession } = useStore.getState();
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(`${root}${path}`, {
       method,
       headers: {
         Accept: 'application/json',
@@ -45,7 +47,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'NETWORK', `Can't reach the server at ${API_URL}.`);
+    throw new ApiError(0, 'NETWORK', `Can't reach the server at ${root}.`);
   }
   if (response.status === 204) return undefined as T;
   const data = await response
@@ -53,8 +55,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     .then((text) => parseOnHost(text, devHost))
     .catch(() => ({}));
   if (!response.ok) {
-    // An expired or revoked login: sign out so the app asks again.
-    if (response.status === 401 && session) setSession(null);
+    // An expired or ended login: sign out so the app asks again. (Other 401s, such as a wrong
+    // current password, keep it.)
+    if (response.status === 401 && data.code === 'UNAUTHORIZED' && session) setSession(null);
     throw new ApiError(response.status, data.code ?? 'HTTP_ERROR', data.message ?? `Request failed (${response.status})`);
   }
   return data as T;
@@ -69,14 +72,132 @@ const query = (params: Record<string, string | undefined>) => {
   return parts.length ? `?${parts.join('&')}` : '';
 };
 
-// Login
+// Login (auth-api). Buyers sign in with phone + password: no SMS. Accounts without a password get
+// one SMS code to set one; new buyers sign up with one SMS code.
 
-export async function requestOtp(phone: string): Promise<{ sent: boolean; expiresIn: number }> {
-  return request('POST', '/auth/otp/request', { phone });
+type Token = { token: string };
+type ResetTarget = { phone: string } | { email: string };
+const authPost = <T>(path: string, body?: unknown) => request<T>('POST', path, body, AUTH_API_URL);
+
+/** The password was right and an SMS code is needed too (the admins' switches): verifyLoginCode. */
+export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string };
+
+/** 409 PASSWORD_NOT_SET: the account must set a password first (requestSetupCode). */
+export async function passwordLogin(phone: string, password: string): Promise<Token | CodeRequired> {
+  return authPost('/auth/password/login', { phone, password, app: 'buyer' });
 }
 
-export async function verifyOtp(phone: string, code: string): Promise<{ token: string; user: User }> {
-  return request('POST', '/auth/otp/verify', { phone, code });
+/** The code step of a sign-in. 401 CHALLENGE_INVALID: the 10 minutes ran out; enter the password again. */
+export async function verifyLoginCode(challengeToken: string, code: string): Promise<Token> {
+  return authPost('/auth/password/login/verify', { challengeToken, code });
+}
+
+/** Sends the sign-in code again (throttled like every code). */
+export async function resendLoginCode(challengeToken: string): Promise<{ to: string }> {
+  return authPost('/auth/password/login/resend', { challengeToken });
+}
+
+/** One SMS code for an account that has no password yet. */
+export async function requestSetupCode(phone: string): Promise<{ sent: boolean }> {
+  return authPost('/auth/otp/request', { phone, app: 'buyer' });
+}
+
+export async function verifySetupCode(phone: string, code: string): Promise<{ setupToken: string }> {
+  return authPost('/auth/otp/verify', { phone, code, app: 'buyer' });
+}
+
+export async function setPassword(setupToken: string, password: string): Promise<Token> {
+  return authPost('/auth/password/setup', { setupToken, password });
+}
+
+/**
+ * Sign-up, step 1: one SMS code while the admins' sign-up code is on (`codeSent: false` while it is
+ * off). 409 PHONE_TAKEN for a phone that already has an account.
+ */
+export async function requestSignUp(phone: string): Promise<{ codeSent: boolean }> {
+  return authPost('/auth/signup/request', { phone });
+}
+
+/**
+ * Sign-up, step 2: a password, an optional name, and the code when one was sent (`code` null).
+ * 409 CODE_REQUIRED: the sign-up code was turned on meanwhile; start again from step 1.
+ */
+export async function confirmSignUp(phone: string, code: string | null, password: string, name?: string): Promise<Token> {
+  return authPost('/auth/signup/confirm', { phone, ...(code && { code }), password, ...(name?.trim() && { name: name.trim() }) });
+}
+
+/** Forgot password: the code goes by email when the account has one, else by SMS. */
+export async function requestReset(target: ResetTarget): Promise<{ channel: 'sms' | 'email'; to: string }> {
+  return authPost('/auth/password/reset/request', {
+    ...('email' in target ? { email: target.email.trim().toLowerCase() } : target),
+    app: 'buyer',
+  });
+}
+
+export async function confirmReset(target: ResetTarget, code: string, password: string): Promise<Token> {
+  return authPost('/auth/password/reset/confirm', { ...target, code, password, app: 'buyer' });
+}
+
+/** Email sign-in, step 1: auth-api checks the password, then emails a code. */
+export async function requestEmailCode(email: string, password: string): Promise<{ sent: boolean; expiresIn: number }> {
+  return authPost('/auth/email/request', { email: email.trim().toLowerCase(), password });
+}
+
+/** Email sign-in, step 2: the emailed code. */
+export async function verifyEmailCode(email: string, code: string): Promise<Token> {
+  return authPost('/auth/email/verify', { email, code });
+}
+
+/** Adding email sign-in to the signed-in account, step 1: a code to the email. */
+export async function requestEmailLink(email: string): Promise<{ sent: boolean; expiresIn: number }> {
+  return authPost('/auth/email/link/request', { email: email.trim().toLowerCase() });
+}
+
+/** Step 2: the code. Email sign-in then uses the account's password. */
+export async function confirmEmailLink(email: string, code: string): Promise<User> {
+  return authPost('/auth/email/link/confirm', { email, code });
+}
+
+/** Ends the other sessions; returns the new token for this one. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<Token> {
+  return authPost('/auth/password/change', { currentPassword, newPassword });
+}
+
+/** Logs out everywhere on auth-api, then forgets the login here (even when offline). */
+export async function logOut(): Promise<void> {
+  await authPost('/auth/logout').catch(() => undefined);
+  useStore.getState().setSession(null);
+}
+
+/** Clients renew a sign-in once its token is more than a day old. */
+export const RENEW_AFTER_SECONDS = 24 * 60 * 60;
+
+/** Seconds since the token was issued (read from its payload; the API checks the signature). */
+export function tokenAge(token: string): number {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return 0;
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const { iat } = JSON.parse(atob(base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '='))) as { iat?: unknown };
+    return typeof iat === 'number' ? Math.max(0, Math.floor(Date.now() / 1000) - iat) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Renews the login once it is over a day old, so a buyer using the app never has to sign in again. */
+export async function renewLogin(): Promise<void> {
+  const session = useStore.getState().session;
+  if (!session || tokenAge(session.token) < RENEW_AFTER_SECONDS) return;
+  // An ended session (401) signs out inside `request`; other failures keep the current token.
+  const renewed = await authPost<Token>('/auth/refresh').catch(() => null);
+  const current = useStore.getState().session;
+  if (renewed && current?.token === session.token) useStore.getState().setSession({ ...current, token: renewed.token });
+}
+
+/** The signed-in account, including its email if it added email sign-in. */
+export async function fetchMe(): Promise<User> {
+  return request('GET', '/me');
 }
 
 // Catalog (public)

@@ -8,4 +8,6 @@ export default defineConfig({
   clean: true,
   // Bundle workspace packages (they ship TypeScript source).
   noExternal: [/^@stroybazaar\//],
+  // Bundled CommonJS deps (e.g. multer, via @stroybazaar/server) call require(); ESM has none.
+  banner: { js: "import { createRequire } from \"node:module\"; const require = createRequire(import.meta.url);" },
 });

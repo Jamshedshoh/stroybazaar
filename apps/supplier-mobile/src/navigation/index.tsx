@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { AppState } from 'react-native';
 import React, { useEffect } from 'react';
-import { ApiError } from '@/api/client';
+import { ApiError, renewLogin } from '@/api/client';
 import { ErrorState, LoadingState } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { useT } from '@/i18n';
@@ -81,6 +82,15 @@ export default function RootNavigator() {
   const { token, supplierId, chooseSupplier } = useSession();
   const me = useMe();
   const error = me.error instanceof ApiError ? me.error : null;
+
+  useEffect(() => {
+    // Keep a login in regular use alive: renew on start and whenever the app comes back.
+    void renewLogin();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void renewLogin();
+    });
+    return () => subscription.remove();
+  }, [token]);
 
   useEffect(() => {
     // The chosen supplier no longer has this person as staff: choose again.

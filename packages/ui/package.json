@@ -10,6 +10,10 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@stroybazaar/api-client": "workspace:*",
+    "@stroybazaar/shared": "workspace:*"
+  },
   "peerDependencies": {
     "next": ">=16",
     "react": ">=19",

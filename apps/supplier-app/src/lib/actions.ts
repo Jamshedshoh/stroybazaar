@@ -1,26 +1,24 @@
 "use server";
 
-import { ApiRequestError, createApiClient, unwrap, type Api, type MediaApi, type SupplierApi } from "@stroybazaar/api-client";
+import { ApiRequestError, createAuthClient, signInStep, unwrap, type Auth, type MediaApi, type SupplierApi } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
+import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getViewer, mediaApi, supplierApi, SupplierSwitchedError } from "./api";
-import { API_URL } from "./config";
+import { AUTH_API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
-import { normalizePhone } from "./phone";
-import { clearToken, setActiveSupplier, setToken } from "./session";
+import { clearToken, getToken, setActiveSupplier, setToken } from "./session";
 
 export interface ActionState {
   ok?: boolean;
   error?: string;
 }
 
-export interface LoginState extends ActionState {
-  step: "phone" | "code";
-  phone?: string;
-}
+/** Where a sign-in (or adding an email) has got to; shared with the form in @stroybazaar/ui. */
+export type LoginState = SignInState;
 
 async function errorMessage(error: unknown) {
   if (error instanceof SupplierSwitchedError) return (await getI18n()).t("common.supplierSwitched");
@@ -51,32 +49,24 @@ async function mutate(paths: string[], run: () => Promise<unknown>): Promise<Act
 const safeNext = (value: FormDataEntryValue | null) =>
   typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 
-export async function requestOtp(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const phone = normalizePhone(text(form, "phone"));
-  try {
-    await unwrap(createApiClient(API_URL).POST("/auth/otp/request", { body: { phone } }));
-    return { step: "code", phone };
-  } catch (error) {
-    return { step: "phone", phone, error: await errorMessage(error) };
-  }
+/**
+ * Every step of the sign-in form (phone + password, first password, forgot password, email
+ * sign-in), chosen by the form's `intent`; redirects once signed in.
+ */
+export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const result = await signInStep(form, { authUrl: AUTH_API_URL, app: "supplier", allowSignUp: false, describe: refusalMessage });
+  if ("state" in result) return result.state;
+  await finishLogin(result.session, form);
+  return { step: "password" };
 }
 
-export async function verifyOtp(prev: LoginState, form: FormData): Promise<LoginState> {
-  const phone = text(form, "phone") || prev.phone || "";
-  let session: Api["AuthToken"];
-  try {
-    session = await unwrap(
-      createApiClient(API_URL).POST("/auth/otp/verify", {
-        body: { phone, code: text(form, "code"), app: "supplier" },
-      }),
-    );
-  } catch (error) {
-    // The api refuses numbers that aren't staff of a supplier, so no session is created.
-    if (error instanceof ApiRequestError && error.code === "NO_SUPPLIER") {
-      return { step: "code", phone, error: (await getI18n()).t("noAccess.body") };
-    }
-    return { step: "code", phone, error: await errorMessage(error) };
-  }
+// auth-api refuses accounts that aren't staff of a supplier, so no session is created.
+async function refusalMessage(error: unknown) {
+  if (error instanceof ApiRequestError && error.code === "NO_SUPPLIER") return (await getI18n()).t("noAccess.body");
+  return errorMessage(error);
+}
+
+async function finishLogin(session: Auth["AuthToken"], form: FormData) {
   await setToken(session.token, session.expiresAt);
   (await cookies()).set(LOCALE_COOKIE, session.user.language, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   // A supplier remembered from an earlier session may belong to someone else on this device.
@@ -84,6 +74,33 @@ export async function verifyOtp(prev: LoginState, form: FormData): Promise<Login
   const next = safeNext(form.get("next"));
   if (session.user.supplierIds.length > 1) redirect(`/choose?next=${encodeURIComponent(next)}`);
   redirect(next);
+}
+
+/** Adding email sign-in, step 1: a code to the new email (for the signed-in account). */
+export async function requestEmailLink(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  try {
+    await unwrap(createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/email/link/request", { body: { email } }));
+    return { step: "emailCode", email };
+  } catch (error) {
+    return { step: "email", email, error: await errorMessage(error) };
+  }
+}
+
+/** Adding email sign-in, step 2: the emailed code (email sign-in then uses the account's password). */
+export async function confirmEmailLink(prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get("email") ?? prev.email ?? "");
+  try {
+    await unwrap(
+      createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/email/link/confirm", {
+        body: { email, code: String(form.get("code") ?? "").trim() },
+      }),
+    );
+  } catch (error) {
+    return { step: "emailCode", email, error: await errorMessage(error) };
+  }
+  revalidatePath("/", "layout");
+  return { step: "emailCode", email, ok: true };
 }
 
 /** Works as the chosen supplier from now on (staff of several suppliers). */
@@ -98,7 +115,25 @@ export async function chooseSupplier(form: FormData) {
   redirect(safeNext(form.get("next")));
 }
 
+/** Changing the password ends other sessions, so this device keeps the new token. */
+export async function changePassword(_prev: LoginState, form: FormData): Promise<LoginState> {
+  try {
+    const session = await unwrap(
+      createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/password/change", {
+        body: { currentPassword: String(form.get("currentPassword") ?? ""), newPassword: String(form.get("newPassword") ?? "") },
+      }),
+    );
+    await setToken(session.token, session.expiresAt);
+  } catch (error) {
+    return { step: "password", error: await errorMessage(error) };
+  }
+  return { step: "password", ok: true };
+}
+
 export async function logout() {
+  // Ends every session of the account on auth-api; the cookie goes even if that fails.
+  const token = await getToken();
+  if (token) await createAuthClient(AUTH_API_URL, token).POST("/auth/logout").catch(() => undefined);
   await clearToken();
   await setActiveSupplier(null);
   redirect("/login");

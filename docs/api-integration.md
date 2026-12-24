@@ -36,14 +36,76 @@ or a tunnel.
 
 ## 2. Authentication
 
-The model specifies **SMS OTP phone login**. Flow:
+Sign-in is **phone + password**, so signing in costs no SMS. Sign-in is on auth-api
+(`http://localhost:4004/v1`, `EXPO_PUBLIC_AUTH_API_URL`); everything else is on api. Every sign-in
+route takes `app` (`"buyer"`, `"supplier"` or `"admin"`); auth-api refuses accounts the app is not
+for (403) and records the login in the user's login history.
 
-1. `POST /auth/otp/request` with `{ "phone": "+992925550101" }`
-2. `POST /auth/otp/verify` with `{ "phone": "...", "code": "123456" }`. The mobile app can omit
-   `app`, which defaults to `"buyer"`; that login creates the account on first use and is recorded
-   in the user's login history.
-3. Store the returned JWT and send `Authorization: Bearer <token>` on
-   protected requests.
+Passwords need 12+ characters including a special character (`422 WEAK_PASSWORD`,
+`details.reason` `short` or `special`). Five wrong passwords lock the account for 15 minutes
+(`429 ACCOUNT_LOCKED`, `details.retryAfter` in seconds).
+
+**Admin switches.** Admins choose in admin-app (**Sign-in settings**) whether phone sign-up and
+phone sign-in need an SMS code. auth-api reads the switches on every request, and each answer says
+whether a code step comes next, so clients never read the switches themselves:
+
+| Code at sign-up | Code at every sign-in | Phone verified? | Sign-in asks for |
+|---|---|---|---|
+| off | off | either | password only |
+| on | off | yes | password only |
+| on | off | no | password, then a code once (it marks the phone verified) |
+| any | on | either | password, then a code every time |
+
+**Sign in:** `POST /auth/password/login` with `{ "phone", "password", "app" }` answers either
+`AuthToken` (`{ token, expiresAt, user }`) or `CodeRequired`
+(`{ codeRequired: true, challengeToken, expiresIn, to }`, where `to` is the masked phone). Tell them
+apart by `codeRequired`. A wrong phone or password gets `401 INVALID_CREDENTIALS` and no code is
+sent. Store the JWT and send `Authorization: Bearer <token>` on protected requests to every API.
+
+**Sign-in code step:** `POST /auth/password/login/verify` with `{ "challengeToken", "code" }`
+returns `AuthToken`. "Send again" is `POST /auth/password/login/resend` with `{ "challengeToken" }`
+(at most 3 codes per 10 minutes; extra requests get the same answer and no SMS). The challenge token
+lasts 10 minutes, and a password reset or logout ends it: `401 CHALLENGE_INVALID` means the user
+enters the password again. A wrong code gets `401 OTP_INVALID` (5 tries per code).
+
+**Sign up (buyers):** `POST /auth/signup/request` with `{ "phone" }` answers
+`{ codeSent: true, expiresIn }` after texting a code, or `{ codeSent: false }` while the sign-up
+code is off (`409 PHONE_TAKEN`, nothing sent, if the phone has an account). Then
+`POST /auth/signup/confirm` with `{ "phone", "code"?, "password", "name"? }` creates the buyer and
+signs in. Send `code` only when one was sent. If the switch was turned on in between,
+`409 CODE_REQUIRED` means start again from the request.
+
+**Accounts without a password** (created before passwords): password login answers
+`409 PASSWORD_NOT_SET`. Then, once:
+
+1. `POST /auth/otp/request` with `{ "phone", "app" }` texts a code. Nothing is sent to unknown
+   phones (`404 NO_ACCOUNT`), to accounts the app is not for (403), or to accounts that already
+   have a password (`409 PASSWORD_SET`).
+2. `POST /auth/otp/verify` with `{ "phone", "code", "app" }` returns `{ setupToken }` (10 minutes).
+3. `POST /auth/password/setup` with `{ "setupToken", "password" }` saves it and signs in.
+
+**Forgot password:** `POST /auth/password/reset/request` with `{ "phone" }` or `{ "email" }` plus
+`app` sends a code by email if the account has one, else by SMS, and says which
+(`{ channel, to }`, masked). `POST /auth/password/reset/confirm` with the same phone or email,
+`code`, `password` and `app` saves the new password and signs in.
+
+**Sessions:** tokens last 30 days. Renew with `POST /auth/refresh` (authenticated) once a token
+is a day old, so people who use the app stay signed in. `POST /auth/logout`,
+`POST /auth/password/change` (`{ currentPassword, newPassword }`, returns a new token for this
+device) and a reset end every other session of the account: their tokens get `401 UNAUTHORIZED`.
+Treat only `401 UNAUTHORIZED` as "signed out"; a wrong current password is
+`401 INVALID_CREDENTIALS`.
+
+**Email sign-in** (second method, for accounts that added an email). Each sign-in needs the
+account's password and a fresh emailed code:
+
+1. `POST /auth/email/request` with `{ "email", "password" }`. A wrong password and an unknown email
+   both get `401 INVALID_CREDENTIALS`, and nothing is sent.
+2. `POST /auth/email/verify` with `{ "email", "code", "app" }` returns the same token.
+
+Adding the email, signed in: `POST /auth/email/link/request` with `{ "email" }`
+(`409 EMAIL_TAKEN` if another account has it), then `POST /auth/email/link/confirm` with
+`{ "email", "code" }`. `GET /me` shows the email.
 
 Add the token to the existing persisted Zustand store:
 
@@ -86,8 +148,8 @@ Public endpoints (catalog, suppliers, reviews) need no token. Everything under
 | `confirmReceipt(id)` | `POST /orders/{orderId}/confirm-receipt` | buyer | Idempotent; triggers commission + review prompt |
 | `submitReview(input)` | `POST /reviews` | buyer | One review per order |
 
-New endpoints the mock has no equivalent for: `POST /auth/otp/request`,
-`POST /auth/otp/verify`, `GET /me`, `PATCH /me` (name, language),
+New endpoints the mock has no equivalent for: the sign-in and sign-up routes on auth-api
+(section 2), `GET /me`, `PATCH /me` (name, language),
 `GET /rfqs/{rfqId}/quotes`, and for the supplier dashboard
 `POST /rfqs/{rfqId}/quotes`, `POST /products`, `PATCH /products/{productId}`.
 `GET /rfqs` and `GET /orders` accept an optional `status` filter and return
@@ -242,8 +304,8 @@ phase alongside the wallet payments work.
 ## 7. Try the API
 
 Start the stack (`podman compose up -d`, `pnpm db:seed`, `pnpm dev`), then open
-http://localhost:4000/docs. In development the OTP code is printed in the
-`api` console instead of being sent by SMS.
+http://localhost:4000/docs. In development SMS and email codes are printed in the
+auth-api console instead of being sent.
 
 The document is generated from the route definitions in `apps/api/src/routes`.
 To change the contract, change the route or its Zod schema in
@@ -262,10 +324,10 @@ pnpm --filter @stroybazaar/api openapi:export openapi.yaml
 Example requests:
 
 ```bash
-# Request an OTP
-curl -X POST http://localhost:4000/v1/auth/otp/request \
+# Sign in with phone + password
+curl -X POST http://localhost:4004/v1/auth/password/login \
   -H 'Content-Type: application/json' \
-  -d '{"phone":"+992925550101"}'
+  -d '{"phone":"+992925550101","password":"<password>","app":"buyer"}'
 
 # List products (Russian labels)
 curl http://localhost:4000/v1/products?categoryId=cement \
@@ -297,8 +359,10 @@ in `packages/db/prisma/schema.prisma`. Decisions behind the rules in section 5:
 - **Supplier accounts:** users sign up as buyers; an admin links them to a
   supplier with `PATCH /v1/users/{userId}` on `admin-api`. Only `verified`
   suppliers can quote. Suspended suppliers vanish from the catalog.
-- **OTP:** 6-digit codes, 5-minute expiry, 5 attempts, at most 3 SMS per phone
-  per 10 minutes (silently), plus a per-IP limit (`OTP_RATE_LIMIT`, default 10
-  per 15 minutes, `429`). Plug a real SMS provider into `apps/api/src/sms.ts`.
+- **OTP:** 6-digit codes, 5-minute expiry, 5 attempts, at most 3 codes per phone
+  or email (and purpose) per 10 minutes (silently), plus per-IP limits (`429`): `OTP_RATE_LIMIT` (default 10 per 15 minutes) on requests that send
+  a code, and `LOGIN_RATE_LIMIT` (default 30) on password and code checks. SMS is sent only for
+  sign-up, the one-time password setup and resets. Plug a real SMS provider into
+  `apps/auth-api/src/sms.ts`.
 - **Demo endpoint:** `POST /rfqs/{rfqId}/quotes/simulate` exists only when
   `DEMO_ENDPOINTS=true` or `NODE_ENV` is not `production`.

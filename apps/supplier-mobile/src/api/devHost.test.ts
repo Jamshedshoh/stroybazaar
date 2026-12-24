@@ -48,7 +48,7 @@ describe('API client on a phone', () => {
     const fetch = vi.fn(async () => new Response(JSON.stringify({ url: 'http://localhost:4003/media/1' })));
     vi.stubGlobal('fetch', fetch);
     const client = await import('./client');
-    expect(client.API_URL).toBe('http://192.168.1.65:4000/v1');
+    expect(client.AUTH_API_URL).toBe('http://192.168.1.65:4004/v1');
     expect(client.MEDIA_API_URL).toBe('http://192.168.1.65:4003/v1');
     await expect(client.supplier.get('/x')).resolves.toEqual({ url: 'http://192.168.1.65:4003/media/1' });
     expect((fetch.mock.calls[0] as unknown as [string])[0]).toBe('http://192.168.1.65:4002/v1/x');

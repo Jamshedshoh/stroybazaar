@@ -114,6 +114,9 @@ export const AdminUser = z
       .array(z.object({ id: z.string(), name: z.string() }))
       .openapi({ description: "Suppliers the user is staff of, oldest membership first." }),
     isBuyer: z.boolean().openapi({ description: "Has logged into the buyer app, or has placed an order or RFQ." }),
+    phoneVerified: z.boolean().openapi({
+      description: "An SMS code has proved the phone. False for buyers who signed up while the sign-up code was off.",
+    }),
     createdAt: DateTime.openapi({ description: "When the user registered." }),
     lastLoginAt: DateTime.nullable(),
     // Inline enum: `.nullable()` on the registered LoginApp would make that shared component nullable.
@@ -218,3 +221,22 @@ export const SupplierParams = z.object({ supplierId: z.string().min(1) });
 export const CategoryParams = z.object({ categoryId: z.string().min(1) });
 export const UserParams = z.object({ userId: z.string().min(1) });
 export const StaffParams = z.object({ supplierId: z.string().min(1), userId: z.string().min(1) });
+
+export const AuthSettings = z
+  .object({
+    signUpCode: z.boolean().openapi({
+      description: "New buyers prove the phone with an SMS code. While on, accounts that never did get a code once at their next sign-in.",
+    }),
+    signInCode: z.boolean().openapi({ description: "Every phone sign-in needs an SMS code after the password." }),
+    updatedAt: DateTime.nullable(),
+    updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
+    unverifiedUsers: z.number().int().openapi({ description: "Accounts whose phone no SMS code has proved." }),
+    smsDelivery: z.enum(["log", "provider"]).openapi({
+      description: "`log`: auth-api only writes SMS codes to its log (no provider connected). `provider`: codes are sent.",
+    }),
+  })
+  .openapi("AuthSettings");
+
+export const UpdateAuthSettings = z
+  .object({ signUpCode: z.boolean(), signInCode: z.boolean() })
+  .openapi("UpdateAuthSettings");

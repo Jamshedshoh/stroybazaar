@@ -1,0 +1,60 @@
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { prisma, type OtpChannel, type OtpPurpose } from "@stroybazaar/db";
+import { ApiError } from "@stroybazaar/server";
+
+export const OTP_TTL_SECONDS = 300;
+const OTP_MAX_ATTEMPTS = 5;
+// Codes sent to one phone or email per window and purpose; extra requests get the same response but no code.
+const OTP_PER_TARGET_LIMIT = 3;
+const OTP_PER_TARGET_WINDOW_MS = 10 * 60 * 1000;
+
+/** Which code: sent to `target` over `channel`, for `purpose` (and, to link an email, by `userId`). */
+export interface CodeFor {
+  target: string;
+  channel: OtpChannel;
+  purpose: OtpPurpose;
+  userId?: string;
+}
+
+const hashCode = (target: string, code: string) => createHash("sha256").update(`${target}:${code}`).digest("hex");
+
+export const invalidCode = () => new ApiError(401, "OTP_INVALID", "The code is invalid or has expired.");
+
+/** A new 6-digit code for `which`, or null when too many were sent to that target recently. */
+export async function issueCode(which: CodeFor): Promise<string | null> {
+  const recent = await prisma.otpCode.count({
+    where: {
+      target: which.target,
+      channel: which.channel,
+      purpose: which.purpose,
+      createdAt: { gt: new Date(Date.now() - OTP_PER_TARGET_WINDOW_MS) },
+    },
+  });
+  if (recent >= OTP_PER_TARGET_LIMIT) return null;
+  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+  await prisma.otpCode.create({
+    data: { ...which, codeHash: hashCode(which.target, code), expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000) },
+  });
+  return code;
+}
+
+/**
+ * Uses up the newest live code for `which` if `code` matches, else throws 401 OTP_INVALID. Wrong
+ * guesses count against the code, which locks after 5; a code works once, for its own purpose only.
+ */
+export async function consumeCode(which: CodeFor, code: string): Promise<void> {
+  const otp = await prisma.otpCode.findFirst({
+    where: { ...which, userId: which.userId ?? null, consumedAt: null, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!otp || otp.attempts >= OTP_MAX_ATTEMPTS) throw invalidCode();
+
+  const matches = timingSafeEqual(Buffer.from(otp.codeHash, "hex"), Buffer.from(hashCode(which.target, code), "hex"));
+  if (!matches) {
+    await prisma.otpCode.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
+    throw invalidCode();
+  }
+  // Consume atomically so a code can only be used once, even under concurrent requests.
+  const consumed = await prisma.otpCode.updateMany({ where: { id: otp.id, consumedAt: null }, data: { consumedAt: new Date() } });
+  if (consumed.count === 0) throw invalidCode();
+}

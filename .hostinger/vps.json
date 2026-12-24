@@ -1,0 +1,7 @@
+{
+  "virtual_machine_id": 1349257,
+  "ipv4": "187.77.6.137",
+  "domain": "187-77-6-137.sslip.io",
+  "deploy": "ssh",
+  "project_name": "stroybazaar"
+}

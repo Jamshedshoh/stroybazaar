@@ -14,6 +14,7 @@ import { registerStaffRoutes } from "./routes/staff";
 import { registerStatsRoutes } from "./routes/stats";
 import { registerSupplierRoutes } from "./routes/suppliers";
 import { registerUserRoutes } from "./routes/users";
+import { registerSettingsRoutes } from "./routes/settings";
 
 export function buildApi() {
   const api = new ApiRouter();
@@ -23,6 +24,7 @@ export function buildApi() {
   registerCatalogRoutes(api);
   registerUserRoutes(api);
   registerOrderRoutes(api);
+  registerSettingsRoutes(api);
   return api;
 }
 
@@ -32,7 +34,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       title: "StroyBazaar Admin API",
       version: "0.2.0",
       description:
-        "Platform management for StroyBazaar staff. Every endpoint requires a JWT for a user with the `admin` role. Tokens come from `POST /v1/auth/otp/verify` on the public API.",
+        "Platform management for StroyBazaar staff. Every endpoint requires a JWT for a user with the `admin` role. Tokens come from auth-api: `POST /v1/auth/password/login` (phone + password) or the other sign-in routes there.",
     },
     servers: [{ url: `${publicUrl}/v1`, description: "This server" }],
     tags: [
@@ -42,6 +44,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       { name: "Users" },
       { name: "Orders" },
       { name: "Commissions" },
+      { name: "Settings", description: "Sign-in switches auth-api follows" },
     ],
   });
 }

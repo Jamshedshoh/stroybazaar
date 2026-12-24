@@ -541,6 +541,8 @@ export interface paths {
                     type?: components["schemas"]["UserType"];
                     /** @description Only staff of this supplier. */
                     supplierId?: string;
+                    /** @description `false`: only accounts whose phone no SMS code has proved; `true`: only verified ones. */
+                    phoneVerified?: "true" | "false";
                     /** @description `registered`: newest first. `lastLogin`: most recent login first, never-logged-in last. */
                     sort?: components["schemas"]["UserSort"];
                 };
@@ -618,7 +620,7 @@ export interface paths {
         head?: never;
         /**
          * Change a user's name or make them a moderator
-         * @description Users are multirole: anyone can buy, supplier staff links are managed with `/suppliers/{supplierId}/staff`, and this sets whether they are a moderator. Users sign up through `POST /auth/otp/verify` on the public API.
+         * @description Users are multirole: anyone can buy, supplier staff links are managed with `/suppliers/{supplierId}/staff`, and this sets whether they are a moderator. Buyers sign up through `POST /auth/signup/request` and `/auth/signup/confirm` on auth-api.
          *
          *     **Roles:** admin
          */
@@ -759,6 +761,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-in switches
+         * @description Whether phone sign-up and phone sign-in need an SMS code. auth-api reads them on every request.
+         *
+         *     **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthSettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        /**
+         * Change the sign-in switches
+         * @description Takes effect at once for every app. Records the admin who changed them.
+         *
+         *     **Roles:** admin
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAuthSettings"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthSettings"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -859,6 +939,8 @@ export interface components {
             }[];
             /** @description Has logged into the buyer app, or has placed an order or RFQ. */
             isBuyer: boolean;
+            /** @description An SMS code has proved the phone. False for buyers who signed up while the sign-up code was off. */
+            phoneVerified: boolean;
             /**
              * Format: date-time
              * @description When the user registered.
@@ -1000,6 +1082,30 @@ export interface components {
             amount: number;
             /** Format: date-time */
             createdAt: string;
+        };
+        AuthSettings: {
+            /** @description New buyers prove the phone with an SMS code. While on, accounts that never did get a code once at their next sign-in. */
+            signUpCode: boolean;
+            /** @description Every phone sign-in needs an SMS code after the password. */
+            signInCode: boolean;
+            /** Format: date-time */
+            updatedAt: string | null;
+            updatedBy: {
+                id: string;
+                name: string | null;
+                phone: string;
+            } | null;
+            /** @description Accounts whose phone no SMS code has proved. */
+            unverifiedUsers: number;
+            /**
+             * @description `log`: auth-api only writes SMS codes to its log (no provider connected). `provider`: codes are sent.
+             * @enum {string}
+             */
+            smsDelivery: "log" | "provider";
+        };
+        UpdateAuthSettings: {
+            signUpCode: boolean;
+            signInCode: boolean;
         };
     };
     responses: {

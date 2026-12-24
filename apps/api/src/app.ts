@@ -7,43 +7,36 @@ import {
 } from "@stroybazaar/server";
 import cors from "cors";
 import express from "express";
-import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
-import { registerAuthRoutes } from "./routes/auth";
 import { registerCatalogRoutes } from "./routes/catalog";
+import { registerMeRoutes } from "./routes/me";
 import { registerOrderRoutes } from "./routes/orders";
 import { registerReviewRoutes } from "./routes/reviews";
 import { registerRfqRoutes } from "./routes/rfqs";
 import { registerSupplierRoutes } from "./routes/suppliers";
-import { consoleSmsSender, type SmsSender } from "./sms";
 
 export interface AppOptions {
-  sms?: SmsSender;
   /** Enables `POST /rfqs/{rfqId}/quotes/simulate`. */
   demoEndpoints?: boolean;
   /** Commission accrued on receipt confirmation, as a fraction of the order total. */
   commissionRate?: number;
-  /** Max OTP requests per IP per 15 minutes. */
-  otpRateLimit?: number;
   /** Public base URL, used as the server in the OpenAPI document. */
   publicUrl?: string;
 }
 
 export function defaultOptions(): Required<AppOptions> {
   return {
-    sms: consoleSmsSender,
     demoEndpoints: process.env.DEMO_ENDPOINTS
       ? process.env.DEMO_ENDPOINTS === "true"
       : process.env.NODE_ENV !== "production",
     commissionRate: Number(process.env.COMMISSION_RATE ?? 0.02),
-    otpRateLimit: Number(process.env.OTP_RATE_LIMIT ?? 10),
     publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,
   };
 }
 
 export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
-  registerAuthRoutes(api, options.sms);
+  registerMeRoutes(api);
   registerCatalogRoutes(api);
   registerSupplierRoutes(api);
   registerRfqRoutes(api, options);
@@ -72,7 +65,7 @@ export function buildDocument(api: ApiRouter, options: Required<AppOptions>) {
     },
     servers: [{ url: `${publicUrl}/v1`, description: "This server" }],
     tags: [
-      { name: "Auth", description: "Phone/SMS OTP login (business model section 11)" },
+      { name: "Auth", description: "The signed-in user's profile. Sign-in and sign-up (phone + password) are on auth-api, which issues the token." },
       { name: "Catalog" },
       { name: "Suppliers" },
       { name: "RFQ", description: "Wholesale request-for-quote flow" },
@@ -99,18 +92,6 @@ export function createApp(overrides: AppOptions = {}) {
   });
   app.use(openApiDocs(() => buildDocument(api, config)));
 
-  app.use(
-    "/v1/auth/otp",
-    rateLimit({
-      windowMs: 15 * 60 * 1000,
-      limit: config.otpRateLimit,
-      standardHeaders: "draft-8",
-      legacyHeaders: false,
-      handler: (_req, res) => {
-        res.status(429).json({ code: "TOO_MANY_REQUESTS", message: "Too many login attempts. Try again later." });
-      },
-    }),
-  );
   app.use("/v1", authenticate, api.router);
 
   app.use(notFoundHandler);
