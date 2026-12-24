@@ -305,3 +305,33 @@ describe("admin-api", () => {
     expect(orders.body.items[0]).toMatchObject({ buyerPhone: "+992925550101", supplierName: "S", commission: null });
   });
 });
+
+describe("sign-in settings", () => {
+  it("admin reads default auth settings", async () => {
+    const res = await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200);
+    expect(res.body).toMatchObject({ signUpCode: true, signInCode: false, updatedBy: null, smsDelivery: "log", unverifiedUsers: 0 });
+  });
+
+  it("admin saves switches and is recorded", async () => {
+    await http().put("/v1/settings/auth").set(bearer(adminToken)).send({ signUpCode: false, signInCode: true }).expect(200);
+    const res = await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200);
+    expect(res.body).toMatchObject({ signUpCode: false, signInCode: true, updatedBy: { id: adminId, phone: "+992900000009" } });
+    expect(res.body.updatedAt).toEqual(expect.any(String));
+  });
+
+  it("buyer can't read or change auth settings", async () => {
+    await http().get("/v1/settings/auth").set(bearer(buyerToken)).expect(403);
+    await http().put("/v1/settings/auth").set(bearer(buyerToken)).send({ signUpCode: false, signInCode: false }).expect(403);
+  });
+
+  it("user list shows phoneVerified and filters unverified", async () => {
+    const unverified = await prisma.user.create({ data: { phone: "+992925550555" } });
+    const all = await http().get("/v1/users").set(bearer(adminToken)).expect(200);
+    expect(all.body.items.find((u: { id: string }) => u.id === unverified.id).phoneVerified).toBe(false);
+    expect(all.body.items.find((u: { id: string }) => u.id === adminId).phoneVerified).toBe(true);
+    const filtered = await http().get("/v1/users?phoneVerified=false").set(bearer(adminToken)).expect(200);
+    expect(filtered.body.items.map((u: { id: string }) => u.id)).toEqual([unverified.id]);
+    const settings = await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200);
+    expect(settings.body.unverifiedUsers).toBe(1);
+  });
+});
