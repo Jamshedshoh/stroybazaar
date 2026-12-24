@@ -1,4 +1,3 @@
-import { passwordProblem } from '@stroybazaar/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -9,8 +8,8 @@ import { Field, FormError } from './Field';
 import { Button } from './ui';
 
 /**
- * Adding or changing email sign-in for the signed-in account, as on the supplier website:
- * the email, a code sent to it, then a password of 12+ characters with a special character.
+ * Adding or changing email sign-in for the signed-in account, as on the supplier website: the
+ * email, then a code sent to it. Email sign-in uses the account's password.
  */
 export function EmailSignInCard({ email }: { email: string | null }) {
   const { t } = useT();
@@ -20,13 +19,11 @@ export function EmailSignInCard({ email }: { email: string | null }) {
   const [address, setAddress] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState('');
-  const [password, setPassword] = useState('');
-  const problem = password ? passwordProblem(password) : null;
 
-  const reset = () => {
+  const close = () => {
+    setOpen(false);
     setSentTo(null);
     setCode('');
-    setPassword('');
     send.reset();
     confirm.reset();
   };
@@ -35,12 +32,11 @@ export function EmailSignInCard({ email }: { email: string | null }) {
     onSuccess: setSentTo,
   });
   const confirm = useMutation({
-    mutationFn: (to: string) => auth.confirmEmailLink(to, code, password),
+    mutationFn: (to: string) => auth.confirmEmailLink(to, code),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['me'] });
       setSaved(true);
-      setOpen(false);
-      reset();
+      close();
     },
   });
 
@@ -69,7 +65,7 @@ export function EmailSignInCard({ email }: { email: string | null }) {
           <Field label={t('emailSignIn.address')} value={address} onChangeText={setAddress} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
           <FormError message={send.error?.message} />
           <Button label={t('emailSignIn.sendCode')} icon="mail-outline" disabled={send.isPending || !address.includes('@')} onPress={() => send.mutate()} />
-          <Button label={t('emailSignIn.cancel')} variant="outline" small style={styles.gap} onPress={() => { setOpen(false); reset(); }} />
+          <Button label={t('emailSignIn.cancel')} variant="outline" small style={styles.gap} onPress={close} />
         </>
       ) : (
         <>
@@ -82,23 +78,9 @@ export function EmailSignInCard({ email }: { email: string | null }) {
             autoComplete="one-time-code"
             placeholder="000000"
           />
-          <Field
-            label={t('emailSignIn.password')}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="new-password"
-            error={problem ? t(problem === 'short' ? 'password.short' : 'password.special') : null}
-          />
-          <Text style={styles.hint}>{t('emailSignIn.passwordHint')}</Text>
           <FormError message={confirm.error?.message} />
-          <Button
-            label={t('emailSignIn.save')}
-            icon="checkmark"
-            disabled={confirm.isPending || code.length !== 6 || !password || Boolean(problem)}
-            onPress={() => confirm.mutate(sentTo)}
-          />
-          <Button label={t('emailSignIn.cancel')} variant="outline" small style={styles.gap} onPress={() => { setOpen(false); reset(); }} />
+          <Button label={t('emailSignIn.save')} icon="checkmark" disabled={confirm.isPending || code.length !== 6} onPress={() => confirm.mutate(sentTo)} />
+          <Button label={t('emailSignIn.cancel')} variant="outline" small style={styles.gap} onPress={close} />
         </>
       )}
     </View>

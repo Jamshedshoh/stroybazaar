@@ -9,6 +9,8 @@ interface Session {
   /** The supplier this phone works as; sent as X-Supplier-Id. */
   supplierId: string | null;
   signIn: (token: string, phone: string) => void;
+  /** The same login with a new token (renewal, password change): cached data stays. */
+  replaceToken: (token: string) => void;
   chooseSupplier: (supplierId: string | null) => void;
   signOut: () => void;
 }
@@ -24,6 +26,7 @@ export const useSession = create<Session>()(
         queryClient.clear();
         set({ token, phone, supplierId: null });
       },
+      replaceToken: (token) => set({ token }),
       chooseSupplier: (supplierId) => {
         queryClient.clear();
         set({ supplierId });

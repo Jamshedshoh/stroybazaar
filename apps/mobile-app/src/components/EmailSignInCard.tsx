@@ -1,4 +1,3 @@
-import { passwordProblem } from '@stroybazaar/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
@@ -9,8 +8,8 @@ import { colors, radius, spacing } from '@/theme';
 import { Button, Card } from './ui';
 
 /**
- * Adding or changing email sign-in for the signed-in buyer: the email, a code sent to it, then a
- * password of 12+ characters with a special character.
+ * Adding or changing email sign-in for the signed-in buyer: the email, then a code sent to it.
+ * Email sign-in uses the account's password.
  */
 export function EmailSignInCard() {
   const { t } = useTranslation();
@@ -24,14 +23,11 @@ export function EmailSignInCard() {
   const [address, setAddress] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState('');
-  const [password, setPassword] = useState('');
-  const problem = password ? passwordProblem(password) : null;
 
   const close = () => {
     setOpen(false);
     setSentTo(null);
     setCode('');
-    setPassword('');
     send.reset();
     confirm.reset();
   };
@@ -40,7 +36,7 @@ export function EmailSignInCard() {
     onSuccess: setSentTo,
   });
   const confirm = useMutation({
-    mutationFn: (to: string) => confirmEmailLink(to, code, password),
+    mutationFn: (to: string) => confirmEmailLink(to, code),
     onSuccess: (user) => {
       client.setQueryData(['me', token], user);
       setSaved(true);
@@ -98,22 +94,10 @@ export function EmailSignInCard() {
             placeholderTextColor={colors.muted}
             accessibilityLabel={t('emailSignIn.code')}
           />
-          <Text style={styles.label}>{t('emailSignIn.password')}</Text>
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="new-password"
-            style={styles.input}
-            accessibilityLabel={t('emailSignIn.password')}
-          />
-          <Text style={problem ? styles.error : styles.hint}>
-            {problem ? t(problem === 'short' ? 'emailSignIn.passwordShort' : 'emailSignIn.passwordSpecial') : t('emailSignIn.passwordHint')}
-          </Text>
           <Button
             label={t('emailSignIn.save')}
             icon="checkmark"
-            disabled={confirm.isPending || code.length !== 6 || !password || Boolean(problem)}
+            disabled={confirm.isPending || code.length !== 6}
             onPress={() => confirm.mutate(sentTo)}
           />
           <Button label={t('emailSignIn.cancel')} variant="outline" small style={styles.gap} onPress={close} />
