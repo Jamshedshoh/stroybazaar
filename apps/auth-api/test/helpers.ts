@@ -94,3 +94,8 @@ export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 export async function setPassword(phone: string, password: string) {
   await prisma.user.update({ where: { phone }, data: { passwordHash: await hashPassword(password) } });
 }
+
+/** Sets the admin sign-in switches (row id 1); anything left out keeps its default. */
+export async function setSwitches(values: Partial<{ signUpCode: boolean; signInCode: boolean }>) {
+  await prisma.authSettings.upsert({ where: { id: 1 }, update: values, create: { id: 1, ...values } });
+}

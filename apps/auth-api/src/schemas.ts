@@ -109,8 +109,22 @@ export const PasswordLogin = z.object({ phone: Phone, password: Password, app: A
 
 export const SignUpRequest = z.object({ phone: Phone }).openapi("SignUpRequest");
 
+export const SignUpRequestResult = z
+  .object({
+    codeSent: z.boolean().openapi({
+      description: "True: an SMS code was sent (or throttled), so confirm with it. False: the sign-up code is turned off; confirm without one.",
+    }),
+    expiresIn: z.number().int().optional().openapi({ example: 300, description: "Seconds the code lives, when one was sent" }),
+  })
+  .openapi("SignUpRequestResult");
+
 export const SignUpConfirm = z
-  .object({ phone: Phone, code: Code, password: Password, name: z.string().trim().min(1).max(100).optional() })
+  .object({
+    phone: Phone,
+    code: Code.optional().openapi({ description: "Required while the sign-up code is on; ignored while it is off." }),
+    password: Password,
+    name: z.string().trim().min(1).max(100).optional(),
+  })
   .openapi("SignUpConfirm");
 
 export const EmailSignInRequest = z.object({ email: Email, password: Password }).openapi("EmailSignInRequest");

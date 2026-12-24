@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { conflict, type ApiRouter } from "@stroybazaar/server";
+import { conflict, loadAuthSettings, type ApiRouter } from "@stroybazaar/server";
 import { membershipsInclude } from "../account";
 import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
 import { assertStrongPassword, hashPassword } from "../password";
@@ -9,27 +9,31 @@ import type { SmsSender } from "../sms";
 
 const phoneTaken = () => conflict("PHONE_TAKEN", "This phone number is already registered. Log in instead.");
 
-/** Buyer sign-up: one SMS code proves the phone, then the account gets a password. */
+/**
+ * Buyer sign-up. While the admins' sign-up code is on, one SMS code proves the phone before the
+ * account exists; while it is off, the account is created with phone and password only, unverified.
+ */
 export function registerSignUpRoutes(api: ApiRouter, sms: SmsSender) {
   api.route({
     method: "post",
     path: "/auth/signup/request",
     tags: ["Auth"],
-    summary: "Start a buyer sign-up: SMS a code to a new phone number",
+    summary: "Start a buyer sign-up: SMS a code to a new phone number, if the sign-up code is on",
     description:
-      "A registered number gets 409 `PHONE_TAKEN` and no SMS. At most 3 codes per number per 10 minutes (extra requests get the same response). Rate limited per IP.",
+      "A registered number gets 409 `PHONE_TAKEN` and no SMS. While the sign-up code is on, an SMS code is sent (`codeSent: true`; at most 3 per number per 10 minutes, extra requests get the same response); while it is off, nothing is sent (`codeSent: false`) and the client goes straight to `POST /auth/signup/confirm`. Rate limited per IP.",
     access: "public",
     body: S.SignUpRequest,
-    response: { status: 200, description: "Code sent (or throttled).", schema: S.OtpRequestResult },
+    response: { status: 200, description: "Whether a code was sent.", schema: S.SignUpRequestResult },
     errors: [409, 429],
     handler: async ({ body, req }) => {
       if (await prisma.user.findUnique({ where: { phone: body.phone }, select: { id: true } })) throw phoneTaken();
+      if (!(await loadAuthSettings()).signUpCode) return { codeSent: false };
       const code = await issueCode({ target: body.phone, channel: "sms", purpose: "signup" });
       if (code) {
         await sms.send(body.phone, `StroyBazaar code: ${code}`);
         console.info(`[auth] sign-up code phone=${body.phone} ip=${req.ip}`);
       } else console.warn(`[auth] sign-up code throttled phone=${body.phone} ip=${req.ip}`);
-      return { sent: true, expiresIn: OTP_TTL_SECONDS };
+      return { codeSent: true, expiresIn: OTP_TTL_SECONDS };
     },
   });
 
@@ -37,19 +41,28 @@ export function registerSignUpRoutes(api: ApiRouter, sms: SmsSender) {
     method: "post",
     path: "/auth/signup/confirm",
     tags: ["Auth"],
-    summary: "Finish a buyer sign-up with the SMS code and a password",
+    summary: "Finish a buyer sign-up with a password (and the SMS code, if the sign-up code is on)",
     description:
-      "The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). Creates the buyer account and signs in. From then on the account signs in with phone and password, without SMS.",
+      "The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). While the sign-up code is on, `code` is required (409 `CODE_REQUIRED` without one: request a code again) and the account is created with a verified phone; while it is off, `code` is ignored and the phone stays unverified. Creates the buyer account and signs in.",
     access: "public",
     body: S.SignUpConfirm,
     response: { status: 200, description: "Account created and signed in.", schema: S.AuthToken },
     errors: [401, 409, 422, 429],
     handler: async ({ body, req }) => {
       assertStrongPassword(body.password);
-      await consumeCode({ target: body.phone, channel: "sms", purpose: "signup" }, body.code);
+      const { signUpCode } = await loadAuthSettings();
+      if (signUpCode) {
+        if (!body.code) throw conflict("CODE_REQUIRED", "Sign-up now needs an SMS code. Request one first.");
+        await consumeCode({ target: body.phone, channel: "sms", purpose: "signup" }, body.code);
+      }
       if (await prisma.user.findUnique({ where: { phone: body.phone }, select: { id: true } })) throw phoneTaken();
       const user = await prisma.user.create({
-        data: { phone: body.phone, name: body.name ?? null, passwordHash: await hashPassword(body.password) },
+        data: {
+          phone: body.phone,
+          name: body.name ?? null,
+          passwordHash: await hashPassword(body.password),
+          phoneVerifiedAt: signUpCode ? new Date() : null,
+        },
         include: membershipsInclude,
       });
       return startSession(user, "buyer", `phone=${body.phone} sign-up ip=${req.ip}`);
