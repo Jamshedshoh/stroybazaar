@@ -70,6 +70,12 @@ const Password = z.string().min(1).max(256).openapi({ format: "password" });
 
 export const PasswordLogin = z.object({ phone: Phone, password: Password, app: App }).openapi("PasswordLogin");
 
+export const SignUpRequest = z.object({ phone: Phone }).openapi("SignUpRequest");
+
+export const SignUpConfirm = z
+  .object({ phone: Phone, code: Code, password: Password, name: z.string().trim().min(1).max(100).optional() })
+  .openapi("SignUpConfirm");
+
 export const EmailSignInRequest = z.object({ email: Email, password: Password }).openapi("EmailSignInRequest");
 
 export const EmailVerify = z

@@ -136,6 +136,8 @@ describe("server", () => {
       "/auth/otp/request",
       "/auth/otp/verify",
       "/auth/password/login",
+      "/auth/signup/confirm",
+      "/auth/signup/request",
     ]);
   });
 

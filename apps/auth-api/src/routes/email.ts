@@ -1,20 +1,15 @@
 import { prisma } from "@stroybazaar/db";
-import { ApiError, conflict, unprocessable, type ApiRouter } from "@stroybazaar/server";
-import { passwordProblem } from "@stroybazaar/shared";
+import { ApiError, conflict, type ApiRouter } from "@stroybazaar/server";
 import { checkAppAccess, membershipsInclude, serializeUser } from "../account";
 import type { EmailSender } from "../email";
 import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
 import { checkAccountPassword } from "../lockout";
-import { hashPassword } from "../password";
+import { assertStrongPassword, hashPassword } from "../password";
 import * as S from "../schemas";
 import { startSession } from "../session";
 
 const invalidCredentials = () => new ApiError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
 
-const WEAK_PASSWORD = {
-  short: "The password needs at least 12 characters.",
-  special: "The password needs at least one special character, such as ! ? - # or @.",
-} as const;
 
 /**
  * Email sign-in, a second way into an account that signs in by phone: the user adds an email and
@@ -103,8 +98,7 @@ export function registerEmailRoutes(api: ApiRouter, email: EmailSender) {
     response: { status: 200, description: "Saved; the updated account.", schema: S.User },
     errors: [409],
     handler: async ({ body, user }) => {
-      const problem = passwordProblem(body.password);
-      if (problem) throw unprocessable("WEAK_PASSWORD", WEAK_PASSWORD[problem], { reason: problem });
+      assertStrongPassword(body.password);
       await assertEmailFree(body.email, user.id);
       await consumeCode({ target: body.email, channel: "email", purpose: "link_email", userId: user.id }, body.code);
       const updated = await prisma.user.update({

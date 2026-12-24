@@ -7,6 +7,7 @@ import { consoleEmailSender, type EmailSender } from "./email";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerEmailRoutes } from "./routes/email";
 import { registerPasswordRoutes } from "./routes/password";
+import { registerSignUpRoutes } from "./routes/signup";
 import { consoleSmsSender, type SmsSender } from "./sms";
 
 export interface AppOptions {
@@ -32,6 +33,7 @@ export function buildApi(options: Required<AppOptions>) {
   registerAuthRoutes(api, options.sms);
   registerEmailRoutes(api, options.email);
   registerPasswordRoutes(api);
+  registerSignUpRoutes(api, options.sms);
   return api;
 }
 

@@ -1,3 +1,5 @@
+import { unprocessable } from "@stroybazaar/server";
+import { passwordProblem } from "@stroybazaar/shared";
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
@@ -31,4 +33,15 @@ export async function checkPassword(password: string, stored: string | null): Pr
     maxmem: MAX_MEM,
   });
   return timingSafeEqual(actual, expected) && stored !== null;
+}
+
+const WEAK_PASSWORD = {
+  short: "The password needs at least 12 characters.",
+  special: "The password needs at least one special character, such as ! ? - # or @.",
+} as const;
+
+/** 422 `WEAK_PASSWORD` (with `details.reason`) unless the password follows the shared rule. */
+export function assertStrongPassword(password: string) {
+  const problem = passwordProblem(password);
+  if (problem) throw unprocessable("WEAK_PASSWORD", WEAK_PASSWORD[problem], { reason: problem });
 }
