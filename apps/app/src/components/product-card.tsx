@@ -54,12 +54,12 @@ export function ProductCard({
         alt={product.imageCaption ? text(product.imageCaption) : ""}
         className="aspect-[4/3]"
       />
-      <div className="flex flex-1 flex-col gap-1 p-4">
+      <div className="flex flex-1 flex-col gap-1 p-3 wrap-anywhere sm:p-4">
         <h3 className="font-medium leading-snug group-hover:text-brand-700">{text(product.name)}</h3>
         {supplierName && <p className="text-sm text-stone-500">{supplierName}</p>}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-3">
           <p>
-            <span className="text-lg font-semibold">{money(product.price)}</span>{" "}
+            <span className="text-base font-semibold sm:text-lg">{money(product.price)}</span>{" "}
             <span className="text-sm text-stone-500">{t("product.perUnit", { unit: text(product.unit) })}</span>
           </p>
           {bestTier && (

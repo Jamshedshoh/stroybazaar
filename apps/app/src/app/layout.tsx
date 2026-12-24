@@ -21,8 +21,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <I18nProvider locale={locale} dictionary={dictionaries[locale]}>
           <CartProvider>
             <Header />
-            <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-            <footer className="border-t border-stone-200 py-8 text-center text-sm text-stone-500">
+            <main className="mx-auto max-w-6xl px-4 py-4 sm:py-8">{children}</main>
+            <footer className="border-t border-stone-200 px-4 py-8 text-center text-sm text-stone-500">
               StroyBazaar · {t("brand.tagline")}
             </footer>
           </CartProvider>

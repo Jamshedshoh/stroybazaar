@@ -39,7 +39,7 @@ export default async function CatalogPage({
   return (
     <>
       <PageHeader title={t("catalog.title")} subtitle={t("catalog.results", { count: products.length })} />
-      <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
+      <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside>
           <nav className="flex gap-1 overflow-x-auto lg:flex-col">
             {[{ id: undefined, icon: "", label: t("catalog.all") }, ...categories.map((c) => ({ id: c.id, icon: c.icon, label: text(c.name) }))].map(
@@ -63,7 +63,7 @@ export default async function CatalogPage({
         <div className="space-y-6">
           <form className="flex gap-2" action="/catalog">
             {category && <input type="hidden" name="category" value={category} />}
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
               <input name="q" defaultValue={search} placeholder={t("catalog.search")} className={`${inputClass} pl-9`} />
             </div>
@@ -73,7 +73,7 @@ export default async function CatalogPage({
           {products.length === 0 ? (
             <EmptyState>{t("catalog.empty")}</EmptyState>
           ) : (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
               {products.map((product) => (
                 <ProductCard
                   key={product.id}
