@@ -21,10 +21,10 @@ const Email = z
 
 const Code = z.string().regex(/^\d{6}$/).openapi({ example: "123456" });
 
-const App = z.enum(["buyer", "supplier", "admin"]).default("buyer").openapi({
-  description:
-    "The app logging in. `buyer` (web or mobile) creates the account on first login. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403 and no account is created.",
-});
+const APP_DESCRIPTION =
+  "The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.";
+const AppName = z.enum(["buyer", "supplier", "admin"]);
+const App = AppName.default("buyer").openapi({ description: APP_DESCRIPTION });
 
 export const User = z
   .object({
@@ -49,7 +49,7 @@ export const AuthToken = z
   })
   .openapi("AuthToken");
 
-export const OtpRequest = z.object({ phone: Phone }).openapi("OtpRequest");
+export const OtpRequest = z.object({ phone: Phone, app: AppName.openapi({ description: APP_DESCRIPTION }) }).openapi("OtpRequest");
 
 export const OtpRequestResult = z
   .object({
@@ -67,6 +67,15 @@ export const OtpVerify = z
   .openapi("OtpVerifyRequest");
 
 const Password = z.string().min(1).max(256).openapi({ format: "password" });
+
+export const SetupTokenResult = z
+  .object({
+    setupToken: z.string().openapi({ description: "Good only for `POST /auth/password/setup`, for 10 minutes." }),
+    expiresIn: z.number().int().openapi({ example: 600, description: "Seconds" }),
+  })
+  .openapi("SetupTokenResult");
+
+export const PasswordSetup = z.object({ setupToken: z.string().min(1), password: Password }).openapi("PasswordSetup");
 
 export const PasswordLogin = z.object({ phone: Phone, password: Password, app: App }).openapi("PasswordLogin");
 

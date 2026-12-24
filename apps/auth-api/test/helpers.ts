@@ -47,15 +47,29 @@ export async function seedAccounts() {
 
 export type LoginApp = "buyer" | "supplier" | "admin";
 
-/** Requests a code and verifies it for `app`, returning the raw response. */
-export async function verify(phone: string, app?: LoginApp) {
-  await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
-  return http().post("/v1/auth/otp/verify").send({ phone, code: lastCodeFor(phone), ...(app && { app }) });
+/** The password `login` gives accounts that sign in for the first time. */
+export const TEST_PASSWORD = "Strong-pass-123";
+
+/** Requests an SMS code and verifies it for `app`, returning the raw response (a setup token). */
+export async function verify(phone: string, app: LoginApp = "buyer") {
+  await http().post("/v1/auth/otp/request").send({ phone, app }).expect(200);
+  return http().post("/v1/auth/otp/verify").send({ phone, code: lastCodeFor(phone), app });
 }
 
-/** Full OTP login, reading the code from the captured SMS. */
-export async function login(phone: string, app?: LoginApp) {
-  const res = await verify(phone, app);
+/**
+ * Signs in to `app`: an account without a password sets `TEST_PASSWORD` first (code, then setup),
+ * one with a password signs in with it.
+ */
+export async function login(phone: string, app: LoginApp = "buyer") {
+  const account = await prisma.user.findUnique({ where: { phone }, select: { passwordHash: true } });
+  let res;
+  if (account?.passwordHash) {
+    res = await http().post("/v1/auth/password/login").send({ phone, password: TEST_PASSWORD, app });
+  } else {
+    const verified = await verify(phone, app);
+    if (verified.status !== 200) throw new Error(`Verify failed: ${verified.status} ${JSON.stringify(verified.body)}`);
+    res = await http().post("/v1/auth/password/setup").send({ setupToken: verified.body.setupToken, password: TEST_PASSWORD });
+  }
   if (res.status !== 200) throw new Error(`Login failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body as { token: string; user: { id: string } };
 }

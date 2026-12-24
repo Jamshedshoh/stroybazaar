@@ -4,8 +4,21 @@ import SwaggerParser from "@apidevtools/swagger-parser";
 import type { OpenAPI } from "openapi-types";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
-import { http, lastCodeFor, login, resetDatabase, seedAccounts, verify } from "./helpers";
-import request from "supertest";
+import { SignJWT } from "jose";
+import {
+  bearer,
+  http,
+  lastCodeFor,
+  login,
+  resetDatabase,
+  seedAccounts,
+  sent,
+  setPassword,
+  TEST_PASSWORD,
+  verify,
+  type LoginApp,
+} from "./helpers";
+import supertest from "supertest";
 
 let world: Awaited<ReturnType<typeof seedAccounts>>;
 
@@ -14,14 +27,53 @@ beforeEach(async () => {
   world = await seedAccounts();
 });
 
-describe("auth", () => {
-  const phone = "+992925559999";
+describe("first sign-in: code, then a password", () => {
+  const buyer = "+992925550101";
+  const stranger = "+992925559999";
+  const request = (phone: string, app: LoginApp = "buyer") => http().post("/v1/auth/otp/request").send({ phone, app });
 
-  it("logs in with an SMS code and creates a buyer", async () => {
-    const { token, user } = await login(phone);
-    expect(user).toMatchObject({ phone, email: null, role: "buyer", language: "ru", name: null, supplierIds: [] });
-    // The token is the one every other API accepts.
-    expect(await verifyAccessToken(token)).toEqual({ userId: user.id, tv: 0 });
+  it("codes go only to accounts that can use the app", async () => {
+    expect((await request(stranger).expect(404)).body.code).toBe("NO_ACCOUNT");
+    expect((await request(buyer, "supplier").expect(403)).body.code).toBe("NO_SUPPLIER");
+    expect((await request(buyer, "admin").expect(403)).body.code).toBe("NOT_A_MODERATOR");
+    await setPassword(buyer, TEST_PASSWORD);
+    expect((await request(buyer).expect(409)).body.code).toBe("PASSWORD_SET");
+    expect(sent).toEqual([]);
+  });
+
+  it("verify returns a setup token, not a session", async () => {
+    const res = await verify(buyer).then((r) => r.ok ? r : Promise.reject(r.body));
+    expect(res.body).toEqual({ setupToken: expect.any(String), expiresIn: 600 });
+    expect(await verifyAccessToken(res.body.setupToken)).toBeNull();
+    await http().post("/v1/auth/email/link/request").set(bearer(res.body.setupToken)).send({ email: "a@example.com" }).expect(401);
+    expect(await prisma.login.count()).toBe(0);
+  });
+
+  it("setting the password signs in and ends code sign-in", async () => {
+    const { body } = await verify(buyer);
+    const res = await http().post("/v1/auth/password/setup").send({ setupToken: body.setupToken, password: TEST_PASSWORD }).expect(200);
+    expect(res.body.user).toMatchObject({ phone: buyer, email: null, role: "buyer", supplierIds: [] });
+    expect(await verifyAccessToken(res.body.token)).toEqual({ userId: res.body.user.id, tv: 0 });
+    expect((await request(buyer).expect(409)).body.code).toBe("PASSWORD_SET");
+    await http().post("/v1/auth/password/setup").send({ setupToken: body.setupToken, password: TEST_PASSWORD }).expect(409);
+  });
+
+  it("refuses a weak password at setup", async () => {
+    const { body } = await verify(buyer);
+    const res = await http().post("/v1/auth/password/setup").send({ setupToken: body.setupToken, password: "too-short" }).expect(422);
+    expect(res.body.code).toBe("WEAK_PASSWORD");
+  });
+
+  it("an expired setup token is refused", async () => {
+    const { id } = await prisma.user.findUniqueOrThrow({ where: { phone: buyer } });
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET ?? "dev-only-insecure-jwt-secret-change-me");
+    const expired = await new SignJWT({ typ: "setup", app: "buyer" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject(id)
+      .setExpirationTime(Math.floor(Date.now() / 1000) - 60)
+      .sign(secret);
+    const res = await http().post("/v1/auth/password/setup").send({ setupToken: expired, password: TEST_PASSWORD }).expect(401);
+    expect(res.body.code).toBe("SETUP_INVALID");
   });
 
   it("returns staff's suppliers with the login", async () => {
@@ -30,92 +82,65 @@ describe("auth", () => {
   });
 
   it("records each login with the app it came from", async () => {
-    await login(phone);
-    await login(phone, "buyer");
+    await login(buyer);
+    await login(buyer, "buyer");
     const user = await prisma.user.findUniqueOrThrow({
-      where: { phone },
+      where: { phone: buyer },
       include: { logins: { orderBy: { createdAt: "asc" } } },
     });
     expect(user.logins.map((l) => l.app)).toEqual(["buyer", "buyer"]);
     expect(user.lastLoginAt).toEqual(user.logins[1]!.createdAt);
   });
 
-  it("lets supplier staff into the supplier app and refuses everyone else", async () => {
+  it("lets staff and moderators set up and log into their apps and the buyer site", async () => {
     await login("+992900000001", "supplier");
-    const staff = await prisma.user.findUniqueOrThrow({ where: { phone: "+992900000001" }, include: { logins: true } });
-    expect(staff.logins.map((l) => l.app)).toEqual(["supplier"]);
-
-    const before = await prisma.login.count();
-    const buyer = await verify("+992925550101", "supplier");
-    expect(buyer.status).toBe(403);
-    expect(buyer.body.code).toBe("NO_SUPPLIER");
-    expect(buyer.body.token).toBeUndefined();
-
-    // An unknown number gets no account from a supplier-app login.
-    const stranger = await verify(phone, "supplier");
-    expect(stranger.body.code).toBe("NO_SUPPLIER");
-    expect(await prisma.user.count({ where: { phone } })).toBe(0);
-    expect(await prisma.login.count()).toBe(before);
-  });
-
-  it("lets only moderators into the admin app", async () => {
     await login("+992900000009", "admin");
-    const before = await prisma.login.count();
-    const buyer = await verify("+992925550101", "admin");
-    expect(buyer.status).toBe(403);
-    expect(buyer.body.code).toBe("NOT_A_MODERATOR");
-    const stranger = await verify(phone, "admin");
-    expect(stranger.body.code).toBe("NOT_A_MODERATOR");
-    expect(await prisma.user.count({ where: { phone } })).toBe(0);
-    expect(await prisma.login.count()).toBe(before);
-  });
-
-  it("lets staff and moderators log into the buyer site too", async () => {
     await login("+992900000001", "buyer");
     await login("+992900000009", "buyer");
-    expect(await prisma.login.count({ where: { app: "buyer", user: { phone: { in: ["+992900000001", "+992900000009"] } } } })).toBe(2);
+    const apps = await prisma.login.findMany({ select: { app: true }, orderBy: { createdAt: "asc" } });
+    expect(apps.map((l) => l.app)).toEqual(["supplier", "admin", "buyer", "buyer"]);
   });
 
   it("rejects a wrong code, then a reused code", async () => {
-    await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
-    const code = lastCodeFor(phone);
+    await request(buyer).expect(200);
+    const code = lastCodeFor(buyer);
     const wrong = await http()
       .post("/v1/auth/otp/verify")
-      .send({ phone, code: code === "111111" ? "222222" : "111111" })
+      .send({ phone: buyer, code: code === "111111" ? "222222" : "111111", app: "buyer" })
       .expect(401);
     expect(wrong.body.code).toBe("OTP_INVALID");
 
-    await http().post("/v1/auth/otp/verify").send({ phone, code }).expect(200);
-    const reused = await http().post("/v1/auth/otp/verify").send({ phone, code }).expect(401);
+    await http().post("/v1/auth/otp/verify").send({ phone: buyer, code, app: "buyer" }).expect(200);
+    const reused = await http().post("/v1/auth/otp/verify").send({ phone: buyer, code, app: "buyer" }).expect(401);
     expect(reused.body).toMatchObject({ code: "OTP_INVALID" });
   });
 
   it("locks a code after too many wrong attempts", async () => {
-    await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
-    const code = lastCodeFor(phone);
+    await request(buyer).expect(200);
+    const code = lastCodeFor(buyer);
     const wrong = code === "111111" ? "222222" : "111111";
-    for (let i = 0; i < 5; i++) await http().post("/v1/auth/otp/verify").send({ phone, code: wrong }).expect(401);
-    await http().post("/v1/auth/otp/verify").send({ phone, code }).expect(401);
+    for (let i = 0; i < 5; i++) await http().post("/v1/auth/otp/verify").send({ phone: buyer, code: wrong, app: "buyer" }).expect(401);
+    await http().post("/v1/auth/otp/verify").send({ phone: buyer, code, app: "buyer" }).expect(401);
   });
 
   it("throttles SMS per phone without revealing it", async () => {
     for (let i = 0; i < 5; i++) {
-      const res = await http().post("/v1/auth/otp/request").send({ phone }).expect(200);
+      const res = await request(buyer).expect(200);
       expect(res.body).toEqual({ sent: true, expiresIn: 300 });
     }
-    expect(await prisma.otpCode.count({ where: { target: phone } })).toBe(3);
+    expect(await prisma.otpCode.count({ where: { target: buyer } })).toBe(3);
   });
 
   it("validates the phone format", async () => {
-    const res = await http().post("/v1/auth/otp/request").send({ phone: "12345" }).expect(422);
+    const res = await request("12345").expect(422);
     expect(res.body.code).toBe("VALIDATION_ERROR");
   });
 
   it("limits code requests per IP", async () => {
-    const limited = request(createApp({ otpRateLimit: 2, sms: { send: async () => {} } }));
-    await limited.post("/v1/auth/otp/request").send({ phone }).expect(200);
-    await limited.post("/v1/auth/otp/request").send({ phone }).expect(200);
-    const res = await limited.post("/v1/auth/otp/request").send({ phone }).expect(429);
+    const limited = supertest(createApp({ otpRateLimit: 2, sms: { send: async () => {} } }));
+    await limited.post("/v1/auth/otp/request").send({ phone: buyer, app: "buyer" }).expect(200);
+    await limited.post("/v1/auth/otp/request").send({ phone: buyer, app: "buyer" }).expect(200);
+    const res = await limited.post("/v1/auth/otp/request").send({ phone: buyer, app: "buyer" }).expect(429);
     expect(res.body.code).toBe("TOO_MANY_REQUESTS");
   });
 });
@@ -136,6 +161,7 @@ describe("server", () => {
       "/auth/otp/request",
       "/auth/otp/verify",
       "/auth/password/login",
+      "/auth/password/setup",
       "/auth/signup/confirm",
       "/auth/signup/request",
     ]);

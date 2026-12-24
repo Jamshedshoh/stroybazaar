@@ -1,9 +1,10 @@
 import { prisma } from "@stroybazaar/db";
 import { passwordProblem } from "@stroybazaar/shared";
 import { beforeEach, describe, expect, it } from "vitest";
-import { bearer, emailed, http, lastEmailCodeFor, login, resetDatabase, seedAccounts, sent } from "./helpers";
+import { bearer, emailed, http, lastEmailCodeFor, login, resetDatabase, seedAccounts, sent, TEST_PASSWORD } from "./helpers";
 
-const PASSWORD = "Cement-yard-2026";
+// The password `login` sets, so phone sign-in keeps working after an email is added.
+const PASSWORD = TEST_PASSWORD;
 const BUYER = "+992925550101";
 
 beforeEach(async () => {
