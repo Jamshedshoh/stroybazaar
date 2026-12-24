@@ -11,7 +11,8 @@ export type SignInStep =
   | "email"
   | "emailCode"
   | "signup"
-  | "signupCode";
+  | "signupCode"
+  | "loginCode";
 
 export interface SignInState {
   step: SignInStep;
@@ -19,8 +20,12 @@ export interface SignInState {
   email?: string;
   /** From the setup code, for setting the first password. */
   setupToken?: string;
-  /** Where a reset code went, masked (`a***@example.com`). */
+  /** Where a reset or sign-in code went, masked (`a***@example.com`, `+992*****0101`). */
   sentTo?: string;
+  /** From a password answer that needs an SMS code too, for `/auth/password/login/verify`. */
+  challengeToken?: string;
+  /** The sign-up code is off: the sign-up form asks for no code. */
+  signupWithoutCode?: boolean;
   channel?: "sms" | "email";
   error?: string;
   /** Adding an email or changing the password: saved. */
@@ -76,8 +81,29 @@ export async function signInStep(
       const r = await attempt({ step: "password", phone }, () =>
         unwrap(auth.POST("/auth/password/login", { body: { phone: phone!, password, app } })),
       );
-      if (r.ok) return { session: r.value };
+      if (r.ok) {
+        if ("codeRequired" in r.value) {
+          return { state: { step: "loginCode", phone, challengeToken: r.value.challengeToken, sentTo: r.value.to } };
+        }
+        return { session: r.value };
+      }
       if (r.error instanceof ApiRequestError && r.error.code === "PASSWORD_NOT_SET") return { state: { step: "needsSetup", phone } };
+      return { state: r.state };
+    }
+    case "loginVerify":
+    case "loginResend": {
+      const challengeToken = field("challengeToken");
+      const onCode: SignInState = { step: "loginCode", phone, challengeToken, sentTo: field("sentTo") || undefined };
+      if (intent === "loginResend") {
+        const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/resend", { body: { challengeToken } })));
+        return { state: r.ok ? { ...onCode, sentTo: r.value.to } : r.state };
+      }
+      const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/verify", { body: { challengeToken, code } })));
+      if (r.ok) return { session: r.value };
+      // The 10 minutes ran out, or a reset or logout came meanwhile: enter the password again.
+      if (r.error instanceof ApiRequestError && r.error.code === "CHALLENGE_INVALID") {
+        return { state: { step: "password", phone, error: r.state.error } };
+      }
       return { state: r.state };
     }
     case "setupRequest": {
@@ -126,13 +152,24 @@ export async function signInStep(
       if (!ctx.allowSignUp) throw new Error("Sign-up is only for buyers.");
       if (intent === "signupRequest") {
         const r = await attempt({ step: "signup", phone }, () => unwrap(auth.POST("/auth/signup/request", { body: { phone: phone! } })));
-        return { state: r.ok ? { step: "signupCode", phone } : r.state };
+        if (!r.ok) return { state: r.state };
+        return { state: { step: "signupCode", phone, ...(!r.value.codeSent && { signupWithoutCode: true }) } };
       }
       const name = field("name").trim() || undefined;
-      const r = await attempt({ step: "signupCode", phone }, () =>
-        unwrap(auth.POST("/auth/signup/confirm", { body: { phone: phone!, code, password, ...(name && { name }) } })),
+      const withoutCode = field("signupWithoutCode") === "1";
+      const r = await attempt({ step: "signupCode", phone, ...(withoutCode && { signupWithoutCode: true }) }, () =>
+        unwrap(
+          auth.POST("/auth/signup/confirm", {
+            body: { phone: phone!, password, ...(!withoutCode && { code }), ...(name && { name }) },
+          }),
+        ),
       );
-      return r.ok ? { session: r.value } : { state: r.state };
+      if (r.ok) return { session: r.value };
+      // The sign-up code was turned on meanwhile: start again from the phone, which sends one.
+      if (r.error instanceof ApiRequestError && r.error.code === "CODE_REQUIRED") {
+        return { state: { step: "signup", phone, error: r.state.error } };
+      }
+      return { state: r.state };
     }
     default:
       throw new Error(`Unknown sign-in step: ${intent}`);

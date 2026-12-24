@@ -1,3 +1,4 @@
+import { prisma } from "@stroybazaar/db";
 import { forbidden } from "@stroybazaar/server";
 
 export type LoginApp = "buyer" | "supplier" | "admin";
@@ -39,3 +40,8 @@ export const serializeUser = (user: UserRow) => ({
   language: user.language,
   supplierIds: user.memberships.map((m) => m.supplierId),
 });
+
+/** Records that an SMS code just proved the account's phone; the first proof is kept. */
+export async function markPhoneVerified(userId: string) {
+  await prisma.user.updateMany({ where: { id: userId, phoneVerifiedAt: null }, data: { phoneVerifiedAt: new Date() } });
+}

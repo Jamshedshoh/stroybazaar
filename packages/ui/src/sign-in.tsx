@@ -40,6 +40,8 @@ export type SignInTextKey =
   | "login.resetSentSms"
   | "login.resetSave"
   | "login.back"
+  | "login.codeSentTo"
+  | "login.resend"
   | "password.short"
   | "password.special";
 
@@ -49,6 +51,7 @@ export type SignUpTextKey =
   | "login.noAccount"
   | "login.signUp"
   | "signup.name"
+  | "signup.continue"
   | "signup.create"
   | "signup.haveAccount";
 
@@ -106,7 +109,7 @@ export function SignInForm({
   );
 }
 
-/** Buyer sign-up: phone, one SMS code, then a password (and an optional name). */
+/** Buyer sign-up: phone, one SMS code (while the admins' sign-up code is on), then a password (and an optional name). */
 export function SignUpForm({
   t,
   next,
@@ -248,11 +251,17 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
             ? t(state.channel === "email" ? "login.resetSentEmail" : "login.resetSentSms", { to: state.sentTo ?? "" })
             : t("login.codeSent", { phone: state.phone ?? "" });
       const withPassword = state.step === "signupCode" || state.step === "resetCode";
+      // The admins turned the sign-up code off: phone and password only.
+      const withoutCode = state.step === "signupCode" && state.signupWithoutCode;
       return (
         <form action={action} className="space-y-4">
-          {hidden({ intent, phone: state.phone, email: state.email, sentTo: state.sentTo })}
-          <p className="text-sm text-stone-600">{sent}</p>
-          <CodeField label={t(state.step === "emailCode" || state.channel === "email" ? "login.emailCode" : "login.code")} hint={devCodeHint} />
+          {hidden({ intent, phone: state.phone, email: state.email, sentTo: state.sentTo, signupWithoutCode: withoutCode ? "1" : undefined })}
+          {!withoutCode && (
+            <>
+              <p className="text-sm text-stone-600">{sent}</p>
+              <CodeField label={t(state.step === "emailCode" || state.channel === "email" ? "login.emailCode" : "login.code")} hint={devCodeHint} />
+            </>
+          )}
           {state.step === "signupCode" && (
             <Field label={t("signup.name")}>
               <input name="name" autoComplete="name" className={inputClass} />
@@ -269,6 +278,28 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
               ? back({ step: "signup", phone: state.phone })
               : back(state.email ? { step: "email", email: state.email } : { step: "password", phone: state.phone })}
         </form>
+      );
+    }
+    case "loginCode": {
+      const codeStep = { phone: state.phone, challengeToken: state.challengeToken, sentTo: state.sentTo };
+      return (
+        <div className="space-y-4">
+          <form action={action} className="space-y-4">
+            {hidden({ intent: "loginVerify", ...codeStep })}
+            <p className="text-sm text-stone-600">{t("login.codeSentTo", { to: state.sentTo ?? "" })}</p>
+            <CodeField label={t("login.code")} hint={devCodeHint} />
+            {error}
+            <SubmitButton className="w-full">{t("login.verify")}</SubmitButton>
+          </form>
+          {/* Its own form: the code field above is required, and asking again needs no code. */}
+          <form action={action}>
+            {hidden({ intent: "loginResend", ...codeStep })}
+            <SubmitButton variant="ghost" className="w-full">
+              {t("login.resend")}
+            </SubmitButton>
+          </form>
+          {back({ step: "password", phone: state.phone })}
+        </div>
       );
     }
     case "setupPassword":
@@ -311,7 +342,8 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
           {hidden({ intent: "signupRequest" })}
           {phoneField}
           {error}
-          <SubmitButton className="w-full">{t("login.sendCode")}</SubmitButton>
+          {/* Whether a code is sent is the admins' switch, so the button doesn't promise one. */}
+          <SubmitButton className="w-full">{t("signup.continue")}</SubmitButton>
         </form>
       );
   }

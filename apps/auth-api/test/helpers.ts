@@ -39,9 +39,9 @@ export async function seedAccounts() {
   const supplier = await prisma.supplier.create({
     data: { name: "Cement Yard", status: "verified", location: t("Khujand"), phones: ["+992 1"], languages: ["ru"] },
   });
-  await prisma.user.create({ data: { phone: "+992900000001", memberships: { create: { supplierId: supplier.id } } } });
-  await prisma.user.create({ data: { phone: "+992900000009", role: "admin" } });
-  await prisma.user.create({ data: { phone: "+992925550101" } });
+  await prisma.user.create({ data: { phone: "+992900000001", phoneVerifiedAt: new Date(), memberships: { create: { supplierId: supplier.id } } } });
+  await prisma.user.create({ data: { phone: "+992900000009", role: "admin", phoneVerifiedAt: new Date() } });
+  await prisma.user.create({ data: { phone: "+992925550101", phoneVerifiedAt: new Date() } });
   return { supplier };
 }
 
@@ -93,4 +93,9 @@ export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 /** Gives the account with this phone a password, as if it had set one. */
 export async function setPassword(phone: string, password: string) {
   await prisma.user.update({ where: { phone }, data: { passwordHash: await hashPassword(password) } });
+}
+
+/** Sets the admin sign-in switches (row id 1); anything left out keeps its default. */
+export async function setSwitches(values: Partial<{ signUpCode: boolean; signInCode: boolean }>) {
+  await prisma.authSettings.upsert({ where: { id: 1 }, update: values, create: { id: 1, ...values } });
 }

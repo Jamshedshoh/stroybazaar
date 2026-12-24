@@ -107,10 +107,50 @@ export const PasswordChange = z.object({ currentPassword: Password, newPassword:
 
 export const PasswordLogin = z.object({ phone: Phone, password: Password, app: App }).openapi("PasswordLogin");
 
+const ChallengeToken = z.string().min(1).openapi({ description: "From `CodeRequired`; good for 10 minutes." });
+const MaskedTo = z.string().openapi({ example: "+992*****0101", description: "Where the code went, masked" });
+
+export const CodeRequired = z
+  .object({
+    codeRequired: z.literal(true),
+    challengeToken: ChallengeToken,
+    expiresIn: z.number().int().openapi({ example: 300, description: "Seconds the code lives" }),
+    to: MaskedTo,
+  })
+  .openapi("CodeRequired", {
+    description: "The password was right, and an SMS code is needed too: send it with `POST /auth/password/login/verify`.",
+  });
+
+export const PasswordLoginResult = z
+  .union([AuthToken, CodeRequired])
+  .openapi("PasswordLoginResult", { description: "Signed in (`AuthToken`), or a code step comes next (`CodeRequired`)." });
+
+export const LoginCodeVerify = z.object({ challengeToken: ChallengeToken, code: Code }).openapi("LoginCodeVerify");
+
+export const LoginCodeResend = z.object({ challengeToken: ChallengeToken }).openapi("LoginCodeResend");
+
+export const LoginCodeResent = z
+  .object({ sent: z.literal(true), expiresIn: z.number().int().openapi({ example: 300 }), to: MaskedTo })
+  .openapi("LoginCodeResent");
+
 export const SignUpRequest = z.object({ phone: Phone }).openapi("SignUpRequest");
 
+export const SignUpRequestResult = z
+  .object({
+    codeSent: z.boolean().openapi({
+      description: "True: an SMS code was sent (or throttled), so confirm with it. False: the sign-up code is turned off; confirm without one.",
+    }),
+    expiresIn: z.number().int().optional().openapi({ example: 300, description: "Seconds the code lives, when one was sent" }),
+  })
+  .openapi("SignUpRequestResult");
+
 export const SignUpConfirm = z
-  .object({ phone: Phone, code: Code, password: Password, name: z.string().trim().min(1).max(100).optional() })
+  .object({
+    phone: Phone,
+    code: Code.optional().openapi({ description: "Required while the sign-up code is on; ignored while it is off." }),
+    password: Password,
+    name: z.string().trim().min(1).max(100).optional(),
+  })
   .openapi("SignUpConfirm");
 
 export const EmailSignInRequest = z.object({ email: Email, password: Password }).openapi("EmailSignInRequest");

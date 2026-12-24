@@ -14,6 +14,7 @@ import { registerStaffRoutes } from "./routes/staff";
 import { registerStatsRoutes } from "./routes/stats";
 import { registerSupplierRoutes } from "./routes/suppliers";
 import { registerUserRoutes } from "./routes/users";
+import { registerSettingsRoutes } from "./routes/settings";
 
 export function buildApi() {
   const api = new ApiRouter();
@@ -23,6 +24,7 @@ export function buildApi() {
   registerCatalogRoutes(api);
   registerUserRoutes(api);
   registerOrderRoutes(api);
+  registerSettingsRoutes(api);
   return api;
 }
 
@@ -42,6 +44,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       { name: "Users" },
       { name: "Orders" },
       { name: "Commissions" },
+      { name: "Settings", description: "Sign-in switches auth-api follows" },
     ],
   });
 }

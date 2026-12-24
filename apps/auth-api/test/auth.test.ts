@@ -184,6 +184,8 @@ describe("server", () => {
       "/auth/otp/verify",
       "/auth/password/change",
       "/auth/password/login",
+      "/auth/password/login/resend",
+      "/auth/password/login/verify",
       "/auth/password/reset/confirm",
       "/auth/password/reset/request",
       "/auth/password/setup",

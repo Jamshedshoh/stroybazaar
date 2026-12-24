@@ -32,6 +32,7 @@ export function serializeUser(user: UserWithActivity): z.input<typeof S.AdminUse
     language: user.language,
     suppliers: user.memberships.map((m) => m.supplier),
     isBuyer: user._count.logins + user._count.orders + user._count.rfqs > 0,
+    phoneVerified: user.phoneVerifiedAt !== null,
     createdAt: user.createdAt.toISOString(),
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     lastLoginApp: lastLogin?.app ?? null,
@@ -51,6 +52,10 @@ export function registerUserRoutes(api: ApiRouter) {
       phone: z.string().trim().min(1).optional().openapi({ description: "Phone number prefix or fragment." }),
       type: S.UserType.optional(),
       supplierId: z.string().min(1).optional().openapi({ description: "Only staff of this supplier." }),
+      phoneVerified: z
+        .enum(["true", "false"])
+        .optional()
+        .openapi({ description: "`false`: only accounts whose phone no SMS code has proved; `true`: only verified ones." }),
       sort: S.UserSort.default("registered").openapi({
         description: "`registered`: newest first. `lastLogin`: most recent login first, never-logged-in last.",
       }),
@@ -62,6 +67,7 @@ export function registerUserRoutes(api: ApiRouter) {
           query.type ? typeWhere[query.type] : {},
           query.supplierId ? { memberships: { some: { supplierId: query.supplierId } } } : {},
           query.phone ? { phone: { contains: query.phone } } : {},
+          query.phoneVerified ? { phoneVerifiedAt: query.phoneVerified === "true" ? { not: null } : null } : {},
         ],
       };
       const orderBy: Prisma.UserOrderByWithRelationInput[] =

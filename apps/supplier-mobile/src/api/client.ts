@@ -95,6 +95,8 @@ export const media = {
 
 type ResetTarget = { phone: string } | { email: string };
 type Session = { token: string };
+/** The password was right and an SMS code is needed too. */
+export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string };
 const publicAuth = <T>(path: string, body: unknown) => call<T>(AUTH_API_URL, path, { method: 'POST', body, asSupplier: false });
 const signedInAuth = <T>(path: string, body?: unknown) => call<T>(AUTH_API_URL, path, { method: 'POST', body });
 
@@ -104,8 +106,16 @@ const signedInAuth = <T>(path: string, body?: unknown) => call<T>(AUTH_API_URL, 
  * (403 NO_SUPPLIER) and records logins as supplier-app logins, as for the supplier website.
  */
 export const auth = {
-  /** Phone + password: no SMS. 409 PASSWORD_NOT_SET for accounts that must set one first. */
-  passwordLogin: (phone: string, password: string) => publicAuth<Session>('/auth/password/login', { phone, password, app: 'supplier' }),
+  /**
+   * Phone + password. Answers a session, or `codeRequired` when the admins' switches ask for an SMS
+   * code too (then verifyLoginCode). 409 PASSWORD_NOT_SET for accounts that must set one first.
+   */
+  passwordLogin: (phone: string, password: string) =>
+    publicAuth<Session | CodeRequired>('/auth/password/login', { phone, password, app: 'supplier' }),
+  /** The code step of a sign-in. 401 CHALLENGE_INVALID: enter the password again. */
+  verifyLoginCode: (challengeToken: string, code: string) => publicAuth<Session>('/auth/password/login/verify', { challengeToken, code }),
+  /** Sends the sign-in code again (throttled like every code). */
+  resendLoginCode: (challengeToken: string) => publicAuth<{ to: string }>('/auth/password/login/resend', { challengeToken }),
   /** One SMS code for an account that has no password yet. */
   requestSetupCode: (phone: string) => publicAuth<{ sent: boolean }>('/auth/otp/request', { phone, app: 'supplier' }),
   verifySetupCode: (phone: string, code: string) =>

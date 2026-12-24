@@ -63,6 +63,24 @@ describe('API client', () => {
     expect(init.headers).not.toHaveProperty('Authorization');
   });
 
+  it('passwordLogin passes a codeRequired answer through', async () => {
+    const answer = { codeRequired: true, challengeToken: 'c-1', expiresIn: 300, to: '+992*****0001' };
+    vi.stubGlobal('fetch', respond(200, answer));
+    expect(await auth.passwordLogin('+992900000001', 'Cement-yard-2026')).toEqual(answer);
+  });
+
+  it('verifyLoginCode posts challengeToken and code to /auth/password/login/verify', async () => {
+    const fetch = respond(200, { token: 't3' });
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.verifyLoginCode('c-1', '123456')).toEqual({ token: 't3' });
+    await auth.resendLoginCode('c-1');
+    const calls = (fetch.mock.calls as unknown as [string, RequestInit][]).map(([url, init]) => [url, JSON.parse(String(init.body))]);
+    expect(calls).toEqual([
+      ['http://localhost:4004/v1/auth/password/login/verify', { challengeToken: 'c-1', code: '123456' }],
+      ['http://localhost:4004/v1/auth/password/login/resend', { challengeToken: 'c-1' }],
+    ]);
+  });
+
   it('setup and reset calls hit the right paths', async () => {
     const fetch = respond(200, { setupToken: 'st' });
     vi.stubGlobal('fetch', fetch);

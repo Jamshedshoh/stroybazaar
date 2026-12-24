@@ -1,0 +1,195 @@
+# Production stack for one VPS behind an existing Traefik (the n8n project's, on network n8n_default,
+# cert resolver mytlschallenge). Run from this folder with a .env beside it (see deploy/README.md):
+#   docker build -t stroybazaar:latest ..  &&  docker compose -f compose.prod.yaml up -d
+name: stroybazaar
+
+x-app: &app
+  image: stroybazaar:latest
+  pull_policy: never
+  restart: always
+  networks: [internal, proxy]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+x-api-env: &api-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://stroybazaar:${POSTGRES_PASSWORD}@postgres:5432/stroybazaar?schema=public
+  MONGO_URL: mongodb://mongo:27017/stroybazaar
+  JWT_SECRET: ${JWT_SECRET}
+  MEDIA_PUBLIC_URL: https://media-api.${BASE_DOMAIN}
+
+x-web-env: &web-env
+  NODE_ENV: production
+  API_URL: http://api:4000/v1
+  AUTH_API_URL: http://auth-api:4004/v1
+  ADMIN_API_URL: http://admin-api:4001/v1
+  SUPPLIER_API_URL: http://supplier-api:4002/v1
+  MEDIA_API_URL: http://media-api:4003/v1
+  SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
+
+services:
+  postgres:
+    image: postgres:17
+    restart: always
+    networks: [internal]
+    environment:
+      POSTGRES_USER: stroybazaar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: stroybazaar
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stroybazaar -d stroybazaar"]
+      interval: 5s
+      retries: 20
+
+  mongo:
+    image: mongo:8
+    restart: always
+    networks: [internal]
+    volumes: [mongodata:/data/db]
+
+  migrate:
+    image: stroybazaar:latest
+    pull_policy: never
+    networks: [internal]
+    working_dir: /repo/packages/db
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment: *api-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    working_dir: /repo/apps/api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4000"
+      PUBLIC_URL: https://api.${BASE_DOMAIN}
+      COMMISSION_RATE: ${COMMISSION_RATE:-0.02}
+      DEMO_ENDPOINTS: ${DEMO_ENDPOINTS:-false}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-api.rule: Host(`api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-api.entrypoints: web,websecure
+      traefik.http.routers.sb-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-api.loadbalancer.server.port: "4000"
+
+  admin-api:
+    <<: *app
+    working_dir: /repo/apps/admin-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4001"
+      PUBLIC_URL: https://admin-api.${BASE_DOMAIN}
+      ADMIN_APP_ORIGIN: https://admin.${BASE_DOMAIN}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-admin-api.rule: Host(`admin-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-admin-api.entrypoints: web,websecure
+      traefik.http.routers.sb-admin-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-admin-api.loadbalancer.server.port: "4001"
+
+  supplier-api:
+    <<: *app
+    working_dir: /repo/apps/supplier-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4002"
+      PUBLIC_URL: https://supplier-api.${BASE_DOMAIN}
+      SUPPLIER_APP_ORIGIN: https://supplier.${BASE_DOMAIN}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-supplier-api.rule: Host(`supplier-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-supplier-api.entrypoints: web,websecure
+      traefik.http.routers.sb-supplier-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-supplier-api.loadbalancer.server.port: "4002"
+
+  media-api:
+    <<: *app
+    working_dir: /repo/apps/media-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4003"
+      PUBLIC_URL: https://media-api.${BASE_DOMAIN}
+      MEDIA_CORS_ORIGINS: https://app.${BASE_DOMAIN},https://admin.${BASE_DOMAIN},https://supplier.${BASE_DOMAIN}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-media-api.rule: Host(`media-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-media-api.entrypoints: web,websecure
+      traefik.http.routers.sb-media-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-media-api.loadbalancer.server.port: "4003"
+
+  auth-api:
+    <<: *app
+    working_dir: /repo/apps/auth-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4004"
+      PUBLIC_URL: https://auth-api.${BASE_DOMAIN}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-auth-api.rule: Host(`auth-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-auth-api.entrypoints: web,websecure
+      traefik.http.routers.sb-auth-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-auth-api.loadbalancer.server.port: "4004"
+
+  app:
+    <<: *app
+    working_dir: /repo/apps/app
+    command: ["npx", "next", "start", "--port", "3000"]
+    environment: *web-env
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-app.rule: Host(`app.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-app.entrypoints: web,websecure
+      traefik.http.routers.sb-app.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-app.loadbalancer.server.port: "3000"
+
+  admin-app:
+    <<: *app
+    working_dir: /repo/apps/admin-app
+    command: ["npx", "next", "start", "--port", "3001"]
+    environment: *web-env
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-admin.rule: Host(`admin.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-admin.entrypoints: web,websecure
+      traefik.http.routers.sb-admin.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-admin.loadbalancer.server.port: "3001"
+
+  supplier-app:
+    <<: *app
+    working_dir: /repo/apps/supplier-app
+    command: ["npx", "next", "start", "--port", "3002"]
+    environment: *web-env
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-supplier.rule: Host(`supplier.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-supplier.entrypoints: web,websecure
+      traefik.http.routers.sb-supplier.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-supplier.loadbalancer.server.port: "3002"
+
+networks:
+  internal:
+  proxy:
+    name: n8n_default
+    external: true
+
+volumes:
+  pgdata:
+  mongodata:

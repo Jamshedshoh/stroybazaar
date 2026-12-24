@@ -110,6 +110,11 @@ letters, digits and spaces don't count). Five wrong passwords lock the account f
 
 - **New buyers** sign up on the buyer website (**Sign up** under the login form) or in the buyer
   app (**No account? Sign up**): phone, one SMS code, then a password.
+- **Sign-in settings** in admin-app has two switches: **Code at sign-up** (on by default) and
+  **Code at every sign-in** (off by default). With the sign-up code off, sign-up skips the code and
+  the account's phone stays unverified. Once it's back on, such accounts get one code at their next
+  sign-in. With the every-sign-in code on, each phone sign-in asks for a code after the password.
+  The codes come from the auth-api console, like every other code.
 - **Existing accounts without a password** (the seeded `ADMIN_PHONE` and `SUPPLIER_PHONE`
   accounts, and anyone who signed in before passwords): enter the phone and any password. The login
   form says the account has no password yet and offers **Text me a code**; type the code from the

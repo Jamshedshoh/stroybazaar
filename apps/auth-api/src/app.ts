@@ -87,7 +87,14 @@ export function createApp(overrides: AppOptions = {}) {
       },
     });
   app.use(
-    ["/v1/auth/otp/request", "/v1/auth/signup/request", "/v1/auth/password/reset/request", "/v1/auth/email/request", "/v1/auth/email/link/request"],
+    [
+      "/v1/auth/otp/request",
+      "/v1/auth/signup/request",
+      "/v1/auth/password/reset/request",
+      "/v1/auth/password/login/resend",
+      "/v1/auth/email/request",
+      "/v1/auth/email/link/request",
+    ],
     limiter(config.otpRateLimit, "Too many codes requested. Try again later."),
   );
   app.use(
