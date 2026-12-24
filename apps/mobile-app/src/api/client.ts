@@ -79,9 +79,22 @@ type Token = { token: string };
 type ResetTarget = { phone: string } | { email: string };
 const authPost = <T>(path: string, body?: unknown) => request<T>('POST', path, body, AUTH_API_URL);
 
+/** The password was right and an SMS code is needed too (the admins' switches): verifyLoginCode. */
+export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string };
+
 /** 409 PASSWORD_NOT_SET: the account must set a password first (requestSetupCode). */
-export async function passwordLogin(phone: string, password: string): Promise<Token> {
+export async function passwordLogin(phone: string, password: string): Promise<Token | CodeRequired> {
   return authPost('/auth/password/login', { phone, password, app: 'buyer' });
+}
+
+/** The code step of a sign-in. 401 CHALLENGE_INVALID: the 10 minutes ran out; enter the password again. */
+export async function verifyLoginCode(challengeToken: string, code: string): Promise<Token> {
+  return authPost('/auth/password/login/verify', { challengeToken, code });
+}
+
+/** Sends the sign-in code again (throttled like every code). */
+export async function resendLoginCode(challengeToken: string): Promise<{ to: string }> {
+  return authPost('/auth/password/login/resend', { challengeToken });
 }
 
 /** One SMS code for an account that has no password yet. */
@@ -97,14 +110,20 @@ export async function setPassword(setupToken: string, password: string): Promise
   return authPost('/auth/password/setup', { setupToken, password });
 }
 
-/** Sign-up, step 1: one SMS code (409 PHONE_TAKEN for a phone that already has an account). */
-export async function requestSignUp(phone: string): Promise<{ sent: boolean }> {
+/**
+ * Sign-up, step 1: one SMS code while the admins' sign-up code is on (`codeSent: false` while it is
+ * off). 409 PHONE_TAKEN for a phone that already has an account.
+ */
+export async function requestSignUp(phone: string): Promise<{ codeSent: boolean }> {
   return authPost('/auth/signup/request', { phone });
 }
 
-/** Sign-up, step 2: the code, a password and an optional name. */
-export async function confirmSignUp(phone: string, code: string, password: string, name?: string): Promise<Token> {
-  return authPost('/auth/signup/confirm', { phone, code, password, ...(name?.trim() && { name: name.trim() }) });
+/**
+ * Sign-up, step 2: a password, an optional name, and the code when one was sent (`code` null).
+ * 409 CODE_REQUIRED: the sign-up code was turned on meanwhile; start again from step 1.
+ */
+export async function confirmSignUp(phone: string, code: string | null, password: string, name?: string): Promise<Token> {
+  return authPost('/auth/signup/confirm', { phone, ...(code && { code }), password, ...(name?.trim() && { name: name.trim() }) });
 }
 
 /** Forgot password: the code goes by email when the account has one, else by SMS. */

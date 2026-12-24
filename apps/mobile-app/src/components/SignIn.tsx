@@ -11,8 +11,10 @@ import {
   requestReset,
   requestSetupCode,
   requestSignUp,
+  resendLoginCode,
   setPassword as savePassword,
   verifyEmailCode,
+  verifyLoginCode,
   verifySetupCode,
 } from '@/api/client';
 import { useStore } from '@/store/useStore';
@@ -55,7 +57,8 @@ type Step =
   | { kind: 'setupCode' }
   | { kind: 'setupPassword'; setupToken: string }
   | { kind: 'emailCode' }
-  | { kind: 'signupCode' }
+  | { kind: 'signupCode'; withoutCode: boolean }
+  | { kind: 'loginCode'; challengeToken: string; to: string }
   | { kind: 'forgot' }
   | { kind: 'resetCode'; channel: 'sms' | 'email'; to: string };
 
@@ -94,6 +97,8 @@ function Flow({ mode }: { mode: Mode }) {
         // No password yet, or the 10 minutes to choose one ran out: (again) offer the one SMS code.
         // (Same rule as supplier-mobile's tested stepAfterError.)
         if (code === 'PASSWORD_NOT_SET' || (code === 'SETUP_INVALID' && step.kind === 'setupPassword')) go({ kind: 'needsSetup' });
+        // The sign-in code step expired, or the sign-up code was turned on meanwhile: start over.
+        if (code === 'CHALLENGE_INVALID' || code === 'CODE_REQUIRED') go({ kind: 'start' });
         if (code !== 'PASSWORD_NOT_SET') setError(e instanceof Error ? e.message : String(e));
       })
       .finally(() => setBusy(false));
@@ -131,10 +136,15 @@ function Flow({ mode }: { mode: Mode }) {
           <>
             {phoneField}
             <Button
-              label={t('auth.sendCode')}
-              icon="chatbox-ellipses-outline"
+              label={t('auth.continue')}
+              icon="arrow-forward-outline"
               disabled={busy || normalized.length < 8}
-              onPress={() => run(async () => { await requestSignUp(normalized); go({ kind: 'signupCode' }); })}
+              onPress={() =>
+                run(async () => {
+                  const { codeSent } = await requestSignUp(normalized);
+                  go({ kind: 'signupCode', withoutCode: !codeSent });
+                })
+              }
             />
           </>
         ) : (
@@ -153,7 +163,12 @@ function Flow({ mode }: { mode: Mode }) {
                     setPassword('');
                     return go({ kind: 'emailCode' });
                   }
-                  signIn(await passwordLogin(normalized, password));
+                  const result = await passwordLogin(normalized, password);
+                  if ('codeRequired' in result) {
+                    setPassword('');
+                    return go({ kind: 'loginCode', challengeToken: result.challengeToken, to: result.to });
+                  }
+                  signIn(result);
                 })
               }
             />
@@ -217,17 +232,41 @@ function Flow({ mode }: { mode: Mode }) {
         </>
       );
       break;
+    case 'loginCode':
+      body = (
+        <>
+          <Text style={styles.hint}>{t('auth.codeSentTo', { to: step.to })}</Text>
+          {codeField(t('auth.code', { phone: step.to }))}
+          <Button
+            label={t('auth.signIn')}
+            icon="log-in-outline"
+            disabled={busy || code.length !== 6}
+            onPress={() => run(async () => signIn(await verifyLoginCode(step.challengeToken, code)))}
+          />
+          <Button
+            label={t('auth.resend')}
+            variant="outline"
+            small
+            style={styles.secondary}
+            disabled={busy}
+            onPress={() => run(async () => go({ ...step, to: (await resendLoginCode(step.challengeToken)).to }))}
+          />
+          {back}
+        </>
+      );
+      break;
     case 'signupCode':
       body = (
         <>
-          {codeField(t('auth.code', { phone: normalized }))}
+          {/* The admins turned the sign-up code off: phone and password only. */}
+          {step.withoutCode ? null : codeField(t('auth.code', { phone: normalized }))}
           {input(t('auth.name'), name, setName, { autoComplete: 'name' })}
           {newPasswordField}
           <Button
             label={t('auth.create')}
             icon="person-add-outline"
-            disabled={busy || code.length !== 6 || !strong}
-            onPress={() => run(async () => signIn(await confirmSignUp(normalized, code, newPassword, name)))}
+            disabled={busy || (!step.withoutCode && code.length !== 6) || !strong}
+            onPress={() => run(async () => signIn(await confirmSignUp(normalized, step.withoutCode ? null : code, newPassword, name)))}
           />
           <Button label={t('auth.changePhone')} variant="outline" small style={styles.secondary} onPress={() => go({ kind: 'start' })} />
         </>
