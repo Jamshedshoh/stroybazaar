@@ -20,8 +20,8 @@ beforeEach(async () => {
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);
 
-  const admin = await prisma.user.create({ data: { phone: "+992900000009", role: "admin" } });
-  const buyer = await prisma.user.create({ data: { phone: "+992925550101" } });
+  const admin = await prisma.user.create({ data: { phone: "+992900000009", role: "admin", phoneVerifiedAt: new Date() } });
+  const buyer = await prisma.user.create({ data: { phone: "+992925550101", phoneVerifiedAt: new Date() } });
   adminId = admin.id;
   adminToken = (await signAccessToken(admin.id)).token;
   buyerToken = (await signAccessToken(buyer.id)).token;

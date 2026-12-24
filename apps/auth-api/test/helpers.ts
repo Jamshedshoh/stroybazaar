@@ -39,9 +39,9 @@ export async function seedAccounts() {
   const supplier = await prisma.supplier.create({
     data: { name: "Cement Yard", status: "verified", location: t("Khujand"), phones: ["+992 1"], languages: ["ru"] },
   });
-  await prisma.user.create({ data: { phone: "+992900000001", memberships: { create: { supplierId: supplier.id } } } });
-  await prisma.user.create({ data: { phone: "+992900000009", role: "admin" } });
-  await prisma.user.create({ data: { phone: "+992925550101" } });
+  await prisma.user.create({ data: { phone: "+992900000001", phoneVerifiedAt: new Date(), memberships: { create: { supplierId: supplier.id } } } });
+  await prisma.user.create({ data: { phone: "+992900000009", role: "admin", phoneVerifiedAt: new Date() } });
+  await prisma.user.create({ data: { phone: "+992925550101", phoneVerifiedAt: new Date() } });
   return { supplier };
 }
 

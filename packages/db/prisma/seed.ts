@@ -135,7 +135,7 @@ async function main() {
     await prisma.user.upsert({
       where: { phone: adminPhone },
       update: { role: "admin" },
-      create: { phone: adminPhone, role: "admin", name: "Admin" },
+      create: { phone: adminPhone, role: "admin", name: "Admin", phoneVerifiedAt: new Date() },
     });
   }
 
@@ -147,7 +147,7 @@ async function main() {
       const staff = await prisma.user.upsert({
         where: { phone: supplierPhone },
         update: {},
-        create: { phone: supplierPhone, name: "Supplier staff" },
+        create: { phone: supplierPhone, name: "Supplier staff", phoneVerifiedAt: new Date() },
       });
       await prisma.staffMembership.upsert({
         where: { userId_supplierId: { userId: staff.id, supplierId: supplier.id } },

@@ -68,6 +68,8 @@ enum PaymentMethod {
 model User {
   id           String    @id @default(cuid())
   phone        String    @unique
+  /// When an SMS code last proved the phone (sign-up, sign-in, first password or SMS reset). Null: never proven.
+  phoneVerifiedAt DateTime?
   // Optional second way to sign in: email + password, then a code emailed every time.
   // Stored lowercase; only saved after a code sent to it is confirmed.
   email        String?   @unique
@@ -133,6 +135,17 @@ enum OtpPurpose {
   signup
   /// Setting a new password for `userId`'s account (sent by email if it has one, else SMS).
   password_reset
+}
+
+/// Sign-in switches admins set in admin-app. One row (id 1); a missing row means the defaults.
+model AuthSettings {
+  id          Int      @id @default(1)
+  /// New buyers prove the phone with an SMS code; accounts that never did get a code once at sign-in.
+  signUpCode  Boolean  @default(true)
+  /// Every phone sign-in needs an SMS code after the password.
+  signInCode  Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+  updatedById String?
 }
 
 model OtpCode {
