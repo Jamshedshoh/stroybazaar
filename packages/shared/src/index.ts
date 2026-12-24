@@ -3,3 +3,4 @@ export * from "./locales";
 export * from "./pricing";
 export * from "./cities";
 export * from "./dev-host";
+export * from "./password";

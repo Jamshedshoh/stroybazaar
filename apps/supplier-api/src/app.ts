@@ -30,7 +30,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       description: [
         "Backend for the supplier app: a supplier's staff manage their listings, answer quote requests and fulfil orders.",
         "",
-        "Every endpoint needs a JWT for a user who is staff of a supplier (linked to it), and only ever returns that supplier's data. Tokens come from `POST /v1/auth/otp/verify` on auth-api. An account not linked to a supplier gets `403 NO_SUPPLIER`.",
+        "Every endpoint needs a JWT for a user who is staff of a supplier (linked to it), and only ever returns that supplier's data. Tokens come from auth-api: `POST /v1/auth/password/login` (phone + password) or the other sign-in routes there. An account not linked to a supplier gets `403 NO_SUPPLIER`.",
         "",
         "Money amounts are in TJS (Somoni). Supplier-written text is stored as given.",
       ].join("\n"),

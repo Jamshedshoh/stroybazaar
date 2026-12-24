@@ -66,15 +66,25 @@ enum PaymentMethod {
 }
 
 model User {
-  id          String    @id @default(cuid())
-  phone       String    @unique
-  name        String?
-  role        UserRole  @default(buyer)
-  language    Language  @default(ru)
+  id           String    @id @default(cuid())
+  phone        String    @unique
+  // Optional second way to sign in: email + password, then a code emailed every time.
+  // Stored lowercase; only saved after a code sent to it is confirmed.
+  email        String?   @unique
+  /// scrypt hash (see apps/auth-api/src/password.ts); never the password itself.
+  passwordHash String?
+  /// Bumped by logout, password change and reset; tokens carry it as `tv`, and older ones stop working.
+  tokenVersion Int       @default(0)
+  /// Wrong passwords in a row; the 5th locks password sign-in until `lockedUntil`.
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  name         String?
+  role         UserRole  @default(buyer)
+  language     Language  @default(ru)
   // Copy of the newest Login's time, so user lists can sort by it.
-  lastLoginAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   rfqs        Rfq[]
   orders      Order[]
@@ -108,16 +118,38 @@ model Login {
   @@index([userId, createdAt])
 }
 
+/// Where a one-time code was sent.
+enum OtpChannel {
+  sms
+  email
+}
+
+/// What a one-time code is for; a code only works for its own purpose.
+enum OtpPurpose {
+  login
+  /// Confirming an email before it is added to `userId`'s account.
+  link_email
+  /// Proving a phone number before creating a buyer account with it.
+  signup
+  /// Setting a new password for `userId`'s account (sent by email if it has one, else SMS).
+  password_reset
+}
+
 model OtpCode {
-  id         String    @id @default(cuid())
-  phone      String
+  id         String     @id @default(cuid())
+  /// Phone number (sms) or lowercase email address (email).
+  target     String
+  channel    OtpChannel @default(sms)
+  purpose    OtpPurpose @default(login)
+  /// The account a `link_email` code was requested by.
+  userId     String?
   codeHash   String
-  attempts   Int       @default(0)
+  attempts   Int        @default(0)
   expiresAt  DateTime
   consumedAt DateTime?
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime   @default(now())
 
-  @@index([phone, createdAt])
+  @@index([target, createdAt])
 }
 
 model Supplier {

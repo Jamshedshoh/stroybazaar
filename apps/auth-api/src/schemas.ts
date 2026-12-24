@@ -11,10 +11,26 @@ const Phone = z
 
 const Language = z.enum(["en", "ru", "tj"]).openapi("Language");
 
+const Email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email address")
+  .openapi({ example: "ali@example.com", description: "Compared without case or surrounding spaces." });
+
+const Code = z.string().regex(/^\d{6}$/).openapi({ example: "123456" });
+
+const APP_DESCRIPTION =
+  "The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.";
+const AppName = z.enum(["buyer", "supplier", "admin"]);
+const App = AppName.default("buyer").openapi({ description: APP_DESCRIPTION });
+
 export const User = z
   .object({
     id: z.string(),
     phone: Phone,
+    email: z.string().nullable().openapi({ description: "Set once added with a password; then usable to sign in." }),
     role: z.enum(["buyer", "admin"]).openapi({ description: "`admin` is a moderator. Everyone can buy." }),
     name: z.string().nullable(),
     language: Language,
@@ -33,7 +49,7 @@ export const AuthToken = z
   })
   .openapi("AuthToken");
 
-export const OtpRequest = z.object({ phone: Phone }).openapi("OtpRequest");
+export const OtpRequest = z.object({ phone: Phone, app: AppName.openapi({ description: APP_DESCRIPTION }) }).openapi("OtpRequest");
 
 export const OtpRequestResult = z
   .object({
@@ -45,10 +61,73 @@ export const OtpRequestResult = z
 export const OtpVerify = z
   .object({
     phone: Phone,
-    code: z.string().regex(/^\d{6}$/).openapi({ example: "123456" }),
-    app: z.enum(["buyer", "supplier", "admin"]).default("buyer").openapi({
-      description:
-        "The app logging in. `buyer` (web or mobile) creates the account on first login. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403 and no account is created.",
-    }),
+    code: Code,
+    app: App,
   })
   .openapi("OtpVerifyRequest");
+
+const Password = z.string().min(1).max(256).openapi({ format: "password" });
+
+export const SetupTokenResult = z
+  .object({
+    setupToken: z.string().openapi({ description: "Good only for `POST /auth/password/setup`, for 10 minutes." }),
+    expiresIn: z.number().int().openapi({ example: 600, description: "Seconds" }),
+  })
+  .openapi("SetupTokenResult");
+
+export const PasswordSetup = z.object({ setupToken: z.string().min(1), password: Password }).openapi("PasswordSetup");
+
+const ResetTarget = {
+  phone: Phone.optional(),
+  email: Email.optional(),
+};
+const exactlyOne = (body: { phone?: string; email?: string }) => Boolean(body.phone) !== Boolean(body.email);
+const EXACTLY_ONE = { message: "Give either phone or email.", path: ["phone"] };
+
+export const PasswordResetRequest = z
+  .object({ ...ResetTarget, app: App })
+  .refine(exactlyOne, EXACTLY_ONE)
+  .openapi("PasswordResetRequest");
+
+export const PasswordResetSent = z
+  .object({
+    sent: z.boolean().openapi({ example: true }),
+    expiresIn: z.number().int().openapi({ example: 300, description: "Seconds" }),
+    channel: z.enum(["sms", "email"]).openapi({ description: "Email when the account has one (free), else SMS." }),
+    to: z.string().openapi({ example: "a***@example.com", description: "Where the code went, masked." }),
+  })
+  .openapi("PasswordResetSent");
+
+export const PasswordResetConfirm = z
+  .object({ ...ResetTarget, code: Code, password: Password, app: App })
+  .refine(exactlyOne, EXACTLY_ONE)
+  .openapi("PasswordResetConfirm");
+
+export const PasswordChange = z.object({ currentPassword: Password, newPassword: Password }).openapi("PasswordChange");
+
+export const PasswordLogin = z.object({ phone: Phone, password: Password, app: App }).openapi("PasswordLogin");
+
+export const SignUpRequest = z.object({ phone: Phone }).openapi("SignUpRequest");
+
+export const SignUpConfirm = z
+  .object({ phone: Phone, code: Code, password: Password, name: z.string().trim().min(1).max(100).optional() })
+  .openapi("SignUpConfirm");
+
+export const EmailSignInRequest = z.object({ email: Email, password: Password }).openapi("EmailSignInRequest");
+
+export const EmailVerify = z
+  .object({ email: Email, code: Code, app: App.openapi({ description: "As for phone sign-in; never creates an account." }) })
+  .openapi("EmailVerifyRequest");
+
+export const LinkEmailRequest = z.object({ email: Email }).openapi("LinkEmailRequest");
+
+export const LinkEmailConfirm = z
+  .object({
+    email: Email,
+    code: Code,
+    password: Password.optional().openapi({
+      description:
+        "The account's password: optional when it has one (then checked, not changed); required otherwise, with at least 12 characters including a special character.",
+    }),
+  })
+  .openapi("LinkEmailConfirm");

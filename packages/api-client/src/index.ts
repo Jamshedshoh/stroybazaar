@@ -19,9 +19,9 @@ export type MediaClient = ReturnType<typeof createMediaClient>;
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
 
-/** Client for apps/auth-api: phone/SMS sign-in for every app. `baseUrl` includes `/v1`. */
-export function createAuthClient(baseUrl: string) {
-  return createClient<AuthPaths>({ baseUrl });
+/** Client for apps/auth-api: sign-in for every app; `token` for adding email sign-in. `baseUrl` includes `/v1`. */
+export function createAuthClient(baseUrl: string, token?: string) {
+  return createClient<AuthPaths>({ baseUrl, headers: authHeaders(token) });
 }
 
 /** Client for apps/api (mobile app, buyer website, and every app's `GET /me`). `baseUrl` includes `/v1`. */
@@ -84,3 +84,6 @@ export async function unwrap<T>(
   }
   return data as T;
 }
+
+export { normalizePhone, signInStep, type SignInContext, type SignInState, type SignInStep } from "./sign-in";
+export { renewIfOld, RENEW_AFTER_SECONDS, tokenAge, type Renewal } from "./session";

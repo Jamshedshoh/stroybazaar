@@ -4,8 +4,10 @@ import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { supplier } from '@/api/client';
+import { logOut, supplier } from '@/api/client';
 import { FormError } from '@/components/Field';
+import { EmailSignInCard } from '@/components/EmailSignInCard';
+import { PasswordCard } from '@/components/PasswordCard';
 import { LanguagePicker } from '@/components/LanguagePicker';
 import { Button, Card, LoadingState } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
@@ -20,7 +22,7 @@ export default function SettingsScreen() {
   const { t, locale } = useT();
   const navigation = useNavigation<Nav>();
   const me = useMe();
-  const { phone, signOut } = useSession();
+  const { phone } = useSession();
   const client = useQueryClient();
   const current = me.data?.supplier;
   const [cities, setCities] = useState<City[]>([]);
@@ -75,6 +77,14 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
+        <EmailSignInCard email={me.data?.user.email ?? null} />
+      </Card>
+
+      <Card>
+        <PasswordCard />
+      </Card>
+
+      <Card>
         <Text style={styles.section}>{t('settings.language')}</Text>
         <LanguagePicker />
       </Card>
@@ -91,7 +101,7 @@ export default function SettingsScreen() {
             style={styles.gap}
           />
         ) : null}
-        <Button label={t('nav.logout')} icon="log-out-outline" variant="outline" onPress={signOut} style={styles.gap} />
+        <Button label={t('nav.logout')} icon="log-out-outline" variant="outline" onPress={() => void logOut()} style={styles.gap} />
       </Card>
     </ScrollView>
   );

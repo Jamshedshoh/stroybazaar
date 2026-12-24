@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formStyles } from '@/components/Field';
 import { Badge, Button } from '@/components/ui';
+import { logOut } from '@/api/client';
 import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { colors, radius, shadow, spacing } from '@/theme';
@@ -12,7 +13,7 @@ import { colors, radius, shadow, spacing } from '@/theme';
 /** For staff of several suppliers: which one to work as (website /choose). */
 export function ChooseSupplier({ suppliers, onChosen }: { suppliers: SupplierApi['Me']['suppliers']; onChosen?: () => void }) {
   const { t } = useT();
-  const { supplierId, chooseSupplier, signOut } = useSession();
+  const { supplierId, chooseSupplier } = useSession();
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <Text style={formStyles.title}>{t('choose.title')}</Text>
@@ -41,7 +42,7 @@ export function ChooseSupplier({ suppliers, onChosen }: { suppliers: SupplierApi
           </Pressable>
         );
       })}
-      <Button label={t('nav.logout')} variant="outline" icon="log-out-outline" onPress={signOut} style={styles.logout} />
+      <Button label={t('nav.logout')} variant="outline" icon="log-out-outline" onPress={() => void logOut()} style={styles.logout} />
     </ScrollView>
   );
 }

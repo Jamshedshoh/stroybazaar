@@ -65,7 +65,7 @@ export function buildDocument(api: ApiRouter, options: Required<AppOptions>) {
     },
     servers: [{ url: `${publicUrl}/v1`, description: "This server" }],
     tags: [
-      { name: "Auth", description: "The signed-in user's profile. Sign-in (phone + SMS code) is on auth-api, which issues the token." },
+      { name: "Auth", description: "The signed-in user's profile. Sign-in and sign-up (phone + password) are on auth-api, which issues the token." },
       { name: "Catalog" },
       { name: "Suppliers" },
       { name: "RFQ", description: "Wholesale request-for-quote flow" },

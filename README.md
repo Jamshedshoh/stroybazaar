@@ -15,7 +15,7 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 | `apps/api` | Public API for the mobile app and buyer website; every app's `/me` | 4000 |
 | `apps/admin-api` | Platform management API (moderators only) | 4001 |
 | `apps/supplier-api` | Supplier API: own products, quote requests, orders and dashboard numbers (supplier staff only) | 4002 |
-| `apps/auth-api` | Sign-in for every app: phone + SMS code, issues the token the other APIs accept | 4004 |
+| `apps/auth-api` | Sign-in for every app: phone + password (no SMS), buyer sign-up, or email + password + emailed code; issues the token the other APIs accept | 4004 |
 | `apps/media-api` | Media API: product image library kept by moderators, supplier uploads, caption moderation; serves the image files | 4003 |
 | `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews | 3000 |
 | `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, commissions | 3001 |

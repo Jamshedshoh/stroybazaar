@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '@/store/session';
 import { useLocale } from '@/store/locale';
-import { ApiError, AUTH_API_URL, auth, media, MEDIA_API_URL, supplier, SUPPLIER_API_URL } from './client';
+import { ApiError, AUTH_API_URL, auth, media, MEDIA_API_URL, supplier, SUPPLIER_API_URL, tokenAge } from './client';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -52,15 +52,93 @@ describe('API client', () => {
     await expect(media.get('/library')).rejects.toThrow('http://localhost:4003');
   });
 
-  it('logs in to the supplier app, without a stale login', async () => {
+  it('password login posts phone, password and app supplier, without a stale login', async () => {
     const fetch = respond(200, { token: 't2' });
     vi.stubGlobal('fetch', fetch);
-    await auth.verifyOtp('+992900000001', '123456');
+    await auth.passwordLogin('+992900000001', 'Cement-yard-2026');
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('http://localhost:4004/v1/auth/otp/verify');
+    expect(url).toBe('http://localhost:4004/v1/auth/password/login');
     expect(AUTH_API_URL).toBe('http://localhost:4004/v1');
-    expect(JSON.parse(String(init.body))).toEqual({ phone: '+992900000001', code: '123456', app: 'supplier' });
+    expect(JSON.parse(String(init.body))).toEqual({ phone: '+992900000001', password: 'Cement-yard-2026', app: 'supplier' });
     expect(init.headers).not.toHaveProperty('Authorization');
+  });
+
+  it('setup and reset calls hit the right paths', async () => {
+    const fetch = respond(200, { setupToken: 'st' });
+    vi.stubGlobal('fetch', fetch);
+    await auth.requestSetupCode('+992900000001');
+    await auth.verifySetupCode('+992900000001', '123456');
+    await auth.setPassword('st', 'Cement-yard-2026');
+    await auth.requestReset({ email: ' Ali@Example.com ' });
+    await auth.confirmReset({ phone: '+992900000001' }, '123456', 'Cement-yard-2026');
+    const calls = (fetch.mock.calls as unknown as [string, RequestInit][]).map(([url, init]) => [
+      url.replace(AUTH_API_URL, ''),
+      JSON.parse(String(init.body)),
+      (init.headers as Record<string, string>).Authorization,
+    ]);
+    expect(calls).toEqual([
+      ['/auth/otp/request', { phone: '+992900000001', app: 'supplier' }, undefined],
+      ['/auth/otp/verify', { phone: '+992900000001', code: '123456', app: 'supplier' }, undefined],
+      ['/auth/password/setup', { setupToken: 'st', password: 'Cement-yard-2026' }, undefined],
+      ['/auth/password/reset/request', { email: 'ali@example.com', app: 'supplier' }, undefined],
+      ['/auth/password/reset/confirm', { phone: '+992900000001', code: '123456', password: 'Cement-yard-2026', app: 'supplier' }, undefined],
+    ]);
+  });
+
+  it('changes the password, renews and logs out with the login', async () => {
+    const fetch = respond(200, { token: 't3' });
+    vi.stubGlobal('fetch', fetch);
+    await auth.changePassword('Old-password-1', 'New-password-2');
+    await auth.refresh();
+    await auth.logout();
+    const calls = (fetch.mock.calls as unknown as [string, RequestInit][]).map(([url, init]) => [
+      url.replace(AUTH_API_URL, ''),
+      (init.headers as Record<string, string>).Authorization,
+    ]);
+    expect(calls).toEqual([
+      ['/auth/password/change', 'Bearer tok'],
+      ['/auth/refresh', 'Bearer tok'],
+      ['/auth/logout', 'Bearer tok'],
+    ]);
+  });
+
+  it('a wrong current password keeps the login', async () => {
+    vi.stubGlobal('fetch', respond(401, { code: 'INVALID_CREDENTIALS', message: 'The current password is incorrect.' }));
+    await expect(auth.changePassword('Wrong-password-1', 'New-password-2')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(useSession.getState().token).toBe('tok');
+  });
+
+  it('tokenAge reads iat', () => {
+    const iat = Math.floor(Date.now() / 1000) - 2 * 86400;
+    const token = ['e30', btoa(JSON.stringify({ sub: 'u', iat })).replace(/=+$/, ''), 'sig'].join('.');
+    expect(tokenAge(token)).toBeGreaterThanOrEqual(172799);
+    expect(tokenAge(token)).toBeLessThanOrEqual(172801);
+    expect(tokenAge('not-a-jwt')).toBe(0);
+  });
+
+  it('signs in by email: password first, then the emailed code, without a stale login', async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300 });
+    vi.stubGlobal('fetch', fetch);
+    await auth.requestEmailCode(' Ali@Example.com ', 'Cement-yard-2026');
+    await auth.verifyEmailCode('ali@example.com', '123456');
+    const [[requestUrl, request], [verifyUrl, verify]] = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(requestUrl).toBe('http://localhost:4004/v1/auth/email/request');
+    expect(JSON.parse(String(request.body))).toEqual({ email: 'ali@example.com', password: 'Cement-yard-2026' });
+    expect(request.headers).not.toHaveProperty('Authorization');
+    expect(verifyUrl).toBe('http://localhost:4004/v1/auth/email/verify');
+    expect(JSON.parse(String(verify.body))).toEqual({ email: 'ali@example.com', code: '123456', app: 'supplier' });
+  });
+
+  it('adds an email to the signed-in account', async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300 });
+    vi.stubGlobal('fetch', fetch);
+    await auth.requestEmailLink('ali@example.com');
+    await auth.confirmEmailLink('ali@example.com', '123456');
+    const [[requestUrl, request], [confirmUrl, confirm]] = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(requestUrl).toBe('http://localhost:4004/v1/auth/email/link/request');
+    expect(request.headers).toMatchObject({ Authorization: 'Bearer tok' });
+    expect(confirmUrl).toBe('http://localhost:4004/v1/auth/email/link/confirm');
+    expect(JSON.parse(String(confirm.body))).toEqual({ email: 'ali@example.com', code: '123456' });
   });
 
   it('uploads an image as multipart, as the supplier', async () => {

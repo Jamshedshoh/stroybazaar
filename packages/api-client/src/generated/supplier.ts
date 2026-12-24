@@ -658,6 +658,8 @@ export interface components {
             user: {
                 id: string;
                 phone: string;
+                /** @description Set once the user adds email sign-in (on auth-api). */
+                email: string | null;
                 name: string | null;
                 language: components["schemas"]["Language"];
             };

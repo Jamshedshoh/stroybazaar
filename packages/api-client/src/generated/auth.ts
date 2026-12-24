@@ -11,8 +11,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Request an SMS OTP code
-         * @description Always returns the same response, whether or not a code was sent, so phone numbers cannot be enumerated. Rate limited per IP and per phone.
+         * SMS a code to an account that has no password yet
+         * @description Only for accounts that must set a password: an unknown number gets 404 `NO_ACCOUNT` (sign up instead), one that can't use `app` gets 403 `NO_SUPPLIER` / `NOT_A_MODERATOR`, and one with a password 409 `PASSWORD_SET`; none of these send an SMS. At most 3 codes per number per 10 minutes (extra requests get the same response). Rate limited per IP.
          */
         post: {
             parameters: {
@@ -37,6 +37,9 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
@@ -58,8 +61,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Verify OTP and receive a JWT
-         * @description Creates an account on first login to the buyer app. Each successful login is recorded with its `app`. Logging into the supplier app needs a supplier link (403 `NO_SUPPLIER`), and into the admin app a moderator (403 `NOT_A_MODERATOR`); refused logins get no token and record nothing.
+         * Verify the SMS code and get a token for setting the password
+         * @description Returns a setup token (10 minutes) for `POST /auth/password/setup`, not a session: the account signs in once it has a password. The same `app` rules apply. Never creates an account.
          */
         post: {
             parameters: {
@@ -71,6 +74,104 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["OtpVerifyRequest"];
+                };
+            };
+            responses: {
+                /** @description Code accepted. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SetupTokenResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check email and password, then email a sign-in code
+         * @description A wrong password and an email no account uses get the same 401 `INVALID_CREDENTIALS`, and nothing is sent. With the right password a code is emailed (at most 3 per 10 minutes; extra requests get the same response). Rate limited per IP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailSignInRequest"];
+                };
+            };
+            responses: {
+                /** @description Code sent (or throttled). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtpRequestResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify the emailed code and receive a JWT
+         * @description Second step of email sign-in, after `POST /auth/email/request`. Same `app` rules and token as phone sign-in; never creates an account.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailVerifyRequest"];
                 };
             };
             responses: {
@@ -86,6 +187,527 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/link/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email a code to confirm an email for your account
+         * @description First step of adding (or replacing) your email and password. 409 `EMAIL_TAKEN` when another account uses the email.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkEmailRequest"];
+                };
+            };
+            responses: {
+                /** @description Code sent (or throttled). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtpRequestResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/link/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the code and save your email
+         * @description Only the account that requested the code can use it. Replaces an earlier email. The account keeps one password for phone and email sign-in: if it has one, `password` may be left out, and when given it must be that password (401 `INVALID_CREDENTIALS`; it is not changed here). An account without a password (signed in before passwords) must give one (422 `PASSWORD_REQUIRED`), with at least 12 characters including a special character (422 `WEAK_PASSWORD`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkEmailConfirm"];
+                };
+            };
+            responses: {
+                /** @description Saved; the updated account. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["User"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with phone and password
+         * @description No SMS is sent. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordLogin"];
+                };
+            };
+            responses: {
+                /** @description Authenticated. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthToken"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the first password (after the SMS code) and sign in
+         * @description With the setup token from `POST /auth/otp/verify`. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). An invalid or expired token gets 401 `SETUP_INVALID`, an account that already has a password 409 `PASSWORD_SET`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordSetup"];
+                };
+            };
+            responses: {
+                /** @description Password set and signed in. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthToken"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/reset/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a code for setting a new password
+         * @description By phone or by email. The code is emailed when the account has an email (free), otherwise sent by SMS; the response says which, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordResetRequest"];
+                };
+            };
+            responses: {
+                /** @description Code sent (or throttled). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasswordResetSent"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password with the code and sign in
+         * @description Same phone or email as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordResetConfirm"];
+                };
+            };
+            responses: {
+                /** @description Password changed and signed in. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthToken"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change your password
+         * @description Needs the current password (401 `INVALID_CREDENTIALS`; wrong ones count toward the lockout). Ends every other session and returns a new token for this one.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordChange"];
+                };
+            };
+            responses: {
+                /** @description Changed; a new token for this device. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthToken"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log out everywhere
+         * @description Ends every session of the account, on every device.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Logged out. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew the session
+         * @description Returns a new 30-day token for the same session; clients renew when theirs is over a day old, so an account in regular use never has to sign in again. Not recorded as a login. Refused once the session has ended (logout, password change or reset).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A new token. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthToken"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/signup/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a buyer sign-up: SMS a code to a new phone number
+         * @description A registered number gets 409 `PHONE_TAKEN` and no SMS. At most 3 codes per number per 10 minutes (extra requests get the same response). Rate limited per IP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SignUpRequest"];
+                };
+            };
+            responses: {
+                /** @description Code sent (or throttled). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtpRequestResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/signup/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a buyer sign-up with the SMS code and a password
+         * @description The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). Creates the buyer account and signs in. From then on the account signs in with phone and password, without SMS.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SignUpConfirm"];
+                };
+            };
+            responses: {
+                /** @description Account created and signed in. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuthToken"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
@@ -125,6 +747,44 @@ export interface components {
              * @example +992925550101
              */
             phone: string;
+            /**
+             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @enum {string}
+             */
+            app: "buyer" | "supplier" | "admin";
+        };
+        SetupTokenResult: {
+            /** @description Good only for `POST /auth/password/setup`, for 10 minutes. */
+            setupToken: string;
+            /**
+             * @description Seconds
+             * @example 600
+             */
+            expiresIn: number;
+        };
+        OtpVerifyRequest: {
+            /**
+             * @description E.164 format.
+             * @example +992925550101
+             */
+            phone: string;
+            /** @example 123456 */
+            code: string;
+            /**
+             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @default buyer
+             * @enum {string}
+             */
+            app: "buyer" | "supplier" | "admin";
+        };
+        EmailSignInRequest: {
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email: string;
+            /** Format: password */
+            password: string;
         };
         AuthToken: {
             /** @description JWT, accepted by every StroyBazaar API */
@@ -145,6 +805,8 @@ export interface components {
              * @example +992925550101
              */
             phone: string;
+            /** @description Set once added with a password; then usable to sign in. */
+            email: string | null;
             /**
              * @description `admin` is a moderator. Everyone can buy.
              * @enum {string}
@@ -157,7 +819,135 @@ export interface components {
         };
         /** @enum {string} */
         Language: "en" | "ru" | "tj";
-        OtpVerifyRequest: {
+        EmailVerifyRequest: {
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email: string;
+            /** @example 123456 */
+            code: string;
+            /**
+             * @description As for phone sign-in; never creates an account.
+             * @default buyer
+             * @enum {string}
+             */
+            app: "buyer" | "supplier" | "admin";
+        };
+        LinkEmailRequest: {
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email: string;
+        };
+        LinkEmailConfirm: {
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email: string;
+            /** @example 123456 */
+            code: string;
+            /**
+             * Format: password
+             * @description The account's password: optional when it has one (then checked, not changed); required otherwise, with at least 12 characters including a special character.
+             */
+            password?: string;
+        };
+        PasswordLogin: {
+            /**
+             * @description E.164 format.
+             * @example +992925550101
+             */
+            phone: string;
+            /** Format: password */
+            password: string;
+            /**
+             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @default buyer
+             * @enum {string}
+             */
+            app: "buyer" | "supplier" | "admin";
+        };
+        PasswordSetup: {
+            setupToken: string;
+            /** Format: password */
+            password: string;
+        };
+        PasswordResetSent: {
+            /** @example true */
+            sent: boolean;
+            /**
+             * @description Seconds
+             * @example 300
+             */
+            expiresIn: number;
+            /**
+             * @description Email when the account has one (free), else SMS.
+             * @enum {string}
+             */
+            channel: "sms" | "email";
+            /**
+             * @description Where the code went, masked.
+             * @example a***@example.com
+             */
+            to: string;
+        };
+        PasswordResetRequest: {
+            /**
+             * @description E.164 format.
+             * @example +992925550101
+             */
+            phone?: string;
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email?: string;
+            /**
+             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @default buyer
+             * @enum {string}
+             */
+            app: "buyer" | "supplier" | "admin";
+        };
+        PasswordResetConfirm: {
+            /**
+             * @description E.164 format.
+             * @example +992925550101
+             */
+            phone?: string;
+            /**
+             * @description Compared without case or surrounding spaces.
+             * @example ali@example.com
+             */
+            email?: string;
+            /** @example 123456 */
+            code: string;
+            /** Format: password */
+            password: string;
+            /**
+             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @default buyer
+             * @enum {string}
+             */
+            app: "buyer" | "supplier" | "admin";
+        };
+        PasswordChange: {
+            /** Format: password */
+            currentPassword: string;
+            /** Format: password */
+            newPassword: string;
+        };
+        SignUpRequest: {
+            /**
+             * @description E.164 format.
+             * @example +992925550101
+             */
+            phone: string;
+        };
+        SignUpConfirm: {
             /**
              * @description E.164 format.
              * @example +992925550101
@@ -165,12 +955,9 @@ export interface components {
             phone: string;
             /** @example 123456 */
             code: string;
-            /**
-             * @description The app logging in. `buyer` (web or mobile) creates the account on first login. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403 and no account is created.
-             * @default buyer
-             * @enum {string}
-             */
-            app: "buyer" | "supplier" | "admin";
+            /** Format: password */
+            password: string;
+            name?: string;
         };
     };
     responses: {
