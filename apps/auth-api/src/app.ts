@@ -13,8 +13,10 @@ import { consoleSmsSender, type SmsSender } from "./sms";
 export interface AppOptions {
   sms?: SmsSender;
   email?: EmailSender;
-  /** Max sign-in requests (codes, passwords, adding an email) per IP per 15 minutes. */
+  /** Max requests that send a code (SMS or email) per IP per 15 minutes. */
   otpRateLimit?: number;
+  /** Max password and code checks per IP per 15 minutes (each account also locks after 5 wrong passwords). */
+  loginRateLimit?: number;
   /** Public base URL, used as the server in the OpenAPI document. */
   publicUrl?: string;
 }
@@ -24,6 +26,7 @@ export function defaultOptions(): Required<AppOptions> {
     sms: consoleSmsSender,
     email: consoleEmailSender,
     otpRateLimit: Number(process.env.OTP_RATE_LIMIT ?? 10),
+    loginRateLimit: Number(process.env.LOGIN_RATE_LIMIT ?? 30),
     publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4004}`,
   };
 }
@@ -71,17 +74,33 @@ export function createApp(overrides: AppOptions = {}) {
   });
   app.use(openApiDocs(() => buildDocument(api, config)));
 
-  app.use(
-    "/v1/auth",
+  // Per-IP limits: one for requests that cost an SMS or email, one for password and code checks.
+  // Signed-in requests (renewal, logout, password change) have neither.
+  const limiter = (limit: number, message: string) =>
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      limit: config.otpRateLimit,
+      limit,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       handler: (_req, res) => {
-        res.status(429).json({ code: "TOO_MANY_REQUESTS", message: "Too many login attempts. Try again later." });
+        res.status(429).json({ code: "TOO_MANY_REQUESTS", message });
       },
-    }),
+    });
+  app.use(
+    ["/v1/auth/otp/request", "/v1/auth/signup/request", "/v1/auth/password/reset/request", "/v1/auth/email/request", "/v1/auth/email/link/request"],
+    limiter(config.otpRateLimit, "Too many codes requested. Try again later."),
+  );
+  app.use(
+    [
+      "/v1/auth/password/login",
+      "/v1/auth/password/setup",
+      "/v1/auth/otp/verify",
+      "/v1/auth/signup/confirm",
+      "/v1/auth/password/reset/confirm",
+      "/v1/auth/email/verify",
+      "/v1/auth/email/link/confirm",
+    ],
+    limiter(config.loginRateLimit, "Too many login attempts. Try again later."),
   );
   // Adding an email needs the phone login's token.
   app.use("/v1", authenticate, api.router);

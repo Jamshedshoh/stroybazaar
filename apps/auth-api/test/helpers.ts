@@ -19,7 +19,7 @@ const captureEmail: EmailSender = {
   },
 };
 
-export const app = createApp({ sms: captureSms, email: captureEmail, otpRateLimit: 1000 });
+export const app = createApp({ sms: captureSms, email: captureEmail, otpRateLimit: 1000, loginRateLimit: 1000 });
 export const http = () => request(app);
 
 export async function resetDatabase() {

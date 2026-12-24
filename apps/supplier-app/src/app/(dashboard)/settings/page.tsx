@@ -3,6 +3,7 @@ import { Card, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { EmailSignInSettings } from "@/components/email-sign-in-settings";
+import { PasswordSettings } from "@/components/password-settings";
 import { saveCities } from "@/lib/actions";
 import { requireSupplier } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
@@ -44,6 +45,9 @@ export default async function SettingsPage() {
       </Card>
       <Card className="p-5">
         <EmailSignInSettings email={user.email} devHint={process.env.NODE_ENV !== "production"} />
+      </Card>
+      <Card className="p-5">
+        <PasswordSettings />
       </Card>
     </div>
   );

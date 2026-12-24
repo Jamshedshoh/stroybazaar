@@ -143,6 +143,27 @@ describe("first sign-in: code, then a password", () => {
     const res = await limited.post("/v1/auth/otp/request").send({ phone: buyer, app: "buyer" }).expect(429);
     expect(res.body.code).toBe("TOO_MANY_REQUESTS");
   });
+
+  it("password sign-in, renewal and logout don't use up the code limit", async () => {
+    const limited = supertest(createApp({ otpRateLimit: 2, loginRateLimit: 100, sms: { send: async () => {} } }));
+    await setPassword(buyer, TEST_PASSWORD);
+    for (let i = 0; i < 5; i++) {
+      const res = await limited.post("/v1/auth/password/login").send({ phone: buyer, password: TEST_PASSWORD }).expect(200);
+      await limited.post("/v1/auth/refresh").set(bearer(res.body.token)).expect(200);
+    }
+    await limited.post("/v1/auth/signup/request").send({ phone: stranger }).expect(200);
+    await limited.post("/v1/auth/signup/request").send({ phone: stranger }).expect(200);
+    await limited.post("/v1/auth/signup/request").send({ phone: stranger }).expect(429);
+  });
+
+  it("limits password attempts per IP separately", async () => {
+    const limited = supertest(createApp({ otpRateLimit: 100, loginRateLimit: 2, sms: { send: async () => {} } }));
+    await limited.post("/v1/auth/password/login").send({ phone: stranger, password: "x" }).expect(401);
+    await limited.post("/v1/auth/password/login").send({ phone: stranger, password: "x" }).expect(401);
+    expect((await limited.post("/v1/auth/password/login").send({ phone: stranger, password: "x" }).expect(429)).body.code).toBe(
+      "TOO_MANY_REQUESTS",
+    );
+  });
 });
 
 describe("server", () => {

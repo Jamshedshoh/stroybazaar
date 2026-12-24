@@ -1,6 +1,6 @@
 "use server";
 
-import { ApiRequestError, createAuthClient, unwrap, type Auth, type MediaApi, type SupplierApi } from "@stroybazaar/api-client";
+import { ApiRequestError, createAuthClient, signInStep, unwrap, type Auth, type MediaApi, type SupplierApi } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
@@ -10,7 +10,6 @@ import { getViewer, mediaApi, supplierApi, SupplierSwitchedError } from "./api";
 import { AUTH_API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
-import { normalizePhone } from "./phone";
 import { clearToken, getToken, setActiveSupplier, setToken } from "./session";
 
 export interface ActionState {
@@ -50,30 +49,15 @@ async function mutate(paths: string[], run: () => Promise<unknown>): Promise<Act
 const safeNext = (value: FormDataEntryValue | null) =>
   typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 
-export async function requestOtp(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const phone = normalizePhone(text(form, "phone"));
-  try {
-    await unwrap(createAuthClient(AUTH_API_URL).POST("/auth/otp/request", { body: { phone } }));
-    return { step: "code", phone };
-  } catch (error) {
-    return { step: "phone", phone, error: await errorMessage(error) };
-  }
-}
-
-export async function verifyOtp(prev: LoginState, form: FormData): Promise<LoginState> {
-  const phone = text(form, "phone") || prev.phone || "";
-  let session: Auth["AuthToken"];
-  try {
-    session = await unwrap(
-      createAuthClient(AUTH_API_URL).POST("/auth/otp/verify", {
-        body: { phone, code: text(form, "code"), app: "supplier" },
-      }),
-    );
-  } catch (error) {
-    return { step: "code", phone, error: await refusalMessage(error) };
-  }
-  await finishLogin(session, form);
-  return { step: "code", phone };
+/**
+ * Every step of the sign-in form (phone + password, first password, forgot password, email
+ * sign-in), chosen by the form's `intent`; redirects once signed in.
+ */
+export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const result = await signInStep(form, { authUrl: AUTH_API_URL, app: "supplier", allowSignUp: false, describe: refusalMessage });
+  if ("state" in result) return result.state;
+  await finishLogin(result.session, form);
+  return { step: "password" };
 }
 
 // auth-api refuses accounts that aren't staff of a supplier, so no session is created.
@@ -92,36 +76,6 @@ async function finishLogin(session: Auth["AuthToken"], form: FormData) {
   redirect(next);
 }
 
-/** Email sign-in, step 1: auth-api checks the password, then emails a code. */
-export async function requestEmailCode(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
-  try {
-    await unwrap(
-      createAuthClient(AUTH_API_URL).POST("/auth/email/request", { body: { email, password: String(form.get("password") ?? "") } }),
-    );
-    return { step: "emailCode", email };
-  } catch (error) {
-    return { step: "email", email, error: await errorMessage(error) };
-  }
-}
-
-/** Email sign-in, step 2: the emailed code. */
-export async function verifyEmailCode(prev: LoginState, form: FormData): Promise<LoginState> {
-  const email = String(form.get("email") ?? prev.email ?? "");
-  let session: Auth["AuthToken"];
-  try {
-    session = await unwrap(
-      createAuthClient(AUTH_API_URL).POST("/auth/email/verify", {
-        body: { email, code: String(form.get("code") ?? "").trim(), app: "supplier" },
-      }),
-    );
-  } catch (error) {
-    return { step: "emailCode", email, error: await refusalMessage(error) };
-  }
-  await finishLogin(session, form);
-  return { step: "emailCode", email };
-}
-
 /** Adding email sign-in, step 1: a code to the new email (for the signed-in account). */
 export async function requestEmailLink(_prev: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
@@ -133,13 +87,13 @@ export async function requestEmailLink(_prev: LoginState, form: FormData): Promi
   }
 }
 
-/** Adding email sign-in, step 2: the code and a password (12+ characters with a special one). */
+/** Adding email sign-in, step 2: the emailed code (email sign-in then uses the account's password). */
 export async function confirmEmailLink(prev: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get("email") ?? prev.email ?? "");
   try {
     await unwrap(
       createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/email/link/confirm", {
-        body: { email, code: String(form.get("code") ?? "").trim(), password: String(form.get("password") ?? "") },
+        body: { email, code: String(form.get("code") ?? "").trim() },
       }),
     );
   } catch (error) {
@@ -161,7 +115,25 @@ export async function chooseSupplier(form: FormData) {
   redirect(safeNext(form.get("next")));
 }
 
+/** Changing the password ends other sessions, so this device keeps the new token. */
+export async function changePassword(_prev: LoginState, form: FormData): Promise<LoginState> {
+  try {
+    const session = await unwrap(
+      createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/password/change", {
+        body: { currentPassword: String(form.get("currentPassword") ?? ""), newPassword: String(form.get("newPassword") ?? "") },
+      }),
+    );
+    await setToken(session.token, session.expiresAt);
+  } catch (error) {
+    return { step: "password", error: await errorMessage(error) };
+  }
+  return { step: "password", ok: true };
+}
+
 export async function logout() {
+  // Ends every session of the account on auth-api; the cookie goes even if that fails.
+  const token = await getToken();
+  if (token) await createAuthClient(AUTH_API_URL, token).POST("/auth/logout").catch(() => undefined);
   await clearToken();
   await setActiveSupplier(null);
   redirect("/login");

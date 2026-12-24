@@ -109,7 +109,7 @@ export function registerEmailRoutes(api: ApiRouter, email: EmailSender) {
         }
       } else {
         if (body.password === undefined) {
-          throw unprocessable("PASSWORD_REQUIRED", "Choose a password for signing in with your email.");
+          throw unprocessable("PASSWORD_REQUIRED", "Set a password first: log out and log in again with your phone.");
         }
         assertStrongPassword(body.password);
         passwordHash = await hashPassword(body.password);
