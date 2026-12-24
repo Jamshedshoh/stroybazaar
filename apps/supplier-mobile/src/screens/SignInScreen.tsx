@@ -52,6 +52,7 @@ type Step =
   | { kind: 'setupCode' }
   | { kind: 'setupPassword'; setupToken: string }
   | { kind: 'emailCode' }
+  | { kind: 'loginCode'; challengeToken: string; to: string }
   | { kind: 'forgot' }
   | { kind: 'resetCode'; channel: 'sms' | 'email'; to: string };
 
@@ -141,8 +142,12 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
                   setPassword('');
                   return go({ kind: 'emailCode' });
                 }
-                const { token } = await auth.passwordLogin(normalizePhone(phone), password);
-                signIn(token, normalizePhone(phone));
+                const result = await auth.passwordLogin(normalizePhone(phone), password);
+                if ('codeRequired' in result) {
+                  setPassword('');
+                  return go({ kind: 'loginCode', challengeToken: result.challengeToken, to: result.to });
+                }
+                signIn(result.token, normalizePhone(phone));
               })
             }
           />
@@ -215,6 +220,29 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
             onPress={() => run(async () => signIn((await auth.verifyEmailCode(identity, code)).token, identity))}
           />
           <Button label={t('login.changeEmail')} variant="outline" small style={styles.secondary} onPress={() => go({ kind: 'start' })} />
+        </>
+      );
+      break;
+    case 'loginCode':
+      body = (
+        <>
+          <Text style={formStyles.hint}>{t('login.codeSentTo', { to: step.to })}</Text>
+          {codeField(t('login.code'))}
+          <Button
+            label={t('login.verify')}
+            icon="log-in-outline"
+            disabled={busy || code.length !== 6}
+            onPress={() => run(async () => signIn((await auth.verifyLoginCode(step.challengeToken, code)).token, normalizePhone(phone)))}
+          />
+          <Button
+            label={t('login.resend')}
+            variant="outline"
+            small
+            style={styles.secondary}
+            disabled={busy}
+            onPress={() => run(async () => go({ ...step, to: (await auth.resendLoginCode(step.challengeToken)).to }))}
+          />
+          {back}
         </>
       );
       break;

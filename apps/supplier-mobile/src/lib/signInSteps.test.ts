@@ -10,6 +10,14 @@ describe('stepAfterError', () => {
     expect(stepAfterError('start', 'PASSWORD_NOT_SET')).toEqual({ kind: 'needsSetup' });
   });
 
+  it('an expired sign-in code step goes back to the password', () => {
+    expect(stepAfterError('loginCode', 'CHALLENGE_INVALID')).toEqual({ kind: 'start' });
+  });
+
+  it('a wrong sign-in code stays on the code step', () => {
+    expect(stepAfterError('loginCode', 'OTP_INVALID')).toBeNull();
+  });
+
   it('other errors stay on the step and are shown', () => {
     expect(stepAfterError('setupPassword', 'WEAK_PASSWORD')).toBeNull();
     expect(stepAfterError('start', 'INVALID_CREDENTIALS')).toBeNull();
