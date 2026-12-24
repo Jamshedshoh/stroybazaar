@@ -73,6 +73,11 @@ model User {
   email        String?   @unique
   /// scrypt hash (see apps/auth-api/src/password.ts); never the password itself.
   passwordHash String?
+  /// Bumped by logout, password change and reset; tokens carry it as `tv`, and older ones stop working.
+  tokenVersion Int       @default(0)
+  /// Wrong passwords in a row; the 5th locks password sign-in until `lockedUntil`.
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
   name         String?
   role         UserRole  @default(buyer)
   language     Language  @default(ru)
@@ -124,6 +129,10 @@ enum OtpPurpose {
   login
   /// Confirming an email before it is added to `userId`'s account.
   link_email
+  /// Proving a phone number before creating a buyer account with it.
+  signup
+  /// Setting a new password for `userId`'s account (sent by email if it has one, else SMS).
+  password_reset
 }
 
 model OtpCode {

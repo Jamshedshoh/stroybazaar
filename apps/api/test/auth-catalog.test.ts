@@ -1,4 +1,6 @@
 import { prisma } from "@stroybazaar/db";
+import { signAccessToken, signSetupToken } from "@stroybazaar/server";
+import { SignJWT } from "jose";
 import { beforeEach, describe, expect, it } from "vitest";
 import { bearer, http, resetDatabase, seedMarketplace } from "./helpers";
 
@@ -32,6 +34,35 @@ describe("me", () => {
       .send({ name: "A. Rahimov", language: "tj" })
       .expect(200);
     expect(res.body).toMatchObject({ name: "A. Rahimov", language: "tj" });
+  });
+});
+
+describe("token versions", () => {
+  const buyerId = async () => (await prisma.user.findUniqueOrThrow({ where: { phone: "+992925550101" } })).id;
+
+  it("old tokens without tv keep working while the version is 0", async () => {
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET ?? "dev-only-insecure-jwt-secret-change-me");
+    const token = await new SignJWT({})
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject(await buyerId())
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(secret);
+    await http().get("/v1/me").set(bearer(token)).expect(200);
+  });
+
+  it("a bumped version refuses old tokens", async () => {
+    const id = await buyerId();
+    const { token: old } = await signAccessToken(id, 0);
+    await prisma.user.update({ where: { id }, data: { tokenVersion: 1 } });
+    await http().get("/v1/me").set(bearer(old)).expect(401);
+    const { token: fresh } = await signAccessToken(id, 1);
+    await http().get("/v1/me").set(bearer(fresh)).expect(200);
+  });
+
+  it("a setup token is not a session", async () => {
+    const { token } = await signSetupToken(await buyerId(), "buyer");
+    await http().get("/v1/me").set(bearer(token)).expect(401);
   });
 });
 

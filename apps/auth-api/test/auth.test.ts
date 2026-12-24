@@ -21,7 +21,7 @@ describe("auth", () => {
     const { token, user } = await login(phone);
     expect(user).toMatchObject({ phone, email: null, role: "buyer", language: "ru", name: null, supplierIds: [] });
     // The token is the one every other API accepts.
-    expect(await verifyAccessToken(token)).toBe(user.id);
+    expect(await verifyAccessToken(token)).toEqual({ userId: user.id, tv: 0 });
   });
 
   it("returns staff's suppliers with the login", async () => {
