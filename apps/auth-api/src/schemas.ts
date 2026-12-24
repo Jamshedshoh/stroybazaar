@@ -68,6 +68,8 @@ export const OtpVerify = z
 
 const Password = z.string().min(1).max(256).openapi({ format: "password" });
 
+export const PasswordLogin = z.object({ phone: Phone, password: Password, app: App }).openapi("PasswordLogin");
+
 export const EmailSignInRequest = z.object({ email: Email, password: Password }).openapi("EmailSignInRequest");
 
 export const EmailVerify = z

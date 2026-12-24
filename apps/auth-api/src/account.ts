@@ -13,6 +13,7 @@ type UserRow = {
   name: string | null;
   role: "buyer" | "admin";
   language: "en" | "ru" | "tj";
+  tokenVersion: number;
   memberships: { supplierId: string }[];
 };
 

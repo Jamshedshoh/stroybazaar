@@ -1,6 +1,7 @@
 import { prisma } from "@stroybazaar/db";
 import request from "supertest";
 import { createApp } from "../src/app";
+import { hashPassword } from "../src/password";
 import type { EmailSender } from "../src/email";
 import type { SmsSender } from "../src/sms";
 
@@ -74,3 +75,8 @@ export function lastEmailCodeFor(to: string) {
 }
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+/** Gives the account with this phone a password, as if it had set one. */
+export async function setPassword(phone: string, password: string) {
+  await prisma.user.update({ where: { phone }, data: { passwordHash: await hashPassword(password) } });
+}

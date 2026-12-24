@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { consoleEmailSender, type EmailSender } from "./email";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerEmailRoutes } from "./routes/email";
+import { registerPasswordRoutes } from "./routes/password";
 import { consoleSmsSender, type SmsSender } from "./sms";
 
 export interface AppOptions {
@@ -30,6 +31,7 @@ export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
   registerAuthRoutes(api, options.sms);
   registerEmailRoutes(api, options.email);
+  registerPasswordRoutes(api);
   return api;
 }
 

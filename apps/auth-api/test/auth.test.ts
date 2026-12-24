@@ -135,6 +135,7 @@ describe("server", () => {
       "/auth/email/verify",
       "/auth/otp/request",
       "/auth/otp/verify",
+      "/auth/password/login",
     ]);
   });
 

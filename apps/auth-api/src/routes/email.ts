@@ -4,7 +4,8 @@ import { passwordProblem } from "@stroybazaar/shared";
 import { checkAppAccess, membershipsInclude, serializeUser } from "../account";
 import type { EmailSender } from "../email";
 import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
-import { checkPassword, hashPassword } from "../password";
+import { checkAccountPassword } from "../lockout";
+import { hashPassword } from "../password";
 import * as S from "../schemas";
 import { startSession } from "../session";
 
@@ -36,8 +37,11 @@ export function registerEmailRoutes(api: ApiRouter, email: EmailSender) {
     response: { status: 200, description: "Code sent (or throttled).", schema: S.OtpRequestResult },
     errors: [401, 429],
     handler: async ({ body, req }) => {
-      const user = await prisma.user.findUnique({ where: { email: body.email }, select: { passwordHash: true } });
-      if (!(await checkPassword(body.password, user?.passwordHash ?? null))) {
+      const user = await prisma.user.findUnique({
+        where: { email: body.email },
+        select: { id: true, passwordHash: true, failedLogins: true, lockedUntil: true },
+      });
+      if (!(await checkAccountPassword(user, body.password))) {
         console.warn(`[auth] email sign-in refused (credentials) email=${body.email} ip=${req.ip}`);
         throw invalidCredentials();
       }

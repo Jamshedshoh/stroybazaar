@@ -11,7 +11,7 @@ export async function startSession(user: Account, app: LoginApp, how: string) {
     prisma.login.create({ data: { userId: user.id, app, createdAt: now } }),
     prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: now } }),
   ]);
-  const { token, expiresAt } = await signAccessToken(user.id);
+  const { token, expiresAt } = await signAccessToken(user.id, user.tokenVersion);
   console.info(`[auth] login app=${app} ${how} user=${user.id}`);
   return { token, tokenType: "Bearer" as const, expiresAt: expiresAt.toISOString(), user: serializeUser(user) };
 }
