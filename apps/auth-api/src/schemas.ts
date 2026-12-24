@@ -107,6 +107,32 @@ export const PasswordChange = z.object({ currentPassword: Password, newPassword:
 
 export const PasswordLogin = z.object({ phone: Phone, password: Password, app: App }).openapi("PasswordLogin");
 
+const ChallengeToken = z.string().min(1).openapi({ description: "From `CodeRequired`; good for 10 minutes." });
+const MaskedTo = z.string().openapi({ example: "+992*****0101", description: "Where the code went, masked" });
+
+export const CodeRequired = z
+  .object({
+    codeRequired: z.literal(true),
+    challengeToken: ChallengeToken,
+    expiresIn: z.number().int().openapi({ example: 300, description: "Seconds the code lives" }),
+    to: MaskedTo,
+  })
+  .openapi("CodeRequired", {
+    description: "The password was right, and an SMS code is needed too: send it with `POST /auth/password/login/verify`.",
+  });
+
+export const PasswordLoginResult = z
+  .union([AuthToken, CodeRequired])
+  .openapi("PasswordLoginResult", { description: "Signed in (`AuthToken`), or a code step comes next (`CodeRequired`)." });
+
+export const LoginCodeVerify = z.object({ challengeToken: ChallengeToken, code: Code }).openapi("LoginCodeVerify");
+
+export const LoginCodeResend = z.object({ challengeToken: ChallengeToken }).openapi("LoginCodeResend");
+
+export const LoginCodeResent = z
+  .object({ sent: z.literal(true), expiresIn: z.number().int().openapi({ example: 300 }), to: MaskedTo })
+  .openapi("LoginCodeResent");
+
 export const SignUpRequest = z.object({ phone: Phone }).openapi("SignUpRequest");
 
 export const SignUpRequestResult = z

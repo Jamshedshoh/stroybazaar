@@ -1,6 +1,6 @@
 import { prisma } from "@stroybazaar/db";
 import { ApiError, conflict, signSetupToken, type ApiRouter } from "@stroybazaar/server";
-import { checkAppAccess, membershipsInclude } from "../account";
+import { checkAppAccess, markPhoneVerified, membershipsInclude } from "../account";
 import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
 import * as S from "../schemas";
 import type { SmsSender } from "../sms";
@@ -62,6 +62,7 @@ export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
       checkAppAccess(user, body.app, `phone=${body.phone}`);
       if (!user) throw new ApiError(404, "NO_ACCOUNT", "No account uses this phone number. Sign up first.");
       if (user.passwordHash) throw passwordAlreadySet();
+      await markPhoneVerified(user.id);
       const { token, expiresAt } = await signSetupToken(user.id, body.app);
       return { setupToken: token, expiresIn: Math.round((expiresAt.getTime() - Date.now()) / 1000) };
     },

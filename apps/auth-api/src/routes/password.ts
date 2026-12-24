@@ -1,6 +1,14 @@
 import { prisma } from "@stroybazaar/db";
-import { ApiError, signAccessToken, verifySetupToken, type ApiRouter } from "@stroybazaar/server";
-import { checkAppAccess, membershipsInclude, serializeUser } from "../account";
+import {
+  ApiError,
+  loadAuthSettings,
+  signAccessToken,
+  signChallengeToken,
+  verifyChallengeToken,
+  verifySetupToken,
+  type ApiRouter,
+} from "@stroybazaar/server";
+import { checkAppAccess, markPhoneVerified, membershipsInclude, serializeUser } from "../account";
 import type { EmailSender } from "../email";
 import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
 import type { SmsSender } from "../sms";
@@ -27,12 +35,12 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
     method: "post",
     path: "/auth/password/login",
     tags: ["Auth"],
-    summary: "Sign in with phone and password",
+    summary: "Sign in with phone and password (then an SMS code, when the admins' switches ask for one)",
     description:
-      "No SMS is sent. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.",
+      "Answers `AuthToken`, or `CodeRequired` when a code step comes next: while the sign-in code is on, every time; while only the sign-up code is on, once for an account whose phone was never verified. The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.",
     access: "public",
     body: S.PasswordLogin,
-    response: { status: 200, description: "Authenticated.", schema: S.AuthToken },
+    response: { status: 200, description: "Authenticated, or a code step comes next.", schema: S.PasswordLoginResult },
     errors: [401, 403, 409, 429],
     handler: async ({ body, req }) => {
       const user = await prisma.user.findUnique({ where: { phone: body.phone }, include: membershipsInclude });
@@ -44,7 +52,69 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
         throw invalidPhoneCredentials();
       }
       checkAppAccess(user, body.app, `phone=${body.phone}`);
-      return startSession(user!, body.app, `phone=${body.phone} password ip=${req.ip}`);
+      const { signUpCode, signInCode } = await loadAuthSettings();
+      if (!signInCode && !(signUpCode && !user!.phoneVerifiedAt)) {
+        return startSession(user!, body.app, `phone=${body.phone} password ip=${req.ip}`);
+      }
+      const { token } = await signChallengeToken(user!.id, body.app, user!.tokenVersion);
+      await sendLoginCode(user!, `ip=${req.ip}`);
+      return { codeRequired: true as const, challengeToken: token, expiresIn: OTP_TTL_SECONDS, to: maskTarget(user!.phone) };
+    },
+  });
+
+  // The SMS code step of a phone sign-in. Throttled like every code: extra requests get no SMS.
+  const sendLoginCode = async (user: { id: string; phone: string }, how: string) => {
+    const code = await issueCode({ target: user.phone, channel: "sms", purpose: "login", userId: user.id });
+    if (code) await sms.send(user.phone, `StroyBazaar code: ${code}`);
+    console.info(`[auth] sign-in ${code ? "code" : "code throttled"} user=${user.id} ${how}`);
+  };
+
+  const challengeInvalid = () => new ApiError(401, "CHALLENGE_INVALID", "This sign-in has expired. Enter your password again.");
+
+  /** The account a challenge token is for, while the token is valid and no reset or logout came since. */
+  const challengedUser = async (challengeToken: string) => {
+    const challenge = await verifyChallengeToken(challengeToken);
+    if (!challenge) throw challengeInvalid();
+    const user = await prisma.user.findUnique({ where: { id: challenge.userId }, include: membershipsInclude });
+    if (!user || user.tokenVersion !== challenge.tv) throw challengeInvalid();
+    return { user, app: challenge.app };
+  };
+
+  api.route({
+    method: "post",
+    path: "/auth/password/login/verify",
+    tags: ["Auth"],
+    summary: "Finish a phone sign-in with the SMS code",
+    description:
+      "After `POST /auth/password/login` answered `CodeRequired`. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code). Marks the phone verified.",
+    access: "public",
+    body: S.LoginCodeVerify,
+    response: { status: 200, description: "Authenticated.", schema: S.AuthToken },
+    errors: [401, 403, 429],
+    handler: async ({ body, req }) => {
+      const { user, app } = await challengedUser(body.challengeToken);
+      await consumeCode({ target: user.phone, channel: "sms", purpose: "login", userId: user.id }, body.code);
+      checkAppAccess(user, app, `user=${user.id}`);
+      await markPhoneVerified(user.id);
+      return startSession(user, app, `phone=${user.phone} password+code ip=${req.ip}`);
+    },
+  });
+
+  api.route({
+    method: "post",
+    path: "/auth/password/login/resend",
+    tags: ["Auth"],
+    summary: "Send the sign-in SMS code again",
+    description:
+      "For the code step of a phone sign-in, without the password again. At most 3 codes per number per 10 minutes; extra requests get the same response and no SMS. Rate limited per IP.",
+    access: "public",
+    body: S.LoginCodeResend,
+    response: { status: 200, description: "Code sent (or throttled).", schema: S.LoginCodeResent },
+    errors: [401, 429],
+    handler: async ({ body, req }) => {
+      const { user } = await challengedUser(body.challengeToken);
+      await sendLoginCode(user, `resend ip=${req.ip}`);
+      return { sent: true as const, expiresIn: OTP_TTL_SECONDS, to: maskTarget(user.phone) };
     },
   });
 
@@ -137,6 +207,8 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
           failedLogins: 0,
           lockedUntil: null,
           tokenVersion: { increment: 1 },
+          // An SMS reset proves the phone; an emailed one proves only the email.
+          ...(!user!.email && !user!.phoneVerifiedAt && { phoneVerifiedAt: new Date() }),
         },
         include: membershipsInclude,
       });

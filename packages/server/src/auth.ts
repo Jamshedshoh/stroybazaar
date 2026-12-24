@@ -97,6 +97,37 @@ export async function verifySetupToken(token: string): Promise<{ userId: string;
   }
 }
 
+const CHALLENGE_TTL_SECONDS = 10 * 60;
+
+/**
+ * A 10-minute token for the SMS code step of a phone sign-in, given once the password was right.
+ * `typ: "challenge"` keeps it from working as a login or setup token; `tv` ties it to the account's
+ * token version, so a reset or logout meanwhile ends it.
+ */
+export async function signChallengeToken(userId: string, app: SetupApp, tv: number) {
+  const expiresAt = new Date(Date.now() + CHALLENGE_TTL_SECONDS * 1000);
+  const token = await new SignJWT({ typ: "challenge", app, tv })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId)
+    .setIssuedAt()
+    .setExpirationTime(Math.floor(expiresAt.getTime() / 1000))
+    .sign(secretKey());
+  return { token, expiresAt };
+}
+
+/** The account, app and token version in a valid challenge token, or null. */
+export async function verifyChallengeToken(token: string): Promise<{ userId: string; app: SetupApp; tv: number } | null> {
+  try {
+    const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
+    const app = payload.app;
+    if (payload.typ !== "challenge" || !payload.sub || typeof payload.tv !== "number") return null;
+    if (app !== "buyer" && app !== "supplier" && app !== "admin") return null;
+    return { userId: payload.sub, app, tv: payload.tv };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolves `Authorization: Bearer <JWT>` into `req.user`. Requests without the header pass
  * through anonymously; routes enforce access themselves. The user is re-read on every request
