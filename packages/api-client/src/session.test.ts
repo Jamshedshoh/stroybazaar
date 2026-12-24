@@ -46,6 +46,17 @@ describe("renewIfOld", () => {
     expect(await renewIfOld(tokenIssued(2 * 86400), "http://auth/v1")).toEqual({ status: "ended" });
   });
 
+  it("gives up on a hung auth-api quickly, keeping the token", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (request: Request) =>
+          new Promise<Response>((_, reject) => request.signal.addEventListener("abort", () => reject(request.signal.reason))),
+      ),
+    );
+    expect(await renewIfOld(tokenIssued(2 * 86400), "http://auth/v1", 50)).toEqual({ status: "fresh" });
+  }, 1000);
+
   it("keeps the token when auth-api can't be reached", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed"); }));
     expect(await renewIfOld(tokenIssued(2 * 86400), "http://auth/v1")).toEqual({ status: "fresh" });

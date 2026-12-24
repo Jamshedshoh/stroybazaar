@@ -89,7 +89,13 @@ function Flow({ mode }: { mode: Mode }) {
     setBusy(true);
     setError(null);
     work()
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => {
+        const code = e instanceof ApiError ? e.code : '';
+        // No password yet, or the 10 minutes to choose one ran out: (again) offer the one SMS code.
+        // (Same rule as supplier-mobile's tested stepAfterError.)
+        if (code === 'PASSWORD_NOT_SET' || (code === 'SETUP_INVALID' && step.kind === 'setupPassword')) go({ kind: 'needsSetup' });
+        if (code !== 'PASSWORD_NOT_SET') setError(e instanceof Error ? e.message : String(e));
+      })
       .finally(() => setBusy(false));
   };
 
@@ -147,12 +153,7 @@ function Flow({ mode }: { mode: Mode }) {
                     setPassword('');
                     return go({ kind: 'emailCode' });
                   }
-                  try {
-                    signIn(await passwordLogin(normalized, password));
-                  } catch (e) {
-                    if (e instanceof ApiError && e.code === 'PASSWORD_NOT_SET') return go({ kind: 'needsSetup' });
-                    throw e;
-                  }
+                  signIn(await passwordLogin(normalized, password));
                 })
               }
             />
@@ -198,6 +199,7 @@ function Flow({ mode }: { mode: Mode }) {
             disabled={busy || !strong}
             onPress={() => run(async () => signIn(await savePassword(step.setupToken, newPassword)))}
           />
+          {back}
         </>
       );
       break;
@@ -250,7 +252,7 @@ function Flow({ mode }: { mode: Mode }) {
       body = (
         <>
           <Text style={styles.hint}>{t(step.channel === 'email' ? 'auth.resetSentEmail' : 'auth.resetSentSms', { to: step.to })}</Text>
-          {codeField(t('emailSignIn.code'))}
+          {codeField(step.channel === 'email' ? t('emailSignIn.code') : t('auth.code', { phone: step.to }))}
           {newPasswordField}
           <Button
             label={t('auth.resetSave')}

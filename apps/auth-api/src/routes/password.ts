@@ -154,9 +154,13 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
     access: "authenticated",
     body: S.PasswordChange,
     response: { status: 200, description: "Changed; a new token for this device.", schema: S.AuthToken },
-    errors: [401, 422, 429],
+    errors: [401, 409, 422, 429],
     handler: async ({ body, user }) => {
       const account = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+      // Signed in before passwords: there is no current password to give.
+      if (!account.passwordHash) {
+        throw new ApiError(409, "PASSWORD_NOT_SET", "This account has no password yet. Log out, then log in with your phone to set one.");
+      }
       if (!(await checkAccountPassword(account, body.currentPassword))) {
         throw new ApiError(401, "INVALID_CREDENTIALS", "The current password is incorrect.");
       }

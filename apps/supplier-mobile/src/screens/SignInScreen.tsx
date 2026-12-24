@@ -9,6 +9,7 @@ import { LanguagePicker } from '@/components/LanguagePicker';
 import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { colors, radius, spacing } from '@/theme';
+import { stepAfterError } from '@/lib/signInSteps';
 import { normalizePhone } from '@/utils/phone';
 
 /**
@@ -80,9 +81,13 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
     setBusy(true);
     setError(null);
     work()
-      .catch((e: unknown) =>
-        setError(e instanceof ApiError && e.code === 'NO_SUPPLIER' ? t('noAccess.body') : e instanceof Error ? e.message : String(e)),
-      )
+      .catch((e: unknown) => {
+        const next = e instanceof ApiError ? stepAfterError(step.kind, e.code) : null;
+        if (next) go(next);
+        // An expired setup says so on the step that asks for a new code; "no password yet" explains itself.
+        if (next && e instanceof ApiError && e.code === 'PASSWORD_NOT_SET') return;
+        setError(e instanceof ApiError && e.code === 'NO_SUPPLIER' ? t('noAccess.body') : e instanceof Error ? e.message : String(e));
+      })
       .finally(() => setBusy(false));
   };
   const codeField = (label: string) => (
@@ -136,13 +141,8 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
                   setPassword('');
                   return go({ kind: 'emailCode' });
                 }
-                try {
-                  const { token } = await auth.passwordLogin(normalizePhone(phone), password);
-                  signIn(token, normalizePhone(phone));
-                } catch (e) {
-                  if (e instanceof ApiError && e.code === 'PASSWORD_NOT_SET') return go({ kind: 'needsSetup' });
-                  throw e;
-                }
+                const { token } = await auth.passwordLogin(normalizePhone(phone), password);
+                signIn(token, normalizePhone(phone));
               })
             }
           />
@@ -199,6 +199,7 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
               })
             }
           />
+          {back}
         </>
       );
       break;

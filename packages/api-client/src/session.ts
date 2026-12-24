@@ -23,13 +23,13 @@ export type Renewal = { status: "fresh" } | { status: "renewed"; token: string; 
 
 /**
  * Renews a token over a day old with auth-api, so a sign-in in regular use never expires.
- * `ended`: the session was ended (logout, password change or reset) — drop it. Network trouble
- * keeps the current token.
+ * `ended`: the session was ended (logout, password change or reset) — drop it. Network trouble,
+ * or no answer within `timeoutMs`, keeps the current token: a slow auth-api never holds up pages.
  */
-export async function renewIfOld(token: string, authUrl: string): Promise<Renewal> {
+export async function renewIfOld(token: string, authUrl: string, timeoutMs = 2000): Promise<Renewal> {
   if (tokenAge(token) < RENEW_AFTER_SECONDS) return { status: "fresh" };
   try {
-    const session = await unwrap(createAuthClient(authUrl, token).POST("/auth/refresh"));
+    const session = await unwrap(createAuthClient(authUrl, token).POST("/auth/refresh", { signal: AbortSignal.timeout(timeoutMs) }));
     return { status: "renewed", token: session.token, expiresAt: session.expiresAt };
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 401) return { status: "ended" };

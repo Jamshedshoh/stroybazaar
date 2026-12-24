@@ -1,4 +1,5 @@
 import { prisma } from "@stroybazaar/db";
+import { signAccessToken } from "@stroybazaar/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { bearer, emailed, http, lastCodeFor, resetDatabase, seedAccounts, sent, setPassword } from "./helpers";
 
@@ -60,6 +61,14 @@ describe("lockout", () => {
     const wrong = await passwordLogin(BUYER, "Not-the-password-1").expect(429);
     expect(wrong.body.code).toBe(right.body.code);
     expect(wrong.body.message).toBe(right.body.message);
+  });
+
+  it("parallel guesses can't get past the lockout", async () => {
+    const results = await Promise.all(Array.from({ length: 10 }, () => passwordLogin(BUYER, "Not-the-password-1")));
+    const statuses = results.map((res) => res.status).sort();
+    expect(statuses.filter((status) => status === 401)).toHaveLength(5);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(5);
+    await passwordLogin(BUYER, PASSWORD).expect(429);
   });
 
   it("a success clears the count", async () => {
@@ -194,6 +203,14 @@ describe("signed-in password and sessions", () => {
   it("refresh after logout is refused", async () => {
     await http().post("/v1/auth/logout").set(bearer(token)).expect(204);
     await http().post("/v1/auth/refresh").set(bearer(token)).expect(401);
+  });
+
+  it("an account without a password is told to set one, not that it's wrong", async () => {
+    const { id } = await prisma.user.findUniqueOrThrow({ where: { phone: STAFF } });
+    await prisma.user.update({ where: { id }, data: { passwordHash: null } });
+    const { token: old } = await signAccessToken(id);
+    const res = await http().post("/v1/auth/password/change").set(bearer(old)).send({ currentPassword: "anything", newPassword: NEW_PASSWORD }).expect(409);
+    expect(res.body.code).toBe("PASSWORD_NOT_SET");
   });
 
   it("these need a signed-in account", async () => {
