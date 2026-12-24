@@ -15,7 +15,7 @@ reviews, in the buyer's chosen city, with product images from `apps/media-api`.
 | Multilingual (Tajik / Russian / English) | Language selector in **Profile**; categories, units and UI translated via i18next |
 | Cities | City chip on **Home** and **Catalog** (and in **Profile**); the catalog, suppliers and quote requests show suppliers that deliver there, and the cart blocks items from suppliers that don't. Default Dushanbe |
 | Product images | Image chosen by the supplier from the media library or their uploads, with its moderator-approved caption (read by screen readers and shown on the product page); category icon otherwise |
-| Sign-in | Phone + SMS code, or email + password + emailed code, when ordering, requesting quotes, reviewing, or opening **Orders** / **RFQ**. Email sign-in is added under **Profile** |
+| Sign-in | Phone + password (no SMS), or email + password + emailed code, when ordering, requesting quotes, reviewing, or opening **Orders** / **RFQ**. New buyers sign up in the same card with one SMS code. Email sign-in and password changes are under **Profile**; the login renews itself while the app is used |
 | Order tracking | **Orders** tab with status timeline and "Confirm receipt" action |
 | Metrics hooks | Data layer exposes orders, RFQs, response times (ready for analytics) |
 
@@ -80,7 +80,7 @@ APIs first (`pnpm dev` from the repo root, or at least `apps/api`, `apps/auth-ap
 - **A phone with Expo Go** uses the computer it loaded the app from (e.g. `192.168.1.65`),
   for the API and for images. No `.env` is needed; the phone must be on the same Wi-Fi.
 
-Log in with any phone number; in development SMS and email codes are printed in the auth-api log (`[sms]`, `[email]`).
+Sign up with any phone number, or log in with phone + password; in development SMS and email codes (sign-up, first password, reset) are printed in the auth-api log (`[sms]`, `[email]`).
 The live contract is http://localhost:4000/openapi.json; `docs/openapi.yaml` is the
 original design document and is no longer kept in sync.
 

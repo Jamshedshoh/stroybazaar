@@ -48,14 +48,14 @@ export function buildDocument(api: ApiRouter, options: Required<AppOptions>) {
       description: [
         "Sign-in for every StroyBazaar app: the buyer website and mobile app, the supplier website and mobile app, and the admin console.",
         "",
-        "Phone + SMS code, or (once added to the account) email + password followed by a code emailed every time.",
+        "Phone + password, with no SMS. SMS codes are sent only to sign up (buyers), to set a password once on an account that has none, and to reset a forgotten password (by email instead when the account has one). Email sign-in, once added to the account, is email + the same password + a code emailed every time. Tokens last 30 days; clients renew them with `POST /auth/refresh` once they are a day old. Logging out, changing or resetting the password ends every session of the account. Five wrong passwords lock the account for 15 minutes.",
         "",
         "The returned JWT is sent as `Authorization: Bearer <token>` to api, supplier-api, admin-api and media-api. Profile routes (`GET /me`, `PATCH /me`) stay on api.",
         "Errors use the `Error` schema: `{ code, message, details }`.",
       ].join("\n"),
     },
     servers: [{ url: `${options.publicUrl}/v1`, description: "This server" }],
-    tags: [{ name: "Auth", description: "Phone/SMS code sign-in (business model section 11), and email + password + emailed code" }],
+    tags: [{ name: "Auth", description: "Phone + password sign-in, buyer sign-up, password setup and reset, and email + password + emailed code" }],
   });
 }
 
