@@ -1,6 +1,9 @@
 import { prisma } from "@stroybazaar/db";
-import { ApiError, verifySetupToken, type ApiRouter } from "@stroybazaar/server";
-import { checkAppAccess, membershipsInclude } from "../account";
+import { ApiError, signAccessToken, verifySetupToken, type ApiRouter } from "@stroybazaar/server";
+import { checkAppAccess, membershipsInclude, serializeUser } from "../account";
+import type { EmailSender } from "../email";
+import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
+import type { SmsSender } from "../sms";
 import { checkAccountPassword } from "../lockout";
 import { assertStrongPassword, hashPassword } from "../password";
 import { passwordAlreadySet } from "./auth";
@@ -9,8 +12,17 @@ import { startSession } from "../session";
 
 export const invalidPhoneCredentials = () => new ApiError(401, "INVALID_CREDENTIALS", "Phone or password is incorrect.");
 
-/** Phone + password sign-in: no SMS. Accounts without a password set one first (one SMS code). */
-export function registerPasswordRoutes(api: ApiRouter) {
+/** `a***@example.com` and `+992*****0101`: enough to recognise, not to read off. */
+export function maskTarget(target: string) {
+  const at = target.indexOf("@");
+  if (at > 0) return `${target[0]}***${target.slice(at)}`;
+  return `${target.slice(0, 4)}${"*".repeat(Math.max(target.length - 8, 1))}${target.slice(-4)}`;
+}
+
+const noAccount = () => new ApiError(404, "NO_ACCOUNT", "No account uses this phone number or email.");
+
+/** Phone + password sign-in (no SMS), first password, reset, change, logout and renewal. */
+export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: EmailSender) {
   api.route({
     method: "post",
     path: "/auth/password/login",
@@ -63,4 +75,132 @@ export function registerPasswordRoutes(api: ApiRouter) {
       return startSession(saved, setup.app, `phone=${user.phone} password set ip=${req.ip}`);
     },
   });
+
+  api.route({
+    method: "post",
+    path: "/auth/password/reset/request",
+    tags: ["Auth"],
+    summary: "Send a code for setting a new password",
+    description:
+      "By phone or by email. The code is emailed when the account has an email (free), otherwise sent by SMS; the response says which, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.",
+    access: "public",
+    body: S.PasswordResetRequest,
+    response: { status: 200, description: "Code sent (or throttled).", schema: S.PasswordResetSent },
+    errors: [403, 404, 422, 429],
+    handler: async ({ body, req }) => {
+      const user = await prisma.user.findUnique({
+        where: body.phone ? { phone: body.phone } : { email: body.email! },
+        include: membershipsInclude,
+      });
+      if (!user) throw noAccount();
+      checkAppAccess(user, body.app, `user=${user.id}`);
+      const channel = user.email ? "email" : "sms";
+      const target = user.email ?? user.phone;
+      const code = await issueCode({ target, channel, purpose: "password_reset", userId: user.id });
+      if (code && channel === "email") {
+        await email.send(target, `StroyBazaar code: ${code}`, `Your StroyBazaar code is ${code}. Enter it to set a new password. It expires in 5 minutes.`);
+      } else if (code) {
+        await sms.send(target, `StroyBazaar code: ${code}`);
+      }
+      console.info(`[auth] password reset ${code ? "code" : "throttled"} channel=${channel} user=${user.id} ip=${req.ip}`);
+      return { sent: true, expiresIn: OTP_TTL_SECONDS, channel, to: maskTarget(target) } as const;
+    },
+  });
+
+  api.route({
+    method: "post",
+    path: "/auth/password/reset/confirm",
+    tags: ["Auth"],
+    summary: "Set a new password with the code and sign in",
+    description:
+      "Same phone or email as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout.",
+    access: "public",
+    body: S.PasswordResetConfirm,
+    response: { status: 200, description: "Password changed and signed in.", schema: S.AuthToken },
+    errors: [401, 403, 422, 429],
+    handler: async ({ body, req }) => {
+      assertStrongPassword(body.password);
+      const user = await prisma.user.findUnique({
+        where: body.phone ? { phone: body.phone } : { email: body.email! },
+        include: membershipsInclude,
+      });
+      if (user) checkAppAccess(user, body.app, `user=${user.id}`);
+      const target = user ? (user.email ?? user.phone) : (body.phone ?? body.email!);
+      await consumeCode(
+        { target, channel: user?.email ? "email" : "sms", purpose: "password_reset", userId: user?.id ?? "none" },
+        body.code,
+      );
+      const saved = await prisma.user.update({
+        where: { id: user!.id },
+        data: {
+          passwordHash: await hashPassword(body.password),
+          failedLogins: 0,
+          lockedUntil: null,
+          tokenVersion: { increment: 1 },
+        },
+        include: membershipsInclude,
+      });
+      return startSession(saved, body.app, `user=${saved.id} password reset ip=${req.ip}`);
+    },
+  });
+
+  api.route({
+    method: "post",
+    path: "/auth/password/change",
+    tags: ["Auth"],
+    summary: "Change your password",
+    description:
+      "Needs the current password (401 `INVALID_CREDENTIALS`; wrong ones count toward the lockout). Ends every other session and returns a new token for this one.",
+    access: "authenticated",
+    body: S.PasswordChange,
+    response: { status: 200, description: "Changed; a new token for this device.", schema: S.AuthToken },
+    errors: [401, 422, 429],
+    handler: async ({ body, user }) => {
+      const account = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+      if (!(await checkAccountPassword(account, body.currentPassword))) {
+        throw new ApiError(401, "INVALID_CREDENTIALS", "The current password is incorrect.");
+      }
+      assertStrongPassword(body.newPassword);
+      const saved = await prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: await hashPassword(body.newPassword), tokenVersion: { increment: 1 } },
+        include: membershipsInclude,
+      });
+      console.info(`[auth] password changed user=${user.id}`);
+      return issueToken(saved);
+    },
+  });
+
+  api.route({
+    method: "post",
+    path: "/auth/logout",
+    tags: ["Auth"],
+    summary: "Log out everywhere",
+    description: "Ends every session of the account, on every device.",
+    access: "authenticated",
+    response: { status: 204, description: "Logged out." },
+    handler: async ({ user }) => {
+      await prisma.user.update({ where: { id: user.id }, data: { tokenVersion: { increment: 1 } } });
+      console.info(`[auth] logout user=${user.id}`);
+    },
+  });
+
+  api.route({
+    method: "post",
+    path: "/auth/refresh",
+    tags: ["Auth"],
+    summary: "Renew the session",
+    description:
+      "Returns a new 30-day token for the same session; clients renew when theirs is over a day old, so an account in regular use never has to sign in again. Not recorded as a login. Refused once the session has ended (logout, password change or reset).",
+    access: "authenticated",
+    response: { status: 200, description: "A new token.", schema: S.AuthToken },
+    errors: [401],
+    handler: async ({ user }) => issueToken(await prisma.user.findUniqueOrThrow({ where: { id: user.id }, include: membershipsInclude })),
+  });
+}
+
+/** A token for an account without recording a login (renewal, password change). */
+async function issueToken(user: Parameters<typeof serializeUser>[0]) {
+  const { token, expiresAt } = await signAccessToken(user.id, user.tokenVersion);
+  return { token, tokenType: "Bearer" as const, expiresAt: expiresAt.toISOString(), user: serializeUser(user) };
 }

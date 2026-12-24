@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { ApiError, conflict, type ApiRouter } from "@stroybazaar/server";
+import { ApiError, conflict, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import { checkAppAccess, membershipsInclude, serializeUser } from "../account";
 import type { EmailSender } from "../email";
 import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
@@ -90,20 +90,35 @@ export function registerEmailRoutes(api: ApiRouter, email: EmailSender) {
     method: "post",
     path: "/auth/email/link/confirm",
     tags: ["Auth"],
-    summary: "Confirm the code and save your email and password",
+    summary: "Confirm the code and save your email",
     description:
-      "The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Only the account that requested the code can use it. Replaces an earlier email and password.",
+      "Only the account that requested the code can use it. Replaces an earlier email. The account keeps one password for phone and email sign-in: if it has one, `password` may be left out, and when given it must be that password (401 `INVALID_CREDENTIALS`; it is not changed here). An account without a password (signed in before passwords) must give one (422 `PASSWORD_REQUIRED`), with at least 12 characters including a special character (422 `WEAK_PASSWORD`).",
     access: "authenticated",
     body: S.LinkEmailConfirm,
     response: { status: 200, description: "Saved; the updated account.", schema: S.User },
-    errors: [409],
+    errors: [401, 409, 422, 429],
     handler: async ({ body, user }) => {
-      assertStrongPassword(body.password);
+      const account = await prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: { id: true, passwordHash: true, failedLogins: true, lockedUntil: true },
+      });
+      let passwordHash: string | undefined;
+      if (account.passwordHash) {
+        if (body.password !== undefined && !(await checkAccountPassword(account, body.password))) {
+          throw new ApiError(401, "INVALID_CREDENTIALS", "The password is incorrect.");
+        }
+      } else {
+        if (body.password === undefined) {
+          throw unprocessable("PASSWORD_REQUIRED", "Choose a password for signing in with your email.");
+        }
+        assertStrongPassword(body.password);
+        passwordHash = await hashPassword(body.password);
+      }
       await assertEmailFree(body.email, user.id);
       await consumeCode({ target: body.email, channel: "email", purpose: "link_email", userId: user.id }, body.code);
       const updated = await prisma.user.update({
         where: { id: user.id },
-        data: { email: body.email, passwordHash: await hashPassword(body.password) },
+        data: { email: body.email, ...(passwordHash && { passwordHash }) },
         include: membershipsInclude,
       });
       console.info(`[auth] email linked user=${user.id} email=${body.email}`);

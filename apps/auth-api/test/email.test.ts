@@ -1,4 +1,5 @@
 import { prisma } from "@stroybazaar/db";
+import { signAccessToken } from "@stroybazaar/server";
 import { passwordProblem } from "@stroybazaar/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { bearer, emailed, http, lastEmailCodeFor, login, resetDatabase, seedAccounts, sent, TEST_PASSWORD } from "./helpers";
@@ -66,8 +67,16 @@ describe("adding an email", () => {
     expect(user.passwordHash).not.toContain(PASSWORD);
   });
 
-  it("refuses a weak password and saves nothing", async () => {
-    const token = await login(BUYER).then((r) => r.token);
+  it("an account without a password (signed in before passwords) must choose a strong one", async () => {
+    const { id } = await prisma.user.findUniqueOrThrow({ where: { phone: BUYER } });
+    const { token } = await signAccessToken(id);
+    await http().post("/v1/auth/email/link/request").set(bearer(token)).send({ email: "ali@example.com" }).expect(200);
+    const missing = await http()
+      .post("/v1/auth/email/link/confirm")
+      .set(bearer(token))
+      .send({ email: "ali@example.com", code: lastEmailCodeFor("ali@example.com") })
+      .expect(422);
+    expect(missing.body.code).toBe("PASSWORD_REQUIRED");
     await http().post("/v1/auth/email/link/request").set(bearer(token)).send({ email: "ali@example.com" }).expect(200);
     for (const password of ["short-1", "NoSpecialCharacters1"]) {
       const res = await http()
@@ -110,11 +119,31 @@ describe("adding an email", () => {
       .expect(401);
   });
 
-  it("replaces the email and password when done again", async () => {
-    await linkEmail(BUYER, "ali@example.com");
-    await linkEmail(BUYER, "new@example.com", "Another-pass-99");
-    expect((await emailSignIn("new@example.com", "Another-pass-99")).status).toBe(200);
+  it("adding an email to an account with a password doesn't change it", async () => {
+    const token = await login(BUYER).then((r) => r.token);
+    await http().post("/v1/auth/email/link/request").set(bearer(token)).send({ email: "ali@example.com" }).expect(200);
+    await http()
+      .post("/v1/auth/email/link/confirm")
+      .set(bearer(token))
+      .send({ email: "ali@example.com", code: lastEmailCodeFor("ali@example.com") })
+      .expect(200);
+    expect((await emailSignIn("ali@example.com", PASSWORD)).status).toBe(200);
+    // A second time replaces the email, still with the same password.
+    await linkEmail(BUYER, "new@example.com");
+    expect((await emailSignIn("new@example.com", PASSWORD)).status).toBe(200);
     await http().post("/v1/auth/email/request").send({ email: "ali@example.com", password: PASSWORD }).expect(401);
+  });
+
+  it("adding an email checks a given password", async () => {
+    const token = await login(BUYER).then((r) => r.token);
+    await http().post("/v1/auth/email/link/request").set(bearer(token)).send({ email: "ali@example.com" }).expect(200);
+    const res = await http()
+      .post("/v1/auth/email/link/confirm")
+      .set(bearer(token))
+      .send({ email: "ali@example.com", code: lastEmailCodeFor("ali@example.com"), password: "Another-pass-99" })
+      .expect(401);
+    expect(res.body.code).toBe("INVALID_CREDENTIALS");
+    expect((await prisma.user.findUniqueOrThrow({ where: { phone: BUYER } })).email).toBeNull();
   });
 });
 

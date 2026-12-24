@@ -32,7 +32,7 @@ export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
   registerAuthRoutes(api, options.sms);
   registerEmailRoutes(api, options.email);
-  registerPasswordRoutes(api);
+  registerPasswordRoutes(api, options.sms, options.email);
   registerSignUpRoutes(api, options.sms);
   return api;
 }

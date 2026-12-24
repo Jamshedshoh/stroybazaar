@@ -77,6 +77,34 @@ export const SetupTokenResult = z
 
 export const PasswordSetup = z.object({ setupToken: z.string().min(1), password: Password }).openapi("PasswordSetup");
 
+const ResetTarget = {
+  phone: Phone.optional(),
+  email: Email.optional(),
+};
+const exactlyOne = (body: { phone?: string; email?: string }) => Boolean(body.phone) !== Boolean(body.email);
+const EXACTLY_ONE = { message: "Give either phone or email.", path: ["phone"] };
+
+export const PasswordResetRequest = z
+  .object({ ...ResetTarget, app: App })
+  .refine(exactlyOne, EXACTLY_ONE)
+  .openapi("PasswordResetRequest");
+
+export const PasswordResetSent = z
+  .object({
+    sent: z.boolean().openapi({ example: true }),
+    expiresIn: z.number().int().openapi({ example: 300, description: "Seconds" }),
+    channel: z.enum(["sms", "email"]).openapi({ description: "Email when the account has one (free), else SMS." }),
+    to: z.string().openapi({ example: "a***@example.com", description: "Where the code went, masked." }),
+  })
+  .openapi("PasswordResetSent");
+
+export const PasswordResetConfirm = z
+  .object({ ...ResetTarget, code: Code, password: Password, app: App })
+  .refine(exactlyOne, EXACTLY_ONE)
+  .openapi("PasswordResetConfirm");
+
+export const PasswordChange = z.object({ currentPassword: Password, newPassword: Password }).openapi("PasswordChange");
+
 export const PasswordLogin = z.object({ phone: Phone, password: Password, app: App }).openapi("PasswordLogin");
 
 export const SignUpRequest = z.object({ phone: Phone }).openapi("SignUpRequest");
@@ -97,6 +125,9 @@ export const LinkEmailConfirm = z
   .object({
     email: Email,
     code: Code,
-    password: Password.openapi({ description: "At least 12 characters, one of them a special character." }),
+    password: Password.optional().openapi({
+      description:
+        "The account's password: optional when it has one (then checked, not changed); required otherwise, with at least 12 characters including a special character.",
+    }),
   })
   .openapi("LinkEmailConfirm");
