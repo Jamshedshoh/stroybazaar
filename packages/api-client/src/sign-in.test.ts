@@ -68,4 +68,71 @@ describe("signInStep", () => {
     await expect(signInStep(form({ intent: "signupRequest", phone: "+992925550101" }), ctx)).rejects.toThrow("Sign-up");
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("password answer with codeRequired goes to loginCode with the token and masked number", async () => {
+    respond(200, { codeRequired: true, challengeToken: "c-1", expiresIn: 300, to: "+992*****0101" });
+    const result = await signInStep(form({ intent: "password", phone: "+992925550101", password: "pw" }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101" } });
+  });
+
+  it("loginVerify returns the session", async () => {
+    const fetch = respond(200, session);
+    const result = await signInStep(form({ intent: "loginVerify", phone: "+992925550101", challengeToken: "c-1", code: " 123456 " }), ctx);
+    expect(result).toEqual({ session });
+    expect(await sentBody(fetch)).toEqual({ url: "http://auth/v1/auth/password/login/verify", body: { challengeToken: "c-1", code: "123456" } });
+  });
+
+  it("loginResend stays on loginCode and keeps the token", async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101" });
+    const result = await signInStep(form({ intent: "loginResend", phone: "+992925550101", challengeToken: "c-1" }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101" } });
+    expect(await sentBody(fetch)).toEqual({ url: "http://auth/v1/auth/password/login/resend", body: { challengeToken: "c-1" } });
+  });
+
+  it("CHALLENGE_INVALID at loginVerify goes back to password", async () => {
+    respond(401, { code: "CHALLENGE_INVALID", message: "This sign-in has expired." });
+    const result = await signInStep(form({ intent: "loginVerify", phone: "+992925550101", challengeToken: "c-1", code: "123456" }), ctx);
+    expect(result).toEqual({ state: { step: "password", phone: "+992925550101", error: "This sign-in has expired." } });
+  });
+
+  it("a wrong code at loginVerify stays on the code step", async () => {
+    respond(401, { code: "OTP_INVALID", message: "The code is invalid." });
+    const result = await signInStep(
+      form({ intent: "loginVerify", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", code: "000000" }),
+      ctx,
+    );
+    expect(result).toEqual({
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", error: "The code is invalid." },
+    });
+  });
+
+  const buyer: SignInContext = { ...ctx, app: "buyer", allowSignUp: true };
+
+  it("signupRequest with codeSent false skips the code", async () => {
+    respond(200, { codeSent: false });
+    const requested = await signInStep(form({ intent: "signupRequest", phone: "+992925557777" }), buyer);
+    expect(requested).toEqual({ state: { step: "signupCode", phone: "+992925557777", signupWithoutCode: true } });
+
+    const fetch = respond(200, session);
+    const confirmed = await signInStep(
+      form({ intent: "signupConfirm", phone: "+992925557777", signupWithoutCode: "1", password: "Strong-pass-123" }),
+      buyer,
+    );
+    expect(confirmed).toEqual({ session });
+    expect((await sentBody(fetch)).body).toEqual({ phone: "+992925557777", password: "Strong-pass-123" });
+  });
+
+  it("signupRequest with codeSent true asks for the code", async () => {
+    respond(200, { codeSent: true, expiresIn: 300 });
+    const requested = await signInStep(form({ intent: "signupRequest", phone: "+992925557777" }), buyer);
+    expect(requested).toEqual({ state: { step: "signupCode", phone: "+992925557777" } });
+  });
+
+  it("CODE_REQUIRED at signupConfirm returns to the phone step", async () => {
+    respond(409, { code: "CODE_REQUIRED", message: "Sign-up now needs an SMS code." });
+    const result = await signInStep(
+      form({ intent: "signupConfirm", phone: "+992925557777", signupWithoutCode: "1", password: "Strong-pass-123" }),
+      buyer,
+    );
+    expect(result).toEqual({ state: { step: "signup", phone: "+992925557777", error: "Sign-up now needs an SMS code." } });
+  });
 });

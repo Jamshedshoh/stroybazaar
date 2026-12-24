@@ -306,8 +306,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sign in with phone and password
-         * @description No SMS is sent. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.
+         * Sign in with phone and password (then an SMS code, when the admins' switches ask for one)
+         * @description Answers `AuthToken`, or `CodeRequired` when a code step comes next: while the sign-in code is on, every time; while only the sign-up code is on, once for an account whose phone was never verified. The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.
          */
         post: {
             parameters: {
@@ -319,6 +319,56 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["PasswordLogin"];
+                };
+            };
+            responses: {
+                /** @description Authenticated, or a code step comes next. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasswordLoginResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/login/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a phone sign-in with the SMS code
+         * @description After `POST /auth/password/login` answered `CodeRequired`. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code). Marks the phone verified.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoginCodeVerify"];
                 };
             };
             responses: {
@@ -334,7 +384,54 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/login/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the sign-in SMS code again
+         * @description For the code step of a phone sign-in, without the password again. At most 3 codes per number per 10 minutes; extra requests get the same response and no SMS. Rate limited per IP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoginCodeResend"];
+                };
+            };
+            responses: {
+                /** @description Code sent (or throttled). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoginCodeResent"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
@@ -632,8 +729,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start a buyer sign-up: SMS a code to a new phone number
-         * @description A registered number gets 409 `PHONE_TAKEN` and no SMS. At most 3 codes per number per 10 minutes (extra requests get the same response). Rate limited per IP.
+         * Start a buyer sign-up: SMS a code to a new phone number, if the sign-up code is on
+         * @description A registered number gets 409 `PHONE_TAKEN` and no SMS. While the sign-up code is on, an SMS code is sent (`codeSent: true`; at most 3 per number per 10 minutes, extra requests get the same response); while it is off, nothing is sent (`codeSent: false`) and the client goes straight to `POST /auth/signup/confirm`. Rate limited per IP.
          */
         post: {
             parameters: {
@@ -648,13 +745,13 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Code sent (or throttled). */
+                /** @description Whether a code was sent. */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["OtpRequestResult"];
+                        "application/json": components["schemas"]["SignUpRequestResult"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -680,8 +777,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Finish a buyer sign-up with the SMS code and a password
-         * @description The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). Creates the buyer account and signs in. From then on the account signs in with phone and password, without SMS.
+         * Finish a buyer sign-up with a password (and the SMS code, if the sign-up code is on)
+         * @description The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). While the sign-up code is on, `code` is required (409 `CODE_REQUIRED` without one: request a code again) and the account is created with a verified phone; while it is off, `code` is ignored and the phone stays unverified. Creates the buyer account and signs in.
          */
         post: {
             parameters: {
@@ -855,6 +952,25 @@ export interface components {
              */
             password?: string;
         };
+        /** @description Signed in (`AuthToken`), or a code step comes next (`CodeRequired`). */
+        PasswordLoginResult: components["schemas"]["AuthToken"] | components["schemas"]["CodeRequired"];
+        /** @description The password was right, and an SMS code is needed too: send it with `POST /auth/password/login/verify`. */
+        CodeRequired: {
+            /** @enum {boolean} */
+            codeRequired: true;
+            /** @description From `CodeRequired`; good for 10 minutes. */
+            challengeToken: string;
+            /**
+             * @description Seconds the code lives
+             * @example 300
+             */
+            expiresIn: number;
+            /**
+             * @description Where the code went, masked
+             * @example +992*****0101
+             */
+            to: string;
+        };
         PasswordLogin: {
             /**
              * @description E.164 format.
@@ -869,6 +985,27 @@ export interface components {
              * @enum {string}
              */
             app: "buyer" | "supplier" | "admin";
+        };
+        LoginCodeVerify: {
+            /** @description From `CodeRequired`; good for 10 minutes. */
+            challengeToken: string;
+            /** @example 123456 */
+            code: string;
+        };
+        LoginCodeResent: {
+            /** @enum {boolean} */
+            sent: true;
+            /** @example 300 */
+            expiresIn: number;
+            /**
+             * @description Where the code went, masked
+             * @example +992*****0101
+             */
+            to: string;
+        };
+        LoginCodeResend: {
+            /** @description From `CodeRequired`; good for 10 minutes. */
+            challengeToken: string;
         };
         PasswordSetup: {
             setupToken: string;
@@ -940,6 +1077,15 @@ export interface components {
             /** Format: password */
             newPassword: string;
         };
+        SignUpRequestResult: {
+            /** @description True: an SMS code was sent (or throttled), so confirm with it. False: the sign-up code is turned off; confirm without one. */
+            codeSent: boolean;
+            /**
+             * @description Seconds the code lives, when one was sent
+             * @example 300
+             */
+            expiresIn?: number;
+        };
         SignUpRequest: {
             /**
              * @description E.164 format.
@@ -953,8 +1099,11 @@ export interface components {
              * @example +992925550101
              */
             phone: string;
-            /** @example 123456 */
-            code: string;
+            /**
+             * @description Required while the sign-up code is on; ignored while it is off.
+             * @example 123456
+             */
+            code?: string;
             /** Format: password */
             password: string;
             name?: string;
