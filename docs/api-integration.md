@@ -45,14 +45,35 @@ Passwords need 12+ characters including a special character (`422 WEAK_PASSWORD`
 `details.reason` `short` or `special`). Five wrong passwords lock the account for 15 minutes
 (`429 ACCOUNT_LOCKED`, `details.retryAfter` in seconds).
 
-**Sign in:** `POST /auth/password/login` with `{ "phone", "password", "app" }` returns
-`{ token, expiresIn, user }`. A wrong phone or password gets `401 INVALID_CREDENTIALS`.
-Store the JWT and send `Authorization: Bearer <token>` on protected requests to every API.
+**Admin switches.** Admins choose in admin-app (**Sign-in settings**) whether phone sign-up and
+phone sign-in need an SMS code. auth-api reads the switches on every request, and each answer says
+whether a code step comes next, so clients never read the switches themselves:
 
-**Sign up (buyers):** `POST /auth/signup/request` with `{ "phone" }` texts one code
-(`409 PHONE_TAKEN`, nothing sent, if the phone has an account). Then
-`POST /auth/signup/confirm` with `{ "phone", "code", "password", "name"? }` creates the buyer and
-signs in.
+| Code at sign-up | Code at every sign-in | Phone verified? | Sign-in asks for |
+|---|---|---|---|
+| off | off | either | password only |
+| on | off | yes | password only |
+| on | off | no | password, then a code once (it marks the phone verified) |
+| any | on | either | password, then a code every time |
+
+**Sign in:** `POST /auth/password/login` with `{ "phone", "password", "app" }` answers either
+`AuthToken` (`{ token, expiresAt, user }`) or `CodeRequired`
+(`{ codeRequired: true, challengeToken, expiresIn, to }`, where `to` is the masked phone). Tell them
+apart by `codeRequired`. A wrong phone or password gets `401 INVALID_CREDENTIALS` and no code is
+sent. Store the JWT and send `Authorization: Bearer <token>` on protected requests to every API.
+
+**Sign-in code step:** `POST /auth/password/login/verify` with `{ "challengeToken", "code" }`
+returns `AuthToken`. "Send again" is `POST /auth/password/login/resend` with `{ "challengeToken" }`
+(at most 3 codes per 10 minutes; extra requests get the same answer and no SMS). The challenge token
+lasts 10 minutes, and a password reset or logout ends it: `401 CHALLENGE_INVALID` means the user
+enters the password again. A wrong code gets `401 OTP_INVALID` (5 tries per code).
+
+**Sign up (buyers):** `POST /auth/signup/request` with `{ "phone" }` answers
+`{ codeSent: true, expiresIn }` after texting a code, or `{ codeSent: false }` while the sign-up
+code is off (`409 PHONE_TAKEN`, nothing sent, if the phone has an account). Then
+`POST /auth/signup/confirm` with `{ "phone", "code"?, "password", "name"? }` creates the buyer and
+signs in. Send `code` only when one was sent. If the switch was turned on in between,
+`409 CODE_REQUIRED` means start again from the request.
 
 **Accounts without a password** (created before passwords): password login answers
 `409 PASSWORD_NOT_SET`. Then, once:
