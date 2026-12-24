@@ -114,17 +114,44 @@ describe("sign-in code step", () => {
     expect(res.body.code).toBe("CHALLENGE_INVALID");
   });
 
-  it("email reset leaves the phone unverified", async () => {
+  it("unverified phone: a reset asked for by email still goes by SMS to the phone", async () => {
     await unverify();
     await prisma.user.update({ where: { phone: BUYER }, data: { email: "ali@example.com" } });
-    await http().post("/v1/auth/password/reset/request").send({ email: "ali@example.com", app: "buyer" }).expect(200);
+    const res = await http().post("/v1/auth/password/reset/request").send({ email: "ali@example.com", app: "buyer" }).expect(200);
+    expect(res.body).toMatchObject({ channel: "sms", to: "+992*****0101" });
+    expect(emailed).toEqual([]);
+    expect(sent).toHaveLength(1);
     await http()
       .post("/v1/auth/password/reset/confirm")
-      .send({ email: "ali@example.com", code: lastEmailCodeFor("ali@example.com"), password: NEW_PASSWORD, app: "buyer" })
+      .send({ email: "ali@example.com", code: lastCodeFor(BUYER), password: NEW_PASSWORD, app: "buyer" })
       .expect(200);
-    expect(emailed).toHaveLength(1);
-    expect(await verifiedAt()).toBeNull();
-    expect((await passwordLogin(BUYER, NEW_PASSWORD).expect(200)).body.codeRequired).toBe(true);
+    expect(await verifiedAt()).toBeInstanceOf(Date);
+  });
+
+  it("verified phone with an email: reset still goes by email and keeps the email", async () => {
+    await prisma.user.update({ where: { phone: BUYER }, data: { email: "ali@example.com" } });
+    expect((await http().post("/v1/auth/password/reset/request").send({ phone: BUYER, app: "buyer" }).expect(200)).body.channel).toBe("email");
+    await http()
+      .post("/v1/auth/password/reset/confirm")
+      .send({ phone: BUYER, code: lastEmailCodeFor("ali@example.com"), password: NEW_PASSWORD, app: "buyer" })
+      .expect(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { phone: BUYER } })).email).toBe("ali@example.com");
+  });
+
+  it("unverified phone with a linked email: reset goes by SMS and unlinks the email", async () => {
+    // Someone signed up with a number that isn't theirs (sign-up code off) and linked their own email.
+    await unverify();
+    await prisma.user.update({ where: { phone: BUYER }, data: { email: "squatter@example.com" } });
+    const requested = await http().post("/v1/auth/password/reset/request").send({ phone: BUYER, app: "buyer" }).expect(200);
+    expect(requested.body.channel).toBe("sms");
+    expect(emailed).toEqual([]);
+    await http()
+      .post("/v1/auth/password/reset/confirm")
+      .send({ phone: BUYER, code: lastCodeFor(BUYER), password: NEW_PASSWORD, app: "buyer" })
+      .expect(200);
+    const owner = await prisma.user.findUniqueOrThrow({ where: { phone: BUYER } });
+    expect(owner.phoneVerifiedAt).toBeInstanceOf(Date);
+    expect(owner.email).toBeNull();
   });
 
   it("SMS reset marks the phone verified", async () => {

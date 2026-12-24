@@ -503,7 +503,7 @@ export interface paths {
         put?: never;
         /**
          * Send a code for setting a new password
-         * @description By phone or by email. The code is emailed when the account has an email (free), otherwise sent by SMS; the response says which, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.
+         * @description By phone or by email. The code is emailed when the account has an email (free), otherwise sent by SMS; while the phone is unverified it always goes by SMS, and a successful reset then unlinks the email. The response says which, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.
          */
         post: {
             parameters: {

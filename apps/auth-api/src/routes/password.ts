@@ -27,6 +27,14 @@ export function maskTarget(target: string) {
   return `${target.slice(0, 4)}${"*".repeat(Math.max(target.length - 8, 1))}${target.slice(-4)}`;
 }
 
+/**
+ * Where a reset code goes: the email when the account has one (free), else the phone. While the
+ * phone is unverified (signed up with the sign-up code off), always the phone, so the number's
+ * real owner can take back an account someone else registered with it.
+ */
+const resetChannel = (user: { email: string | null; phoneVerifiedAt: Date | null }) =>
+  user.email && user.phoneVerifiedAt ? ("email" as const) : ("sms" as const);
+
 const noAccount = () => new ApiError(404, "NO_ACCOUNT", "No account uses this phone number or email.");
 
 /** Phone + password sign-in (no SMS), first password, reset, change, logout and renewal. */
@@ -152,7 +160,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
     tags: ["Auth"],
     summary: "Send a code for setting a new password",
     description:
-      "By phone or by email. The code is emailed when the account has an email (free), otherwise sent by SMS; the response says which, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.",
+      "By phone or by email. The code is emailed when the account has an email (free), otherwise sent by SMS; while the phone is unverified it always goes by SMS, and a successful reset then unlinks the email. The response says which, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.",
     access: "public",
     body: S.PasswordResetRequest,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.PasswordResetSent },
@@ -164,8 +172,8 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
       });
       if (!user) throw noAccount();
       checkAppAccess(user, body.app, `user=${user.id}`);
-      const channel = user.email ? "email" : "sms";
-      const target = user.email ?? user.phone;
+      const channel = resetChannel(user);
+      const target = channel === "email" ? user.email! : user.phone;
       const code = await issueCode({ target, channel, purpose: "password_reset", userId: user.id });
       if (code && channel === "email") {
         await email.send(target, `StroyBazaar code: ${code}`, `Your StroyBazaar code is ${code}. Enter it to set a new password. It expires in 5 minutes.`);
@@ -195,9 +203,10 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
         include: membershipsInclude,
       });
       if (user) checkAppAccess(user, body.app, `user=${user.id}`);
-      const target = user ? (user.email ?? user.phone) : (body.phone ?? body.email!);
+      const channel = user ? resetChannel(user) : "sms";
+      const target = user ? (channel === "email" ? user.email! : user.phone) : (body.phone ?? body.email!);
       await consumeCode(
-        { target, channel: user?.email ? "email" : "sms", purpose: "password_reset", userId: user?.id ?? "none" },
+        { target, channel, purpose: "password_reset", userId: user?.id ?? "none" },
         body.code,
       );
       const saved = await prisma.user.update({
@@ -207,8 +216,9 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
           failedLogins: 0,
           lockedUntil: null,
           tokenVersion: { increment: 1 },
-          // An SMS reset proves the phone; an emailed one proves only the email.
-          ...(!user!.email && !user!.phoneVerifiedAt && { phoneVerifiedAt: new Date() }),
+          // An SMS reset proves the phone; an emailed one proves only the email. Proving an unverified
+          // phone also unlinks any email, which whoever registered the number may have added.
+          ...(channel === "sms" && !user!.phoneVerifiedAt && { phoneVerifiedAt: new Date(), email: null }),
         },
         include: membershipsInclude,
       });
