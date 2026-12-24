@@ -17,18 +17,19 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; supplierId?: string; sort?: string; phone?: string; page?: string }>;
+  searchParams: Promise<{ type?: string; supplierId?: string; sort?: string; phone?: string; phoneVerified?: string; page?: string }>;
 }) {
   const query = await searchParams;
   const type = TYPES.find((value) => value === query.type);
   const sort = SORTS.find((value) => value === query.sort) ?? "registered";
   const supplierId = query.supplierId || undefined;
   const phone = query.phone || undefined;
+  const phoneVerified = query.phoneVerified === "true" || query.phoneVerified === "false" ? query.phoneVerified : undefined;
   const page = Math.max(1, Number(query.page) || 1);
   const client = await admin();
   const [{ t, date, dateTime }, users, suppliers] = await Promise.all([
     getI18n(),
-    unwrap(client.GET("/users", { params: { query: { type, supplierId, sort, phone, page, pageSize: 20 } } })),
+    unwrap(client.GET("/users", { params: { query: { type, supplierId, sort, phone, phoneVerified, page, pageSize: 20 } } })),
     unwrap(client.GET("/suppliers", { params: { query: { pageSize: 100 } } })),
   ]);
 
@@ -52,6 +53,13 @@ export default async function UsersPage({
           value={supplierId}
           allLabel={t("common.all")}
           options={suppliers.items.map((s) => ({ value: s.id, label: s.name }))}
+        />
+        <FilterSelect
+          label={t("users.phoneVerified")}
+          name="phoneVerified"
+          value={phoneVerified}
+          allLabel={t("common.all")}
+          options={(["false", "true"] as const).map((value) => ({ value, label: t(`users.phoneVerified.${value}`) }))}
         />
         <Field label={t("users.sort")}>
           <select name="sort" defaultValue={sort} className={inputClass}>
@@ -88,7 +96,7 @@ export default async function UsersPage({
         pageSize={users.pageSize}
         total={users.total}
         path="/admin/users"
-        query={{ type, supplierId, sort, phone }}
+        query={{ type, supplierId, sort, phone, phoneVerified }}
         t={t}
       />
     </>

@@ -235,3 +235,11 @@ export async function setModerator(_prev: ActionState, form: FormData): Promise<
     unwrap((await admin()).PATCH("/users/{userId}", { params: { path: { userId } }, body: { role } })),
   );
 }
+
+// Admin: sign-in settings
+
+/** Unchecked boxes send nothing, so a missing field means off. */
+export async function saveAuthSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const body = { signUpCode: form.get("signUpCode") === "on", signInCode: form.get("signInCode") === "on" };
+  return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/auth", { body })));
+}
