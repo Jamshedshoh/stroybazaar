@@ -1,3 +1,4 @@
+import { SupplierPhones } from '@/components/SupplierContact';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -112,6 +113,8 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
             <Text style={styles.deliveryNote}>
               <Ionicons name="car-sport-outline" size={13} color={colors.muted} /> {t('product.deliveryBySupplier')}
             </Text>
+            <Text style={styles.supplierName}>{t('product.contactSeller')}</Text>
+            <SupplierPhones phones={supplier.phones} />
           </Card>
         </>
       ) : null}

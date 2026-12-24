@@ -12,7 +12,7 @@ import { fetchProducts, fetchSuppliers } from '@/api/client';
 import { ionicon, useCategories } from '@/hooks/useCatalog';
 import type { TabProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
-import { colors, radius, shadow, spacing } from '@/theme';
+import { colors, radius,  spacing } from '@/theme';
 import { cityLabel, localize } from '@/utils/format';
 
 export default function HomeScreen({ navigation }: TabProps<'Home'>) {
@@ -48,17 +48,13 @@ export default function HomeScreen({ navigation }: TabProps<'Home'>) {
           style={[styles.flowCard, styles.retailFlow]}
           onPress={() => navigation.navigate('Catalog')}
         >
-          <Ionicons name="cart-outline" size={26} color={colors.white} />
           <Text style={styles.flowTitle}>{t('home.retailTitle')}</Text>
-          <Text style={styles.flowText}>{t('home.retailText')}</Text>
         </Pressable>
         <Pressable
           style={[styles.flowCard, styles.wholesaleFlow]}
           onPress={() => navigation.navigate('CreateRFQ')}
         >
-          <Ionicons name="clipboard-outline" size={26} color={colors.white} />
           <Text style={styles.flowTitle}>{t('home.wholesaleTitle')}</Text>
-          <Text style={styles.flowText}>{t('home.wholesaleText')}</Text>
         </Pressable>
       </View>
 
@@ -135,11 +131,11 @@ const styles = StyleSheet.create({
   tagline: { fontSize: 11, color: colors.muted },
   greeting: { fontSize: 22, fontWeight: '800', color: colors.ink },
   subtitle: { fontSize: 14, color: colors.muted, marginTop: 6, lineHeight: 20 },
-  flows: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xl },
-  flowCard: { flex: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 128, ...shadow.card },
-  retailFlow: { backgroundColor: '#0EA5E9' },
-  wholesaleFlow: { backgroundColor: colors.primaryDark },
-  flowTitle: { color: colors.white, fontWeight: '800', fontSize: 15, marginTop: 10 },
+  flows: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+  flowCard: { flex: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  retailFlow: { backgroundColor: colors.primary },
+  wholesaleFlow: { backgroundColor: colors.white, borderWidth: 1, borderColor: '#dedede' },
+  flowTitle: { color: colors.ink, fontWeight: '700', fontSize: 14, textAlign: 'center' },
   flowText: { color: 'rgba(255,255,255,0.9)', fontSize: 11, marginTop: 4, lineHeight: 16 },
   categories: { marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg },
   productGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },

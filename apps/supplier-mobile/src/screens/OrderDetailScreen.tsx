@@ -9,7 +9,7 @@ import { useRefresh } from '@/hooks/useRefresh';
 import { useT } from '@/i18n';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, spacing } from '@/theme';
-import { cityLabel, shortId } from '@/utils/format';
+import { cityLabel } from '@/utils/format';
 
 /** One order: what to deliver where, and the button for its next step. */
 export default function OrderDetailScreen() {
@@ -26,7 +26,7 @@ export default function OrderDetailScreen() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content} refreshControl={<RefreshControl {...refresh} />}>
       <View style={styles.head}>
-        <Text style={styles.ref}>#{shortId(o.id)}</Text>
+        <Text style={styles.ref}>#{o.number}</Text>
         <OrderStatusBadge status={o.status} />
       </View>
       <Text style={styles.meta}>{dateTime(o.createdAt)}</Text>

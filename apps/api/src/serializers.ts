@@ -127,6 +127,7 @@ export function serializeOrder(
 ): Out<typeof S.Order> {
   return {
     id: order.id,
+    number: order.number,
     supplierId: order.supplierId,
     lines: order.lines.map((line) => ({
       productId: line.productId,

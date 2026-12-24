@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, shadow, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 /** A category as an icon card, for the horizontal category rows on Home and Catalog. */
 export default function CategoryCard({
@@ -39,10 +39,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: colors.line,
     padding: spacing.md,
     marginRight: spacing.md,
-    ...shadow.card,
   },
   cardSelected: { borderColor: colors.primary },
   icon: {

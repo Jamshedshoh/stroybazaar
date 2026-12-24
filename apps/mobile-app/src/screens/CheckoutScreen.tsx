@@ -1,3 +1,4 @@
+import SupplierContact from '@/components/SupplierContact';
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -93,6 +94,7 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
         onPress={() => setPayment('bank_transfer')}
       />
 
+      {lines.length > 0 && <><SectionHeader title={t('product.contactSeller')} /><Card>{[...new Set(lines.map((line) => line.supplierId))].map((supplierId) => <SupplierContact key={supplierId} supplierId={supplierId} />)}</Card></>}
       <SectionHeader title={t('checkout.orderSummary')} />
       <Card>
         {lines.map((line, index) => (

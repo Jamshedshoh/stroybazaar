@@ -134,6 +134,7 @@ export const orderInclude = {
 export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInclude }>): Out<typeof S.Order> {
   return {
     id: order.id,
+    number: order.number,
     lines: order.lines.map((line) => ({
       productId: line.productId,
       productName: text(line.product.name),

@@ -1404,6 +1404,8 @@ export interface components {
         Order: {
             /** @example A7X2 */
             id: string;
+            /** @example 123 */
+            number: number;
             /** @example sup-3 */
             supplierId: string;
             lines: components["schemas"]["OrderLine"][];

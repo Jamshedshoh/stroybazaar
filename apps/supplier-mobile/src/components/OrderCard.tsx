@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useT } from '@/i18n';
 import { colors, radius, shadow, spacing } from '@/theme';
-import { cityLabel, shortId } from '@/utils/format';
+import { cityLabel } from '@/utils/format';
 import { OrderStatusBadge } from './Status';
 
 /** An order in a list: reference, status, date, what was ordered, city and total. */
@@ -13,7 +13,7 @@ export function OrderCard({ order, onPress, compact }: { order: SupplierApi['Ord
   return (
     <Pressable style={[styles.card, compact && styles.compact]} onPress={onPress} accessibilityRole="button">
       <View style={styles.top}>
-        <Text style={styles.ref}>#{shortId(order.id)}</Text>
+        <Text style={styles.ref}>#{order.number}</Text>
         <OrderStatusBadge status={order.status} />
         <Text style={styles.total}>{money(order.total)}</Text>
       </View>

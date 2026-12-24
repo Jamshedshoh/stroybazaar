@@ -1,8 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
-import { colors, radius, shadow, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 import type { Product } from '@/types';
 import { formatMoney, localize } from '@/utils/format';
 import ProductImage from './ProductImage';
@@ -42,7 +41,6 @@ export default function ProductCard({
             <Text style={styles.price}>{formatMoney(product.price)}</Text>
             <Text style={styles.unit}>/ {localize(product.unit)}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={16} color={colors.muted} />
         </View>
       </View>
     </Pressable>
@@ -55,7 +53,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     overflow: 'hidden',
     marginBottom: spacing.md,
-    ...shadow.card,
+    borderWidth: 1, borderColor: colors.line,
   },
   image: { height: 108 },
   wholesaleFlag: {

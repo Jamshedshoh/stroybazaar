@@ -240,7 +240,8 @@ model Quote {
 }
 
 model Order {
-  id                 String        @id @default(cuid())
+  id String @id @default(cuid())
+  number Int @unique @default(autoincrement())
   buyerId            String
   buyer              User          @relation(fields: [buyerId], references: [id])
   supplierId         String

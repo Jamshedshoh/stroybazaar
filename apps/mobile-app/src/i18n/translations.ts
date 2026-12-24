@@ -62,6 +62,8 @@ const en: Tree = {
   product: {
     about: 'About this product',
     supplier: 'Sold by',
+    contactSeller: 'Contact seller',
+    noPhone: 'No phone number available',
     wholesalePricing: 'Wholesale pricing',
     retailPrice: 'Retail price',
     wholesaleHint: 'Better prices for larger quantities',
@@ -287,6 +289,8 @@ const ru: Tree = {
   product: {
     about: 'О товаре',
     supplier: 'Продавец',
+    contactSeller: 'Связаться с продавцом',
+    noPhone: 'Номер телефона недоступен',
     wholesalePricing: 'Оптовые цены',
     retailPrice: 'Розничная цена',
     wholesaleHint: 'Выгоднее при больших объёмах',
@@ -512,6 +516,8 @@ const tj: Tree = {
   product: {
     about: 'Дар бораи маҳсулот',
     supplier: 'Фурӯшанда',
+    contactSeller: 'Тамос бо фурӯшанда',
+    noPhone: 'Рақами телефон дастрас нест',
     wholesalePricing: 'Нархи яклухт',
     retailPrice: 'Нархи чакана',
     wholesaleHint: 'Барои миқдори зиёд арзонтар',

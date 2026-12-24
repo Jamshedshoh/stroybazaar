@@ -1,3 +1,4 @@
+import { SupplierPhones } from '@/components/SupplierContact';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -69,6 +70,7 @@ export default function CartScreen({ navigation }: RootProps<'Cart'>) {
                       ) : null}
                     </View>
                   </View>
+                {supplier && <><Text style={styles.itemUnit}>{t('product.contactSeller')}</Text><SupplierPhones phones={supplier.phones} /></>}
                 </Card>
               );
             })}

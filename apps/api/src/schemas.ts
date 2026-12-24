@@ -199,6 +199,7 @@ export const OrderStatus = z
 export const Order = z
   .object({
     id: Id("A7X2"),
+    number: z.number().int().positive().openapi({ example: 123 }),
     supplierId: Id("sup-3"),
     lines: z.array(OrderLine),
     total: Money.openapi({ example: 750 }),

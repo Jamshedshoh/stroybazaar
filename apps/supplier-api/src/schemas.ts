@@ -313,6 +313,7 @@ export const OrderStatus = z
 export const Order = z
   .object({
     id: Id("A7X2"),
+    number: z.number().int().positive().openapi({ example: 123 }),
     lines: z.array(OrderLine),
     total: Money.openapi({ example: 750 }),
     paymentMethod: z.enum(["cod", "bank_transfer"]).openapi("PaymentMethod"),

@@ -979,6 +979,8 @@ export interface components {
         Order: {
             /** @example A7X2 */
             id: string;
+            /** @example 123 */
+            number: number;
             lines: components["schemas"]["OrderLine"][];
             /**
              * Format: float

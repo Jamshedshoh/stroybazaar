@@ -22,7 +22,7 @@ export default function OrderCard({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.id}>{t('orders.orderNumber', { id: order.id })}</Text>
+        <Text style={styles.id}>{t('orders.orderNumber', { id: order.number })}</Text>
         <Badge label={t(`orders.status.${order.status}`)} tone={tone} />
       </View>
       <Text style={styles.date}>
