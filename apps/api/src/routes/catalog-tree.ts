@@ -8,6 +8,7 @@ import {
   inPriceRange,
   isVisible,
   listedCounts,
+  loadCatalogSettings,
   loadTree,
   notFound,
   priceRange,
@@ -26,7 +27,10 @@ import { CatalogFilters, CatalogSearch } from "./catalog";
 
 const text = (value: unknown) => value as z.input<typeof S.LocalizedText>;
 
-/** The catalog tree for buyers: hidden branches, and branches with nothing listed, never show. */
+/**
+ * The catalog tree for buyers: hidden branches never show; branches with nothing listed in the
+ * buyer's city show with a count of 0 while the admin switch `showEmptyBranches` is on, else not.
+ */
 export function registerCatalogTreeRoutes(api: ApiRouter) {
   api.route({
     method: "get",
@@ -72,14 +76,18 @@ export function registerCatalogTreeRoutes(api: ApiRouter) {
     summary: "List the catalog nodes chosen for the home screen",
     access: "public",
     query: S.CityQuery,
-    response: { status: 200, description: "OK, in catalog order; nodes with nothing listed are left out.", schema: z.array(S.CatalogNodeCard) },
+    response: {
+      status: 200,
+      description: "OK, in catalog order; while the empty-branches switch is off, nodes with nothing listed are left out.",
+      schema: z.array(S.CatalogNodeCard),
+    },
     handler: async ({ query }) => {
-      const tree = await loadTree();
+      const [tree, settings] = await Promise.all([loadTree(), loadCatalogSettings()]);
       const counts = await listedCounts(query.city, { tree });
       return [...tree.byId.values()]
-        .filter((node) => node.showOnHome && isVisible(tree, node) && (counts.get(node.id) ?? 0) > 0)
+        .filter((node) => node.showOnHome && isVisible(tree, node) && (settings.showEmptyBranches || (counts.get(node.id) ?? 0) > 0))
         .sort(treeOrder(tree))
-        .map((node) => serializeNodeCard({ node, count: counts.get(node.id)!, icon: resolveIcon(tree, node) }));
+        .map((node) => serializeNodeCard({ node, count: counts.get(node.id) ?? 0, icon: resolveIcon(tree, node) }));
     },
   });
 

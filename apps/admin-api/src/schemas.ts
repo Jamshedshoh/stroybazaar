@@ -214,3 +214,18 @@ export const AuthSettings = z
 export const UpdateAuthSettings = z
   .object({ signUpCode: z.boolean(), signInCode: z.boolean() })
   .openapi("UpdateAuthSettings");
+
+const ShowEmptyBranches = z.boolean().openapi({
+  description:
+    "On: buyers see every department, category, group and product type, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way.",
+});
+
+export const CatalogSettings = z
+  .object({
+    showEmptyBranches: ShowEmptyBranches,
+    updatedAt: DateTime.nullable(),
+    updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
+  })
+  .openapi("CatalogSettings");
+
+export const UpdateCatalogSettings = z.object({ showEmptyBranches: ShowEmptyBranches }).openapi("UpdateCatalogSettings");

@@ -2,6 +2,7 @@
 // The whole tree is read in one query; it is a few thousand small rows at most.
 import { prisma, type CatalogNode, type City, type Prisma } from "@stroybazaar/db";
 import { parseIcon } from "@stroybazaar/shared";
+import { loadCatalogSettings } from "./settings";
 
 /** Products buyers can see: switched on, from a supplier that isn't suspended, optionally serving a city. */
 export function listedProductWhere(city?: City): Prisma.ProductWhereInput {
@@ -92,21 +93,23 @@ export type NodeCard = { node: CatalogNode; count: number; icon: string | null }
 
 /**
  * A node's children with counts and icons; pass-through children are replaced by their own
- * children. Buyers don't get hidden or empty ones; admins get everything.
+ * children. Buyers never get hidden ones, and get empty ones (count 0) only while the admin switch
+ * `showEmptyBranches` is on (`showEmpty`, read from the settings when not given); admins get everything.
  */
 export async function childrenOf(
   parentId: string | null,
-  opts: { buyer: boolean; city?: City; tree?: CatalogTree; counts?: Map<string, number> },
+  opts: { buyer: boolean; city?: City; tree?: CatalogTree; counts?: Map<string, number>; showEmpty?: boolean },
 ): Promise<NodeCard[]> {
   const tree = opts.tree ?? (await loadTree());
   const counts = opts.counts ?? (await listedCounts(opts.city, { includeHidden: !opts.buyer, tree }));
+  const showEmpty = !opts.buyer || (opts.showEmpty ?? (await loadCatalogSettings()).showEmptyBranches);
   const expand = (id: string | null): CatalogNode[] =>
     (tree.children.get(id) ?? [])
       .filter((child) => !opts.buyer || !child.hidden)
       .flatMap((child) => (child.passThrough ? expand(child.id) : [child]));
   return expand(parentId)
     .map((node) => ({ node, count: counts.get(node.id) ?? 0, icon: resolveIcon(tree, node) }))
-    .filter((card) => !opts.buyer || card.count > 0);
+    .filter((card) => showEmpty || card.count > 0);
 }
 
 /** Nodes in the order a walk of the tree meets them. */

@@ -148,6 +148,16 @@ model AuthSettings {
   updatedById String?
 }
 
+/// Catalog switches admins set in admin-app. One row (id 1); a missing row means the defaults.
+model CatalogSettings {
+  id                Int      @id @default(1)
+  /// Buyers see every department, category, group and type, empty ones with a count of 0. Off: branches with
+  /// nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way.
+  showEmptyBranches Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+  updatedById       String?
+}
+
 model OtpCode {
   id         String     @id @default(cuid())
   /// Phone number (sms) or lowercase email address (email).

@@ -382,7 +382,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK, in catalog order; nodes with nothing listed are left out. */
+                /** @description OK, in catalog order; while the empty-branches switch is off, nodes with nothing listed are left out. */
                 200: {
                     headers: {
                         [name: string]: unknown;

@@ -311,6 +311,20 @@ describe("sign-in settings", () => {
     expect(res.body.updatedAt).toEqual(expect.any(String));
   });
 
+  it("admin reads and changes the catalog switch for empty branches", async () => {
+    // No settings row yet: empty branches are shown.
+    const before = await http().get("/v1/settings/catalog").set(bearer(adminToken)).expect(200);
+    expect(before.body).toEqual({ showEmptyBranches: true, updatedAt: null, updatedBy: null });
+    const saved = await http().put("/v1/settings/catalog").set(bearer(adminToken)).send({ showEmptyBranches: false }).expect(200);
+    expect(saved.body).toMatchObject({ showEmptyBranches: false, updatedBy: { id: adminId, phone: "+992900000009" } });
+    expect((await http().get("/v1/settings/catalog").set(bearer(adminToken)).expect(200)).body).toMatchObject({
+      showEmptyBranches: false,
+      updatedAt: expect.any(String),
+    });
+    await http().get("/v1/settings/catalog").set(bearer(buyerToken)).expect(403);
+    await http().put("/v1/settings/catalog").set(bearer(buyerToken)).send({ showEmptyBranches: true }).expect(403);
+  });
+
   it("buyer can't read or change auth settings", async () => {
     await http().get("/v1/settings/auth").set(bearer(buyerToken)).expect(403);
     await http().put("/v1/settings/auth").set(bearer(buyerToken)).send({ signUpCode: false, signInCode: false }).expect(403);

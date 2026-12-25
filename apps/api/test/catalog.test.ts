@@ -11,6 +11,9 @@ beforeEach(async () => {
 
 const ids = (list: { id: string }[]) => list.map((item) => item.id);
 const names = (list: { name: { en: string } }[]) => list.map((item) => item.name.en);
+const pairs = (list: { id: string; count: number }[]) => list.map((item) => [item.id, item.count]);
+/** The admin switch off: branches with nothing listed in the buyer's city are hidden. */
+const hideEmptyBranches = () => prisma.catalogSettings.create({ data: { showEmptyBranches: false } });
 
 describe("catalog tree", () => {
   it("GET /catalog/nodes lists departments; GET /catalog/nodes/{id} returns path without pass-through levels and children with counts", async () => {
@@ -32,7 +35,8 @@ describe("catalog tree", () => {
     await http().get("/v1/catalog/nodes/nowhere").expect(404);
   });
 
-  it("buyers don't see hidden or empty branches, and counts follow ?city", async () => {
+  it("with the switch off, buyers don't see hidden or empty branches, and counts follow ?city", async () => {
+    await hideEmptyBranches();
     // floors-other (only a fallback type, no products) is empty.
     expect(ids((await http().get("/v1/catalog/nodes/floors").expect(200)).body.children)).toEqual(["tiles"]);
     const khujand = await http().get("/v1/catalog/nodes/home?city=khujand").expect(200);
@@ -70,11 +74,50 @@ describe("catalog tree", () => {
     expect((await http().get("/v1/catalog/nodes/building").expect(200)).body.children[0].icon).toEqual({ kind: "builtin", name: "brick-wall" });
   });
 
-  it("GET /catalog/home returns only non-empty showOnHome nodes", async () => {
+  it("with the switch off, GET /catalog/home returns only non-empty showOnHome nodes", async () => {
+    await hideEmptyBranches();
     await prisma.catalogNode.updateMany({ where: { id: { in: ["floors", "building", "floors-other", "bolts"] } }, data: { showOnHome: true } });
     const home = await http().get("/v1/catalog/home").expect(200);
     expect(ids(home.body)).toEqual(["building", "floors", "bolts"]);
     expect(ids((await http().get("/v1/catalog/home?city=khujand").expect(200)).body)).toEqual(["building", "floors"]);
+  });
+
+  it("shows empty branches with a count of 0 by default, and hides them once the switch is off", async () => {
+    // No settings row: the switch reads as on.
+    expect(pairs((await http().get("/v1/catalog/nodes/floors").expect(200)).body.children)).toEqual([
+      ["tiles", 3],
+      ["floors-other", 0],
+    ]);
+    expect(pairs((await http().get("/v1/catalog/nodes/building?city=dushanbe").expect(200)).body.children)).toEqual([
+      ["cement", 1],
+      ["building-other", 0],
+    ]);
+    await hideEmptyBranches();
+    expect(ids((await http().get("/v1/catalog/nodes/floors").expect(200)).body.children)).toEqual(["tiles"]);
+  });
+
+  it("never shows an admin-hidden node, even with empty branches shown", async () => {
+    await prisma.catalogNode.update({ where: { id: "floors-other" }, data: { hidden: true, showOnHome: true } });
+    expect(ids((await http().get("/v1/catalog/nodes/floors").expect(200)).body.children)).toEqual(["tiles"]);
+    expect(ids((await http().get("/v1/catalog/home").expect(200)).body)).not.toContain("floors-other");
+    await http().get("/v1/catalog/nodes/floors-other").expect(404);
+    await http().get("/v1/catalog/nodes/other-floors").expect(404);
+  });
+
+  it("an empty level answers with empty lists", async () => {
+    const page = await http().get("/v1/catalog/nodes/floors-other").expect(200);
+    expect(page.body.node).toMatchObject({ id: "floors-other", count: 0 });
+    expect(pairs(page.body.children)).toEqual([["other-floors", 0]]);
+    await http().get("/v1/products").query({ nodeId: "floors-other" }).expect(200, []);
+    expect((await http().get("/v1/catalog/facets").query({ nodeId: "floors-other" }).expect(200)).body).toEqual({ facets: [], more: [], price: null });
+  });
+
+  it("GET /catalog/home shows marked nodes even when empty while the switch is on", async () => {
+    await prisma.catalogNode.updateMany({ where: { id: { in: ["floors", "floors-other"] } }, data: { showOnHome: true } });
+    expect(pairs((await http().get("/v1/catalog/home").expect(200)).body)).toEqual([
+      ["floors", 3],
+      ["floors-other", 0],
+    ]);
   });
 });
 
