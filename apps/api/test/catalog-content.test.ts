@@ -1,7 +1,7 @@
 // Checks the real catalog content (packages/db/catalog), every batch included, as it is written.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { readCatalog, type CatalogRows } from "@stroybazaar/db";
+import { LEGACY_TYPE, readCatalog, type CatalogRows } from "@stroybazaar/db";
 import { isCatalogIconName, LABEL_UNITS } from "@stroybazaar/shared";
 import { describe, expect, it } from "vitest";
 
@@ -98,6 +98,11 @@ describe("the catalog content", () => {
   it(`keeps the ${LEGACY.length} legacy category ids as catalog nodes (${LEGACY.join(", ")})`, () => {
     const ids = new Set(catalog().nodes.map((n) => n.id));
     expect(LEGACY.filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  it("moves the old cement and rebar products to real product types", () => {
+    const types = new Set(catalog().nodes.filter((n) => n.level === "productType" && !n.linkToId).map((n) => n.id));
+    expect(Object.entries(LEGACY_TYPE).filter(([, type]) => !types.has(type))).toEqual([]);
   });
 
   it("uses every label and value key", () => {

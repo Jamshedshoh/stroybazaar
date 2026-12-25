@@ -87,7 +87,7 @@ export function registerProductRoutes(api: ApiRouter) {
     handler: async ({ user, headers, body }) => {
       const supplierId = supplierIdOf(user, headers);
       await assertMedia(body.mediaId, supplierId);
-      const { wholesaleTiers, image, active, categoryId: _category, unit: _unit, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
+      const { wholesaleTiers, image, active, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
       const product = await prisma.$transaction(async (tx) => {
         const { missing: _missing, ...catalog } = await catalogFieldsForCreate({ productTypeId, unitId, specs, suggestions, typeNote }, supplierId, tx);
         return tx.product.create({
@@ -122,7 +122,7 @@ export function registerProductRoutes(api: ApiRouter) {
     handler: async ({ user, headers, params, body }) => {
       const product = await ownProduct(user, params.productId, headers);
       await assertMedia(body.mediaId, product.supplierId);
-      const { wholesaleTiers, image, active, categoryId: _category, unit: _unit, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
+      const { wholesaleTiers, image, active, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
       const updated = await prisma.$transaction(async (tx) => {
         const catalog = await catalogFieldsForUpdate({ productTypeId, unitId, specs, suggestions, typeNote }, product, product.supplierId, tx);
         const { missing, ...fields } = catalog ?? { missing: undefined };

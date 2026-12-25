@@ -32,7 +32,6 @@ const product = (productTypeId: string, specs: Specs, opts: { active?: boolean; 
     data: {
       supplierId: opts.supplierId ?? mine,
       name: t(`${productTypeId} product`),
-      unit: t("piece"),
       attributes: t(""),
       price: 10,
       productTypeId,

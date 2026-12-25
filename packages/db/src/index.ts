@@ -10,3 +10,4 @@ export * from "@prisma/client";
 
 export { importCatalog, type CatalogImportResult } from "./catalog-import";
 export { readCatalog, CatalogFileError, type CatalogRows } from "./catalog-files";
+export { mapLegacyProducts, LEGACY_TYPE } from "./catalog-legacy";

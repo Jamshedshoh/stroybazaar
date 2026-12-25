@@ -778,6 +778,9 @@ importers:
       '@prisma/client':
         specifier: ^6.18.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      '@stroybazaar/shared':
+        specifier: workspace:*
+        version: link:../shared
       yaml:
         specifier: ^2.9.1
         version: 2.9.1

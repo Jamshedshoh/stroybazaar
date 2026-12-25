@@ -17,12 +17,10 @@ function searchFilter(search: string): Filter<MediaDoc> {
   return { $or: ["caption", "description"].flatMap((field) => ["en", "ru", "tj"].map((lang) => ({ [`${field}.${lang}`]: pattern }))) };
 }
 
-/** A catalog node at any level; the retiring flat categories still count until they are removed. */
+/** A library image's suggested category: a catalog node at any level. */
 export async function assertCategory(categoryId: string | null | undefined) {
   if (!categoryId) return;
-  const found =
-    (await prisma.catalogNode.findUnique({ where: { id: categoryId } })) ?? (await prisma.category.findUnique({ where: { id: categoryId } }));
-  if (!found) {
+  if (!(await prisma.catalogNode.findUnique({ where: { id: categoryId } }))) {
     throw unprocessable("UNKNOWN_CATEGORY", `Category "${categoryId}" does not exist.`);
   }
 }

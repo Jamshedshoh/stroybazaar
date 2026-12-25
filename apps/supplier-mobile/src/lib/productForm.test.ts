@@ -50,7 +50,6 @@ const draft = (patch: Partial<ProductDraft> = {}): ProductDraft => ({
 const product = (patch: Partial<SupplierApi['Product']> = {}) =>
   ({
     id: 'p1',
-    categoryId: null,
     productTypeId: 'porcelain-floor-tile',
     unitId: 'm2',
     specs: { finish: 'matte', thickness: 8.5 },
@@ -154,7 +153,7 @@ describe('toProductRequest', () => {
   });
 
   it("edits an older product's price without catalog fields (it has no type yet)", () => {
-    const older = product({ productTypeId: null, unitId: null, specs: {}, categoryId: 'cement' });
+    const older = product({ productTypeId: null, unitId: null, specs: {} });
     const result = toProductRequest({ ...draftFrom(older), price: '80' }, null, older);
     expect(result).toEqual({ ok: true, body: expect.not.objectContaining({ productTypeId: expect.anything() }) });
     expect(result).toMatchObject({ ok: true, body: { price: 80 } });

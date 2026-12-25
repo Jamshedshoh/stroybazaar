@@ -141,49 +141,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Platform categories to list products under */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
-                    "x-supplier-id"?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Category"][];
-                    };
-                };
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                409: components["responses"]["Conflict"];
-                500: components["responses"]["ServerError"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/products": {
         parameters: {
             query?: never;
@@ -929,22 +886,10 @@ export interface components {
                 allTime: number;
             };
         };
-        Category: {
-            /** @example cement */
-            id: string;
-            name: components["schemas"]["LocalizedText"];
-            /** @example layers */
-            icon: string;
-        };
         Product: {
             /** @example p-1 */
             id: string;
             name: components["schemas"]["LocalizedText"];
-            /**
-             * @description Deprecated: the old flat category; products now have a product type.
-             * @example cement
-             */
-            categoryId: string | null;
             /**
              * Format: float
              * @description Retail price per unit.
@@ -1045,13 +990,7 @@ export interface components {
             suggestions?: components["schemas"]["SpecSuggestion"][];
             /** @description What the product is; required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
             typeNote?: string | null;
-            /**
-             * @deprecated
-             * @description Ignored: use productTypeId.
-             */
-            categoryId?: string;
             name: components["schemas"]["LocalizedText"];
-            unit?: components["schemas"]["LocalizedText"] & unknown;
             attributes: components["schemas"]["LocalizedText"];
             /**
              * Format: float
@@ -1108,13 +1047,7 @@ export interface components {
             suggestions?: components["schemas"]["SpecSuggestion"][];
             /** @description What the product is; required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
             typeNote?: string | null;
-            /**
-             * @deprecated
-             * @description Ignored: use productTypeId.
-             */
-            categoryId?: string;
             name?: components["schemas"]["LocalizedText"];
-            unit?: components["schemas"]["LocalizedText"] & unknown;
             attributes?: components["schemas"]["LocalizedText"];
             /**
              * Format: float

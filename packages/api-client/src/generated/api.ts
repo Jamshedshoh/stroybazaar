@@ -67,43 +67,6 @@ export interface paths {
         };
         trace?: never;
     };
-    "/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List translated product categories */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Category"][];
-                    };
-                };
-                500: components["responses"]["ServerError"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/products": {
         parameters: {
             query?: never;
@@ -121,8 +84,6 @@ export interface paths {
                     filters?: string;
                     priceMin?: number | null;
                     priceMax?: number | null;
-                    /** @description Deprecated: use nodeId. */
-                    categoryId?: string;
                     supplierId?: string;
                     /** @description Only products of suppliers serving this city. */
                     city?: components["schemas"]["City"];
@@ -1240,27 +1201,10 @@ export interface components {
             name?: string;
             language?: components["schemas"]["Language"];
         };
-        Category: {
-            /** @example cement */
-            id: string;
-            name: components["schemas"]["LocalizedText"];
-            /** @example layers */
-            icon: string;
-        };
-        LocalizedText: {
-            en: string;
-            ru: string;
-            tj: string;
-        };
         Product: {
             /** @example p-1 */
             id: string;
             name: components["schemas"]["LocalizedText"];
-            /**
-             * @description Deprecated: the old flat category; products now have a product type.
-             * @example cement
-             */
-            categoryId: string | null;
             /** @example sup-1 */
             supplierId: string;
             /**
@@ -1289,6 +1233,11 @@ export interface components {
             stock: number;
             attributes: components["schemas"]["LocalizedText"];
             wholesaleTiers: components["schemas"]["WholesaleTier"][];
+        };
+        LocalizedText: {
+            en: string;
+            ru: string;
+            tj: string;
         };
         CatalogNodeRef: {
             /** @example portland-cement */
@@ -1369,13 +1318,7 @@ export interface components {
             suggestions?: components["schemas"]["SpecSuggestion"][];
             /** @description Required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
             typeNote?: string | null;
-            /**
-             * @deprecated
-             * @description Ignored: use productTypeId.
-             */
-            categoryId?: string;
             name: components["schemas"]["LocalizedText"];
-            unit?: components["schemas"]["LocalizedText"] & unknown;
             attributes: components["schemas"]["LocalizedText"];
             /**
              * Format: float
@@ -1419,13 +1362,7 @@ export interface components {
             suggestions?: components["schemas"]["SpecSuggestion"][];
             /** @description Required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
             typeNote?: string | null;
-            /**
-             * @deprecated
-             * @description Ignored: use productTypeId.
-             */
-            categoryId?: string;
             name?: components["schemas"]["LocalizedText"];
-            unit?: components["schemas"]["LocalizedText"] & unknown;
             attributes?: components["schemas"]["LocalizedText"];
             /**
              * Format: float

@@ -69,15 +69,13 @@ describe("token versions", () => {
 });
 
 describe("catalog", () => {
-  it("lists categories in order", async () => {
-    const res = await http().get("/v1/categories").expect(200);
-    expect(res.body.map((c: { id: string }) => c.id)).toEqual(["cement", "rebar"]);
-    expect(res.body[0]).toEqual({ id: "cement", name: expect.objectContaining({ en: "Cement" }), icon: "layers" });
+  it("has retired the flat categories: the catalog tree replaces them", async () => {
+    await http().get("/v1/categories").expect(404);
   });
 
   it("filters and searches products across languages, case-insensitively", async () => {
-    const byCategory = await http().get("/v1/products?categoryId=rebar").expect(200);
-    expect(byCategory.body).toHaveLength(1);
+    const byNode = await http().get("/v1/products?nodeId=building-other").expect(200);
+    expect(byNode.body.map((p: { id: string }) => p.id)).toEqual([world.rebar.id]);
 
     const cyrillic = await http().get(`/v1/products?search=${encodeURIComponent("портланд")}`).expect(200);
     expect(cyrillic.body.map((p: { id: string }) => p.id)).toEqual([world.cement.id]);
@@ -138,7 +136,7 @@ describe("catalog", () => {
       [created.body.id, false],
       [world.rebar.id, true],
     ]);
-    const catalog = await http().get("/v1/products?categoryId=rebar").expect(200);
+    const catalog = await http().get("/v1/products?nodeId=building-other").expect(200);
     expect(catalog.body.map((p: { id: string }) => p.id)).toEqual([world.rebar.id]);
   });
 

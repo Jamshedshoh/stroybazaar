@@ -33,7 +33,6 @@ export type CatalogProductQuery = {
   city?: City;
   search?: string;
   supplierId?: string;
-  categoryId?: string;
   priceMin?: number;
   priceMax?: number;
 };
@@ -54,7 +53,6 @@ export async function catalogProductWhere(query: CatalogProductQuery): Promise<P
   }
   if (query.search) and.push({ id: { in: await searchProductIds(query.search) } });
   if (query.supplierId) and.push({ supplierId: query.supplierId });
-  if (query.categoryId) and.push({ categoryId: query.categoryId });
   if (query.priceMin !== undefined || query.priceMax !== undefined) and.push({ price: { gte: query.priceMin, lte: query.priceMax } });
   return { AND: and };
 }
@@ -142,6 +140,16 @@ export type SpecDisplay = {
   text?: string;
 };
 export type CatalogDisplay = { path: { id: string; name: Json }[]; specs: SpecDisplay[]; unitName: Json | null };
+
+/** What a product row needs loaded to show its unit (see `unitNameOf`). */
+export const unitNameInclude = { sellUnit: { select: { name: true } } } satisfies Prisma.ProductInclude;
+
+/**
+ * A product's unit as carts, quote requests and orders show it: its selling unit's name, else the
+ * free text it had before selling units (a product the catalog import has not moved in yet).
+ */
+export const unitNameOf = (product: { sellUnit: { name: Json } | null; legacyUnit: Json | null }): Json =>
+  product.sellUnit?.name ?? product.legacyUnit ?? { en: "", ru: "", tj: "" };
 
 /**
  * For each product, in order: where its type sits in the catalog, the specs its page shows (the

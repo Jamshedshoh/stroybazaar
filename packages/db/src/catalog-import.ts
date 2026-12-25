@@ -1,11 +1,16 @@
 // The add-only catalog import. After the first import admins own the catalog: an entry already in
 // the database is never changed, hidden or deleted, so admins' edits survive every later import.
 // A product type's labels are imported only with the type itself, so a label an admin removed from
-// a type is not brought back.
+// a type is not brought back. Then products from before the catalog get their type and unit.
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { readCatalog, type NodeRow } from "./catalog-files";
+import { mapLegacyProducts } from "./catalog-legacy";
 
-export type CatalogImportResult = { added: Record<"nodes" | "labels" | "values" | "units" | "typeLabels", number> };
+export type CatalogImportResult = {
+  added: Record<"nodes" | "labels" | "values" | "units" | "typeLabels", number>;
+  /** Pre-catalog products that got a product type, and that got a selling unit. */
+  legacy: { products: number; units: number };
+};
 
 export async function importCatalog(
   prisma: PrismaClient,
@@ -59,7 +64,7 @@ export async function importCatalog(
 
       const newTypes = new Set(newNodes.filter((n) => n.level === "productType").map((n) => n.id));
       added.typeLabels = (await tx.productTypeLabel.createMany({ data: rows.typeLabels.filter((t) => newTypes.has(t.productTypeId)) })).count;
-      return { added };
+      return { added, legacy: await mapLegacyProducts(tx) };
     },
     { timeout: 120_000, maxWait: 20_000 },
   );

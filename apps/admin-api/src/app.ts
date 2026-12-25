@@ -8,7 +8,6 @@ import {
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { registerCatalogRoutes } from "./routes/catalog";
 import { registerCatalogNodeRoutes } from "./routes/catalog-nodes";
 import { registerCatalogLabelRoutes } from "./routes/catalog-labels";
 import { registerOrderRoutes } from "./routes/orders";
@@ -23,7 +22,6 @@ export function buildApi() {
   registerStatsRoutes(api);
   registerSupplierRoutes(api);
   registerStaffRoutes(api);
-  registerCatalogRoutes(api);
   registerCatalogNodeRoutes(api);
   registerCatalogLabelRoutes(api);
   registerUserRoutes(api);

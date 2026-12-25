@@ -21,14 +21,6 @@ export const LocalizedText = z
   .object({ en: z.string(), ru: z.string(), tj: z.string() })
   .openapi("LocalizedText");
 
-export const Category = z
-  .object({
-    id: z.string().openapi({ example: "cement" }),
-    name: LocalizedText,
-    icon: z.string().openapi({ example: "layers" }),
-  })
-  .openapi("Category");
-
 // ---- Product catalog -------------------------------------------------------------------------
 
 export const CatalogLevel = z.enum(["department", "category", "group", "subgroup", "productType"]).openapi("CatalogLevel");
@@ -144,10 +136,9 @@ export const Product = z
   .object({
     id: Id("p-1"),
     name: LocalizedText,
-    categoryId: z.string().nullable().openapi({ example: "cement", description: "Deprecated: the old flat category; products now have a product type." }),
     supplierId: Id("sup-1"),
     price: Money.openapi({ example: 78, description: "Retail price per unit." }),
-    unit: LocalizedText.openapi({ description: "The selling unit's name (the product's own text for older products)." }),
+    unit: LocalizedText.openapi({ description: "The selling unit's name." }),
     productTypeId: z.string().nullable().openapi({ example: "portland-cement" }),
     unitId: z.string().nullable().openapi({ example: "bag" }),
     productTypePath: z.array(CatalogNodeRef).openapi({ description: "Where the product's type sits in the catalog; empty without a type." }),
@@ -203,9 +194,7 @@ export const ProductInput = z
   .object({
     supplierId: ActingSupplierId,
     ...ProductCatalogFields,
-    categoryId: z.string().min(1).optional().openapi({ deprecated: true, description: "Ignored: use productTypeId." }),
     name: LocalizedText,
-    unit: LocalizedText.optional().openapi({ deprecated: true, description: "Ignored: the unit's name comes from unitId." }),
     attributes: LocalizedText,
     price: Money.positive().openapi({ example: 78 }),
     stock: z.number().int().min(0).openapi({ example: 2400 }),

@@ -28,10 +28,11 @@ beforeEach(async () => {
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);
   await (await mediaStore()).db.dropDatabase();
 
-  await prisma.category.createMany({
+  await prisma.catalogNode.createMany({
     data: [
-      { id: "cement", name: t("Cement"), icon: "layers" },
-      { id: "tiles", name: t("Tiles"), icon: "square" },
+      { id: "building", level: "department", name: t("Building"), ancestorIds: [] },
+      { id: "cement", level: "category", parentId: "building", name: t("Cement"), ancestorIds: ["building"] },
+      { id: "tiles", level: "category", parentId: "building", name: t("Tiles"), ancestorIds: ["building"] },
     ],
   });
   const supplier = { location: t("Khujand"), phones: [], languages: ["ru" as const], status: "verified" as const };
@@ -240,7 +241,7 @@ describe("media-api", () => {
     it("deletes an image, its file and its use on products", async () => {
       const res = await upload(tokens.staffA).expect(201);
       const product = await prisma.product.create({
-        data: { supplierId: supplierA, categoryId: "cement", name: t("Cement"), unit: t("bag"), attributes: t(""), price: 70, mediaId: res.body.id },
+        data: { supplierId: supplierA, name: t("Cement"), attributes: t(""), price: 70, mediaId: res.body.id },
       });
       await http().delete(`/v1/media/${res.body.id}`).set(bearer(tokens.admin)).expect(204);
       expect((await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).mediaId).toBeNull();
@@ -259,7 +260,11 @@ describe("media-api", () => {
         ],
       });
       await http().delete(`/v1/media/${image.body.id}`).set(bearer(tokens.admin)).expect(204);
-      const icons = await prisma.catalogNode.findMany({ orderBy: { id: "asc" }, select: { id: true, icon: true } });
+      const icons = await prisma.catalogNode.findMany({
+        where: { id: { in: ["home", "floors", "walls"] } },
+        orderBy: { id: "asc" },
+        select: { id: true, icon: true },
+      });
       expect(icons).toEqual([
         { id: "floors", icon: null },
         { id: "home", icon: null },

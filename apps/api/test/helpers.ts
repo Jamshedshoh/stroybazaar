@@ -2,6 +2,7 @@ import { prisma } from "@stroybazaar/db";
 import { signAccessToken } from "@stroybazaar/server";
 import request from "supertest";
 import { createApp } from "../src/app";
+import { seedCatalog } from "./catalog-helpers";
 export const app = createApp({ demoEndpoints: true, commissionRate: 0.02 });
 export const http = () => request(app);
 
@@ -15,14 +16,13 @@ export async function resetDatabase() {
 
 const t = (en: string) => ({ en, ru: `${en} (ru)`, tj: `${en} (tj)` });
 
-/** Two verified suppliers with staff accounts (users linked to a supplier), one pending supplier, and a buyer. */
+/**
+ * The fixture catalog, two verified suppliers with staff accounts (users linked to a supplier), one
+ * pending supplier, and a buyer. Supplier A sells cement by the bag; supplier B sells rebar, by the
+ * tonne, as the building materials' fallback type.
+ */
 export async function seedMarketplace() {
-  await prisma.category.createMany({
-    data: [
-      { id: "cement", name: t("Cement"), icon: "layers", sortOrder: 1 },
-      { id: "rebar", name: t("Rebar"), icon: "grid", sortOrder: 2 },
-    ],
-  });
+  await seedCatalog();
 
   const supplierA = await prisma.supplier.create({
     data: { name: "Cement Yard", status: "verified", location: t("Khujand"), phones: ["+992 1"], languages: ["ru"] },
@@ -44,9 +44,10 @@ export async function seedMarketplace() {
   const cement = await prisma.product.create({
     data: {
       supplierId: supplierA.id,
-      categoryId: "cement",
+      productTypeId: "portland-cement",
+      unitId: "bag",
+      specs: { grade: "m400" },
       name: { en: "Portland cement M400", ru: "Портландцемент М400", tj: "Семент М400" },
-      unit: t("bag"),
       attributes: t("M400"),
       price: 78,
       stock: 1000,
@@ -56,9 +57,10 @@ export async function seedMarketplace() {
   const rebar = await prisma.product.create({
     data: {
       supplierId: supplierB.id,
-      categoryId: "rebar",
+      productTypeId: "other-building",
+      typeNote: "Rebar 12 mm",
+      unitId: "t",
       name: t("Rebar 12 mm"),
-      unit: t("ton"),
       attributes: t("12 mm"),
       price: 9800,
       stock: 5,

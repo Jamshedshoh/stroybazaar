@@ -63,7 +63,10 @@ export interface paths {
                         caption?: string;
                         /** @description Up to 1000 characters. */
                         description?: string;
-                        /** @example cement */
+                        /**
+                         * @description A catalog node at any level (422 `UNKNOWN_CATEGORY` otherwise).
+                         * @example cement
+                         */
                         categoryId?: string;
                         /**
                          * Format: binary
@@ -434,7 +437,7 @@ export interface components {
             byteSize: number;
             /** @description The owning supplier, for uploads. */
             supplierId: string | null;
-            /** @description Suggested category, for library images. */
+            /** @description Suggested catalog node (any level), for library images. */
             categoryId: string | null;
             caption: components["schemas"]["LocalizedText"];
             description: components["schemas"]["LocalizedText"];
@@ -484,7 +487,7 @@ export interface components {
         UpdateMediaRequest: {
             caption?: components["schemas"]["LocalizedText"];
             description?: components["schemas"]["LocalizedText"];
-            /** @description Library images only. */
+            /** @description A catalog node at any level; library images only. */
             categoryId?: string | null;
             /**
              * @description Defaults to `approved` when the moderator changes the text.

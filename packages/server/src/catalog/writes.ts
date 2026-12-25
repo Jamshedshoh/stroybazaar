@@ -24,8 +24,6 @@ export type CatalogFields = {
   specs: Specs;
   incomplete: boolean;
   typeNote: string | null;
-  /** The selling unit's name, kept in the product's `unit` text so carts, RFQs and orders show it. */
-  unit: Prisma.InputJsonValue;
   missing: string[];
 };
 
@@ -103,7 +101,6 @@ export async function prepareCatalogFields(input: CatalogInput, supplierId: stri
     specs: checked.specs,
     incomplete: missing.length > 0,
     typeNote: type.fallback ? note : null,
-    unit: unit.name as Prisma.InputJsonValue,
     missing,
   };
 }

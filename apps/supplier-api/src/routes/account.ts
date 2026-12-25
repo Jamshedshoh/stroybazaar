@@ -1,7 +1,7 @@
 import { prisma } from "@stroybazaar/db";
-import { z, type ApiRouter } from "@stroybazaar/server";
+import type { ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
-import { serializeCategory, serializeSupplier } from "../serializers";
+import { serializeSupplier } from "../serializers";
 import { activeSupplierId, SupplierHeader, supplierIdOf, supplierOf } from "../supplier";
 import { filterFor } from "./rfqs";
 
@@ -108,22 +108,6 @@ export function registerAccountRoutes(api: ApiRouter) {
           allTime: Number(revenueAll._sum.total ?? 0),
         },
       };
-    },
-  });
-
-  api.route({
-    method: "get",
-    path: "/categories",
-    tags: ["Account"],
-    summary: "Platform categories to list products under",
-    access: "authenticated",
-    headers: SupplierHeader,
-    response: { status: 200, description: "OK.", schema: z.array(S.Category) },
-    errors: [403, 409],
-    handler: async ({ user, headers }) => {
-      supplierIdOf(user, headers);
-      const categories = await prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
-      return categories.map(serializeCategory);
     },
   });
 }

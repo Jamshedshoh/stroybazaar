@@ -1,6 +1,6 @@
 import type { CatalogNode, Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
-import { catalogDisplay, type CatalogDisplay, type NodeCard, type z } from "@stroybazaar/server";
+import { catalogDisplay, unitNameInclude, unitNameOf, type CatalogDisplay, type NodeCard, type z } from "@stroybazaar/server";
 import { parseIcon } from "@stroybazaar/shared";
 import type * as S from "./schemas";
 
@@ -68,10 +68,9 @@ export function serializeProduct(product: ProductRow & { media: MediaDoc | null;
   return {
     id: product.id,
     name: text(product.name),
-    categoryId: product.categoryId,
     supplierId: product.supplierId,
     price: num(product.price),
-    unit: text(product.catalog.unitName ?? product.unit),
+    unit: text(product.catalog.unitName ?? unitNameOf({ sellUnit: null, legacyUnit: product.legacyUnit })),
     productTypeId: product.productTypeId,
     unitId: product.unitId,
     productTypePath: product.catalog.path.map(serializeNodeRef),
@@ -91,10 +90,6 @@ export function serializeProduct(product: ProductRow & { media: MediaDoc | null;
       pricePerUnit: num(tier.pricePerUnit),
     })),
   };
-}
-
-export function serializeCategory(category: Prisma.CategoryGetPayload<object>): Out<typeof S.Category> {
-  return { id: category.id, name: text(category.name), icon: category.icon };
 }
 
 export function serializeSupplier(supplier: Prisma.SupplierGetPayload<object>): Out<typeof S.Supplier> {
@@ -129,7 +124,7 @@ export function serializeQuote(quote: QuoteWithSupplier, city: Prisma.RfqGetPayl
 }
 
 export const rfqInclude = {
-  items: { include: { product: true } },
+  items: { include: { product: { include: unitNameInclude } } },
   quotes: { orderBy: { total: "asc" }, include: quoteInclude },
 } satisfies Prisma.RfqInclude;
 
@@ -141,7 +136,7 @@ export function serializeRfq(rfq: RfqWithRelations, quotes = rfq.quotes): Out<ty
     items: rfq.items.map((item) => ({
       productId: item.productId,
       productName: text(item.product.name),
-      unit: text(item.product.unit),
+      unit: text(unitNameOf(item.product)),
       quantity: num(item.quantity),
     })),
     deliveryLocation: rfq.deliveryLocation,
@@ -155,7 +150,7 @@ export function serializeRfq(rfq: RfqWithRelations, quotes = rfq.quotes): Out<ty
 }
 
 export const orderInclude = {
-  lines: { include: { product: true } },
+  lines: { include: { product: { include: unitNameInclude } } },
   review: { select: { id: true } },
 } satisfies Prisma.OrderInclude;
 
@@ -168,7 +163,7 @@ export function serializeOrder(
     lines: order.lines.map((line) => ({
       productId: line.productId,
       productName: text(line.product.name),
-      unit: text(line.product.unit),
+      unit: text(unitNameOf(line.product)),
       quantity: num(line.quantity),
       unitPrice: num(line.unitPrice),
     })),

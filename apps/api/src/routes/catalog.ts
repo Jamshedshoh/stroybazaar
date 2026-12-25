@@ -17,7 +17,7 @@ import {
 import { matchesFilters } from "@stroybazaar/shared";
 import * as S from "../schemas";
 import { isStaffOf, requireStaff, requireSupplierId } from "../supplier";
-import { forDisplay, forDisplayOne, productInclude, serializeCategory, serializeProduct } from "../serializers";
+import { forDisplay, forDisplayOne, productInclude, serializeProduct } from "../serializers";
 
 export const CatalogSearch = z
   .string()
@@ -42,7 +42,6 @@ const ProductsQuery = z.object({
   filters: CatalogFilters,
   priceMin: z.coerce.number().min(0).optional(),
   priceMax: z.coerce.number().min(0).optional(),
-  categoryId: z.string().optional().openapi({ example: "cement", description: "Deprecated: use nodeId." }),
   supplierId: z.string().optional().openapi({ example: "sup-1" }),
   city: S.City.optional().openapi({ description: "Only products of suppliers serving this city." }),
   search: CatalogSearch,
@@ -58,19 +57,6 @@ async function ownedProduct(user: AuthUser, productId: string) {
 }
 
 export function registerCatalogRoutes(api: ApiRouter) {
-  api.route({
-    method: "get",
-    path: "/categories",
-    tags: ["Catalog"],
-    summary: "List translated product categories",
-    access: "public",
-    response: { status: 200, description: "OK.", schema: z.array(S.Category) },
-    handler: async () => {
-      const categories = await prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
-      return categories.map(serializeCategory);
-    },
-  });
-
   api.route({
     method: "get",
     path: "/products",
@@ -143,8 +129,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
     response: { status: 201, description: "Created; unlisted when required specs are missing.", schema: S.SupplierProduct },
     errors: [403, 422],
     handler: async ({ user, body }) => {
-      const { supplierId: chosen, wholesaleTiers, image, active, categoryId: _category, unit: _unit, productTypeId, unitId, specs, suggestions, typeNote, ...data } =
-        body;
+      const { supplierId: chosen, wholesaleTiers, image, active, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
       const supplierId = requireSupplierId(user, chosen);
       const product = await prisma.$transaction(async (tx) => {
         const { missing: _missing, ...catalog } = await catalogFieldsForCreate({ productTypeId, unitId, specs, suggestions, typeNote }, supplierId, tx);
@@ -177,7 +162,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
     errors: [403, 404, 422],
     handler: async ({ user, params, body }) => {
       const stored = await ownedProduct(user, params.productId);
-      const { wholesaleTiers, image, active, categoryId: _category, unit: _unit, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
+      const { wholesaleTiers, image, active, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
       const product = await prisma.$transaction(async (tx) => {
         const catalog = await catalogFieldsForUpdate({ productTypeId, unitId, specs, suggestions, typeNote }, stored, stored.supplierId, tx);
         const { missing, ...fields } = catalog ?? { missing: undefined };

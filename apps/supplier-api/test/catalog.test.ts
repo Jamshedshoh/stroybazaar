@@ -105,7 +105,7 @@ describe("classifying products", () => {
 
   it("an old listed product without a type saves a price-only change and stays listed", async () => {
     const old = await prisma.product.create({
-      data: { supplierId: mine.id, name: t("Old cement"), unit: t("bag"), attributes: t(""), price: 78, stock: 5 },
+      data: { supplierId: mine.id, name: t("Old cement"), legacyUnit: t("bag"), attributes: t(""), price: 78, stock: 5 },
     });
     const priced = await patch(old.id, { price: 80 }).expect(200);
     expect(priced.body).toMatchObject({ active: true, price: 80, productTypeId: null, unit: t("bag") });

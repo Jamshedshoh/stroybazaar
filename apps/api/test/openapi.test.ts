@@ -18,7 +18,6 @@ describe("OpenAPI document", () => {
     expect(operations).toEqual(
       expect.arrayContaining([
         "GET /me",
-        "GET /categories",
         "GET /products",
         "GET /products/{productId}",
         "GET /suppliers",

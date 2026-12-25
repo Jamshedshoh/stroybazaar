@@ -190,16 +190,6 @@ model Supplier {
   suggestedLabelValues LabelValue[]
 }
 
-model Category {
-  // Stable slug, e.g. "cement".
-  id        String    @id
-  // LocalizedText { en, ru, tj }
-  name      Json
-  icon      String
-  sortOrder Int       @default(0)
-  products  Product[]
-}
-
 // ---------------------------------------------------------------------------------------------
 // The catalog: Department → Category → Group → Subgroup → Product Type, the labels (P1–P6) that
 // describe products of each type, and the units products are sold in. Loaded from
@@ -360,43 +350,44 @@ model SellUnit {
 }
 
 model Product {
-  id            String       @id @default(cuid())
-  categoryId    String?
-  category      Category?    @relation(fields: [categoryId], references: [id])
-  productTypeId String?
-  productType   CatalogNode? @relation(fields: [productTypeId], references: [id])
-  unitId        String?
-  sellUnit      SellUnit?    @relation(fields: [unitId], references: [id])
+  id               String       @id @default(cuid())
+  // The flat category the product had before the catalog (e.g. "cement"). The catalog import uses
+  // it to give the product a type; kept for reference.
+  legacyCategoryId String?
+  productTypeId    String?
+  productType      CatalogNode? @relation(fields: [productTypeId], references: [id])
+  unitId           String?
+  sellUnit         SellUnit?    @relation(fields: [unitId], references: [id])
   // The product's label values, keyed by label id: a value key, a list of value keys, a number in
   // the label's unit, a boolean or a short text.
-  specs         Json         @default("{}")
+  specs            Json         @default("{}")
   // A required label is empty. Stored; recomputed whenever the product or its type's labels change.
-  incomplete    Boolean      @default(false)
+  incomplete       Boolean      @default(false)
   // What the supplier wrote when choosing a category's fallback type.
-  typeNote      String?
+  typeNote         String?
   // Why an admin changed this product's classification (e.g. a rejected suggestion).
-  catalogNotice String?
-  supplierId    String
-  supplier      Supplier     @relation(fields: [supplierId], references: [id])
+  catalogNotice    String?
+  supplierId       String
+  supplier         Supplier     @relation(fields: [supplierId], references: [id])
   // LocalizedText fields. Supplier-written text is stored as given.
-  name          Json
-  unit          Json
-  attributes    Json
-  price         Decimal      @db.Decimal(12, 2)
-  stock         Int          @default(0)
-  imageUrl      String?
+  name             Json
+  // The free-text unit the product had before selling units ({ en, ru, tj }); kept for reference.
+  legacyUnit       Json?
+  attributes       Json
+  price            Decimal      @db.Decimal(12, 2)
+  stock            Int          @default(0)
+  imageUrl         String?
   // An image from media-api (a MongoDB ObjectId): the library or the supplier's uploads. Shown
   // instead of imageUrl when set; media-api clears it when the image is deleted.
-  mediaId       String?
-  active        Boolean      @default(true)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  mediaId          String?
+  active           Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 
   wholesaleTiers WholesaleTier[]
   rfqItems       RfqItem[]
   orderLines     OrderLine[]
 
-  @@index([categoryId])
   @@index([productTypeId])
   @@index([unitId])
   @@index([supplierId])

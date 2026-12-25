@@ -16,7 +16,6 @@ const product = {
   unitId: "piece",
   specs: { material: "steel", thickness: 10 },
   name: t("Rebar 10 mm"),
-  unit: t("ton"),
   attributes: t("10 mm"),
   price: 9900,
   stock: 12,

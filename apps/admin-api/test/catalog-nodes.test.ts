@@ -56,7 +56,7 @@ async function media(kind: "library" | "upload") {
 async function listedProduct(productTypeId: string) {
   const supplier = await prisma.supplier.create({ data: { name: "Yard", status: "verified", location: t("Town"), phones: [], languages: ["ru"] } });
   return prisma.product.create({
-    data: { supplierId: supplier.id, name: t("Thing"), unit: t("m2"), attributes: t(""), price: 10, productTypeId, unitId: "m2", specs: {} },
+    data: { supplierId: supplier.id, name: t("Thing"), attributes: t(""), price: 10, productTypeId, unitId: "m2", specs: {} },
   });
 }
 

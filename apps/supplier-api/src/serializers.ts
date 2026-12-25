@@ -1,6 +1,6 @@
 import type { OrderStatus, Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
-import { specsOf, type z } from "@stroybazaar/server";
+import { specsOf, unitNameInclude, unitNameOf, type z } from "@stroybazaar/server";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -32,12 +32,9 @@ export function serializeSupplier(supplier: Prisma.SupplierGetPayload<object>): 
   };
 }
 
-export function serializeCategory(category: Prisma.CategoryGetPayload<object>): Out<typeof S.Category> {
-  return { id: category.id, name: text(category.name), icon: category.icon };
-}
-
 export const productInclude = {
   wholesaleTiers: { orderBy: { minQty: "asc" } },
+  ...unitNameInclude,
 } satisfies Prisma.ProductInclude;
 
 /**
@@ -66,9 +63,8 @@ export function serializeProduct(
   return {
     id: product.id,
     name: text(product.name),
-    categoryId: product.categoryId,
     price: num(product.price),
-    unit: text(product.unit),
+    unit: text(unitNameOf(product)),
     productTypeId: product.productTypeId,
     unitId: product.unitId,
     specs: specsOf(product.specs),
@@ -96,7 +92,7 @@ export function serializeProduct(
 }
 
 export const rfqInclude = {
-  items: { include: { product: true } },
+  items: { include: { product: { include: unitNameInclude } } },
   quotes: true,
 } satisfies Prisma.RfqInclude;
 
@@ -111,7 +107,7 @@ export function serializeRfq(
     items: rfq.items.map((item) => ({
       productId: item.productId,
       productName: text(item.product.name),
-      unit: text(item.product.unit),
+      unit: text(unitNameOf(item.product)),
       quantity: num(item.quantity),
     })),
     city: rfq.city,
@@ -134,7 +130,7 @@ export function serializeRfq(
 }
 
 export const orderInclude = {
-  lines: { include: { product: true } },
+  lines: { include: { product: { include: unitNameInclude } } },
 } satisfies Prisma.OrderInclude;
 
 export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInclude }>): Out<typeof S.Order> {
@@ -143,7 +139,7 @@ export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof o
     lines: order.lines.map((line) => ({
       productId: line.productId,
       productName: text(line.product.name),
-      unit: text(line.product.unit),
+      unit: text(unitNameOf(line.product)),
       quantity: num(line.quantity),
       unitPrice: num(line.unitPrice),
     })),

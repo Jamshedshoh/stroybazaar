@@ -29,7 +29,7 @@ export async function seedCatalogProducts() {
 
   const product = (supplierId: string, name: string, productTypeId: string, unitId: string, specs: object, price = 100) =>
     prisma.product.create({
-      data: { supplierId, name: t(name), unit: t("old unit"), attributes: t(""), price, stock: 10, productTypeId, unitId, specs },
+      data: { supplierId, name: t(name), attributes: t(""), price, stock: 10, productTypeId, unitId, specs },
     });
   return {
     suppliers: { D, K, S },

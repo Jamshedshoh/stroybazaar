@@ -153,7 +153,7 @@ export async function setLocale(form: FormData) {
 // Products
 
 /** The product fields the form sends every time; the catalog fields come from the form itself. */
-export type ProductBase = Omit<SupplierApi["CreateProductRequest"], "productTypeId" | "unitId" | "specs" | "suggestions" | "typeNote" | "categoryId" | "unit">;
+export type ProductBase = Omit<SupplierApi["CreateProductRequest"], "productTypeId" | "unitId" | "specs" | "suggestions" | "typeNote">;
 
 /**
  * Creates or updates a product. `catalog` is the form when its catalog part (type, unit, specs,

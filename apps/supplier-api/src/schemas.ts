@@ -128,14 +128,6 @@ export const Dashboard = z
   })
   .openapi("Dashboard");
 
-export const Category = z
-  .object({
-    id: z.string().openapi({ example: "cement" }),
-    name: LocalizedText,
-    icon: z.string().openapi({ example: "layers" }),
-  })
-  .openapi("Category");
-
 export const WholesaleTier = z
   .object({
     minQty: z
@@ -215,12 +207,11 @@ export const Product = z
   .object({
     id: Id("p-1"),
     name: LocalizedText,
-    categoryId: z.string().nullable().openapi({ example: "cement", description: "Deprecated: the old flat category; products now have a product type." }),
     price: Money.openapi({
       example: 78,
       description: "Retail price per unit.",
     }),
-    unit: LocalizedText.openapi({ description: "The selling unit's name (the product's own text for older products)." }),
+    unit: LocalizedText.openapi({ description: "The selling unit's name." }),
     productTypeId: z.string().nullable().openapi({ example: "portland-cement", description: "null for older products listed before product types." }),
     unitId: z.string().nullable().openapi({ example: "bag" }),
     specs: z.record(z.string(), SpecValue).openapi({ description: "Label key to value key(s), number, yes/no or text." }),
@@ -277,9 +268,7 @@ export const ProductCatalogFields = {
 export const CreateProductRequest = z
   .object({
     ...ProductCatalogFields,
-    categoryId: z.string().min(1).optional().openapi({ deprecated: true, description: "Ignored: use productTypeId." }),
     name: LocalizedText,
-    unit: LocalizedText.optional().openapi({ deprecated: true, description: "Ignored: the unit's name comes from unitId." }),
     attributes: LocalizedText,
     price: Money.positive().openapi({ example: 78 }),
     stock: z.number().int().min(0).openapi({ example: 2400 }),

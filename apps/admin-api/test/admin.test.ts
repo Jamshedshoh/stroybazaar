@@ -257,17 +257,9 @@ describe("admin-api", () => {
     expect(res.body.code).toBe("SELF_DEMOTION");
   });
 
-  it("manages categories", async () => {
-    const body = { id: "insulation", name: t("Insulation"), icon: "thermometer" };
-    await http().post("/v1/categories").set(bearer(adminToken)).send(body).expect(201);
-    const dup = await http().post("/v1/categories").set(bearer(adminToken)).send(body).expect(409);
-    expect(dup.body.code).toBe("CATEGORY_EXISTS");
-    const updated = await http()
-      .patch("/v1/categories/insulation")
-      .set(bearer(adminToken))
-      .send({ sortOrder: 5 })
-      .expect(200);
-    expect(updated.body).toMatchObject({ id: "insulation", sortOrder: 5 });
+  it("has retired the flat categories: the catalog tree replaces them", async () => {
+    await http().get("/v1/categories").set(bearer(adminToken)).expect(404);
+    await http().post("/v1/categories").set(bearer(adminToken)).send({ id: "insulation" }).expect(404);
   });
 
   it("reports commissions and marketplace stats", async () => {
