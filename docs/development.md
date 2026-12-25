@@ -201,7 +201,7 @@ Commit the generated folder in `packages/db/prisma/migrations/` together with th
 
 The catalog (departments down to product types, their labels and values, and the selling units) is
 written in YAML in `packages/db/catalog/`, one file per category plus `departments.yaml`,
-`labels.yaml` and `units.yaml`. `CHANGELOG.md` there records how the taxonomy brief's source
+`labels.yaml` and `units.yaml`. `CHANGELOG.md` there records how the categorization brief's source
 categories were placed and the batch plan. Admins change names, icons and labels in admin-app
 afterwards; the files are where new content comes from.
 

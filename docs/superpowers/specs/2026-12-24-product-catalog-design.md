@@ -1,7 +1,7 @@
 # Product catalog and filters: design
 
 Status: draft for review, 2026-12-24.
-Source: `docs/product_taxonomy_p1_p6_claude_prompt.md` (the owner's taxonomy brief).
+Source: `docs/product_categorization_and_classification.md` (the owner's categorization brief; renamed from `product_taxonomy_p1_p6_claude_prompt.md`).
 
 ## Intent
 
@@ -60,7 +60,7 @@ Ruled out:
   - Edit which labels each product type uses.
   - Work through a "needs review" queue for translations.
   - Work through a queue of supplier-suggested values: approve, merge or reject.
-- **The brief's written deliverables,** generated from the catalog data, so they never drift from what the site serves: the taxonomy tree, the change log, the label catalog, the per-type specifications, the filter mapping, the supplier examples and the coverage report.
+- **The brief's written deliverables,** generated from the catalog data, so they never drift from what the site serves: the category tree, the change log, the label catalog, the per-type specifications, the filter mapping, the supplier examples and the coverage report.
 - **Existing products, links, RFQs and orders keep working.**
 
 ## Non-goals

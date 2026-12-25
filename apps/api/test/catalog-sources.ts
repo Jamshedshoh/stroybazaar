@@ -1,4 +1,4 @@
-// The taxonomy brief's source catalog (docs/product_taxonomy_p1_p6_claude_prompt.md, Part 1).
+// The categorization brief's source catalog (docs/product_categorization_and_classification.md, Part 1).
 
 /** The brief's source catalog (Part 1), both lists as written. */
 export const SOURCES = {

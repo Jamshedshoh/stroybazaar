@@ -1,17 +1,36 @@
-# Product Taxonomy & P1--P6 Product Classification Catalog
+# Product Categorization & P1--P6 Product Classification Catalog
+
+## Revision, 25 December 2026: the owner's decisions
+
+These decisions change the brief below, and the text has been updated to match:
+
+-   **Three levels: Category → Group → Subgroup.** A product is listed in a subgroup.
+-   **No departments.** The two source lists (A and B below) merge into
+    one list of categories. The categories both lists name become one
+    category each: Hardware, Heating & Cooling, Lighting (into Lighting &
+    Ceiling Fans), Hand Tools (into Tools), and Plumbing & Janitorial
+    (into Plumbing, and Cleaning for janitorial supplies).
+-   **No subgroups.** The supplier writes each product's title and
+    description. The subgroup's P1--P6 fields describe the product;
+    where kinds within a subgroup matter to buyers, a choice field tells
+    them apart (Cement type, Cable type, Head type).
+-   **Every category of both lists is written.** Part 1C adds the source
+    store's subcategories for the home list. The owner reviews each
+    content batch before it goes live.
+
 
 ## Master instruction for Claude
 
 ## Objective
 
-Create a complete, supplier-ready product taxonomy and product
+Create a complete, supplier-ready product categorization and product
 classification catalog for a multi-vendor marketplace focused on
 construction materials, building supplies, tools, hardware, industrial
 supplies, and home improvement products.
 
 **Do not design SQL tables, database schemas, APIs, backend
 architecture, or software implementation.** The deliverable is the
-actual taxonomy and the complete list of product labels, selectable
+actual categorization and the complete list of product labels, selectable
 values, and examples that suppliers will use to classify products and
 that buyers will use to filter products.
 
@@ -20,27 +39,31 @@ for direct use in a marketplace.
 
 ------------------------------------------------------------------------
 
-# Part 1 --- Required taxonomy hierarchy
+# Part 1 --- Required categorization hierarchy
 
 Use this exact hierarchy:
 
-**Department → Category → Group → Subgroup → Product Type**
+**Category → Group → Subgroup**
 
 Definitions:
 
--   **Department:** The broadest marketplace division.
--   **Category:** A major product family within a department.
+-   **Category:** A major product family, the top of the catalog.
 -   **Group:** A more specific family of related products.
--   **Subgroup:** A narrower classification of similar products.
--   **Product Type:** The specific sellable product classification
-    selected for an individual listing.
+-   **Subgroup:** The classification a supplier selects for an
+    individual listing. It carries the listing's P1--P6 fields (shared
+    ones are inherited from its group and category).
 
-Every product type must belong to one clear path through the hierarchy.
+Every subgroup must belong to one clear path through the hierarchy, and
+every product to one subgroup.
 Do not skip levels. Where a level is not meaningful, propose a
 consistent approach and explain it rather than inventing confusing or
 duplicate nodes.
 
-## Existing department and category source catalog
+## Source category lists
+
+The two lists below come from the source store's two departments. There
+are no departments in this catalog: the lists merge into one list of
+categories (see the revision above).
 
 Use the following source catalog as the starting point. Preserve the
 user's intended coverage. Normalize spelling, naming, duplicates,
@@ -78,10 +101,9 @@ categories.
 -   Shipping
 -   Suspending
 
-Treat these as initial category candidates under the Industrial & MRO
-Supplies department. If a category should be a department or a group
-instead, explain the proposed placement and preserve the original term
-in a change log.
+Treat these as categories of the one list. If a category should be a
+group of another category instead, explain the proposed placement and
+preserve the original term in a change log.
 
 ### B. Home Improvement & Building Supplies
 
@@ -111,83 +133,206 @@ in a change log.
 -   Tools
 -   Snow & Ice Removal
 
-Treat these as initial category candidates under the Home Improvement &
-Building Supplies department. Normalize overlaps with Industrial & MRO
-categories while keeping the relevant product distinctions.
+Treat these as categories of the one list. Normalize overlaps with
+list A while keeping the relevant product distinctions.
+
+### C. Subcategories of list B (the source store's)
+
+The owner's list of each home category's subcategories, as candidate
+groups and subgroups. Left out as store navigation rather than
+products: "Shop All", promotions and deals (Boxing Week, Appliance
+Promotions, Kitchen Promotions, Holiday Tool Deals, Tools Savings,
+Smart Savings, Halloween Clearance, Holiday Power Essentials, Featured
+Power Equipment Combos, Popular Patio Trends), services and guides
+(Appliance Delivery FAQ, Custom Doors & Windows Consultation, Kitchen
+Project Estimator, Kitchen Design Services, Paint Selector, Need Help
+building your Deck & Fence?), Gift Cards, Bathroom Collection, Lighting
+by Room and View All Storage & Organization. A subcategory listed under
+several categories lives in one place and is linked from the others.
+
+-   **Appliances:** Cooktops; Dishwashers; Freezers & Ice Makers;
+    Garbage Disposers & Accessories; Heating, Cooling & Air Quality;
+    Kitchen Packages; Microwaves; Parts & Accessories; Ranges; Range
+    Hoods; Refrigerators; Small Appliances; Vacuums & Carpet Cleaners;
+    Wall Ovens; Washers & Dryers; Water Heaters; Wine and Beverage
+    Coolers.
+-   **Bath:** Bathroom Faucets & Shower Heads; Bathroom Vanities;
+    Toilets, Toilet Seats & Bidets; Bathtubs & Showers; Bathroom
+    Accessories & Hardware; Bathroom Sinks; Bathroom Cabinets, Shelves &
+    Storage; Laundry Sinks & Faucets; Independent Living for Bath;
+    Bathroom Fans.
+-   **Blinds & Window Coverings:** Blinds & Shades; Curtains & Drapes;
+    Curtain Rods & Hardware; Window Film.
+-   **Building Materials:** Decking; Concrete, Cement & Masonry;
+    Moulding & Millwork; Wall Panelling; Insulation; Lumber &
+    Composites; Ceiling Tiles & Accessories; Drywall; Fencing & Gates;
+    Ladders & Scaffolding; Siding; Roofing & Gutters; Plexiglass &
+    Acrylic Sheets; Ventilation & Ductwork.
+-   **Christmas:** Outdoor Christmas Decorations; Christmas Trees;
+    Christmas Lights; Indoor Christmas Décor; Christmas Wreaths &
+    Garlands; Christmas Ornaments & Tree Toppers.
+-   **Cleaning:** Household Cleaners; Cleaning Tools; Laundry; Floor
+    Cleaners; Air Fresheners; Garbage & Recycling; Cleaning Supplies &
+    Accessories.
+-   **Décor & Furniture:** Christmas; Crafts & Hobbies; Furniture; Area
+    Rugs & Mats; Bedding; Ceiling Tiles & Accessories; Fireplaces &
+    Stoves; Home Décor Accents; Paint; Storage & Organization; Wallpaper
+    & Supplies; Window Coverings; Wall Panelling.
+-   **Doors & Windows:** Interior & Closet Doors; Exterior Doors;
+    Windows; Garage Doors & Openers; Door & Window Screens; Weather
+    Stripping; Exterior Shutters; Skylights; Awnings; Door & Window
+    Moulding; Door Hardware; Window Hardware; Window Coverings.
+-   **Electrical:** Batteries & Chargers; Dimmers, Switches & Outlets;
+    Electrical Boxes, Conduit & Fittings; Extension Cords & Surge
+    Protectors; Fire Safety; Home Electronics; Home Security Systems;
+    Light Bulbs; Power Distribution; Wall Plates; Wire; Electrical Tools
+    & Accessories; Solar Power; Generators.
+-   **Floors & Area Rugs:** Area Rugs & Mats; Carpet & Carpet Tile;
+    Exercise & Gym Flooring; Flooring Tools & Accessories; Garage
+    Flooring; Hybrid Resilient Flooring; Laminate Flooring; Stair Parts;
+    Tile; Underfloor Heating; Vinyl Flooring; Wood Flooring.
+-   **Hardware:** Fasteners; Door Hardware; Boat Docks & Hardware; Gate
+    Hardware; Cabinet & Drawer Hardware; Mailbox, Posts & Address;
+    Weather Stripping; Metal Sheets & Rods; Chains & Ropes; Angles,
+    Clips & Straps; Window Hardware; Bathroom Accessories & Hardware;
+    Hooks; Curtain Rods & Hardware; Post Bases & Caps; Joist Hangers;
+    Garage Door Hardware; Braces & Mending Plates; Safety & Security;
+    Specialty Hardware.
+-   **Heating & Cooling:** Indoor Heaters; Outdoor Heaters; Mini Split
+    Air Conditioners & Heat Pumps; Thermostats; Air & Furnace Filters;
+    Air Purifiers & Filters; Bathroom Fans; Ceiling Fans;
+    Dehumidifiers; Fireplaces & Stoves; Humidifiers; Heat Recovery
+    Ventilators; Air Conditioners; Air Conditioner Accessories; Portable
+    Fans; Ventilation & Ductwork.
+-   **Kitchen:** Kitchen Cabinets & Drawers; Countertops; Kitchen & Bar
+    Sinks; Kitchen & Bar Faucets; Cabinet & Drawer Hardware; Kitchen
+    Island & Carts; Cooking & Food Preparation; Kitchen Storage &
+    Organization; Kitchen & Sink Accessories; Water Dispensers &
+    Filtration Systems; Laundry Sinks & Faucets; Independent Living.
+-   **Lawn & Garden Centre:** Plants, Trees & Flowers; Planters & Plant
+    Stands; Watering & Irrigation; Lawn & Garden Tools; Vegetable &
+    Fruit Plants; Soil & Soil Enhancers; Indoor Plants; Trees & Shrubs;
+    Plant Care; Landscaping; Lawn & Grass Care; Lawn Fertilizer; Seeds &
+    Accessories; Weed Control; Pest & Insect Control; Composting;
+    Hydroponics; Artificial Grass.
+-   **Lighting & Ceiling Fans:** Smart Lighting & Ceiling Fans; Outdoor
+    Lighting; Ceiling Lights; Wall & Vanity Lights; Ceiling Fans; Light
+    Bulbs; Lamps & Shades; Commercial Lighting; Under Cabinet Lighting;
+    Lighting Parts & Accessories.
+-   **Lumber & Composites:** Boards Planks & Panels; Dimensional Lumber
+    & Studs; Wall Panelling; Plywood; Decking; Pressure Treated Lumber;
+    Shims; Fencing & Gates; Engineered Wood Products.
+-   **Outdoor Living & Patio:** Outdoor Heating; Snow Removal Equipment
+    & Supplies; Sheds & Outdoor Structures; Outdoor Cleaners; Patio
+    Furniture & Shade Structures; Outdoor Cooking & BBQs; Lawn & Garden
+    Centre; Playsets & Recreation; Outdoor Décor; Landscaping; Decking;
+    Fencing & Gates; Outdoor Lighting; Outdoor Animal Supplies.
+-   **Outdoor Power Equipment:** Snowblowers; Power Shovels; Chainsaws;
+    Leaf Blowers; Pressure Washers; Trimmers & Edgers; Tillers &
+    Cultivators; Wood Chippers; Pole Saws; Lawn Mowers; Riding Lawn
+    Mowers; Generators; Log Splitters; Combo Kits; Outdoor Power
+    Equipment Parts & Accessories.
+-   **Paint:** Adhesives & Sealants; Concrete & Garage Floor Finishes;
+    Decorative & Craft Paint; Exterior Paints & Coatings; Exterior Wood
+    Stains and Finishes; Interior Paints; Interior Stains & Finishes;
+    Paint Supplies, Tools & Applicators; Primers; Spray Paint;
+    Waterproofing & Sealers.
+-   **Plumbing:** Water Heaters; Plumbing Repair Parts; Pipe & Fittings;
+    Plumbing Valves; Plumbing Tools; Pumps; Plumbing Accessories;
+    Watering & Irrigation; Pipe Insulation & Fittings; Water Dispensers
+    & Filtration Systems; Bathroom Faucets & Shower Heads; Drain
+    Openers, Augers & Plungers; Stops, Drains & Drain Plugs.
+-   **Sheds & Outdoor Structures:** Sheds; Deck Boxes; Sheds & Outdoor
+    Structures Accessories; Carports & Portable Shelters; Greenhouses;
+    Awnings; Gazebos; Pergolas; Sun Rooms & Solariums.
+-   **Storage & Organization:** Garage Storage & Organization; Shelving
+    & Accessories; Storage Bins, Totes & Baskets; Shoe Racks & Storage;
+    Decorative Chests, Boxes & Cages; Closet Storage & Organization;
+    Laundry Storage; Folding Tables & Chairs; Moving Boxes & Supplies;
+    Utility Storage Cabinets; Tool Storage; Kitchen Storage; Bathroom
+    Storage; Mudroom & Entryway Organization; Sheds & Outdoor
+    Structures; Deck Boxes.
+-   **Smart Home:** Smart Electronics; Smart Heating & Cooling; Smart
+    Lighting; Smart Switches & Outlets; Home Security; Smart Appliances;
+    Smart Kitchen Faucets; Smart Bath; Smart Outdoor; Independent
+    Living.
+-   **Tools:** Power Tools; Power Tool Accessories; Hand Tools; Tool
+    Storage; Woodworking Tools; Generators; Automotive; Air Tools &
+    Compressors; Apparel & Safety Gear; Wet/Dry Vacuums & Accessories;
+    Welding & Soldering.
+-   **Snow & Ice Removal:** Snowblowers; Snowblower Accessories; Snow
+    Shovels; Ice Salt Melters & Traction Control; Snow Melting Supplies.
 
 ------------------------------------------------------------------------
 
-# Part 2 --- Build out every level of the taxonomy
+# Part 2 --- Build out every level of the categorization
 
 For every category above, create all appropriate:
 
 1.  Groups
 2.  Subgroups
-3.  Product Types
 
 Do not stop at a few illustrative examples. Build out a comprehensive
 catalog across the entire source list.
 
-### Taxonomy rules
+### Categorization rules
 
 -   Use clear, supplier-understandable names.
--   Product Types must be specific enough that suppliers can select the
-    correct classification.
--   Avoid duplicate product types in the same taxonomy path.
+-   Subgroups must be specific enough that suppliers can select the
+    correct classification, and broad enough that one set of fields
+    fits every product in them.
+-   Avoid duplicate subgroups in the same path.
 -   Where the same product can be sold to different markets, avoid
-    unnecessary duplication. Use the correct department/category
+    unnecessary duplication. Use the correct category
     placement and classification labels to distinguish application or
     industry.
 -   Keep product identity separate from product attributes.
 -   Do not use brands, SKUs, model numbers, dimensions, colors, or
-    technical specifications as taxonomy nodes unless there is a
+    technical specifications as catalog nodes unless there is a
     compelling classification reason.
--   Avoid vague product types such as "Other" wherever a more useful
-    product type can be defined.
--   Include an "Other / Not listed" option only when necessary, and
-    identify it as a controlled fallback.
+-   Avoid vague subgroups such as "Other" wherever a more useful
+    subgroup can be defined.
+-   Give each category exactly one "Other / Not listed" subgroup as a
+    controlled fallback; a supplier who picks it says what the product
+    is, and the catalog team places it.
 -   Identify categories that overlap and recommend whether they should
     be merged, cross-listed, or differentiated by intended market.
 -   Do not confuse a product's intended use with what the product is.
 
-### Required taxonomy output format
+### Required categorization output format
 
 For every branch, show the complete path:
 
 ``` text
-Department
-└── Category
-    └── Group
-        └── Subgroup
-            └── Product Type
+Category
+└── Group
+    └── Subgroup
 ```
 
 Example:
 
 ``` text
-Home Improvement & Building Supplies
-└── Floors & Area Rugs
-    └── Tile
-        └── Ceramic & Porcelain Tile
-            ├── Ceramic Floor Tile
-            ├── Ceramic Wall Tile
-            ├── Porcelain Floor Tile
-            ├── Porcelain Wall Tile
-            └── Porcelain Outdoor Paver
+Floors & Area Rugs
+└── Tile
+    ├── Ceramic & Porcelain Tile
+    └── Outdoor Pavers
 ```
+
+Ceramic or porcelain, floor or wall, are fields of the subgroup
+(Material, Application), not further levels.
 
 Another example:
 
 ``` text
-Industrial & MRO Supplies
-└── Fastening & Joining
-    └── Threaded Fasteners
-        └── Bolts
-            ├── Hex Head Bolt
-            ├── Carriage Bolt
-            ├── Flange Bolt
-            └── Anchor Bolt
+Fastening & Joining
+└── Threaded Fasteners
+    ├── Bolts
+    ├── Nuts
+    └── Threaded Rod
 ```
+
+Hex head, carriage, flange and anchor bolts are values of the Bolts
+subgroup's Head type field.
 
 These examples illustrate the required structure only. Expand the full
 catalog substantially.
@@ -196,12 +341,13 @@ catalog substantially.
 
 # Part 3 --- Product classification labels: P1 through P6
 
-The taxonomy determines **what the product is**. The P1--P6
+The categorization determines **where the product is listed**. The P1--P6
 classification system describes the product through labels and
 attributes. Keep these two systems separate.
 
-Each Product Type must have its own relevant P1--P6 classification
-specification.
+Each Subgroup must have its own relevant P1--P6 classification
+specification; fields its whole group or category shares are defined
+there once and inherited.
 
 A product may have multiple labels within each priority family. Do not
 assume that every product needs every label.
@@ -213,8 +359,10 @@ similar products.
 
 Possible labels and values:
 
--   Product Type: Portland Cement, Porcelain Tile, THHN Wire, Hex Bolt,
-    PVC Pipe
+-   Product Title: written by the supplier (Portland cement M500 D0,
+    50 kg), not a field
+-   Kind: a choice field where kinds within a subgroup matter to buyers
+    (Cement type, Cable type, Head type)
 -   Product Form: Powder, Liquid, Sheet, Roll, Coil, Bar, Rod, Plate,
     Block, Board, Panel, Tube, Pipe, Wire, Cable, Granule, Pellet, Paste
 -   Product Style / Design: Standard, Decorative, Architectural,
@@ -227,8 +375,8 @@ Possible labels and values:
 
 P1 rules: - Product identity labels should be mandatory when needed to
 distinguish the product. - Do not use a generic label when a specific
-product type exists. - Do not duplicate the Product Type already
-selected in the taxonomy unless it is useful as a listing field.
+field exists. - Do not repeat the subgroup as a field unless it is
+useful as a listing field.
 
 ## P2 --- Material & Composition
 
@@ -255,7 +403,7 @@ Possible labels and values:
 -   Recycled Content: None, Contains Recycled Material, 100% Recycled,
     or a measured percentage where supported
 
-P2 rules: - Only show material choices relevant to the Product Type. -
+P2 rules: - Only show material choices relevant to the Subgroup. -
 Distinguish base material from coating and surface finish. - Allow
 "Other" only with a supplier-provided value subject to review when
 appropriate.
@@ -423,7 +571,7 @@ P5 rules: - Use the correct unit for each attribute and support unit
 conversion where appropriate. - Distinguish nominal size from actual
 measured dimensions. - Do not put all technical specifications into one
 free-text field. - Only show specifications relevant to the selected
-Product Type.
+Subgroup.
 
 ## P6 --- Standards & Certification
 
@@ -462,7 +610,7 @@ and certifications where applicable.
 P1--P6 are classification families, not six mandatory fields for every
 product.
 
-For each label/attribute under every Product Type, assign one
+For each label/attribute under every Subgroup, assign one
 requirement status:
 
 -   **Required:** Supplier must provide it to publish the product.
@@ -471,7 +619,7 @@ requirement status:
 -   **Recommended:** Strongly encouraged because it improves search and
     comparison.
 -   **Optional:** Useful additional information.
--   **System Generated:** Generated from taxonomy, units, or platform
+-   **System Generated:** Generated from the catalog, units, or platform
     rules rather than entered manually.
 -   **Verified Required:** Supplier must provide evidence or
     documentation.
@@ -483,8 +631,8 @@ Example:
   -----------------------------------------------------------------------
   Priority          Label             Requirement       Example values
   ----------------- ----------------- ----------------- -----------------
-  P1                Product Type      Required          Porcelain Floor
-                                                        Tile
+  P1                Subgroup          Required          Ceramic &
+                                                        Porcelain Tile
 
   P2                Material          Required          Porcelain
 
@@ -513,25 +661,25 @@ Example:
   -----------------------------------------------------------------------
 
 Do not mark every field as Required. Make the requirements realistic for
-the specific product type.
+the specific subgroup.
 
 ------------------------------------------------------------------------
 
-# Part 5 --- Detailed examples by product type
+# Part 5 --- Detailed examples by subgroup
 
-For every Product Type in the taxonomy, provide a classification
+The supplier writes the product's title and description; the
+subgroup supplies the fields below. For every Subgroup in the
+categorization, provide a classification
 specification in the following format.
 
 ## Example 1: Portland Cement
 
-**Taxonomy path**
+**Category path**
 
 ``` text
-Home Improvement & Building Supplies
-└── Building Materials
-    └── Cement, Concrete & Masonry
-        └── Cement
-            └── Portland Cement
+Building Materials
+└── Cement
+    └── Cements
 ```
 
 **P1--P6 classification**
@@ -539,7 +687,7 @@ Home Improvement & Building Supplies
   -----------------------------------------------------------------------
   Priority          Label             Requirement       Example values
   ----------------- ----------------- ----------------- -----------------
-  P1                Product Type      Required          Portland Cement
+  P1                Subgroup          Required          Cements
 
   P1                Cement Type       Required          Type I, Type II,
                                                         Type III, Type V,
@@ -585,21 +733,19 @@ Home Improvement & Building Supplies
 
 ## Example 2: Porcelain Floor Tile
 
-**Taxonomy path**
+**Category path**
 
 ``` text
-Home Improvement & Building Supplies
-└── Floors & Area Rugs
-    └── Tile
-        └── Ceramic & Porcelain Tile
-            └── Porcelain Floor Tile
+Floors & Area Rugs
+└── Tile
+    └── Ceramic & Porcelain Tile
 ```
 
   -----------------------------------------------------------------------
   Priority          Label             Requirement       Example values
   ----------------- ----------------- ----------------- -----------------
-  P1                Product Type      Required          Porcelain Floor
-                                                        Tile
+  P1                Subgroup          Required          Ceramic &
+                                                        Porcelain Tile
 
   P1                Tile Shape        Required          Square,
                                                         Rectangle,
@@ -648,20 +794,19 @@ Home Improvement & Building Supplies
 
 ## Example 3: THHN Electrical Wire
 
-**Taxonomy path**
+**Category path**
 
 ``` text
-Industrial & MRO Supplies
-└── Electrical Power & Control
-    └── Wire & Cable
-        └── Building Wire
-            └── THHN Wire
+Electrical
+└── Wire & Cable
+    └── Power Cable & Wire
 ```
 
   --------------------------------------------------------------------------
   Priority          Label             Requirement       Example values
   ----------------- ----------------- ----------------- --------------------
-  P1                Product Type      Required          THHN Wire
+  P1                Subgroup          Required          Power Cable &
+                                                        Wire
 
   P1                Wire Type         Required          THHN, THWN-2 where
                                                         applicable
@@ -705,20 +850,18 @@ Industrial & MRO Supplies
 
 ## Example 4: Hex Head Bolt
 
-**Taxonomy path**
+**Category path**
 
 ``` text
-Industrial & MRO Supplies
-└── Fastening & Joining
-    └── Threaded Fasteners
-        └── Bolts
-            └── Hex Head Bolt
+Fastening & Joining
+└── Threaded Fasteners
+    └── Bolts
 ```
 
   -----------------------------------------------------------------------
   Priority          Label             Requirement       Example values
   ----------------- ----------------- ----------------- -----------------
-  P1                Product Type      Required          Hex Head Bolt
+  P1                Subgroup          Required          Bolts
 
   P1                Head Type         Required          Hex
 
@@ -770,7 +913,7 @@ family.
 
 # Part 6 --- Category-specific label libraries
 
-For every Product Type, create a complete set of applicable labels and
+For every Subgroup, create a complete set of applicable labels and
 values. The following are examples of domain-specific label families
 that should be considered where relevant.
 
@@ -888,7 +1031,7 @@ that should be considered where relevant.
 
 ## Electrical
 
--   Product Type
+-   Subgroup
 -   Conductor Material
 -   Wire Gauge
 -   Voltage
@@ -1019,19 +1162,19 @@ that should be considered where relevant.
 -   Standard / Certification
 
 These are not universal fields. Apply only those that make sense for the
-selected Product Type and add additional relevant fields when needed.
+selected Subgroup and add additional relevant fields when needed.
 
 ------------------------------------------------------------------------
 
 # Part 7 --- Dynamic filter relevance
 
-For each Product Type, identify which P1--P6 labels should be exposed as
+For each Subgroup, identify which P1--P6 labels should be exposed as
 buyer-facing filters.
 
 Rules:
 
--   Only display filters relevant to the selected category, group,
-    subgroup, or product type.
+-   Only display filters relevant to the selected category, group or
+    subgroup.
 -   Prefer structured values over free text.
 -   Use numeric ranges for measurable attributes where appropriate.
 -   Use multi-select for attributes where a product can have multiple
@@ -1051,7 +1194,7 @@ Rules:
     fields may be required for listing quality but not useful as
     filters.
 
-For each Product Type, mark every label as: - Supplier listing field -
+For each Subgroup, mark every label as: - Supplier listing field -
 Buyer filter - Both - Internal / verification only
 
 ------------------------------------------------------------------------
@@ -1081,16 +1224,15 @@ approval rather than immediately adding them to the approved vocabulary.
 
 Produce the following, in this order:
 
-1.  **Normalized master taxonomy:** Every department, category, group,
-    subgroup, and product type from the source catalog, expanded
-    comprehensively.
-2.  **Taxonomy change log:** Duplicates, overlaps, renaming, merging,
+1.  **Normalized master categorization:** Every category, group and
+    subgroup from the source catalog, expanded comprehensively.
+2.  **Categorization change log:** Duplicates, overlaps, renaming, merging,
     and relocation proposals, with reasons. Preserve traceability to the
     original source terms.
 3.  **Complete P1--P6 label catalog:** All labels and approved values
-    applicable to the product types.
-4.  **Product-type classification specifications:** A separate complete
-    P1--P6 specification for every Product Type, including requirement
+    applicable to the subgroups.
+4.  **Subgroup classification specifications:** A separate complete
+    P1--P6 specification for every Subgroup, including requirement
     status and examples.
 5.  **Category-specific label libraries:** Additional relevant labels
     for construction, industrial, and home improvement products.
@@ -1103,7 +1245,7 @@ Produce the following, in this order:
     bolts, anchors, power tools, safety glasses, work gloves, ladders,
     pumps, and industrial bearings.
 8.  **Coverage and gap report:** List any source categories for which
-    the taxonomy or product-type label library is incomplete, and
+    the categorization or a subgroup's label library is incomplete, and
     continue expanding them until coverage is comprehensive.
 
 ## Important instructions
@@ -1111,16 +1253,16 @@ Produce the following, in this order:
 -   Do not provide SQL, database schemas, API designs, backend
     architecture, or code.
 -   Do not respond with only a framework or a handful of examples.
--   Do not stop after the first department.
+-   Do not stop after the first category list.
 -   Do not treat P1--P6 as hierarchy levels. They are product
-    classification priority families applied to each Product Type.
+    classification priority families applied to each Subgroup.
 -   Do not assume every product needs every P1--P6 field.
--   Do not use the same generic label set for every product type. Labels
+-   Do not use the same generic label set for every subgroup. Labels
     and values must be tailored to the actual product.
 -   Do not invent certifications, standards, ratings, or technical
     specifications.
 -   Use tables for label specifications and code-style tree formatting
-    for the taxonomy.
+    for the categorization.
 -   If the response is too long for one message, divide it into clearly
     numbered parts and continue until the entire catalog is complete. Do
     not summarize or omit remaining categories due to length.
