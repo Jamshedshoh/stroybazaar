@@ -47,7 +47,7 @@ groups:
             labels:
               - { label: nominal-diameter, req: required, filter: true }
               - { label: outside-diameter, req: recommended, filter: true }
-              - { label: coating, req: recommended, filter: true, values: [uncoated, galvanized] }
+              - { label: coating, req: recommended, filter: true, values: [uncoated, hot-dip-galvanized] }
               - { label: fluid-compatibility, req: recommended, filter: true, values: [cold-water, hot-water, heating, gas] }
               - { label: color, page: false }
               - { label: standard, req: recommended, values: [gost-3262] }
@@ -131,10 +131,10 @@ groups:
           - { label: connection-type, req: required, filter: true, values: [threaded, socket-fusion, press-fit, compression, flanged] }
           - { label: thread-size, req: conditional, when: { label: connection-type, value: threaded }, filter: true }
           - { label: nominal-diameter, filter: true }
-          - { label: material, req: recommended, filter: true, values: [brass, stainless-steel, ppr, cast-iron, steel] }
+          - { label: material, req: recommended, filter: true, values: [brass, bronze, stainless-steel, ppr, cast-iron, steel] }
           - { label: pressure-rating, req: recommended, filter: true }
           - { label: max-temperature }
-          - { label: fluid-compatibility, req: recommended, filter: true, values: [cold-water, hot-water, drinking-water, heating, gas] }
+          - { label: fluid-compatibility, req: recommended, filter: true, values: [cold-water, hot-water, drinking-water, heating, gas, compressed-air] }
         types:
           - { key: ball-valve, n: [Ball valve, Кран шаровой, Крани шарӣ] }
           - { key: check-valve, n: [Check valve, Обратный клапан, Клапани баргашт] }

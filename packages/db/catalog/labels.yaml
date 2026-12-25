@@ -16,17 +16,10 @@ labels:
       - { key: powder, n: [Powder, Порошок, Хока] }
       - { key: liquid, n: [Liquid, Жидкость, Моеъ] }
       - { key: paste, n: [Paste, Паста, Паста] }
-      - { key: granules, n: [Granules, Гранулы, Донача] }
       - { key: sheet, n: [Sheet, Лист, Варақ] }
       - { key: roll, n: [Roll, Рулон, Рулон] }
-      - { key: coil, n: [Coil, Бухта, Калава] }
       - { key: board, n: [Board, Плита, Тахта] }
-      - { key: panel, n: [Panel, Панель, Панел] }
-      - { key: block, n: [Block, Блок, Блок] }
       - { key: lump, n: [Lump, Комовая, Порча] }
-      - { key: bar, n: [Bar, Пруток, Чӯбча] }
-      - { key: mesh, n: [Mesh, Сетка, Тӯр] }
-      - { key: aerosol, n: [Aerosol, Аэрозоль, Аэрозол] }
   - key: configuration
     family: P1
     type: single
@@ -230,6 +223,33 @@ labels:
     values:
       - { key: household, n: [Household, Бытовой, Маишӣ] }
       - { key: professional, n: [Professional, Профессиональный, Касбӣ] }
+  - key: chuck-type
+    family: P1
+    type: single
+    n: [Chuck or shank, Патрон или хвостовик, Патрон ё думча]
+    description: ["How the bit is held: the tool's chuck, or the bit's shank.", "Как крепится оснастка: патрон инструмента или хвостовик сверла.", "Тарзи маҳкам кардани парма: патрони асбоб ё думчаи парма."]
+    values:
+      - { key: keyless, n: [Keyless chuck, Быстрозажимной патрон, Патрони тезмаҳкамкунанда] }
+      - { key: keyed, n: [Keyed chuck, Ключевой патрон, Патрони калиддор] }
+      - { key: sds-plus, n: [SDS-plus, SDS-plus, SDS-plus] }
+      - { key: sds-max, n: [SDS-max, SDS-max, SDS-max] }
+      - { key: hex, n: [Hex, Шестигранник (HEX), Шашпаҳлу (HEX)] }
+      - { key: round, n: [Round (cylindrical), Цилиндрический, Устувонашакл] }
+  - key: rim-type
+    family: P1
+    type: single
+    n: [Rim type, Тип кромки, Навъи канора]
+    values:
+      - { key: segmented, n: [Segmented, Сегментный, Сегментӣ] }
+      - { key: turbo, n: [Turbo, Турбо, Турбо] }
+      - { key: continuous, n: [Continuous rim, Сплошной, Яклухт] }
+  - key: beam-color
+    family: P1
+    type: single
+    n: [Beam colour, Цвет луча, Ранги нур]
+    values:
+      - { key: red, n: [Red, Красный, Сурх] }
+      - { key: green, n: [Green, Зелёный, Сабз] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -242,23 +262,15 @@ labels:
       - { key: stainless-steel, n: [Stainless steel, Нержавеющая сталь, Пӯлоди зангногир] }
       - { key: cast-iron, n: [Cast iron, Чугун, Чӯян] }
       - { key: aluminium, n: [Aluminium, Алюминий, Алюминий] }
-      - { key: copper, n: [Copper, Медь, Мис] }
       - { key: brass, n: [Brass, Латунь, Биринҷ] }
       - { key: bronze, n: [Bronze, Бронза, Буринҷ] }
       - { key: ppr, n: [PP-R polypropylene, Полипропилен PP-R, Полипропилени PP-R] }
       - { key: pp, n: [Polypropylene (PP), Полипропилен (ПП), Полипропилен (ПП)] }
       - { key: pe, n: [Polyethylene (PE), Полиэтилен (ПЭ), Полиэтилен (ПЭ)] }
-      - { key: pex, n: [Cross-linked polyethylene (PEX), Сшитый полиэтилен (PEX), Полиэтилени дӯхташуда (PEX)] }
-      - { key: metal-plastic, n: [Metal-plastic (PEX-AL-PEX), Металлопластик, Металлопластик] }
       - { key: pvc, n: [PVC, ПВХ, ПВХ] }
       - { key: abs, n: [ABS plastic, ABS-пластик, Пластики ABS] }
       - { key: rubber, n: [Rubber, Резина, Резина] }
-      - { key: silicone, n: [Silicone, Силикон, Силикон] }
       - { key: concrete, n: [Concrete, Бетон, Бетон] }
-      - { key: aerated-concrete, n: [Aerated concrete, Газобетон, Газобетон] }
-      - { key: expanded-clay-concrete, n: [Expanded-clay concrete, Керамзитобетон, Керамзитобетон] }
-      - { key: clay, n: [Fired clay (ceramic), Керамика (обожжённая глина), Гили пухта (сафолӣ)] }
-      - { key: sand-lime, n: [Sand-lime (silicate), Силикат, Силикат] }
       - { key: natural-stone, n: [Natural stone, Натуральный камень, Санги табиӣ] }
       - { key: marble, n: [Marble, Мрамор, Мармар] }
       - { key: granite, n: [Granite, Гранит, Гранит] }
@@ -271,17 +283,11 @@ labels:
       - { key: porcelain, n: [Porcelain stoneware, Керамогранит, Керамогранит] }
       - { key: glass, n: [Glass, Стекло, Шиша] }
       - { key: wood, n: [Solid wood, Массив дерева, Чӯби яклухт] }
-      - { key: plywood, n: [Plywood, Фанера, Фанер] }
-      - { key: osb, n: [OSB, OSB, OSB] }
       - { key: mdf, n: [MDF, МДФ, МДФ] }
-      - { key: chipboard, n: [Chipboard, ДСП, ДСП] }
       - { key: mineral-wool, n: [Stone (mineral) wool, Минеральная (каменная) вата, Пахтаи минералӣ (сангӣ)] }
-      - { key: glass-wool, n: [Glass wool, Стекловата, Пахтаи шишагӣ] }
-      - { key: eps, n: [Expanded polystyrene (EPS), Пенополистирол (пенопласт), Пенополистирол (пенопласт)] }
       - { key: xps, n: [Extruded polystyrene (XPS), Экструдированный пенополистирол, Пенополистироли экструдӣ] }
       - { key: polyurethane, n: [Polyurethane, Полиуретан, Полиуретан] }
       - { key: bitumen, n: [Bitumen, Битум, Битум] }
-      - { key: polycarbonate, n: [Polycarbonate, Поликарбонат, Поликарбонат] }
       - { key: fibreglass, n: [Fibreglass, Стеклопластик, Шишапластик] }
       - { key: polymer, n: [Polymer, Полимер, Полимер] }
       - { key: acrylic, n: [Acrylic, Акрил, Акрил] }
@@ -305,16 +311,13 @@ labels:
       - { key: 35gs, n: [35GS, 35ГС, 35ГС] }
       - { key: aisi-201, n: [AISI 201, AISI 201, AISI 201] }
       - { key: aisi-304, n: [AISI 304, AISI 304, AISI 304] }
-      - { key: aisi-316, n: [AISI 316, AISI 316, AISI 316] }
       - { key: aisi-430, n: [AISI 430, AISI 430, AISI 430] }
   - key: composition
     family: P2
     type: single
     n: [Composition, Состав, Таркиб]
     values:
-      - { key: solid, n: [Solid, Цельный, Яклухт] }
       - { key: unreinforced, n: [Unreinforced, Без армирования, Бе арматура] }
-      - { key: composite, n: [Composite, Композитный, Композитӣ] }
       - { key: reinforced, n: [Reinforced, Армированный, Арматурадор] }
       - { key: fibreglass-reinforced, n: [Fibreglass-reinforced, Армированный стекловолокном, Бо шишанах арматурашуда] }
       - { key: aluminium-reinforced, n: [Aluminium-reinforced, Армированный алюминием, Бо алюминий арматурашуда] }
@@ -335,11 +338,9 @@ labels:
       - { key: uncoated, n: [Uncoated, Без покрытия, Бе рӯйпӯш] }
       - { key: galvanized, n: [Galvanized, Оцинкованное, Руҳандуд] }
       - { key: hot-dip-galvanized, n: [Hot-dip galvanized, Горячее цинкование, Руҳандуди гарм] }
-      - { key: zinc-plated, n: [Zinc-plated, Гальваническое цинкование, Руҳандуди галваникӣ] }
       - { key: polymer-coated, n: [Polymer-coated, Полимерное покрытие, Рӯйпӯши полимерӣ] }
       - { key: powder-coated, n: [Powder-coated, Порошковая окраска, Ранги хокагӣ] }
       - { key: painted, n: [Painted, Окрашенное, Рангкардашуда] }
-      - { key: epoxy-coated, n: [Epoxy-coated, Эпоксидное покрытие, Рӯйпӯши эпоксидӣ] }
       - { key: chrome-plated, n: [Chrome-plated, Хромированное, Хромдор] }
       - { key: nickel-plated, n: [Nickel-plated, Никелированное, Никелдор] }
       - { key: anodized, n: [Anodized, Анодированное, Анодшуда] }
@@ -439,14 +440,9 @@ labels:
       - { key: roofing, n: [Roofing, Кровля, Бом] }
       - { key: insulation, n: [Insulation, Утепление, Гармигоҳдорӣ] }
       - { key: waterproofing, n: [Waterproofing, Гидроизоляция, Гидроизолятсия] }
-      - { key: water-supply, n: [Water supply, Водоснабжение, Обтаъминкунӣ] }
-      - { key: heating, n: [Heating, Отопление, Гармидиҳӣ] }
-      - { key: sewerage, n: [Drainage and sewerage, Канализация, Канализатсия] }
-      - { key: electrical, n: [Electrical installation, Электромонтаж, Насби барқ] }
       - { key: paving, n: [Paving, Мощение, Сангфаршкунӣ] }
       - { key: landscaping, n: [Landscaping, Благоустройство, Ободонӣ] }
       - { key: fencing, n: [Fencing, Ограждения, Ихота] }
-      - { key: repair, n: [Maintenance and repair, Ремонт и обслуживание, Таъмир ва нигоҳубин] }
   - key: installation-location
     family: P3
     type: single
@@ -473,17 +469,14 @@ labels:
     n: [Conditions of use, Условия эксплуатации, Шароити истифода]
     values:
       - { key: general-purpose, n: [General purpose, Общего назначения, Таъиноти умумӣ] }
-      - { key: heavy-duty, n: [Heavy duty, Тяжёлые условия, Шароити вазнин] }
       - { key: high-humidity, n: [Wet and humid rooms, Влажные помещения, Ҷойҳои намнок] }
       - { key: high-traffic, n: [High foot traffic, Высокая проходимость, Серрафтуомад] }
-      - { key: chemical, n: [Chemical exposure, Агрессивные среды, Муҳити кимиёвии хашин] }
   - key: installation-method
     family: P3
     type: multi
     n: [Installation method, Способ монтажа, Усули насб]
     values:
       - { key: adhesive, n: [Adhesive, На клей, Бо ширеш] }
-      - { key: mortar, n: [Mortar bed, На раствор, Бо маҳлул] }
       - { key: mechanical-fastening, n: [Mechanical fastening, Механическое крепление, Маҳкамкунии механикӣ] }
       - { key: click-lock, n: [Click lock, Замковое соединение, Пайвасти қулфӣ] }
       - { key: floating, n: [Floating, Плавающий монтаж, Насби озод] }
@@ -524,7 +517,6 @@ labels:
       - { key: brush, n: [Brush, Кисть, Мӯқалам] }
       - { key: roller, n: [Roller, Валик, Ғалтак] }
       - { key: spray, n: [Spray, Распыление, Пошидан] }
-      - { key: trowel, n: [Trowel, Шпатель, Кафгир] }
       - { key: gun, n: [Gun, Пистолет, Таппонча] }
       - { key: straw, n: [Straw applicator, Трубка-аппликатор, Найчаи молидан] }
   - { key: battery-platform, family: P3, type: text, n: [Battery platform, Аккумуляторная платформа, Платформаи аккумулятор], description: ["The maker's battery system the tool works with.", "Аккумуляторная система производителя.", "Системаи аккумулятории истеҳсолкунанда."] }
@@ -690,6 +682,19 @@ labels:
   - { key: torque, family: P4, type: number, unit: N·m, n: [Maximum torque, Максимальный крутящий момент, Моменти гардиши ҳадди аксар] }
   - { key: speed, family: P4, type: number, unit: rpm, n: [No-load speed, Частота вращения без нагрузки, Басомади гардиш бе сарборӣ] }
   - { key: head, family: P4, type: number, unit: m, n: [Maximum head, Максимальный напор, Фишори ҳадди аксар] }
+  - { key: accuracy, family: P4, type: number, unit: mm, n: [Accuracy (±), Точность (±), Дақиқӣ (±)], description: ["The error at 10 m for a laser, or across the whole range for a distance meter.", "Погрешность на 10 м для лазерного уровня или на всю дальность для дальномера.", "Хатогӣ дар 10 м барои сатҳсанҷи лазерӣ ё дар тамоми масофа барои масофасанҷ."] }
+  - key: grit
+    family: P4
+    type: single
+    n: [Grit, Зернистость, Донадорӣ]
+    values:
+      - { key: p40, n: [P40, P40, P40] }
+      - { key: p60, n: [P60, P60, P60] }
+      - { key: p80, n: [P80, P80, P80] }
+      - { key: p100, n: [P100, P100, P100] }
+      - { key: p120, n: [P120, P120, P120] }
+      - { key: p180, n: [P180, P180, P180] }
+      - { key: p240, n: [P240, P240, P240] }
 
   # ---- P5 Technical specifications -------------------------------------------------------------
   - { key: length, family: P5, type: number, unit: mm, n: [Length, Длина, Дарозӣ] }
@@ -743,7 +748,6 @@ labels:
       - { key: push-fit, n: [Push fit, Пуш-фит, Пуш-фит] }
       - { key: socket-seal, n: [Socket with seal, Раструб с уплотнителем, Раструб бо зичкунак] }
       - { key: flanged, n: [Flanged, Фланцевое, Фланесӣ] }
-      - { key: soldered, n: [Soldered, Пайка, Лаҳимкорӣ] }
   - { key: pressure-rating, family: P5, type: number, unit: bar, n: [Nominal pressure (PN), Номинальное давление (PN), Фишори номиналӣ (PN)] }
   - { key: flow-rate, family: P5, type: number, unit: L/min, n: [Maximum flow, Максимальная производительность, Сарфи ҳадди аксар] }
   - { key: voltage, family: P5, type: number, unit: V, n: [Voltage, Напряжение, Шиддат] }
@@ -887,6 +891,24 @@ labels:
       - { key: "36", n: ["36", "36", "36"] }
       - { key: "48", n: ["48", "48", "48"] }
   - { key: cord-length, family: P5, type: number, unit: m, n: [Cord length, Длина шнура, Дарозии сим] }
+  - { key: disc-diameter, family: P5, type: number, unit: mm, n: [Disc or blade diameter, Диаметр диска, Қутри диск] }
+  - { key: cutting-depth, family: P5, type: number, unit: mm, n: [Maximum cutting depth, Максимальная глубина пропила, Чуқурии ҳадди аксари буриш] }
+  - { key: measuring-range, family: P5, type: number, unit: m, n: [Measuring range, Дальность измерения, Масофаи ченкунӣ] }
+  - { key: jaw-size, family: P5, type: number, unit: mm, n: [Wrench size, Размер ключа, Андозаи калид] }
+  - { key: load-capacity, family: P5, type: number, unit: kg, n: [Maximum load, Максимальная нагрузка, Сарбории ҳадди аксар] }
+  - key: steps
+    family: P5
+    type: single
+    n: [Number of steps, Количество ступеней, Шумораи зинаҳо]
+    values:
+      - { key: "3", n: ["3", "3", "3"] }
+      - { key: "4", n: ["4", "4", "4"] }
+      - { key: "5", n: ["5", "5", "5"] }
+      - { key: "6", n: ["6", "6", "6"] }
+      - { key: "7", n: ["7", "7", "7"] }
+      - { key: "8", n: ["8", "8", "8"] }
+      - { key: "10", n: ["10", "10", "10"] }
+      - { key: "12", n: ["12", "12", "12"] }
   - { key: battery-capacity, family: P5, type: number, unit: Ah, n: [Battery capacity, Ёмкость аккумулятора, Иқтидори аккумулятор] }
   - { key: unit-weight, family: P5, type: number, unit: kg, n: [Weight, Вес, Вазн], description: ["Weight of one item.", "Вес одного изделия.", "Вазни як дона."] }
   - { key: package-weight, family: P5, type: number, unit: kg, n: [Package weight, Вес упаковки, Вазни баста] }
@@ -905,7 +927,6 @@ labels:
       - { key: pallet, n: [Pallet, Поддон, Поддон] }
       - { key: bundle, n: [Bundle, Пачка (связка), Даста] }
       - { key: coil, n: [Coil, Бухта, Калава] }
-      - { key: box, n: [Box, Коробка, Қуттӣ] }
       - { key: bucket, n: [Bucket, Ведро, Сатил] }
       - { key: can, n: [Can, Банка, Банка] }
       - { key: cartridge, n: [Cartridge, Картридж (туба), Картриҷ] }

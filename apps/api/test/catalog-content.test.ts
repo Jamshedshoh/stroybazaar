@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readCatalog, type CatalogRows } from "@stroybazaar/db";
-import { LABEL_UNITS } from "@stroybazaar/shared";
+import { isCatalogIconName, LABEL_UNITS } from "@stroybazaar/shared";
 import { describe, expect, it } from "vitest";
 
 const DIR = resolve(import.meta.dirname, "../../../packages/db/catalog");
@@ -62,6 +62,13 @@ describe("the catalog content", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("draws every icon from the built-in set the sites and apps can render", () => {
+    const wrong = catalog()
+      .nodes.filter((n) => n.icon !== null && !isCatalogIconName(n.icon))
+      .map((n) => `${n.id} (${n.icon})`);
+    expect(wrong).toEqual([]);
+  });
+
   it("gives every category exactly one fallback product type", () => {
     const { nodes } = catalog();
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -88,7 +95,19 @@ describe("the catalog content", () => {
     }
   });
 
-  it.todo(`keeps the ${LEGACY.length} legacy category ids as catalog nodes (${LEGACY.join(", ")}), once batch 1 is complete`);
+  it(`keeps the ${LEGACY.length} legacy category ids as catalog nodes (${LEGACY.join(", ")})`, () => {
+    const ids = new Set(catalog().nodes.map((n) => n.id));
+    expect(LEGACY.filter((id) => !ids.has(id))).toEqual([]);
+  });
 
-  it.todo("uses every label and value key, once batch 1's categories are written");
+  it("uses every label and value key", () => {
+    const { labels, values, typeLabels } = catalog();
+    const usedLabels = new Set(typeLabels.map((t) => t.labelId));
+    expect(labels.filter((l) => !usedLabels.has(l.id)).map((l) => l.id)).toEqual([]);
+    // A value is used when a type lists it, or takes its label without narrowing the values.
+    const open = new Set(typeLabels.filter((t) => t.values.length === 0).map((t) => t.labelId));
+    const listed = new Set(typeLabels.flatMap((t) => t.values.map((v) => `${t.labelId}:${v}`)));
+    const unused = values.filter((v) => !open.has(v.labelId) && !listed.has(`${v.labelId}:${v.key}`)).map((v) => `${v.labelId}:${v.key}`);
+    expect(unused).toEqual([]);
+  });
 });

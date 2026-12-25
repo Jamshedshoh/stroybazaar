@@ -205,6 +205,7 @@ groups:
             n: [Threshold strip, Порог для пола, Остонаи фарш]
             labels:
               - { label: material, req: recommended, filter: true, values: [aluminium, brass, pvc] }
+              - { label: coating, filter: true, values: [anodized, powder-coated, uncoated] }
               - { label: length }
               - { label: width }
               - { label: color, filter: true }

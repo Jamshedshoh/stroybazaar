@@ -84,7 +84,7 @@ Department `home-improvement`, "Home Improvement & Building Supplies". It comes 
 | Sheds & Outdoor Structures | Category. Sheds, gazebos, greenhouses, carports. | planned, batch 5 | No overlap. |
 | Storage & Organization | Category. Household and garage storage, closet systems. Shortcut group to the shelving in Furniture & Storage. | planned, batch 5 | Heavy shelving lives in the industrial category. |
 | Smart Home | Category. Smart devices, security cameras, video doorbells, smart switches. | planned, batch 5 | Ordinary switches and sockets live in Electrical. |
-| Tools | Category `tools`: power tools, hand tools, measuring and layout tools, power-tool accessories (blades, discs, bits), building-site equipment (concrete mixers, wheelbarrows), tool storage. | 1 | The old Tools category, plus the general hand tools of Hand Tools. |
+| Tools | Category `tools`: power tools, hand tools, measuring and layout tools, power-tool accessories (blades, discs, bits), building-site equipment (concrete mixers, plate compactors, air compressors, wheelbarrows, ladders), tool storage. | 1 | The old Tools category, plus the general hand tools of Hand Tools. |
 | Snow & Ice Removal | Category. Snow shovels and pushers, snow blowers, de-icers. | planned, batch 5 | Winters in the mountain regions make it a real need; kept as its own category. |
 
 ## The categories sold before the catalog
