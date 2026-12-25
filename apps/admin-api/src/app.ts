@@ -16,6 +16,7 @@ import { registerStatsRoutes } from "./routes/stats";
 import { registerSupplierRoutes } from "./routes/suppliers";
 import { registerUserRoutes } from "./routes/users";
 import { registerSettingsRoutes } from "./routes/settings";
+import { registerPromotionRoutes } from "./routes/promotion";
 
 export function buildApi() {
   const api = new ApiRouter();
@@ -27,6 +28,7 @@ export function buildApi() {
   registerUserRoutes(api);
   registerOrderRoutes(api);
   registerSettingsRoutes(api);
+  registerPromotionRoutes(api);
   return api;
 }
 

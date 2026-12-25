@@ -1,7 +1,7 @@
 import SwaggerParser from "@apidevtools/swagger-parser";
 import { prisma } from "@stroybazaar/db";
 import { mediaStore, ObjectId } from "@stroybazaar/media-store";
-import { signAccessToken } from "@stroybazaar/server";
+import { saveFeatureFlags, signAccessToken } from "@stroybazaar/server";
 import type { OpenAPI } from "openapi-types";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -88,6 +88,38 @@ async function createRfq(productId: string, city: "khujand" | "kulob" = "khujand
 }
 
 describe("supplier-api", () => {
+  it("GET /me lists the supplier's features: all means verified, chosen means picked and not suspended, deals need campaigns", async () => {
+    const features = async (token: string) => (await http().get("/v1/me").set(bearer(token)).expect(200)).body.supplier.features;
+    const adminId = buyerId;
+    expect(await features(staffToken)).toEqual([]);
+    await saveFeatureFlags(
+      [
+        { key: "campaigns", mode: "all", supplierIds: [] },
+        { key: "deal.percent", mode: "chosen", supplierIds: [supplierId] },
+      ],
+      adminId,
+    );
+    expect(await features(staffToken)).toEqual(["campaigns", "deal.percent"]);
+    // A pending supplier: not in "all", but in "chosen" when picked.
+    await prisma.supplier.update({ where: { id: supplierId }, data: { status: "pending" } });
+    expect(await features(staffToken)).toEqual([]);
+    await saveFeatureFlags(
+      [
+        { key: "campaigns", mode: "chosen", supplierIds: [supplierId] },
+        { key: "deal.percent", mode: "chosen", supplierIds: [supplierId] },
+      ],
+      adminId,
+    );
+    expect(await features(staffToken)).toEqual(["campaigns", "deal.percent"]);
+    // A suspended supplier never has a feature.
+    await prisma.supplier.update({ where: { id: supplierId }, data: { status: "suspended" } });
+    expect(await features(staffToken)).toEqual([]);
+    await prisma.supplier.update({ where: { id: supplierId }, data: { status: "verified" } });
+    // Deals without campaigns count for nothing.
+    await saveFeatureFlags([{ key: "campaigns", mode: "off", supplierIds: [] }], adminId);
+    expect(await features(staffToken)).toEqual([]);
+  });
+
   it("serves a valid OpenAPI document", async () => {
     const res = await http().get("/openapi.json").expect(200);
     await expect(SwaggerParser.validate(structuredClone(res.body) as OpenAPI.Document)).resolves.toBeTruthy();

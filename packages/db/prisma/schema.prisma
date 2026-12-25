@@ -158,6 +158,44 @@ model CatalogSettings {
   updatedById       String?
 }
 
+/// How a supplier capability is switched on: for nobody, for suppliers an admin picks, or for every verified supplier.
+enum FeatureMode {
+  off
+  chosen
+  all
+}
+
+/// A supplier capability admins switch in admin-app (keys are defined in code: campaigns, deal.percent, ...).
+model FeatureFlag {
+  key         String                @id
+  mode        FeatureMode           @default(off)
+  updatedAt   DateTime              @updatedAt
+  updatedById String?
+  suppliers   FeatureFlagSupplier[]
+}
+
+/// The suppliers an admin picked for a flag in "chosen" mode.
+model FeatureFlagSupplier {
+  key        String
+  flag       FeatureFlag @relation(fields: [key], references: [key], onDelete: Cascade)
+  supplierId String
+  supplier   Supplier    @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@id([key, supplierId])
+  @@index([supplierId])
+}
+
+/// Limits for supplier campaigns (one row; none means the defaults).
+model PromotionSettings {
+  id                    Int      @id @default(1)
+  /// No campaign may cut a price by more than this percent.
+  maxDiscountPercent    Int      @default(50)
+  /// A new campaign waits for an admin before it can go live.
+  campaignsNeedApproval Boolean  @default(true)
+  updatedAt             DateTime @updatedAt
+  updatedById           String?
+}
+
 model OtpCode {
   id         String     @id @default(cuid())
   /// Phone number (sms) or lowercase email address (email).
@@ -198,6 +236,7 @@ model Supplier {
   reviews  Review[]
 
   suggestedLabelValues LabelValue[]
+  featureFlags         FeatureFlagSupplier[]
 }
 
 // ---------------------------------------------------------------------------------------------

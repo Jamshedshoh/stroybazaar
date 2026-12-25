@@ -1,5 +1,5 @@
 import { City as CityEnum } from "@stroybazaar/db";
-import { z } from "@stroybazaar/server";
+import { FEATURE_KEYS, z } from "@stroybazaar/server";
 
 // Shared component names (LocalizedText, Product, RFQ, Order, ...) match apps/api so the shapes
 // suppliers see here are the ones buyers see there.
@@ -63,7 +63,15 @@ export const Me = z
       language: Language,
     }),
     // Built from the unregistered shape: .nullable() on the registered schema would make the shared component nullable.
-    supplier: supplierProfileShape.nullable().openapi({
+    supplier: supplierProfileShape
+      .extend({
+        features: z.array(z.enum(FEATURE_KEYS)).openapi({
+          description:
+            "What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu) and the deal kinds it may create (`deal.percent`, `deal.fixedPrice`).",
+        }),
+      })
+      .nullable()
+      .openapi({
       description:
         "The supplier this request works as; null for staff of several suppliers who sent no `X-Supplier-Id`.",
     }),

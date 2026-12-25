@@ -1,5 +1,5 @@
 import { City as CityEnum } from "@stroybazaar/db";
-import { z } from "@stroybazaar/server";
+import { FEATURE_KEYS, FEATURE_MODES, z } from "@stroybazaar/server";
 
 const DateTime = z.string().openapi({ format: "date-time" });
 const Money = z.number().openapi({ format: "float", description: "Amount in TJS (Somoni)." });
@@ -229,3 +229,41 @@ export const CatalogSettings = z
   .openapi("CatalogSettings");
 
 export const UpdateCatalogSettings = z.object({ showEmptyBranches: ShowEmptyBranches }).openapi("UpdateCatalogSettings");
+
+export const FeatureKey = z.enum(FEATURE_KEYS).openapi("FeatureKey", {
+  description: "A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`.",
+});
+export const FeatureMode = z.enum(FEATURE_MODES).openapi("FeatureMode", {
+  description: "`off`; `chosen`: the suppliers listed, unless suspended; `all`: every verified supplier.",
+});
+const UpdatedBy = z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable();
+
+export const PromotionSettings = z
+  .object({
+    flags: z.array(
+      z.object({
+        key: FeatureKey,
+        mode: FeatureMode,
+        suppliers: z.array(z.object({ id: z.string(), name: z.string(), status: SupplierStatus })).openapi({
+          description: "The chosen suppliers (used in `chosen` mode; kept while another mode is set).",
+        }),
+        updatedAt: DateTime.nullable(),
+      }),
+    ),
+    maxDiscountPercent: z.number().int().openapi({ example: 50, description: "No campaign may cut a price by more than this." }),
+    campaignsNeedApproval: z.boolean().openapi({ description: "A new campaign waits for an admin before it can go live." }),
+    updatedAt: DateTime.nullable(),
+    updatedBy: UpdatedBy,
+  })
+  .openapi("PromotionSettings");
+
+export const UpdatePromotionSettings = z
+  .object({
+    flags: z
+      .array(z.object({ key: FeatureKey, mode: FeatureMode, supplierIds: z.array(z.string().min(1)).max(500) }))
+      .refine((flags) => new Set(flags.map((f) => f.key)).size === flags.length, "Each key only once.")
+      .openapi({ description: "The keys to change; keys left out keep their setting." }),
+    maxDiscountPercent: z.number().int().min(1).max(90),
+    campaignsNeedApproval: z.boolean(),
+  })
+  .openapi("UpdatePromotionSettings");
