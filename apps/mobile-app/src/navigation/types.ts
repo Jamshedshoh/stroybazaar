@@ -16,7 +16,7 @@ export type RootStackParamList = {
 
 export type TabParamList = {
   Home: undefined;
-  /** A catalog level (the departments when none) and its spec filters, as the website's links carry them. */
+  /** A catalog level (the categories when none) and its spec filters, as the website's links carry them. */
   Catalog: { nodeId?: string; filters?: string } | undefined;
   RFQ: undefined;
   Orders: undefined;

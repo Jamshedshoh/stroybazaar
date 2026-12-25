@@ -30,9 +30,9 @@ beforeEach(async () => {
 
   await prisma.catalogNode.createMany({
     data: [
-      { id: "building", level: "department", name: t("Building"), ancestorIds: [] },
-      { id: "cement", level: "category", parentId: "building", name: t("Cement"), ancestorIds: ["building"] },
-      { id: "tiles", level: "category", parentId: "building", name: t("Tiles"), ancestorIds: ["building"] },
+      { id: "building", level: "category", name: t("Building"), ancestorIds: [] },
+      { id: "cement", level: "group", parentId: "building", name: t("Cement"), ancestorIds: ["building"] },
+      { id: "tiles", level: "group", parentId: "building", name: t("Tiles"), ancestorIds: ["building"] },
     ],
   });
   const supplier = { location: t("Khujand"), phones: [], languages: ["ru" as const], status: "verified" as const };
@@ -105,8 +105,8 @@ describe("media-api", () => {
     it("takes a catalog node at any level as its suggested category", async () => {
       await prisma.catalogNode.createMany({
         data: [
-          { id: "home", level: "department", name: t("Home"), ancestorIds: [] },
-          { id: "floors", level: "category", parentId: "home", name: t("Floors"), ancestorIds: ["home"] },
+          { id: "home", level: "category", name: t("Home"), ancestorIds: [] },
+          { id: "floors", level: "group", parentId: "home", name: t("Floors"), ancestorIds: ["home"] },
         ],
       });
       const added = await addToLibrary({ categoryId: "floors" }).expect(201);
@@ -254,9 +254,9 @@ describe("media-api", () => {
       const icon = (id: string) => `media:${id}`;
       await prisma.catalogNode.createMany({
         data: [
-          { id: "home", level: "department", name: t("Home"), ancestorIds: [], icon: icon(image.body.id) },
-          { id: "floors", level: "category", parentId: "home", name: t("Floors"), ancestorIds: ["home"], icon: icon(image.body.id) },
-          { id: "walls", level: "category", parentId: "home", name: t("Walls"), ancestorIds: ["home"], icon: icon(other.body.id) },
+          { id: "home", level: "category", name: t("Home"), ancestorIds: [], icon: icon(image.body.id) },
+          { id: "floors", level: "group", parentId: "home", name: t("Floors"), ancestorIds: ["home"], icon: icon(image.body.id) },
+          { id: "walls", level: "group", parentId: "home", name: t("Walls"), ancestorIds: ["home"], icon: icon(other.body.id) },
         ],
       });
       await http().delete(`/v1/media/${image.body.id}`).set(bearer(tokens.admin)).expect(204);

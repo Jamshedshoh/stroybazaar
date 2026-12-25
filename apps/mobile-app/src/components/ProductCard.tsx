@@ -16,7 +16,7 @@ export default function ProductCard({
   product: Product;
   onPress: () => void;
   width?: number;
-  /** A catalog icon closer than the product's department, when the screen knows one. */
+  /** A catalog icon closer than the product's category, when the screen knows one. */
   icon?: CatalogIcon;
 }) {
   const { t } = useTranslation();

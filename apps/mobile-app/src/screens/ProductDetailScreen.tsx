@@ -29,8 +29,8 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
     queryFn: () => fetchSupplier(product!.supplierId),
     enabled: Boolean(product),
   });
-  // The product type's card, for its icon (its own or the nearest above it).
-  const { data: type } = useNode(product?.productTypeId);
+  // The subgroup's card, for its icon (its own or the nearest above it).
+  const { data: subgroup } = useNode(product?.subgroupId);
 
   useEffect(() => {
     if (product) navigation.setOptions({ title: localize(product.name) });
@@ -53,7 +53,7 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <ProductImage product={product} icon={type?.node.icon} iconSize={84} style={[styles.hero, caption ? styles.heroWithCaption : null]}>
+      <ProductImage product={product} icon={subgroup?.node.icon} iconSize={84} style={[styles.hero, caption ? styles.heroWithCaption : null]}>
         {product.wholesaleTiers.length > 0 ? (
           <View style={styles.heroBadge}>
             <Badge label={t('common.wholesale')} tone="primary" />
@@ -62,9 +62,9 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
       </ProductImage>
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
 
-      {product.productTypePath.length > 0 ? (
+      {product.subgroupPath.length > 0 ? (
         <View style={styles.path}>
-          {product.productTypePath.map((node, index) => (
+          {product.subgroupPath.map((node, index) => (
             <React.Fragment key={node.id}>
               {index > 0 ? <Ionicons name="chevron-forward" size={12} color={colors.muted} /> : null}
               <Pressable onPress={() => navigation.navigate('Tabs', { screen: 'Catalog', params: { nodeId: node.id } })} hitSlop={4} accessibilityRole="link">

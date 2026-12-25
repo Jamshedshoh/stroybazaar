@@ -13,24 +13,24 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("catalog.title") };
 }
 
-/** The departments, or a search across the whole catalog. Old `?category=` links go to that node. */
+/** The categories, or a search across the whole catalog. Old `?category=` links go to that node. */
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<{ category?: string; q?: string }> }) {
   const { category, q } = await searchParams;
   if (category) redirect(`/catalog/${encodeURIComponent(category)}`);
   const search = q?.trim() || undefined;
   const [client, city] = await Promise.all([api(), getCity()]);
-  const [i18n, departments, products, supplierNames] = await Promise.all([
+  const [i18n, categories, products, supplierNames] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/catalog/nodes", { params: { query: { city } } })),
     search ? unwrap(client.GET("/products", { params: { query: { search, city } } })) : Promise.resolve(null),
     search ? getSupplierNames() : Promise.resolve(new Map<string, string>()),
   ]);
   const { t } = i18n;
-  const icons = iconMap(departments);
+  const icons = iconMap(categories);
 
   return (
     <div className="space-y-8">
-      <PageHeader title={t("catalog.title")} subtitle={products ? t("catalog.results", { count: products.length }) : t("catalog.departmentsHint")} />
+      <PageHeader title={t("catalog.title")} subtitle={products ? t("catalog.results", { count: products.length }) : t("catalog.categoriesHint")} />
       <form className="flex gap-2" action="/catalog">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
@@ -49,10 +49,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             ))}
           </div>
         )
-      ) : departments.length === 0 ? (
+      ) : categories.length === 0 ? (
         <EmptyState>{t("catalog.empty")}</EmptyState>
       ) : (
-        <NodeCards nodes={departments} i18n={i18n} large />
+        <NodeCards nodes={categories} i18n={i18n} large />
       )}
     </div>
   );

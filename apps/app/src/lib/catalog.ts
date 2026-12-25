@@ -19,8 +19,8 @@ type WithIcon = { id: string; icon: Api["CatalogIcon"] };
 export const iconMap = (...lists: WithIcon[][]) => new Map(lists.flat().map((node) => [node.id, node.icon]));
 
 /** A product's icon: that of the deepest node on its catalog path the page knows about. */
-export function iconOf(product: Pick<Api["Product"], "productTypePath">, icons: Map<string, Api["CatalogIcon"]>) {
-  for (const node of [...product.productTypePath].reverse()) {
+export function iconOf(product: Pick<Api["Product"], "subgroupPath">, icons: Map<string, Api["CatalogIcon"]>) {
+  for (const node of [...product.subgroupPath].reverse()) {
     const icon = icons.get(node.id);
     if (icon) return icon;
   }

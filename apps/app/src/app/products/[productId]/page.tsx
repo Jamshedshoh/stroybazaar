@@ -28,11 +28,11 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   if (!product) notFound();
 
   const client = await api();
-  const [i18n, supplier, type, { city, label: cityLabel }] = await Promise.all([
+  const [i18n, supplier, subgroup, { city, label: cityLabel }] = await Promise.all([
     getI18n(),
     client.GET("/suppliers/{supplierId}", { params: { path: { supplierId: product.supplierId } } }),
-    // The product type's card, for its icon (its own or the nearest above it).
-    product.productTypeId ? client.GET("/catalog/nodes/{nodeId}", { params: { path: { nodeId: product.productTypeId } } }) : null,
+    // The subgroup's card, for its icon (its own or the nearest above it).
+    product.subgroupId ? client.GET("/catalog/nodes/{nodeId}", { params: { path: { nodeId: product.subgroupId } } }) : null,
     getCityLabel(),
   ]);
   const servesCity = supplier.data?.cities.includes(city) ?? false;
@@ -44,7 +44,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       <div className="space-y-2">
         <ProductImage
           product={product}
-          icon={type?.data?.node.icon}
+          icon={subgroup?.data?.node.icon}
           alt={product.imageCaption ? text(product.imageCaption) : ""}
           className="aspect-square rounded-2xl"
         />
@@ -53,9 +53,9 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
 
       <div className="space-y-6">
         <div className="space-y-2">
-          {product.productTypePath.length > 0 && (
+          {product.subgroupPath.length > 0 && (
             <nav aria-label={t("catalog.breadcrumb")} className="flex flex-wrap items-center gap-1 text-sm text-stone-500">
-              {product.productTypePath.map((node, index) => (
+              {product.subgroupPath.map((node, index) => (
                 <span key={node.id} className="flex items-center gap-1">
                   {index > 0 && <span aria-hidden>›</span>}
                   <Link href={catalogHref(node.id)} className="text-brand-700 hover:underline">

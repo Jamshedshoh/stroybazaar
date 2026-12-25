@@ -21,9 +21,9 @@ export default function HomeScreen({ navigation }: TabProps<'Home'>) {
   const cardWidth = (width - spacing.lg * 2 - spacing.md) / 2;
   const city = useStore((state) => state.city);
   const home = useHomeNodes();
-  const departments = useRootNodes();
-  // Until moderators choose home cards, the departments stand in (as on the website).
-  const cards = home.data?.length ? home.data : departments.data ?? [];
+  const categories = useRootNodes();
+  // Until moderators choose home cards, the categories stand in (as on the website).
+  const cards = home.data?.length ? home.data : categories.data ?? [];
   const { data: products, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['products', { city }],
     queryFn: () => fetchProducts({ city }),

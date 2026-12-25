@@ -88,7 +88,7 @@ function CatalogLevel({
   // The path ends at this level: keep that end in view when it is wider than the screen.
   const pathRow = useRef<ScrollView>(null);
 
-  const departments = useRootNodes();
+  const categories = useRootNodes();
   const node = useNode(nodeId);
   const facets = useFacets(nodeId, filters, price);
   const page = node.data;
@@ -103,8 +103,8 @@ function CatalogLevel({
     queryFn: () => fetchProducts({ city, nodeId, filters, ...price }),
   });
 
-  const children = nodeId ? page?.children ?? [] : departments.data ?? [];
-  const icons = useMemo(() => iconMap(departments.data ?? [], page ? [page.node] : [], page?.children ?? []), [departments.data, page]);
+  const children = nodeId ? page?.children ?? [] : categories.data ?? [];
+  const icons = useMemo(() => iconMap(categories.data ?? [], page ? [page.node] : [], page?.children ?? []), [categories.data, page]);
 
   const filtered = useMemo(() => {
     let list = products ?? [];

@@ -15,8 +15,8 @@ interface Line {
 
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
-/** The group a product is listed under: the first catalog level below its department. */
-const groupOf = (product: Api["Product"]) => product.productTypePath[1] ?? product.productTypePath[0] ?? null;
+/** The group a product is listed under in the request form: its catalog category. */
+const groupOf = (product: Api["Product"]) => product.subgroupPath[0] ?? null;
 
 export function RfqBuilder({
   products,
@@ -40,7 +40,7 @@ export function RfqBuilder({
   const [pending, startTransition] = useTransition();
 
   const available = products.filter((p) => !lines.some((l) => l.productId === p.id));
-  // Groups by name; products not yet given a type come last, under "Other".
+  // Groups by name; products not yet placed in the catalog come last, under "Other".
   const byGroup = new Map<string, { id: string; name: string; items: Api["Product"][] }>();
   for (const product of available) {
     const group = groupOf(product);

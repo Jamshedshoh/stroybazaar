@@ -27,7 +27,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
   if (!supplier) notFound();
 
   const client = await api();
-  const [i18n, products, reviews, departments, { city, label: cityLabel }] = await Promise.all([
+  const [i18n, products, reviews, categories, { city, label: cityLabel }] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/products", { params: { query: { supplierId } } })),
     unwrap(client.GET("/suppliers/{supplierId}/reviews", { params: { path: { supplierId } } })),
@@ -35,8 +35,8 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
     getCityLabel(),
   ]);
   const { t, text, date } = i18n;
-  // A product's department gives it an icon when it has no image.
-  const icons = iconMap(departments);
+  // A product's category gives it an icon when it has no image.
+  const icons = iconMap(categories);
 
   return (
     <div className="space-y-10">

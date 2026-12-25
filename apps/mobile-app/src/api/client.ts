@@ -204,7 +204,7 @@ export async function fetchMe(): Promise<User> {
 
 // Catalog (public)
 
-/** The departments; with `city`, only those with something listed by suppliers delivering there. */
+/** The categories; with `city`, only those with something listed by suppliers delivering there. */
 export async function fetchRootNodes(city?: City): Promise<CatalogNodeCard[]> {
   return request('GET', `/catalog/nodes${query({ city })}`);
 }

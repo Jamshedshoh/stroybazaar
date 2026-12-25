@@ -8,7 +8,7 @@ import { localize } from '@/utils/format';
 
 /**
  * The product's image (from media-api, or the supplier's image link), or a catalog icon when it has
- * none or it fails to load: `icon` when the screen knows a close one, else its department's. The
+ * none or it fails to load: `icon` when the screen knows a close one, else its category's. The
  * moderator-approved caption is read out by screen readers.
  */
 export default function ProductImage({
@@ -24,9 +24,9 @@ export default function ProductImage({
   style?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
 }) {
-  // Departments in any city: a supplier's page lists products the buyer's city may not have.
-  const { data: departments } = useRootNodes(true);
-  const shown = icon ?? iconOf(product, iconMap(departments ?? []));
+  // Categories in any city: a supplier's page lists products the buyer's city may not have.
+  const { data: categories } = useRootNodes(true);
+  const shown = icon ?? iconOf(product, iconMap(categories ?? []));
   const [failed, setFailed] = useState<string | null>(null);
   const showImage = Boolean(product.image) && failed !== product.image;
   const caption = localize(product.imageCaption ?? undefined);

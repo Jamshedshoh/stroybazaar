@@ -10,7 +10,7 @@ import { getI18n } from "@/lib/i18n";
 
 export default async function HomePage() {
   const [client, city] = await Promise.all([api(), getCity()]);
-  const [i18n, home, departments, products, supplierNames] = await Promise.all([
+  const [i18n, home, categories, products, supplierNames] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/catalog/home", { params: { query: { city } } })),
     unwrap(client.GET("/catalog/nodes", { params: { query: { city } } })),
@@ -18,9 +18,9 @@ export default async function HomePage() {
     getSupplierNames(),
   ]);
   const { t } = i18n;
-  // Until moderators choose home cards, the departments stand in.
-  const cards = home.length > 0 ? home : departments;
-  const icons = iconMap(departments, home);
+  // Until moderators choose home cards, the categories stand in.
+  const cards = home.length > 0 ? home : categories;
+  const icons = iconMap(categories, home);
 
   return (
     <div className="space-y-12">

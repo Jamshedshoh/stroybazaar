@@ -6,7 +6,7 @@ import type { CatalogIcon, City, Product } from '@/types';
 // The catalog tree changes rarely; product counts follow listings, so they refresh more often.
 const TREE_STALE = 1000 * 60 * 5;
 
-/** The departments in the buyer's city; with `everywhere`, in any city (for icons). */
+/** The categories in the buyer's city; with `everywhere`, in any city (for icons). */
 export function useRootNodes(everywhere = false) {
   const city = useStore((state) => state.city);
   const scope: City | undefined = everywhere ? undefined : city;
@@ -40,8 +40,8 @@ export function useFacets(nodeId: string | undefined, filters: string | undefine
 export const iconMap = (...lists: { id: string; icon: CatalogIcon }[][]) => new Map(lists.flat().map((node) => [node.id, node.icon]));
 
 /** A product's icon: that of the deepest node on its catalog path found in `icons`. */
-export function iconOf(product: Pick<Product, 'productTypePath'>, icons: Map<string, CatalogIcon>): CatalogIcon {
-  for (const node of [...product.productTypePath].reverse()) {
+export function iconOf(product: Pick<Product, 'subgroupPath'>, icons: Map<string, CatalogIcon>): CatalogIcon {
+  for (const node of [...product.subgroupPath].reverse()) {
     const icon = icons.get(node.id);
     if (icon) return icon;
   }
