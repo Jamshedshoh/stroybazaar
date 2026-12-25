@@ -7,7 +7,7 @@ import type { CatalogIcon } from '@/types';
 
 /**
  * A catalog level as an icon card, for the horizontal rows on Home and Catalog. `icon` is the node's
- * icon, or an Ionicons name for cards that are not nodes; `count` is how many products it holds.
+ * icon, or an Ionicons name for cards that are not nodes; `count` is how many products it holds (0: no offers yet).
  */
 export default function CategoryCard({
   label,
@@ -37,7 +37,7 @@ export default function CategoryCard({
       <Text style={styles.name} numberOfLines={2}>
         {label}
       </Text>
-      {count !== undefined ? <Text style={styles.count}>{t('catalog.found', { count })}</Text> : null}
+      {count !== undefined ? <Text style={styles.count}>{count > 0 ? t('catalog.found', { count }) : t('catalog.noOffers')}</Text> : null}
     </Pressable>
   );
 }

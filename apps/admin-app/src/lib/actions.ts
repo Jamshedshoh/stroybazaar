@@ -219,6 +219,12 @@ export async function saveAuthSettings(_prev: ActionState, form: FormData): Prom
   return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/auth", { body })));
 }
 
+/** Unchecked, the box sends nothing: empty branches hidden. */
+export async function saveCatalogSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const body = { showEmptyBranches: form.get("showEmptyBranches") === "on" };
+  return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/catalog", { body })));
+}
+
 // Admin: catalog tree, icons, units and review
 
 const LANGUAGES = ["en", "ru", "tj"] as const;

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { catalogHref } from "@/lib/catalog";
 import type { WebDictionary } from "@/lib/dictionaries";
 
-/** Catalog nodes as cards with their icon and how many products they hold in the buyer's city. */
+/** Catalog nodes as cards with their icon and how many products they hold in the buyer's city (an empty one says so). */
 export function NodeCards({ nodes, i18n, large = false }: { nodes: Api["CatalogNodeCard"][]; i18n: Translator<WebDictionary>; large?: boolean }) {
   const { t, text, number } = i18n;
   return (
@@ -24,7 +24,9 @@ export function NodeCards({ nodes, i18n, large = false }: { nodes: Api["CatalogN
             </span>
             <span className="min-w-0">
               <span className={cx("block leading-snug", large ? "text-base font-semibold" : "font-medium")}>{text(node.name)}</span>
-              <span className="text-xs text-stone-500">{t("catalog.results", { count: number(node.count) })}</span>
+              <span className={cx("text-xs", node.count > 0 ? "text-stone-500" : "text-stone-400")}>
+                {node.count > 0 ? t("catalog.results", { count: number(node.count) }) : t("catalog.noOffers")}
+              </span>
             </span>
           </Link>
         </li>

@@ -104,7 +104,7 @@ export default async function CatalogNodePage({ params, searchParams }: { params
 
           {products.length === 0 ? (
             <EmptyState>
-              {filtered ? t("catalog.emptyFiltered") : t("catalog.empty")}
+              {filtered ? t("catalog.emptyFiltered") : query.q ? t("catalog.empty") : t("catalog.emptyNode")}
               {filtered && (
                 <>
                   {" "}
