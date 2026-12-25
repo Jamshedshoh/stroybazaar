@@ -5,7 +5,7 @@ import { AddToCart } from "@/components/add-to-cart";
 import { CityNotice } from "@/components/city-notice";
 import { ProductImage } from "@/components/product-card";
 import { SupplierBadge } from "@/components/supplier";
-import { ButtonLink, Card } from "@stroybazaar/ui";
+import { ChevronRight, ClipboardList, Store, Truck } from "lucide-react";
 import { api } from "@/lib/api";
 import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
@@ -33,81 +33,53 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
     getCityLabel(),
   ]);
   const servesCity = supplier.data?.cities.includes(city) ?? false;
-  const { t, text, money, number } = i18n;
+  const { t, text } = i18n;
   const category = categories.data?.find((c) => c.id === product.categoryId);
-  const unit = text(product.unit);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
-      <div className="space-y-2">
-        <ProductImage
-          product={product}
-          icon={category?.icon}
-          alt={product.imageCaption ? text(product.imageCaption) : ""}
-          className="aspect-square rounded-2xl"
-        />
-        {product.imageCaption && <p className="text-center text-sm text-stone-500">{text(product.imageCaption)}</p>}
-      </div>
-
-      <div className="space-y-6">
-        <div className="space-y-2">
-          {category && (
-            <Link href={`/catalog?category=${category.id}`} className="text-sm text-brand-700 hover:underline">
-              {text(category.name)}
+    <div className="space-y-5 sm:space-y-7">
+      <nav className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
+        <Link className="hover:underline" href="/">{t("nav.home")}</Link>
+        <ChevronRight size={14} />
+        <Link className="hover:underline" href="/catalog">{t("nav.catalog")}</Link>
+        {category && <>
+          <ChevronRight size={14} />
+          <Link href={"/catalog?category=" + encodeURIComponent(category.id)} className="hover:underline">{text(category.name)}</Link>
+        </>}
+      </nav>
+      <div className="grid items-start gap-6 md:grid-cols-2 lg:gap-12">
+        <figure>
+          <ProductImage product={product} icon={category?.icon} alt={text(product.imageCaption)}
+            placeholder={t("catalog.illustration")}
+            className="aspect-[3/2] rounded-2xl border border-stone-200 md:aspect-square" />
+          {product.image && product.imageCaption && <figcaption className="mt-2 text-center text-sm text-stone-600">{text(product.imageCaption)}</figcaption>}
+        </figure>
+        <div className="min-w-0 space-y-5 wrap-anywhere">
+          <div>
+            <h1 className="text-2xl leading-tight font-bold tracking-tight text-balance lg:text-4xl">{text(product.name)}</h1>
+            <p className="mt-2 text-stone-600">{text(product.attributes)}</p>
+          </div>
+          <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4 sm:p-6">
+            <AddToCart key={product.id} product={product} servesCity={servesCity} />
+            {servesCity ? <>
+              <Link href={"/rfqs/new?product=" + product.id} className="shop-button secondary w-full">
+                <ClipboardList size={18} />{t("home.requestQuote")}
+              </Link>
+              <p className="flex items-center gap-2 text-sm text-stone-600"><Truck size={18} />{t("home.delivery")} {cityLabel}</p>
+            </> : <CityNotice>{t("city.notServed", { city: cityLabel })}</CityNotice>}
+          </div>
+          {supplier.data && (
+            <Link href={"/suppliers/" + supplier.data.id} className="shop-tile flex items-center gap-3 p-4 sm:p-5">
+              <Store className="hidden size-11 shrink-0 rounded-xl bg-amber-100 p-2.5 text-amber-900 sm:block" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-stone-600">{t("product.soldBy")}</p>
+                <h2 className="my-1 font-bold">{supplier.data.name}</h2>
+                <SupplierBadge supplier={supplier.data} i18n={i18n} />
+              </div>
+              <ChevronRight size={19} className="shrink-0" />
             </Link>
           )}
-          <h1 className="text-2xl font-semibold tracking-tight">{text(product.name)}</h1>
-          <p className="text-stone-600">{text(product.attributes)}</p>
         </div>
-
-        <div>
-          <p>
-            <span className="text-3xl font-semibold">{money(product.price)}</span>{" "}
-            <span className="text-stone-500">{t("product.perUnit", { unit })}</span>
-          </p>
-          <p className={`mt-1 text-sm ${product.stock > 0 ? "text-emerald-700" : "text-red-700"}`}>
-            {product.stock > 0
-              ? t("product.inStock", { count: `${number(product.stock)} ${unit}` })
-              : t("product.outOfStock")}
-          </p>
-        </div>
-
-        {product.wholesaleTiers.length > 0 && (
-          <Card className="p-4">
-            <h2 className="mb-2 text-sm font-semibold">{t("product.wholesale")}</h2>
-            <ul className="divide-y divide-stone-100 text-sm">
-              {product.wholesaleTiers.map((tier) => (
-                <li key={tier.minQty} className="flex justify-between py-1.5">
-                  <span>{t("product.fromQty", { qty: number(tier.minQty), unit })}</span>
-                  <span className="font-medium">{money(tier.pricePerUnit)}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-
-        {servesCity ? (
-          <>
-            {product.stock > 0 && <AddToCart product={product} />}
-            <ButtonLink href={`/rfqs/new?product=${product.id}`} variant="secondary">
-              {t("home.requestQuote")}
-            </ButtonLink>
-          </>
-        ) : (
-          <CityNotice>{t("city.notServed", { city: cityLabel })}</CityNotice>
-        )}
-
-        {supplier.data && (
-          <Card className="p-4">
-            <p className="mb-1 text-xs tracking-wide text-stone-500 uppercase">{t("product.soldBy")}</p>
-            <Link href={`/suppliers/${supplier.data.id}`} className="font-medium hover:text-brand-700">
-              {supplier.data.name}
-            </Link>
-            <div className="mt-1">
-              <SupplierBadge supplier={supplier.data} i18n={i18n} />
-            </div>
-          </Card>
-        )}
       </div>
     </div>
   );

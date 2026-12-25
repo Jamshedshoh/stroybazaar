@@ -1,2 +1,92 @@
 @import "tailwindcss";
 @import "@stroybazaar/ui/theme.css";
+
+@font-face {
+  font-family: Inter;
+  src: url("/store/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("/store/inter-cyrillic.woff2") format("woff2");
+  font-weight: 100 900;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("/store/inter-cyrillic-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  unicode-range: U+0460-048F, U+0492-049D, U+04A0-04AF, U+04B2-04FF;
+  font-display: swap;
+}
+
+input[name="q"]:focus-visible { outline: none; }
+@media (max-width: 359px) {
+  .shop-tile { letter-spacing: -.025em; }
+  .section-heading h2 { font-size: 1.1rem; }
+  .section-heading a { font-size: .75rem; }
+}
+body {
+  font-family: Inter, "Segoe UI", sans-serif;
+  background: #fafaf9;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+main { flex: 1; }
+button:enabled, select { cursor: pointer; }
+:focus-visible { outline: 3px solid #1460b1; outline-offset: 3px; }
+.shop-width { @apply mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8; }
+.shop-action { @apply inline-flex min-h-11 min-w-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold hover:text-brand-700; }
+.shop-button {
+  @apply inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-5 py-2 text-center text-sm font-semibold transition-colors;
+}
+.shop-button.primary { @apply bg-amber-400 text-stone-950 hover:bg-amber-500; }
+.shop-button.dark { @apply bg-stone-900 text-white hover:bg-stone-700; }
+.shop-button.ghost { @apply border border-white/60 bg-black/30 text-white hover:bg-white hover:text-stone-950; }
+.shop-button.secondary { @apply border border-stone-300 bg-white text-stone-900 hover:border-stone-600; }
+.shop-tile {
+  @apply rounded-2xl border border-stone-200 bg-white transition duration-200 hover:border-amber-500 hover:shadow-md;
+}
+.section-heading { @apply mb-4 flex flex-wrap items-center justify-between gap-x-3; }
+.section-heading h2 { @apply text-xl font-bold tracking-tight sm:text-2xl; }
+.section-heading a { @apply flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline; }
+.store-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  background: #1d2023;
+  border-radius: 1.25rem;
+}
+.store-hero img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 61%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right 87%;
+  z-index: -2;
+}
+.store-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(93deg, #191c20 0%, #202327 41%, rgb(30 33 38 / .86) 46%, transparent 72%);
+  z-index: -1;
+}
+@media (min-width: 40rem) and (max-width: 64rem) {
+  .store-hero > div { width: 68%; }
+  .store-hero::before { background: linear-gradient(90deg,#1d2023 39%,rgb(29 32 35 / .87) 52%,transparent 88%); }
+}
+@media (max-width: 39.99rem) {
+  .store-hero { padding-bottom: clamp(8rem, 37vw, 12rem); }
+  .store-hero img { top: auto; width: 100%; height: 55%; object-position: right 78%; }
+  .store-hero::before { background: linear-gradient(#1d2023 46%,rgb(29 32 35 / .93) 55%, transparent 83%); }
+  .store-hero .shop-button { padding-inline: .7rem; font-size: .8125rem; flex-grow: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-tile, .shop-button { transition: none; }
+}

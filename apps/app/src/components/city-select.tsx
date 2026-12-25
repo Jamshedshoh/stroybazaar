@@ -1,7 +1,7 @@
 "use client";
 
 import { CITIES, cityName, type City } from "@stroybazaar/shared";
-import { MapPin } from "lucide-react";
+import { ChevronDown, MapPin } from "lucide-react";
 import { setCity } from "@/lib/actions";
 import { useI18n } from "./i18n-provider";
 
@@ -9,15 +9,15 @@ import { useI18n } from "./i18n-provider";
 export function CitySelect({ city }: { city: City }) {
   const { t, locale } = useI18n();
   return (
-    <form action={setCity} className="relative flex min-w-0 flex-1 items-center sm:flex-none">
-      <MapPin className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-stone-500" aria-hidden />
+    <form action={setCity} className="relative flex min-w-0 items-center">
+      <MapPin className="pointer-events-none absolute left-0 size-4 text-brand-700" aria-hidden />
       <select
         name="city"
         defaultValue={city}
         key={city}
         aria-label={t("city.label")}
         onChange={(event) => event.currentTarget.form?.requestSubmit()}
-        className="w-full min-w-0 rounded-lg border border-stone-200 bg-white py-1 pl-6 pr-2 text-xs font-medium text-stone-700 hover:bg-stone-50 max-sm:h-11 max-sm:text-sm sm:w-auto"
+        className="h-10 w-full min-w-0 appearance-none bg-transparent pr-4 pl-5 text-[13px] font-semibold text-stone-800 hover:text-brand-700"
       >
         {CITIES.map((code) => (
           <option key={code} value={code}>
@@ -25,6 +25,7 @@ export function CitySelect({ city }: { city: City }) {
           </option>
         ))}
       </select>
+      <ChevronDown className="pointer-events-none absolute right-0 size-3" aria-hidden />
     </form>
   );
 }

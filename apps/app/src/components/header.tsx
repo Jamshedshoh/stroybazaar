@@ -1,5 +1,5 @@
 import { LOCALES } from "@stroybazaar/shared";
-import { LogOut, ShoppingCart, User } from "lucide-react";
+import { LayoutGrid, LogOut, ShoppingCart, UserRound } from "lucide-react";
 import Link from "next/link";
 import { logout, setLocale } from "@/lib/actions";
 import { getViewer } from "@/lib/api";
@@ -7,83 +7,57 @@ import { getCity } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 import { CartCount } from "./cart";
 import { CitySelect } from "./city-select";
-import { buttonClass, cx } from "@stroybazaar/ui";
+import { MaterialSearch } from "./material-search";
 
 export const LOCALE_LABELS = { tj: "Тоҷ", ru: "Рус", en: "Eng" } as const;
 
 export async function Header() {
   const [{ t, locale }, viewer, city] = await Promise.all([getI18n(), getViewer(), getCity()]);
-  const nav = [
-    { href: "/catalog", label: t("nav.catalog") },
-    { href: "/suppliers", label: t("nav.suppliers") },
-    { href: "/rfqs", label: t("nav.rfqs") },
-    ...(viewer ? [{ href: "/orders", label: t("nav.orders") }] : []),
-  ];
-
   return (
-    <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-2 pb-1 sm:gap-y-2 sm:py-3 xl:gap-x-6">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-500 font-bold text-stone-950">S</span>
-          <span className="leading-tight">
-            <span className="block font-semibold">StroyBazaar</span>
-            <span className="hidden text-xs text-stone-500 sm:block">{t("brand.tagline")}</span>
-          </span>
-        </Link>
-
-        <nav className="order-last flex w-full items-center justify-between overflow-x-auto max-sm:-mx-1 max-sm:w-[calc(100%+0.5rem)] sm:justify-start sm:gap-1 xl:order-none xl:w-auto">
-          {nav.map((item) => (
-            <Link key={item.href} href={item.href} className={cx(buttonClass("ghost", "sm"), "min-h-11 text-center max-sm:px-0.5 max-sm:text-xs")}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="order-1 flex w-full min-w-0 items-center gap-2 sm:order-none sm:ml-auto sm:w-auto">
+    <header className="border-b border-stone-200 bg-white">
+      <div className="bg-stone-100">
+        <div className="shop-width flex flex-wrap items-center justify-between gap-x-5 text-[13px] text-stone-600">
           <CitySelect city={city} />
-          <form action={setLocale} className="flex shrink-0 rounded-lg border border-stone-200 p-0.5" aria-label={t("language.label")}>
+          <nav className="order-last flex w-full flex-wrap justify-between gap-x-4 font-medium sm:order-none sm:mr-auto sm:w-auto sm:gap-6 sm:border-l sm:border-stone-300 sm:pl-5">
+            <Link className="py-2 hover:text-brand-700 sm:py-0" href="/suppliers">{t("nav.suppliers")}</Link>
+            <Link className="py-2 hover:text-brand-700 sm:py-0" href="/rfqs">{t("nav.rfqs")}</Link>
+            {viewer && <Link className="py-2 hover:text-brand-700 sm:py-0" href="/orders">{t("nav.orders")}</Link>}
+          </nav>
+          <form action={setLocale} className="flex" aria-label={t("language.label")}>
             {LOCALES.map((code) => (
-              <button
-                key={code}
-                name="locale"
-                value={code}
-                aria-pressed={code === locale}
-                className={cx(
-                  "rounded-md px-2 py-1 text-xs max-sm:min-h-9 max-sm:min-w-10 font-medium",
-                  code === locale ? "bg-stone-900 text-white" : "text-stone-600 hover:bg-stone-100",
-                )}
-              >
+              <button key={code} name="locale" value={code} aria-pressed={code === locale}
+                className="min-h-10 min-w-10 text-xs font-medium hover:text-brand-700 aria-pressed:font-bold aria-pressed:text-stone-950 aria-pressed:underline aria-pressed:decoration-brand-500 aria-pressed:decoration-2 aria-pressed:underline-offset-4">
                 {LOCALE_LABELS[code]}
               </button>
             ))}
           </form>
         </div>
-
-        <div className="ml-auto flex items-center sm:ml-0 max-sm:[&_a]:min-h-11 max-sm:[&_button]:min-h-11">
-          <Link href="/cart" className={cx(buttonClass("ghost", "sm"), "relative")} aria-label={t("nav.cart")}>
-            <ShoppingCart className="h-5 w-5" />
-            <CartCount />
+      </div>
+      <div className="shop-width flex flex-wrap items-center gap-2 py-3 sm:gap-4 sm:py-4 lg:gap-6">
+        <Link href="/" className="mr-auto flex items-center gap-1 text-xl font-extrabold tracking-[-0.055em] sm:gap-2 sm:text-2xl">
+          <svg className="size-8 sm:size-10" viewBox="0 0 40 40" aria-hidden>
+            <path fill="#ffae14" d="M2 10 20 0l18 10-8 4.5L20 9 10 14.5l20 11V20l8-4.5V30l-8 4.5L2 19Z" />
+            <path fill="currentColor" d="m2 23 25 13-7 4L2 30zm12-8.5 6-3.3 7.5 4v7Z" />
+          </svg>
+          StroyBazaar
+        </Link>
+        <div className="order-last flex w-full min-w-0 gap-2 md:order-none md:w-auto md:flex-1 lg:gap-4">
+          <Link href="/catalog" className="shop-button primary max-sm:!px-3">
+            <LayoutGrid size={18} aria-hidden />{t("nav.catalog")}
           </Link>
-
-          {viewer ? (
-            <>
-              <Link href="/account" className={buttonClass("ghost", "sm")} aria-label={t("nav.account")}>
-                <User className="h-5 w-5" />
-                <span className="hidden max-w-36 truncate lg:inline">{viewer.name ?? viewer.phone}</span>
-              </Link>
-              <form action={logout}>
-                <button className={buttonClass("ghost", "sm")} aria-label={t("nav.logout")} title={t("nav.logout")}>
-                  <LogOut className="h-5 w-5 sm:hidden" />
-                  <span className="hidden sm:inline">{t("nav.logout")}</span>
-                </button>
-              </form>
-            </>
-          ) : (
-            <Link href="/login" className={buttonClass("primary", "sm")}>
-              {t("nav.login")}
-            </Link>
-          )}
+          <MaterialSearch />
         </div>
+        <Link href="/cart" className="shop-action" aria-label={t("nav.cart")}>
+          <span className="relative"><ShoppingCart size={22} /><CartCount /></span>
+          <span className="hidden lg:inline">{t("nav.cart")}</span>
+        </Link>
+        <Link href={viewer ? "/account" : "/login"} className="shop-action" aria-label={viewer ? t("nav.account") : t("nav.login")}>
+          <UserRound size={22} />
+          <span className="hidden max-w-32 truncate sm:inline">{viewer ? viewer.name ?? viewer.phone : t("nav.login")}</span>
+        </Link>
+        {viewer && <form action={logout}>
+          <button className="shop-action" aria-label={t("nav.logout")} title={t("nav.logout")}><LogOut size={19} /></button>
+        </form>}
       </div>
     </header>
   );

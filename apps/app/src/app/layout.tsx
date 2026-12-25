@@ -17,11 +17,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { locale, t } = await getI18n();
   return (
     <html lang={HTML_LANG[locale]}>
-      <body className="min-h-screen antialiased">
+      <body className="antialiased">
         <I18nProvider locale={locale} dictionary={dictionaries[locale]}>
           <CartProvider>
             <Header />
-            <main className="mx-auto max-w-6xl px-4 py-4 sm:py-8">{children}</main>
+            <main className="mx-auto w-full max-w-[1280px] px-4 pt-5 pb-12 sm:px-6 sm:pt-7 lg:px-8">{children}</main>
             <footer className="border-t border-stone-200 px-4 py-8 text-center text-sm text-stone-500">
               StroyBazaar · {t("brand.tagline")}
             </footer>

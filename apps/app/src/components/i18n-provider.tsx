@@ -22,5 +22,13 @@ export function I18nProvider({
 export function useI18n() {
   const context = useContext(I18nContext);
   if (!context) throw new Error("useI18n must be used inside <I18nProvider>");
-  return useMemo(() => createTranslator(context.dictionary, context.locale), [context]);
+  return useMemo(() => {
+    const translator = createTranslator(context.dictionary, context.locale);
+    // Some Chromium builds omit Tajik ICU data and default to the browser language.
+    // Keep the same grouping, decimal separator and somoni suffix as server rendering.
+    if (context.locale !== "tj" || Intl.NumberFormat.supportedLocalesOf("tg-TJ").length) return translator;
+    const amount = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const count = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
+    return { ...translator, money: (n: number) => amount.format(n) + "\u00a0сом.", number: count.format };
+  }, [context]);
 }
