@@ -2229,7 +2229,7 @@ export interface components {
             /** @example portland-cement */
             id: string;
             name: components["schemas"]["LocalizedText"];
-            description: components["schemas"]["LocalizedText"] & unknown;
+            description: components["schemas"]["LocalizedText"] | null;
             family: components["schemas"]["LabelFamily"];
             fieldType: components["schemas"]["LabelFieldType"];
             unit: string | null;
@@ -2275,7 +2275,7 @@ export interface components {
             /** @example portland-cement */
             id: string;
             name: components["schemas"]["CatalogName"];
-            description?: components["schemas"]["CatalogName"] & unknown;
+            description?: components["schemas"]["CatalogName"] | null;
             family: components["schemas"]["LabelFamily"];
             fieldType: components["schemas"]["LabelFieldType"];
             /**
@@ -2292,7 +2292,7 @@ export interface components {
         };
         UpdateLabelRequest: {
             name?: components["schemas"]["CatalogName"];
-            description?: components["schemas"]["CatalogName"] & unknown;
+            description?: components["schemas"]["CatalogName"] | null;
             family?: components["schemas"]["LabelFamily"];
             /**
              * @description For number labels only: mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa or %.

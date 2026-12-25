@@ -1000,7 +1000,7 @@ export interface components {
             kind: "library" | "upload";
             /** Format: uri */
             url: string;
-            caption: components["schemas"]["LocalizedText"] & unknown;
+            caption: components["schemas"]["LocalizedText"] | null;
             /**
              * @description Buyers see the caption once approved.
              * @enum {string}
@@ -1155,7 +1155,7 @@ export interface components {
             /** @example material */
             key: string;
             name: components["schemas"]["LocalizedText"];
-            description: components["schemas"]["LocalizedText"] & unknown;
+            description: components["schemas"]["LocalizedText"] | null;
             /** @enum {string} */
             family: "P1" | "P2" | "P3" | "P4" | "P5" | "P6";
             /** @enum {string} */

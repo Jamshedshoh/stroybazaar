@@ -52,19 +52,21 @@ describe("OpenAPI document", () => {
     expect(responses("/reviews", "post")).toContain("403");
   });
 
-  it("writes nullable unions so generated clients can narrow them", async () => {
+  it("writes nullable unions and references so generated clients see the null", async () => {
     const { body } = await http().get("/openapi.json").expect(200);
-    // A bare `{ nullable: true }` union member is read by client generators as "anything".
+    // A `{ nullable: true }` member of a union or an allOf is read by client generators as
+    // "anything", so the null is lost; it belongs on the schema itself.
     const bareMembers: string[] = [];
     (function walk(node: unknown, at: string) {
       if (!node || typeof node !== "object") return;
       for (const [key, value] of Object.entries(node)) {
-        const bare = (m: unknown) => JSON.stringify(m) === '{"nullable":true}';
-        if ((key === "oneOf" || key === "anyOf") && Array.isArray(value) && value.some(bare)) bareMembers.push(`${at}.${key}`);
+        const bare = (m: unknown) => !!m && typeof m === "object" && (m as { nullable?: boolean }).nullable === true && !("$ref" in m) && !("type" in m);
+        if (["oneOf", "anyOf", "allOf"].includes(key) && Array.isArray(value) && value.some(bare)) bareMembers.push(`${at}.${key}`);
         walk(value, `${at}.${key}`);
       }
     })(body, "");
     expect(bareMembers).toEqual([]);
+    expect(body.components.schemas.Product.properties.imageCaption).toMatchObject({ nullable: true, allOf: [{ $ref: "#/components/schemas/LocalizedText" }] });
     expect(body.components.schemas.CatalogIcon).toMatchObject({
       nullable: true,
       oneOf: [expect.objectContaining({ required: ["kind", "name"] }), expect.objectContaining({ required: ["kind", "url"] })],

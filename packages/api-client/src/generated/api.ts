@@ -1283,7 +1283,8 @@ export interface components {
              * @description The supplier's chosen image (served by media-api) or image link; null shows a placeholder icon.
              */
             image: string | null;
-            imageCaption: components["schemas"]["LocalizedText"] & unknown;
+            /** @description A moderator-approved caption for the image; use it as alt text. null when there is none. */
+            imageCaption: components["schemas"]["LocalizedText"] | null;
             /** @example 2400 */
             stock: number;
             attributes: components["schemas"]["LocalizedText"];
