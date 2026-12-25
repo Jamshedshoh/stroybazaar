@@ -14,7 +14,8 @@
     "db:reset": "dotenv -e ../../.env -- prisma migrate reset",
     "db:studio": "dotenv -e ../../.env -- prisma studio",
     "typecheck": "tsc --noEmit",
-    "db:catalog": "dotenv -e ../../.env -- tsx prisma/catalog.ts"
+    "db:catalog": "dotenv -e ../../.env -- tsx prisma/catalog.ts",
+    "db:demo": "dotenv -e ../../.env -- tsx prisma/demo.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { importCatalog } from "../src/catalog-import";
+import { addDemoData } from "../src/demo-data";
 
 const prisma = new PrismaClient();
 
@@ -111,6 +112,10 @@ async function main() {
         },
       },
     });
+
+    // Two products in every imported category, for buyers in Dushanbe and in Khujand.
+    const demo = await addDemoData(prisma);
+    console.log("demo data: suppliers", demo.suppliers, "products", demo.products, "waiting for their batch", demo.skipped);
   }
 
   // Databases seeded before cities existed: move the demo suppliers to their cities.
