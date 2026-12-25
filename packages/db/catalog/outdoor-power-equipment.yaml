@@ -1,0 +1,88 @@
+# Outdoor Power Equipment (batch 5). Generators, lawn mowers, trimmers and brush cutters, chainsaws, cultivators and
+# walk-behind tractors, pressure washers and blowers. Electrical and Tools lead here; snow blowers are Snow & Ice Removal's.
+batch: 5
+review: [tj]
+category: { key: outdoor-power-equipment, n: [Outdoor Power Equipment, Садовая техника и генераторы, Техникаи боғӣ ва генераторҳо], icon: tractor }
+groups:
+  - key: generators-group
+    n: [Generators, Генераторы, Генераторҳо]
+    icon: zap
+    subgroups:
+      - key: generators
+        n: [Generators, Генераторы и электростанции, Генераторҳо ва нерӯгоҳҳо]
+        pass: true
+        labels:
+          - { label: generator-kind, req: recommended, filter: true }
+          - { label: power, req: required, filter: true }
+          - { label: phase, req: recommended, filter: true }
+          - { label: inverter, filter: true }
+          - { label: starter-type, filter: true }
+          - { label: fuel-type, filter: true, values: [petrol, diesel, lpg] }
+          - { label: noise-level }
+
+  - key: lawn-care-machines
+    n: [Mowers & trimmers, Газонокосилки и триммеры, Майсадаравҳо ва триммерҳо]
+    icon: sprout
+    subgroups:
+      - key: lawn-mowers
+        n: [Lawn mowers, Газонокосилки, Майсадаравҳо]
+        labels:
+          - { label: mower-kind, req: recommended, filter: true }
+          - { label: working-width, req: required, filter: true }
+          - { label: power-source, req: recommended, filter: true, values: [corded, cordless, petrol] }
+          - { label: power }
+          - { label: engine-type, filter: true }
+      - key: trimmers
+        n: ["Trimmers, brush cutters & hedge trimmers", "Триммеры, мотокосы и кусторезы", "Триммерҳо, мотокосаҳо ва буттабурҳо"]
+        labels:
+          - { label: trimmer-kind, req: recommended, filter: true }
+          - { label: power-source, req: recommended, filter: true, values: [corded, cordless, petrol] }
+          - { label: power }
+          - { label: working-width, filter: true }
+          - { label: engine-type, filter: true }
+
+  - key: chainsaws-tillers
+    n: ["Chainsaws, cultivators & tillers", "Бензопилы, культиваторы и мотоблоки", "Арраҳои бензинӣ, култиваторҳо ва мотоблокҳо"]
+    icon: axe
+    subgroups:
+      - key: chainsaws
+        n: [Chainsaws, Цепные пилы, Арраҳои занҷирӣ]
+        labels:
+          - { label: chainsaw-kind, req: recommended, filter: true }
+          - { label: power-source, req: recommended, filter: true, values: [corded, cordless, petrol] }
+          - { label: length, req: recommended, filter: true }
+          - { label: power }
+      - key: cultivators
+        n: [Cultivators & walk-behind tractors, Культиваторы и мотоблоки, Култиваторҳо ва мотоблокҳо]
+        labels:
+          - { label: cultivator-kind, req: recommended, filter: true }
+          - { label: power, req: recommended, filter: true }
+          - { label: working-width, filter: true }
+          - { label: fuel-type, filter: true, values: [petrol, diesel, electricity] }
+          - { label: starter-type, filter: true }
+
+  - key: washers-blowers
+    n: [Pressure washers & blowers, Мойки высокого давления и воздуходувки, Мошинҳои шустушӯи фишорӣ ва ҳавопуфакҳо]
+    icon: droplets
+    subgroups:
+      - key: pressure-washers
+        n: [Pressure washers, Мойки высокого давления, Мошинҳои шустушӯи фишорӣ]
+        labels:
+          - { label: pressure-rating, req: required, filter: true }
+          - { label: flow-rate, req: recommended, filter: true }
+          - { label: power }
+          - { label: power-source, filter: true, values: [corded, petrol] }
+      - key: leaf-blowers
+        n: [Leaf blowers & garden vacuums, Воздуходувки и садовые пылесосы, Ҳавопуфакҳо ва чангкашакҳои боғ]
+        labels:
+          - { label: power-source, req: recommended, filter: true, values: [corded, cordless, petrol] }
+          - { label: power }
+          - { label: airflow }
+
+  - { shortcut: snow-blowers, key: ope-snow-blowers, n: [Snow blowers, Снегоуборщики, Барфтозакунакҳо] }
+
+  - key: outdoor-power-equipment-other
+    n: [Other outdoor power equipment, Другая садовая техника, Дигар техникаи боғӣ]
+    icon: package
+    subgroups:
+      - { key: outdoor-power-equipment-other-all, n: [Other outdoor power equipment, Другая садовая техника, Дигар техникаи боғӣ], pass: true, fallback: true }

@@ -133,6 +133,8 @@ groups:
 
   - { shortcut: blinds-window-coverings, key: doors-window-coverings, n: [Blinds & curtains, Жалюзи и шторы, Жалюзиҳо ва пардаҳо], batch: 5 }
 
+  - { shortcut: awnings, key: doors-awnings, n: [Awnings & door canopies, Маркизы и козырьки, Маркизаҳо ва соябонҳои дар], batch: 5 }
+
   - key: doors-windows-other
     n: [Other doors & windows, Другие товары для дверей и окон, Дигар молҳо барои дару тиреза]
     icon: package

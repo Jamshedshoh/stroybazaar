@@ -3103,6 +3103,236 @@ labels:
       - { key: costume, n: [Costumes & masks, Костюмы и маски, Костюмҳо ва ниқобҳо] }
       - { key: fireworks, n: [Sparklers & party poppers, Бенгальские огни и хлопушки, Оташакҳо ва хлопушкаҳо] }
       - { key: festive-decor, n: ["Wreaths, garlands & window décor", "Венки, гирлянды и наклейки на окна", Гулчанбарҳо ва ороиши тиреза] }
+  - key: digging-tool-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: shovel, n: [Shovel & spade, Лопата, Бел] }
+      - { key: fork, n: [Garden fork, Вилы, Чангак] }
+      - { key: rake, n: [Rake, Грабли, Хаскашак] }
+      - { key: hoe, n: [Hoe & mattock (ketmen), Тяпка и кетмень, Каланд ва кетмон] }
+      - { key: hand-trowel, n: [Hand trowel & weeder, Совок и рыхлитель, Белчаи дастӣ] }
+      - { key: handle, n: [Replacement handle, Черенок, Даста] }
+  - key: pruning-tool-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: pruner, n: [Pruner (secateurs), Секатор, Секатор] }
+      - { key: loppers, n: [Loppers, Сучкорез, Шохбур] }
+      - { key: hedge-shears, n: [Hedge shears, Ножницы для кустов, Қайчии бутта] }
+      - { key: pruning-saw, n: [Pruning saw, Садовая пила, Арраи боғӣ] }
+      - { key: sickle-scythe, n: [Sickle & scythe, Серп и коса, Дос ва дарав] }
+      - { key: garden-axe, n: [Axe & hatchet, Топор, Табар] }
+  - key: seed-kind
+    family: P1
+    type: single
+    n: [Kind of seeds, Вид семян, Навъи тухмӣ]
+    values:
+      - { key: vegetable-seeds, n: [Vegetable seeds, Семена овощей, Тухмии сабзавот] }
+      - { key: flower-seeds, n: [Flower seeds, Семена цветов, Тухмии гул] }
+      - { key: lawn-seed, n: [Lawn seed, Газонная трава, Тухмии майса] }
+      - { key: flower-bulbs, n: [Bulbs & tubers, Луковицы и клубни, Пиёзакҳо ва бехмеваҳо] }
+      - { key: herb-seeds, n: [Herb seeds, Семена зелени, Тухмии кабудӣ] }
+  - key: plant-kind
+    family: P1
+    type: single
+    n: [Kind of plant, Вид растения, Навъи растанӣ]
+    values:
+      - { key: fruit-tree, n: [Fruit tree, Плодовое дерево, Дарахти мевадор] }
+      - { key: ornamental-tree, n: [Ornamental tree & conifer, Декоративное дерево и хвойные, Дарахти ороишӣ ва сӯзанбаргҳо] }
+      - { key: shrub, n: [Shrub & rose, Кустарник и роза, Бутта ва садбарг] }
+      - { key: seedlings, n: [Vegetable seedlings, Овощная рассада, Кӯчати сабзавот] }
+      - { key: houseplant, n: [Houseplant, Комнатное растение, Растании хонагӣ] }
+  - key: soil-kind
+    family: P1
+    type: single
+    n: [Kind of product, Вид продукта, Навъи маҳсулот]
+    values:
+      - { key: potting-soil, n: [Potting soil, Грунт для растений, Хоки растанӣ] }
+      - { key: peat, n: [Peat & compost, Торф и компост, Торф ва компост] }
+      - { key: mulch, n: [Mulch & bark, Мульча и кора, Мулча ва пӯстлох] }
+      - { key: drainage-clay, n: [Expanded clay & drainage, Керамзит дренажный, Керамзити дренажӣ] }
+  - key: fertiliser-kind
+    family: P1
+    type: single
+    n: [Kind of fertiliser, Вид удобрения, Навъи нурӣ]
+    values:
+      - { key: mineral-fertiliser, n: [Mineral (NPK), Минеральное (NPK), Минералӣ (NPK)] }
+      - { key: organic-fertiliser, n: [Organic, Органическое, Органикӣ] }
+      - { key: nitrogen-fertiliser, n: ["Nitrogen (urea, saltpetre)", "Азотное (мочевина, селитра)", "Азотӣ (мочевина, селитра)"] }
+      - { key: growth-stimulant, n: [Growth stimulant, Стимулятор роста, Ҳавасмандкунандаи нашъунамо] }
+  - key: pest-control-kind
+    family: P1
+    type: single
+    n: [Kind of product, Вид средства, Навъи восита]
+    values:
+      - { key: insecticide, n: [Insecticide, Инсектицид, Инсектитсид] }
+      - { key: fungicide, n: [Fungicide, Фунгицид, Фунгитсид] }
+      - { key: herbicide, n: [Herbicide (weed killer), Гербицид, Гербитсид] }
+      - { key: rodent-control, n: [Rodent control, Средство от грызунов, Воситаи зидди хояндаҳо] }
+      - { key: garden-sprayer, n: [Garden sprayer, Опрыскиватель, Пошкунак] }
+  - key: pot-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: flower-pot, n: [Flower pot, Цветочный горшок, Тувакчаи гул] }
+      - { key: planter, n: [Planter & window box, Кашпо и балконный ящик, Гулдон ва қуттии балкон] }
+      - { key: seed-tray, n: [Seed tray & cassette, Кассета для рассады, Кассетаи кӯчат] }
+      - { key: garden-film, n: [Greenhouse film & fleece, Плёнка и агроволокно, Парда ва агронах] }
+      - { key: plant-support, n: [Plant support & ties, Опоры и подвязки, Такягоҳҳо ва бандакҳо] }
+  - key: garden-furniture-kind
+    family: P1
+    type: single
+    n: [Kind of furniture, Вид мебели, Навъи мебел]
+    values:
+      - { key: garden-set, n: [Garden furniture set, Комплект садовой мебели, Маҷмӯи мебели боғ] }
+      - { key: garden-chair, n: [Garden chair & lounger, Садовое кресло и шезлонг, Курсии боғ ва шезлонг] }
+      - { key: garden-table, n: [Garden table, Садовый стол, Мизи боғ] }
+      - { key: garden-bench, n: [Garden bench, Садовая скамейка, Нимкати боғ] }
+      - { key: tapchan, n: [Tapchan (garden daybed), Топчан, Кат (тапчан)] }
+  - key: grill-kind
+    family: P1
+    type: single
+    n: [Kind of grill, Вид гриля, Навъи грил]
+    values:
+      - { key: mangal, n: [Mangal (charcoal barbecue), Мангал, Манқал] }
+      - { key: kettle-grill, n: [Kettle & charcoal grill, Угольный гриль, Грили ангиштӣ] }
+      - { key: gas-grill, n: [Gas grill, Газовый гриль, Грили газӣ] }
+      - { key: electric-grill, n: [Electric grill, Электрогриль, Грили барқӣ] }
+      - { key: smoker, n: [Smoker, Коптильня, Дудкунак] }
+      - { key: kazan-stove, n: [Kazan & outdoor stove, Казан и печь под казан, Дег ва печи дег] }
+  - key: grill-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: charcoal, n: [Charcoal & briquettes, Уголь и брикеты, Ангишт ва брикетҳо] }
+      - { key: firelighter, n: [Firelighters & lighter fluid, Розжиг, Воситаи даргиронӣ] }
+      - { key: skewers, n: [Skewers & grill grates, Шампуры и решётки, Сихҳо ва панҷараҳо] }
+      - { key: grill-tools, n: [Grill tools & covers, Инструменты и чехлы для гриля, Асбобҳо ва ғилофҳои грил] }
+  - key: shade-kind
+    family: P1
+    type: single
+    n: [Kind of shade, Вид защиты от солнца, Навъи соябон]
+    values:
+      - { key: patio-umbrella, n: [Patio umbrella, Садовый зонт, Чатри боғ] }
+      - { key: shade-sail, n: [Shade sail & net, Тент и затеняющая сетка, Соябон ва тӯри соядор] }
+      - { key: pop-up-gazebo, n: [Pop-up canopy, Шатёр складной, Хаймаи қатшаванда] }
+  - key: swing-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: hammock, n: [Hammock, Гамак, Ҳамак] }
+      - { key: garden-swing, n: [Garden swing, Садовые качели, Арғунчаки боғ] }
+      - { key: kids-play, n: [Kids' play set & sandpit, Детский игровой комплекс и песочница, Маҷмӯаи бозии кӯдакона] }
+      - { key: paddling-pool, n: [Paddling & frame pool, Надувной и каркасный бассейн, Ҳавзи бодӣ ва чорчӯбагӣ] }
+  - key: camping-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: tent, n: [Tent, Палатка, Хайма] }
+      - { key: camping-chair, n: [Folding chair & table, Складные стул и стол, Курсӣ ва мизи қатшаванда] }
+      - { key: cool-box, n: [Cool box & bag, Термосумка и изотермический контейнер, Халтаи термос] }
+      - { key: camping-stove, n: [Camping stove & gas cartridge, Туристическая плитка и газ, Плиткаи сайёҳӣ ва газ] }
+  - key: generator-kind
+    family: P1
+    type: single
+    n: [Kind of generator, Вид генератора, Навъи генератор]
+    values:
+      - { key: petrol-generator, n: [Petrol generator, Бензиновый генератор, Генератори бензинӣ] }
+      - { key: diesel-generator, n: [Diesel generator, Дизельный генератор, Генератори дизелӣ] }
+      - { key: gas-generator, n: [Gas & dual-fuel generator, Газовый и гибридный генератор, Генератори газӣ ва омехта] }
+      - { key: portable-power-station, n: [Portable power station, Портативная электростанция, Нерӯгоҳи сайёр] }
+  - key: mower-kind
+    family: P1
+    type: single
+    n: [Kind of mower, Вид газонокосилки, Навъи майсадарав]
+    values:
+      - { key: rotary-mower, n: [Rotary mower, Роторная газонокосилка, Майсадарави роторӣ] }
+      - { key: self-propelled-mower, n: [Self-propelled mower, Самоходная газонокосилка, Майсадарави худгард] }
+      - { key: robot-mower, n: [Robot mower, Робот-газонокосилка, Робот-майсадарав] }
+      - { key: ride-on-mower, n: [Ride-on mower, Садовый трактор (райдер), Трактори боғӣ (райдер)] }
+  - key: trimmer-kind
+    family: P1
+    type: single
+    n: [Kind of machine, Вид техники, Навъи техника]
+    values:
+      - { key: grass-trimmer, n: [Grass trimmer, Триммер, Триммер] }
+      - { key: brush-cutter, n: [Brush cutter, Мотокоса, Мотокоса] }
+      - { key: hedge-trimmer, n: [Hedge trimmer, Кусторез, Буттабур] }
+      - { key: trimmer-line, n: [Trimmer line & heads, Леска и катушки, Ришта ва ғалтакҳо] }
+  - key: chainsaw-kind
+    family: P1
+    type: single
+    n: [Saw or part, Пила или комплектующие, Арра ё қисмҳо]
+    values:
+      - { key: petrol-chainsaw, n: [Petrol chainsaw, Бензопила, Арраи бензинӣ] }
+      - { key: electric-chainsaw, n: [Electric chainsaw, Электропила, Арраи барқӣ] }
+      - { key: saw-chain, n: [Saw chain & bar, Цепь и шина, Занҷир ва шина] }
+  - key: cultivator-kind
+    family: P1
+    type: single
+    n: [Kind of machine, Вид техники, Навъи техника]
+    values:
+      - { key: cultivator, n: [Cultivator, Культиватор, Култиватор] }
+      - { key: walk-behind-tractor, n: [Walk-behind tractor (motoblock), Мотоблок, Мотоблок] }
+      - { key: motoblock-attachment, n: ["Attachment (plough, trailer)", "Навесное оборудование (плуг, прицеп)", "Таҷҳизоти овезон (плуг, прицеп)"] }
+      - { key: earth-auger, n: [Earth auger, Мотобур, Мотобур] }
+  - key: shed-kind
+    family: P1
+    type: single
+    n: [Kind of building, Вид постройки, Навъи иморат]
+    values:
+      - { key: garden-shed, n: [Garden shed, Хозблок, Анборхона] }
+      - { key: garden-house, n: [Garden house & cabin, Садовый домик и бытовка, Хонаи боғӣ ва вагонча] }
+      - { key: outdoor-toilet, n: [Outdoor toilet, Дачный туалет, Ҳоҷатхонаи берунӣ] }
+      - { key: storage-box-outdoor, n: [Outdoor storage box, Уличный сундук, Сандуқи берунӣ] }
+  - key: gazebo-kind
+    family: P1
+    type: single
+    n: [Kind of structure, Вид постройки, Навъи иморат]
+    values:
+      - { key: gazebo, n: [Gazebo, Беседка, Айвонча] }
+      - { key: pergola, n: [Pergola & arch, Пергола и арка, Пергола ва арка] }
+      - { key: trellis, n: [Trellis, Шпалера, Шпалера] }
+  - key: greenhouse-kind
+    family: P1
+    type: single
+    n: [Kind of greenhouse, Вид теплицы, Навъи гармхона]
+    values:
+      - { key: arch-greenhouse, n: [Arched greenhouse, Арочная теплица, Гармхонаи камонӣ] }
+      - { key: gable-greenhouse, n: [Gable greenhouse, Теплица «домик», Гармхонаи хонашакл] }
+      - { key: cold-frame, n: [Cold frame & mini greenhouse, Парник и мини-теплица, Парник ва гармхонаи хурд] }
+  - key: awning-kind
+    family: P1
+    type: single
+    n: [Kind of awning, Вид навеса, Навъи соябон]
+    values:
+      - { key: retractable-awning, n: [Retractable awning, Маркиза, Маркиза] }
+      - { key: door-canopy, n: [Door canopy, Козырёк над входом, Соябони даромадгоҳ] }
+  - key: snow-tool-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: snow-shovel, n: [Snow shovel, Лопата для снега, Бели барф] }
+      - { key: snow-pusher, n: [Snow pusher & scraper, Движок и скрепер для снега, Барфтела ва скрепер] }
+      - { key: ice-chopper, n: [Ice chopper, Ледоруб (скалка), Яхшикан] }
+      - { key: roof-rake, n: [Roof snow rake, Скребок для крыши, Харошаки бом] }
+  - key: de-icer-kind
+    family: P1
+    type: single
+    n: [Kind of product, Вид средства, Навъи восита]
+    values:
+      - { key: rock-salt, n: [Rock salt, Техническая соль, Намаки техникӣ] }
+      - { key: de-icing-reagent, n: [De-icing reagent, Противогололёдный реагент, Реагенти зидди ях] }
+      - { key: grit-sand, n: [Grit & sand, Песко-соляная смесь, Омехтаи регу намак] }
+      - { key: ice-melt-spray, n: [De-icer spray, Размораживатель (спрей), Яхобкунак (пошанда)] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -3165,6 +3395,8 @@ labels:
       - { key: cotton, n: [Cotton, Хлопок, Пахта] }
       - { key: linen, n: [Linen, Лён, Зағир] }
       - { key: bamboo, n: [Bamboo, Бамбук, Бамбук] }
+      - { key: rattan, n: [Rattan (artificial), Ротанг (искусственный), Ротанг (сунъӣ)] }
+      - { key: polycarbonate, n: [Polycarbonate, Поликарбонат, Поликарбонат] }
   - key: material-grade
     family: P2
     type: single
@@ -3308,6 +3540,8 @@ labels:
       - { key: electricity, n: [Electricity, Электричество, Барқ] }
       - { key: solid-fuel, n: ["Solid fuel (wood, coal)", "Твёрдое топливо (дрова, уголь)", "Сӯзишвории сахт (ҳезум, ангишт)"] }
       - { key: diesel, n: [Diesel, Дизельное топливо, Сӯзишвории дизелӣ] }
+      - { key: petrol, n: [Petrol, Бензин, Бензин] }
+      - { key: charcoal, n: [Charcoal, Древесный уголь, Ангишти чӯб] }
   - key: glass-unit
     family: P2
     type: single
@@ -4469,6 +4703,25 @@ labels:
     type: number
     unit: m
     n: [Tree height, Высота ёлки, Баландии арча]
+  - key: working-width
+    family: P5
+    type: number
+    unit: mm
+    n: [Working width, Ширина захвата, Паҳнии кор]
+  - key: engine-type
+    family: P5
+    type: single
+    n: [Engine, Двигатель, Муҳаррик]
+    values:
+      - { key: two-stroke, n: [Two-stroke, Двухтактный, Дутакта] }
+      - { key: four-stroke, n: [Four-stroke, Четырёхтактный, Чортакта] }
+  - key: starter-type
+    family: P5
+    type: single
+    n: [Start, Запуск, Оғоз]
+    values:
+      - { key: recoil-start, n: [Recoil (pull) start, Ручной стартер, Стартери дастӣ] }
+      - { key: electric-start, n: [Electric start, Электростартер, Стартери барқӣ] }
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard

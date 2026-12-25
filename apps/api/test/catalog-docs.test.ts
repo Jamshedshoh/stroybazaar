@@ -75,7 +75,9 @@ describe("the generated catalog documents", () => {
     // An industrial category merged into a home one counts as the home category's batch-3 groups.
     expect(coverage).toMatch(/\| Hardware \| `hardware` \| 3 \(industrial groups\) \| \d+ \| written, awaiting approval \|/);
     expect(coverage).toMatch(/\| Abrading & Polishing \| `abrading-polishing` \| 3 \| \d+ \| written, awaiting approval \|/);
-    expect(coverage).toMatch(/\| Snow & Ice Removal \| — \| planned, batch 5 \| 0 \| planned \|/);
+    // Batch 5 wrote the last source categories: no gaps are left.
+    expect(coverage).toContain("0 planned for a later batch (the gaps)");
+    expect(coverage).not.toContain("| planned |");
   });
 
   it("matches the committed docs/catalog (run pnpm catalog:docs after changing the catalog)", () => {

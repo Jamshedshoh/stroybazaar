@@ -344,12 +344,37 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of decoration | `tree-decoration-kind` | single choice | — | Baubles, Tinsel, Tree topper, Decoration set | no | 0 | 0 |  |
 | Kind of lights | `festive-light-kind` | single choice | — | String lights, Curtain lights, Net lights, Icicle & fringe lights, Light figure & motif | no | 0 | 0 |  |
 | Kind of item | `party-kind` | single choice | — | Gift wrap & bags, Balloons, Costumes & masks, Sparklers & party poppers, Wreaths, garlands & window décor | no | 0 | 0 |  |
+| Kind of tool | `digging-tool-kind` | single choice | — | Shovel & spade, Garden fork, Rake, Hoe & mattock (ketmen), Hand trowel & weeder, Replacement handle | no | 0 | 0 |  |
+| Kind of tool | `pruning-tool-kind` | single choice | — | Pruner (secateurs), Loppers, Hedge shears, Pruning saw, Sickle & scythe, Axe & hatchet | no | 0 | 0 |  |
+| Kind of seeds | `seed-kind` | single choice | — | Vegetable seeds, Flower seeds, Lawn seed, Bulbs & tubers, Herb seeds | no | 0 | 0 |  |
+| Kind of plant | `plant-kind` | single choice | — | Fruit tree, Ornamental tree & conifer, Shrub & rose, Vegetable seedlings, Houseplant | no | 0 | 0 |  |
+| Kind of product | `soil-kind` | single choice | — | Potting soil, Peat & compost, Mulch & bark, Expanded clay & drainage | no | 0 | 0 |  |
+| Kind of fertiliser | `fertiliser-kind` | single choice | — | Mineral (NPK), Organic, Nitrogen (urea, saltpetre), Growth stimulant | no | 0 | 0 |  |
+| Kind of product | `pest-control-kind` | single choice | — | Insecticide, Fungicide, Herbicide (weed killer), Rodent control, Garden sprayer | no | 0 | 0 |  |
+| Kind of item | `pot-kind` | single choice | — | Flower pot, Planter & window box, Seed tray & cassette, Greenhouse film & fleece, Plant support & ties | no | 0 | 0 |  |
+| Kind of furniture | `garden-furniture-kind` | single choice | — | Garden furniture set, Garden chair & lounger, Garden table, Garden bench, Tapchan (garden daybed) | no | 0 | 0 |  |
+| Kind of grill | `grill-kind` | single choice | — | Mangal (charcoal barbecue), Kettle & charcoal grill, Gas grill, Electric grill, Smoker, Kazan & outdoor stove | no | 0 | 0 |  |
+| Kind of item | `grill-accessory-kind` | single choice | — | Charcoal & briquettes, Firelighters & lighter fluid, Skewers & grill grates, Grill tools & covers | no | 0 | 0 |  |
+| Kind of shade | `shade-kind` | single choice | — | Patio umbrella, Shade sail & net, Pop-up canopy | no | 0 | 0 |  |
+| Kind of item | `swing-kind` | single choice | — | Hammock, Garden swing, Kids' play set & sandpit, Paddling & frame pool | no | 0 | 0 |  |
+| Kind of item | `camping-kind` | single choice | — | Tent, Folding chair & table, Cool box & bag, Camping stove & gas cartridge | no | 0 | 0 |  |
+| Kind of generator | `generator-kind` | single choice | — | Petrol generator, Diesel generator, Gas & dual-fuel generator, Portable power station | no | 0 | 0 |  |
+| Kind of mower | `mower-kind` | single choice | — | Rotary mower, Self-propelled mower, Robot mower, Ride-on mower | no | 0 | 0 |  |
+| Kind of machine | `trimmer-kind` | single choice | — | Grass trimmer, Brush cutter, Hedge trimmer, Trimmer line & heads | no | 0 | 0 |  |
+| Saw or part | `chainsaw-kind` | single choice | — | Petrol chainsaw, Electric chainsaw, Saw chain & bar | no | 0 | 0 |  |
+| Kind of machine | `cultivator-kind` | single choice | — | Cultivator, Walk-behind tractor (motoblock), Attachment (plough, trailer), Earth auger | no | 0 | 0 |  |
+| Kind of building | `shed-kind` | single choice | — | Garden shed, Garden house & cabin, Outdoor toilet, Outdoor storage box | no | 0 | 0 |  |
+| Kind of structure | `gazebo-kind` | single choice | — | Gazebo, Pergola & arch, Trellis | no | 0 | 0 |  |
+| Kind of greenhouse | `greenhouse-kind` | single choice | — | Arched greenhouse, Gable greenhouse, Cold frame & mini greenhouse | no | 0 | 0 |  |
+| Kind of awning | `awning-kind` | single choice | — | Retractable awning, Door canopy | no | 0 | 0 |  |
+| Kind of tool | `snow-tool-kind` | single choice | — | Snow shovel, Snow pusher & scraper, Ice chopper, Roof snow rake | no | 0 | 0 |  |
+| Kind of product | `de-icer-kind` | single choice | — | Rock salt, De-icing reagent, Grit & sand, De-icer spray | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
 | Label | Key | Field type | Unit | Values | Suggestions | Subgroups | Filter in | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone), Copper, High-speed steel (HSS), Carbide, Bimetal, Microfibre, Cotton, Linen, Bamboo | yes | 28 | 26 |  |
+| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone), Copper, High-speed steel (HSS), Carbide, Bimetal, Microfibre, Cotton, Linen, Bamboo, Rattan (artificial), Polycarbonate | yes | 28 | 26 |  |
 | Steel grade | `material-grade` | single choice | — | St3, 25G2S, 35GS, AISI 201, AISI 304, AISI 430 | yes | 4 | 3 |  |
 | Composition | `composition` | single choice | — | Unreinforced, Reinforced, Fibreglass-reinforced, Aluminium-reinforced | no | 2 | 1 |  |
 | Mineral additives | `cement-additives` | single choice | — | None (D0), Up to 5% (D5), Up to 20% (D20) | no | 1 | 1 | Share of mineral additives as GOST 10178 marks it (D0 is none). |
@@ -360,7 +385,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Treatment | `wood-treatment` | single choice | — | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood), Pressure-treated | no | 4 | 4 |  |
 | Base | `paint-base` | single choice | — | Acrylic (water-based), Latex (water-based), PVA (water-based), Alkyd, Oil, Epoxy, Polyurethane, Silicone, Silicate, Nitrocellulose | no | 5 | 5 |  |
 | Chemistry | `battery-chemistry` | single choice | — | Alkaline, Lithium, NiMH, Lithium-ion, AGM, Gel, LiFePO₄ | no | 0 | 0 |  |
-| Fuel | `fuel-type` | single choice | — | Natural gas, Bottled gas (LPG), Electricity, Solid fuel (wood, coal), Diesel | no | 0 | 0 |  |
+| Fuel | `fuel-type` | single choice | — | Natural gas, Bottled gas (LPG), Electricity, Solid fuel (wood, coal), Diesel, Petrol, Charcoal | no | 0 | 0 |  |
 | Glazing | `glass-unit` | single choice | — | Double glazing (one chamber), Triple glazing (two chambers), Energy-saving | no | 0 | 0 |  |
 | Glass | `door-glazing` | single choice | — | Solid (no glass), With glass | no | 0 | 0 |  |
 | Seal material | `seal-material` | single choice | — | NBR (oil-resistant rubber), FKM (Viton), EPDM, Silicone, PTFE, Paronite, Graphite | no | 0 | 0 |  |
@@ -549,6 +574,9 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Seats | `seats` | single choice | — | 1, 2, 3, 4, 6, 8 | no | 0 | 0 |  |
 | Operation | `operation-type` | single choice | — | Chain, Cord, Spring (cordless), Motorised | no | 0 | 0 |  |
 | Tree height | `tree-height` | number | m | — | no | 0 | 0 |  |
+| Working width | `working-width` | number | mm | — | no | 0 | 0 |  |
+| Engine | `engine-type` | single choice | — | Two-stroke, Four-stroke | no | 0 | 0 |  |
+| Start | `starter-type` | single choice | — | Recoil (pull) start, Electric start | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 

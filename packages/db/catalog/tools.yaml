@@ -1,6 +1,6 @@
 # Tools (batch 1). The old Tools category (`tools`) plus the general hand tools of Industrial "Hand Tools".
-# Multimeters and testers belong to Measuring & Inspecting (batch 3), welding to Fabricating (batch 3),
-# generators and chainsaws to Outdoor Power Equipment (batch 5): see CHANGELOG.md.
+# Multimeters and testers belong to Electrical; welding goes to Fabricating (batch 3) and generators and chainsaws
+# to Outdoor Power Equipment (batch 5), each with a shortcut from here. See CHANGELOG.md.
 batch: 1
 review: [tj]
 category: { key: tools, n: [Tools, Инструменты, Асбобҳо], icon: hammer }
@@ -265,6 +265,8 @@ groups:
   - { shortcut: fabricating, key: tools-welding, n: [Welding & soldering, Сварка и пайка, Кафшеркунӣ ва лаҳимкунӣ], batch: 3 }
 
   - { shortcut: safety-supplies, key: tools-safety-gear, n: [Apparel & safety gear, Спецодежда и СИЗ, Либоси махсус ва воситаҳои муҳофизат], batch: 4 }
+
+  - { shortcut: outdoor-power-equipment, key: tools-outdoor-power, n: [Generators & garden machines, Генераторы и садовая техника, Генераторҳо ва техникаи боғӣ], batch: 5 }
 
   - key: tools-other
     n: [Other tools, Другой инструмент, Дигар асбобҳо]

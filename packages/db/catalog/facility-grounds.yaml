@@ -51,6 +51,14 @@ groups:
           - { label: color, filter: true, values: [yellow, red, white, black, green] }
           - { label: glow-in-dark, filter: true }
 
+  - key: grounds-links
+    n: [Garden & snow, Сад и уборка снега, Боғ ва барфтозакунӣ]
+    icon: trees
+    batch: 5
+    subgroups:
+      - { shortcut: lawn-garden, key: grounds-lawn-garden, n: [Lawn & garden, Сад и огород, Боғу полиз] }
+      - { shortcut: snow-ice-removal, key: grounds-snow-ice, n: [Snow & ice removal, Уборка снега и льда, Тоза кардани барф ва ях] }
+
   - key: facility-grounds-other
     n: [Other facility supplies, Другие товары для территории, Дигар молҳо барои ҳудуд]
     icon: package

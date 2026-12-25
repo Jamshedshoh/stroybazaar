@@ -1,7 +1,7 @@
 # Coverage and gaps
 
-Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 38 written and
-awaiting approval, 5 planned for a later batch (the gaps). Batches and placement are in changelog.md.
+Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 43 written and
+awaiting approval, 0 planned for a later batch (the gaps). Batches and placement are in changelog.md.
 A category in both source lists is counted once per list it appears in.
 
 ## A. Industrial & MRO Supplies
@@ -53,18 +53,18 @@ A category in both source lists is counted once per list it appears in.
 | Hardware | `hardware` | 2 | 20 | written, awaiting approval |
 | Heating & Cooling | `heating-cooling` | 2 | 21 | written, awaiting approval |
 | Kitchen | `kitchen` | 2 | 6 | written, awaiting approval |
-| Lawn & Garden Centre | — | planned, batch 5 | 0 | planned |
+| Lawn & Garden Centre | `lawn-garden` | 5 | 9 | written, awaiting approval |
 | Lighting & Ceiling Fans | `lighting` | 2 | 16 | written, awaiting approval |
 | Lumber & Composites | `timber` | 1 | 8 | in the catalog |
-| Outdoor Living & Patio | — | planned, batch 5 | 0 | planned |
-| Outdoor Power Equipment | — | planned, batch 5 | 0 | planned |
+| Outdoor Living & Patio | `outdoor-living` | 5 | 7 | written, awaiting approval |
+| Outdoor Power Equipment | `outdoor-power-equipment` | 5 | 8 | written, awaiting approval |
 | Paint | `paint` | 1 | 11 | in the catalog |
 | Plumbing | `plumbing` | 1 | 23 | in the catalog |
-| Sheds & Outdoor Structures | — | planned, batch 5 | 0 | planned |
+| Sheds & Outdoor Structures | `sheds-outdoor-structures` | 5 | 6 | written, awaiting approval |
 | Storage & Organization | `storage-organization` | 5 | 5 | written, awaiting approval |
 | Smart Home | `smart-home` | 5 | 4 | written, awaiting approval |
 | Tools | `tools` | 1 | 27 | in the catalog |
-| Snow & Ice Removal | — | planned, batch 5 | 0 | planned |
+| Snow & Ice Removal | `snow-ice-removal` | 5 | 4 | written, awaiting approval |
 
 ## The catalog's categories
 

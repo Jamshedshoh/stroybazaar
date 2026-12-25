@@ -236,6 +236,8 @@ groups:
 
   - { shortcut: light-bulbs, key: electrical-light-bulbs, n: [Light bulbs, Лампы, Лампаҳо], batch: 2 }
 
+  - { shortcut: generators, key: electrical-generators, n: [Generators, Генераторы, Генераторҳо], batch: 5 }
+
   - key: electrical-other
     n: [Other electrical, Другая электрика, Дигар маҳсулоти барқӣ]
     icon: package

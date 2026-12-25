@@ -20,7 +20,7 @@ Batch 1 is written and decided. Later batches are **planned**: the placement sho
 | 2 | Bath, Kitchen, Doors & Windows, Hardware, Heating & Cooling, Lighting & Ceiling Fans; and the live categories' missing subcategories (see *Additions to the live categories*) | Written; awaiting the owner's review (`pnpm catalog:docs --batches 1,2`) |
 | 3 | Industrial core: Fastening & Joining; Pipe, Tubing, Hose & Fittings; Electrical Power & Control; Flow & Level Control; Pressure & Temperature Control; Power Transmission; Raw Materials; Sealing; Lubricating; Abrading & Polishing; Sawing & Cutting; Measuring & Inspecting; Fabricating; and the industrial parts of Hand Tools, Hardware, Heating & Cooling and Lighting, as groups of Tools, Hardware, Heating & Cooling and Lighting & Ceiling Fans | Written; awaiting the owner's review (`pnpm catalog:docs --batches 1,2,3`) |
 | 4 | Industrial supplies: Safety Supplies, Material Handling, Pulling & Lifting, Suspending, Filtering, Shipping, Office Supplies & Signs, Furniture & Storage, Facility & Grounds | Written; awaiting the owner's review (`pnpm catalog:docs --batches 1,2,3,4`) |
-| 5 | Home and outdoor living: Appliances, Blinds & Window Coverings, Christmas, Cleaning (with the janitorial half of Plumbing & Janitorial), Décor & Furniture, Lawn & Garden Centre, Outdoor Living & Patio, Outdoor Power Equipment, Sheds & Outdoor Structures, Storage & Organization, Smart Home, Snow & Ice Removal | Written except Lawn & Garden, Outdoor Living & Patio, Outdoor Power Equipment, Sheds & Outdoor Structures and Snow & Ice Removal (planned) |
+| 5 | Home and outdoor living: Appliances, Blinds & Window Coverings, Christmas, Cleaning (with the janitorial half of Plumbing & Janitorial), Décor & Furniture, Lawn & Garden Centre, Outdoor Living & Patio, Outdoor Power Equipment, Sheds & Outdoor Structures, Storage & Organization, Smart Home, Snow & Ice Removal | Written; awaiting the owner's review (`pnpm catalog:docs --batches 1,2,3,4,5`) |
 
 ## A. Industrial & MRO Supplies
 
@@ -31,7 +31,7 @@ The first source list. Its categories join the home list's in one list of catego
 | Abrading & Polishing | Category `abrading-polishing`: sanding belts and rolls, grinding wheels and points, polishing. Shortcut group to the cutting and grinding discs and sanding sheets in Tools. | 3 | Discs and sheets for hand-held power tools are bought with the tools, so Tools owns them. |
 | Electrical Power & Control | Category `electrical-power-control`: contactors and starters, drives, relays and timers, control devices, sensors, transformers, industrial plugs and sockets. Shortcut groups to the power cable, circuit protection and distribution boards in Electrical. | 3 | Sits beside Electrical. Cable and breakers are the same products for homes and industry, so Electrical owns them. |
 | Fabricating | Category `fabricating`: welding machines, electrodes and wire, gas welding and cutting, soldering, welding protection and accessories. | 3 | Welding is its own trade. Tools gets a shortcut group to it. |
-| Facility & Grounds | Category `facility-grounds`: entrance matting, traffic and parking control, spill control and floor marking. Shortcut groups to Lawn & Garden and Snow & Ice Removal come with batch 5, their batch. | 4 | Keeps facility upkeep together; garden and snow products live in the home categories where most buyers look. |
+| Facility & Grounds | Category `facility-grounds`: entrance matting, traffic and parking control, spill control and floor marking; a shortcut group to Lawn & Garden and Snow & Ice Removal joins it in batch 5. | 4 | Keeps facility upkeep together; garden and snow products live in the home categories where most buyers look. |
 | Fastening & Joining | Category `fastening-joining`: screws, bolts, nuts and washers, threaded rod, anchors and wall plugs, nails, rivets and staples. | 3 | The single owner of fasteners. Home Hardware gets a shortcut group to it. |
 | Filtering | Category `filtering`: HVAC filters, compressed-air filters, industrial liquid filters. Shortcut to the household water filters in Plumbing. | 4 | Household water filters are sold by plumbing suppliers, so Plumbing owns them; Heating & Cooling leads here for HVAC filters. |
 | Flow & Level Control | Category `flow-level-control`: industrial valves, solenoid and actuated valves, process pumps, water and flow meters, level switches. Shortcut groups to the valves and water pumps in Plumbing. | 3 | Household water valves and pumps belong to Plumbing; industrial process equipment stays here. |
@@ -75,18 +75,18 @@ The second source list. Its building-trade categories come first in the navigati
 | Hardware | Category `hardware`: door, window, cabinet and gate hardware, brackets and timber connectors, hooks, padlocks and safes, mailboxes; a shortcut group to Fastening & Joining and the industrial hardware join it in batch 3. | 2 | Same name in both lists, so one category. |
 | Heating & Cooling | Category `heating-cooling`: air conditioning, heating systems (boilers, radiators, underfloor heating, thermostats), heaters and fireplaces, ventilation, air quality, fans; the industrial heating and cooling joins it in batch 3. | 2 | Same name in both lists, so one category. |
 | Kitchen | Category `kitchen`: kitchen furniture, countertops and splashbacks, kitchen storage, sink accessories. Shortcuts to the sinks, taps and water filters in Plumbing and the cabinet hardware in Hardware. | 2 | Same reason as Bath. Cooking appliances come with Appliances (batch 5). |
-| Lawn & Garden Centre | Renamed **Lawn & Garden**. Category: garden tools, watering and irrigation, plants and seeds, fertilizers, fencing for gardens. | planned, batch 5 | "Centre" is a store-section word. |
+| Lawn & Garden Centre | Renamed **Lawn & Garden**. Category `lawn-garden`: garden tools, seeds, bulbs and plants, soil, fertilisers and pest control, pots, planters and greenhouse supplies. Shortcut group to the watering and irrigation in Plumbing, the fencing in Building Materials and the wheelbarrows in Tools. | 5 | "Centre" is a store-section word. Watering is sold by plumbing suppliers, so Plumbing owns it (batch 2). |
 | Lighting & Ceiling Fans | Category `lighting`: light bulbs and smart lighting, indoor lights, LED strips, outdoor lights, ceiling fans, lighting parts; the industrial Lighting joins it in batch 3. | 2 | Lighting is in both lists, so one category. |
 | Lumber & Composites | Category `timber`: lumber and boards, beams, sheet goods (plywood, OSB, MDF, chipboard), mouldings, composite decking. | 1 | The old Timber category; its id is kept so old links work. |
-| Outdoor Living & Patio | Category. Patio furniture, grills, shade, outdoor heating. | planned, batch 5 | No overlap. |
-| Outdoor Power Equipment | Category. Generators, lawn mowers, trimmers, chainsaws, pressure washers. | planned, batch 5 | Tools gets a shortcut group to generators once batch 5 is approved. |
+| Outdoor Living & Patio | Category `outdoor-living`: garden furniture, grills, mangals and accessories, umbrellas and shade, hammocks, swings and pools, camping. Shortcut group to the outdoor heaters in Heating & Cooling and the outdoor lighting in Lighting & Ceiling Fans. | 5 | No overlap. |
+| Outdoor Power Equipment | Category `outdoor-power-equipment`: generators, lawn mowers, trimmers and brush cutters, chainsaws, cultivators and walk-behind tractors, pressure washers and blowers. Shortcut to the snow blowers in Snow & Ice Removal. | 5 | Electrical gets a shortcut to generators and Tools a shortcut group to the category. |
 | Paint | Category `paint`: interior and exterior paint, primers, enamels, varnishes and stains, spray paint, painting tools and supplies. | 1 | The old Paint category. |
 | Plumbing | Category `plumbing`: pipes and fittings, valves, plumbing fixtures (toilets, sinks, bathtubs, showers, faucets), water heaters, pumps, water treatment, drainage and sewerage. | 1 | The old Plumbing category, plus the plumbing half of Plumbing & Janitorial. Fixtures are here for the reason given under Bath. |
-| Sheds & Outdoor Structures | Category. Sheds, gazebos, greenhouses, carports. | planned, batch 5 | No overlap. |
+| Sheds & Outdoor Structures | Category `sheds-outdoor-structures`: sheds and garden buildings, gazebos and pergolas, greenhouses, carports and awnings. | 5 | No overlap. Doors & Windows leads here for awnings. |
 | Storage & Organization | Category `storage-organization`: boxes and baskets, closet and wardrobe systems, garage and wall storage, laundry and drying. Shortcut group to the shelving in Furniture & Storage and the kitchen storage in Kitchen. | 5 | Heavy shelving lives in the industrial category. |
 | Smart Home | Category `smart-home`: smart switches, plugs and curtain motors, hubs and smart speakers, smart sensors. Shortcut group to the security systems in Electrical, the smart lighting in Lighting & Ceiling Fans, the locks in Hardware and the thermostats in Heating & Cooling. | 5 | Ordinary switches and sockets, cameras and alarms are Electrical's; smart bulbs are Lighting's; a smart lock is a lock and a Wi-Fi thermostat a thermostat. |
 | Tools | Category `tools`: power tools, hand tools, measuring and layout tools, power-tool accessories (blades, discs, bits), building-site equipment (concrete mixers, plate compactors, air compressors, wheelbarrows, ladders), tool storage. | 1 | The old Tools category, plus the general hand tools of Hand Tools. |
-| Snow & Ice Removal | Category. Snow shovels and pushers, snow blowers, de-icers. | planned, batch 5 | Winters in the mountain regions make it a real need; kept as its own category. |
+| Snow & Ice Removal | Category `snow-ice-removal`: snow shovels and ice tools, snow blowers, de-icers and grit. | 5 | Winters in the mountain regions make it a real need; kept as its own category. |
 
 ## Additions to the live categories
 
@@ -120,7 +120,7 @@ The owner's store list (2026-12-25) names subcategories the batch 1 files did no
 | Electrical › Home Electronics | Group Home electronics (TV mounts and antennas; HDMI, USB and audio cables). | 2 | — |
 | Electrical › Electrical Tools & Accessories | Group Electrical tools & testers (testers and multimeters; strippers and crimpers). | 2 | — |
 | Electrical › Light Bulbs | Shortcut group to the light bulbs in Lighting & Ceiling Fans. | 2 | Lighting owns lamps. |
-| Electrical › Generators | Outdoor Power Equipment. | planned, batch 5 | A shortcut from Electrical comes with batch 5. |
+| Electrical › Generators | Shortcut to Outdoor Power Equipment's generators. | 5 | — |
 | Electrical › Holiday Power Essentials | Extension leads & adapters. | 1 | A store promotion, not a section. |
 | Electrical › Dimmers, Switches & Outlets, Wall Plates, Electrical Boxes, Conduit & Fittings, Extension Cords & Surge Protectors, Power Distribution, Wire | Groups of Electrical. | 1 | — |
 | Plumbing › Watering & Irrigation | Group Watering & irrigation (garden hoses; drip irrigation; sprinklers and timers). | 2 | Lawn & Garden (batch 5) gets a shortcut to it. |
@@ -138,7 +138,7 @@ The owner's store list (2026-12-25) names subcategories the batch 1 files did no
 | Tools › Air Tools & Compressors | Building-site equipment (air compressors). | 1 | — |
 | Tools › Apparel & Safety Gear | Shortcut group to Safety Supplies. | 4 | Safety Supplies owns protective gear. |
 | Tools › Welding & Soldering | Shortcut group to Fabricating. | 3 | Fabricating owns welding. |
-| Tools › Generators | Outdoor Power Equipment. | planned, batch 5 | — |
+| Tools › Generators | Shortcut group to Outdoor Power Equipment. | 5 | — |
 | Tools › Power Tools, Power Tool Accessories, Hand Tools, Tool Storage | Groups of Tools. | 1 | — |
 | Shop All, Gift Cards, Holiday Tool Deals, Tools Savings, Paint Selector, Need Help building your Deck & Fence? | Not catalog sections. | — | Store links, not products. |
 
@@ -207,7 +207,7 @@ Where the store list's sections of the batch 2 categories went. Every category a
 | Doors & Windows › Door Hardware, Window Hardware | Shortcut groups to Hardware. | 2 | Hardware owns them. |
 | Doors & Windows › Door & Window Moulding | Frames, casings and extensions with the interior doors; decorative mouldings in Building Materials. | 2 | Door casings are sold with the doors. |
 | Doors & Windows › Window Coverings | Shortcut group to Blinds & Window Coverings. | 5 | — |
-| Doors & Windows › Awnings | Sheds & Outdoor Structures. | planned, batch 5 | Listed there too. |
+| Doors & Windows › Awnings | Shortcut to Sheds & Outdoor Structures' awnings. | 5 | Listed there too. |
 | Doors & Windows › Custom Doors & Windows Consultation | Not a catalog section. | — | A service. |
 
 ## The categories sold before the catalog

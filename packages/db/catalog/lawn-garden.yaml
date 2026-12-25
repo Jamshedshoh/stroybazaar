@@ -1,0 +1,89 @@
+# Lawn & Garden (batch 5; the brief's "Lawn & Garden Centre"). Garden tools, plants and seeds, soil and fertilisers, pest
+# control, pots and planters. Watering is Plumbing's, garden fencing Building Materials' and wheelbarrows Tools' (shortcuts).
+batch: 5
+review: [tj]
+category: { key: lawn-garden, n: [Lawn & Garden, Сад и огород, Боғу полиз], icon: sprout }
+groups:
+  - key: garden-tools
+    n: [Garden tools, Садовый инвентарь, Асбобҳои боғ]
+    icon: shovel
+    subgroups:
+      - key: digging-tools
+        n: ["Shovels, spades & rakes", "Лопаты, вилы и грабли", "Белҳо, чангакҳо ва хаскашакҳо"]
+        labels:
+          - { label: digging-tool-kind, req: recommended, filter: true }
+          - { label: length, filter: true }
+          - { label: material, filter: true, values: [steel, stainless-steel, aluminium, wood] }
+      - key: cutting-garden-tools
+        n: ["Pruners, shears & saws", "Секаторы, ножницы и пилы", "Секаторҳо, қайчиҳо ва арраҳо"]
+        labels:
+          - { label: pruning-tool-kind, req: recommended, filter: true }
+          - { label: length, filter: true }
+          - { label: material, filter: true, values: [steel, stainless-steel, aluminium] }
+
+  - key: plants-seeds
+    n: ["Plants, seeds & bulbs", "Растения, семена и луковицы", "Растаниҳо, тухмиҳо ва пиёзакҳо"]
+    icon: flower
+    subgroups:
+      - key: seeds-bulbs
+        n: [Seeds & bulbs, Семена и луковицы, Тухмиҳо ва пиёзакҳо]
+        labels:
+          - { label: seed-kind, req: recommended, filter: true }
+          - { label: package-weight, filter: true }
+      - key: live-plants
+        n: [Plants & seedlings, Саженцы и рассада, Ниҳолҳо ва кӯчатҳо]
+        labels:
+          - { label: plant-kind, req: recommended, filter: true }
+          - { label: height, filter: true }
+          - { label: frost-resistant, filter: true }
+
+  - key: soil-fertilisers
+    n: ["Soil, fertilisers & pest control", "Грунт, удобрения и защита растений", "Хок, нурӣ ва ҳифзи растаниҳо"]
+    icon: leaf
+    subgroups:
+      - key: soil-mulch
+        n: [Soil & mulch, Грунт и мульча, Хок ва мулча]
+        labels:
+          - { label: soil-kind, req: recommended, filter: true }
+          - { label: volume, req: recommended, filter: true }
+          - { label: package-weight, filter: true }
+      - key: fertilisers
+        n: [Fertilisers, Удобрения, Нуриҳо]
+        labels:
+          - { label: fertiliser-kind, req: recommended, filter: true }
+          - { label: package-weight, req: recommended, filter: true }
+          - { label: volume, filter: true }
+          - { label: product-form, filter: true, values: [powder, liquid] }
+      - key: pest-control
+        n: [Pest & weed control, Защита от вредителей и сорняков, Ҳифз аз ҳашарот ва алафҳои бегона]
+        labels:
+          - { label: pest-control-kind, req: recommended, filter: true }
+          - { label: volume, filter: true }
+          - { label: package-weight, filter: true }
+
+  - key: pots-planters
+    n: ["Pots, planters & greenhouse supplies", "Горшки, кашпо и товары для теплиц", "Тувакҳо, гулдонҳо ва лавозимоти гармхона"]
+    icon: flower
+    subgroups:
+      - key: pots-planters-all
+        n: ["Pots, planters & greenhouse supplies", "Горшки, кашпо и товары для теплиц", "Тувакҳо, гулдонҳо ва лавозимоти гармхона"]
+        pass: true
+        labels:
+          - { label: pot-kind, req: recommended, filter: true }
+          - { label: volume, filter: true }
+          - { label: diameter, filter: true }
+          - { label: material, filter: true, values: [pp, ceramic, polymer, wood] }
+
+  - key: garden-links
+    n: ["Watering, fencing & wheelbarrows", "Полив, ограждения и тачки", "Обёрӣ, деворҳо ва аробачаҳо"]
+    icon: droplets
+    subgroups:
+      - { shortcut: irrigation, key: garden-watering, n: [Watering & irrigation, Полив и орошение, Обёрӣ] }
+      - { shortcut: fencing-gates, key: garden-fencing, n: [Garden fencing & gates, Заборы и ворота, Деворҳо ва дарвозаҳо] }
+      - { shortcut: wheelbarrows-ladders, key: garden-wheelbarrows, n: [Wheelbarrows, Тачки, Аробачаҳои яккачарха] }
+
+  - key: lawn-garden-other
+    n: [Other garden goods, Другие товары для сада, Дигар молҳо барои боғ]
+    icon: package
+    subgroups:
+      - { key: lawn-garden-other-all, n: [Other garden goods, Другие товары для сада, Дигар молҳо барои боғ], pass: true, fallback: true }
