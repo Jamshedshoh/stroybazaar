@@ -6,6 +6,7 @@ import type { OpenAPI } from "openapi-types";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
+import { seedCatalog } from "./catalog-helpers";
 
 const app = createApp();
 const http = () => request(app);
@@ -23,7 +24,9 @@ let bothId: string;
 let bothToken: string;
 
 const productBody = {
-  categoryId: "cement",
+  productTypeId: "portland-cement",
+  unitId: "bag",
+  specs: { grade: "m400" },
   name: t("Cement M400"),
   unit: t("bag"),
   attributes: t("50 kg"),
@@ -38,6 +41,7 @@ beforeEach(async () => {
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);
 
   await prisma.category.create({ data: { id: "cement", name: t("Cement"), icon: "layers" } });
+  await seedCatalog();
   const supplierData = { location: t("Khujand"), phones: [], languages: ["ru" as const] };
   supplierId = (await prisma.supplier.create({ data: { ...supplierData, name: "Mine", status: "verified" } })).id;
   otherSupplierId = (await prisma.supplier.create({ data: { ...supplierData, name: "Other", status: "verified" } })).id;
@@ -138,9 +142,9 @@ describe("supplier-api", () => {
     const badCategory = await http()
       .post("/v1/products")
       .set(bearer(staffToken))
-      .send({ ...productBody, categoryId: "nope" })
+      .send({ ...productBody, productTypeId: "nope" })
       .expect(422);
-    expect(badCategory.body.code).toBe("UNKNOWN_CATEGORY");
+    expect(badCategory.body.code).toBe("UNKNOWN_PRODUCT_TYPE");
   });
 
   it("quotes on requests without seeing other suppliers' quotes", async () => {

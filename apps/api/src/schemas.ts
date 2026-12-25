@@ -170,6 +170,9 @@ export const Product = z
 
 export const SupplierProduct = Product.extend({
   active: z.boolean().openapi({ description: "Hidden from the catalog when false." }),
+  incomplete: z.boolean().openapi({ description: "Required specs are missing: it can't be listed until they are filled in." }),
+  typeNote: z.string().nullable(),
+  catalogNotice: z.string().nullable().openapi({ description: "A note from the catalog team; cleared when its specs are saved." }),
 }).openapi("SupplierProduct");
 
 /** Which supplier a staff member acts for; required only for staff of two or more suppliers. */
@@ -181,12 +184,28 @@ const ActingSupplierId = z.string().min(1).optional().openapi({
 
 export const ActingSupplierQuery = z.object({ supplierId: ActingSupplierId });
 
+const SpecSuggestion = z
+  .object({ label: Id("material"), text: z.string().max(100).openapi({ example: "Titanium" }) })
+  .openapi("SpecSuggestion");
+
+const ProductCatalogFields = {
+  productTypeId: z.string().min(1).optional().openapi({ example: "portland-cement", description: "Required when creating (422 `PRODUCT_TYPE_REQUIRED`)." }),
+  unitId: z.string().min(1).optional().openapi({ example: "bag", description: "Required when creating (422 `UNIT_REQUIRED`)." }),
+  specs: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .openapi({ description: "Label key to value; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs." }),
+  suggestions: z.array(SpecSuggestion).max(20).optional(),
+  typeNote: z.string().max(200).nullable().optional().openapi({ description: "Required for a fallback type (422 `TYPE_NOTE_REQUIRED`)." }),
+};
+
 export const ProductInput = z
   .object({
     supplierId: ActingSupplierId,
-    categoryId: z.string().min(1).openapi({ example: "cement" }),
+    ...ProductCatalogFields,
+    categoryId: z.string().min(1).optional().openapi({ deprecated: true, description: "Ignored: use productTypeId." }),
     name: LocalizedText,
-    unit: LocalizedText,
+    unit: LocalizedText.optional().openapi({ deprecated: true, description: "Ignored: the unit's name comes from unitId." }),
     attributes: LocalizedText,
     price: Money.positive().openapi({ example: 78 }),
     stock: z.number().int().min(0).openapi({ example: 2400 }),
@@ -195,12 +214,18 @@ export const ProductInput = z
       .array(WholesaleTier)
       .default([])
       .refine((tiers) => new Set(tiers.map((t) => t.minQty)).size === tiers.length, "Duplicate minQty in wholesaleTiers"),
+    active: z.boolean().default(true).openapi({ description: "An incomplete product is saved unlisted either way." }),
   })
   .openapi("CreateProductRequest");
 
 export const UpdateProductInput = ProductInput.omit({ supplierId: true })
   .partial()
-  .extend({ active: z.boolean().optional().openapi({ description: "Hide the product from the catalog." }) })
+  .extend({
+    active: z
+      .boolean()
+      .optional()
+      .openapi({ description: "Hide the product from the catalog; listing an incomplete one answers 422 `INCOMPLETE`." }),
+  })
   .openapi("UpdateProductRequest");
 
 export const RFQItem = z

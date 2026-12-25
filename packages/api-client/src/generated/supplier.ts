@@ -356,6 +356,145 @@ export interface paths {
         };
         trace?: never;
     };
+    "/catalog/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find product types by name
+         * @description Matches any language in any letter case. Hidden types are not offered.
+         */
+        get: {
+            parameters: {
+                query: {
+                    search: string;
+                };
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, at most 20. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductTypeMatch"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/types/{typeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a product type with the labels its products are described by */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    typeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierProductType"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the units products are sold in */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, in sort order. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SellUnit"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rfqs": {
         parameters: {
             query?: never;
@@ -812,7 +951,24 @@ export interface components {
              * @example 78
              */
             price: number;
-            unit: components["schemas"]["LocalizedText"];
+            unit: components["schemas"]["LocalizedText"] & unknown;
+            /**
+             * @description null for older products listed before product types.
+             * @example portland-cement
+             */
+            productTypeId: string | null;
+            /** @example bag */
+            unitId: string | null;
+            /** @description Label key to value key(s), number, yes/no or text. */
+            specs: {
+                [key: string]: components["schemas"]["SpecValue"];
+            };
+            /** @description Required specs are missing: it can't be listed until they are filled in. */
+            incomplete: boolean;
+            /** @description What the product is, for a catch-all (fallback) type. */
+            typeNote: string | null;
+            /** @description A note from the catalog team about this product's specs; cleared when you save its specs. */
+            catalogNotice: string | null;
             /**
              * Format: uri
              * @description A link to an image elsewhere. `media` is shown instead when set.
@@ -836,6 +992,7 @@ export interface components {
              */
             updatedAt: string;
         };
+        SpecValue: string | string[] | number | boolean;
         /** @description An image from the media library or your uploads (media-api). */
         ProductMedia: {
             id: string;
@@ -864,10 +1021,37 @@ export interface components {
             pricePerUnit: number;
         };
         CreateProductRequest: {
-            /** @example cement */
-            categoryId: string;
+            /**
+             * @description Required when creating (422 `PRODUCT_TYPE_REQUIRED`).
+             * @example portland-cement
+             */
+            productTypeId?: string;
+            /**
+             * @description Required when creating (422 `UNIT_REQUIRED`); see `GET /units`.
+             * @example bag
+             */
+            unitId?: string;
+            /**
+             * @description Label key to value: a value key (or a list of them), a number ("12,5" is read as 12.5), true/false or text. Empty values are dropped; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs.
+             * @example {
+             *       "grade": "m400",
+             *       "weight": 50
+             *     }
+             */
+            specs?: {
+                [key: string]: unknown;
+            };
+            /** @description Each becomes a value waiting for review (or the listed value with that name) and is put in `specs`. */
+            suggestions?: components["schemas"]["SpecSuggestion"][];
+            /** @description What the product is; required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
+            typeNote?: string | null;
+            /**
+             * @deprecated
+             * @description Ignored: use productTypeId.
+             */
+            categoryId?: string;
             name: components["schemas"]["LocalizedText"];
-            unit: components["schemas"]["LocalizedText"];
+            unit?: components["schemas"]["LocalizedText"] & unknown;
             attributes: components["schemas"]["LocalizedText"];
             /**
              * Format: float
@@ -884,16 +1068,53 @@ export interface components {
             /** @default [] */
             wholesaleTiers: components["schemas"]["WholesaleTier"][];
             /**
-             * @description Set to false to save without listing it yet.
+             * @description Set to false to save without listing it yet. An incomplete product is saved unlisted either way.
              * @default true
              */
             active: boolean;
         };
+        SpecSuggestion: {
+            /** @example material */
+            label: string;
+            /**
+             * @description A value that isn't in the list, for a label that allows suggestions.
+             * @example Titanium
+             */
+            text: string;
+        };
+        /** @description Send only the fields to change. A body without productTypeId, unitId, specs, suggestions or typeNote runs no catalog checks; one with them is checked against the stored values it doesn't send. */
         UpdateProductRequest: {
-            /** @example cement */
+            /**
+             * @description Required when creating (422 `PRODUCT_TYPE_REQUIRED`).
+             * @example portland-cement
+             */
+            productTypeId?: string;
+            /**
+             * @description Required when creating (422 `UNIT_REQUIRED`); see `GET /units`.
+             * @example bag
+             */
+            unitId?: string;
+            /**
+             * @description Label key to value: a value key (or a list of them), a number ("12,5" is read as 12.5), true/false or text. Empty values are dropped; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs.
+             * @example {
+             *       "grade": "m400",
+             *       "weight": 50
+             *     }
+             */
+            specs?: {
+                [key: string]: unknown;
+            };
+            /** @description Each becomes a value waiting for review (or the listed value with that name) and is put in `specs`. */
+            suggestions?: components["schemas"]["SpecSuggestion"][];
+            /** @description What the product is; required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
+            typeNote?: string | null;
+            /**
+             * @deprecated
+             * @description Ignored: use productTypeId.
+             */
             categoryId?: string;
             name?: components["schemas"]["LocalizedText"];
-            unit?: components["schemas"]["LocalizedText"];
+            unit?: components["schemas"]["LocalizedText"] & unknown;
             attributes?: components["schemas"]["LocalizedText"];
             /**
              * Format: float
@@ -909,7 +1130,74 @@ export interface components {
             mediaId?: string | null;
             /** @description Replaces all tiers when sent. */
             wholesaleTiers?: components["schemas"]["WholesaleTier"][];
+            /** @description Listing an incomplete product answers 422 `INCOMPLETE` with `details.missing`. */
             active?: boolean;
+        };
+        ProductTypeMatch: {
+            /** @example portland-cement */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            /** @description Root first, ending with the type; pass-through levels are left out. */
+            path: components["schemas"]["CatalogNodeRef"][];
+            /** @description The category's catch-all type ("Other …"): it needs a `typeNote`. */
+            fallback: boolean;
+        };
+        CatalogNodeRef: {
+            /** @example portland-cement */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+        };
+        SupplierProductType: components["schemas"]["ProductTypeMatch"] & {
+            /** @description In the order the form shows them. */
+            labels: components["schemas"]["SupplierTypeLabel"][];
+        };
+        SupplierTypeLabel: {
+            /** @example material */
+            key: string;
+            name: components["schemas"]["LocalizedText"];
+            description: components["schemas"]["LocalizedText"] & unknown;
+            /** @enum {string} */
+            family: "P1" | "P2" | "P3" | "P4" | "P5" | "P6";
+            /** @enum {string} */
+            fieldType: "single" | "multi" | "number" | "boolean" | "text";
+            /**
+             * @description For numbers.
+             * @example mm
+             */
+            unit: string | null;
+            /** @enum {string} */
+            requirement: "required" | "conditional" | "recommended" | "optional";
+            /** @description For a conditional label: it is required when this label has this value. */
+            condition: {
+                label: string;
+                value: string;
+            } | null;
+            /** @description The choices: approved values, then your own suggestions waiting for review. */
+            values: {
+                /** @example steel */
+                key: string;
+                name: components["schemas"]["LocalizedText"];
+                /** @enum {string} */
+                status: "approved" | "pending";
+            }[];
+            /** @description Whether you may suggest a value that isn't listed. */
+            allowSuggestions: boolean;
+            /** @description Buyers filter by it. */
+            filter: boolean;
+            shownOnPage: boolean;
+            sortOrder: number;
+        };
+        SellUnit: {
+            /** @example bag */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            /**
+             * @example [
+             *       "bag",
+             *       "мешок"
+             *     ]
+             */
+            aliases: string[];
         };
         RFQ: {
             /** @example rfq-1 */

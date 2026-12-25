@@ -169,13 +169,13 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Created. */
+                /** @description Created; unlisted when required specs are missing. */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Product"];
+                        "application/json": components["schemas"]["SupplierProduct"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -254,7 +254,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Product"];
+                        "application/json": components["schemas"]["SupplierProduct"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -1339,6 +1339,11 @@ export interface components {
         SupplierProduct: components["schemas"]["Product"] & {
             /** @description Hidden from the catalog when false. */
             active: boolean;
+            /** @description Required specs are missing: it can't be listed until they are filled in. */
+            incomplete: boolean;
+            typeNote: string | null;
+            /** @description A note from the catalog team; cleared when its specs are saved. */
+            catalogNotice: string | null;
         };
         CreateProductRequest: {
             /**
@@ -1346,10 +1351,30 @@ export interface components {
              * @example sup-1
              */
             supplierId?: string;
-            /** @example cement */
-            categoryId: string;
+            /**
+             * @description Required when creating (422 `PRODUCT_TYPE_REQUIRED`).
+             * @example portland-cement
+             */
+            productTypeId?: string;
+            /**
+             * @description Required when creating (422 `UNIT_REQUIRED`).
+             * @example bag
+             */
+            unitId?: string;
+            /** @description Label key to value; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs. */
+            specs?: {
+                [key: string]: unknown;
+            };
+            suggestions?: components["schemas"]["SpecSuggestion"][];
+            /** @description Required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
+            typeNote?: string | null;
+            /**
+             * @deprecated
+             * @description Ignored: use productTypeId.
+             */
+            categoryId?: string;
             name: components["schemas"]["LocalizedText"];
-            unit: components["schemas"]["LocalizedText"];
+            unit?: components["schemas"]["LocalizedText"] & unknown;
             attributes: components["schemas"]["LocalizedText"];
             /**
              * Format: float
@@ -1363,12 +1388,43 @@ export interface components {
             image?: string | null;
             /** @default [] */
             wholesaleTiers: components["schemas"]["WholesaleTier"][];
+            /**
+             * @description An incomplete product is saved unlisted either way.
+             * @default true
+             */
+            active: boolean;
+        };
+        SpecSuggestion: {
+            /** @example material */
+            label: string;
+            /** @example Titanium */
+            text: string;
         };
         UpdateProductRequest: {
-            /** @example cement */
+            /**
+             * @description Required when creating (422 `PRODUCT_TYPE_REQUIRED`).
+             * @example portland-cement
+             */
+            productTypeId?: string;
+            /**
+             * @description Required when creating (422 `UNIT_REQUIRED`).
+             * @example bag
+             */
+            unitId?: string;
+            /** @description Label key to value; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs. */
+            specs?: {
+                [key: string]: unknown;
+            };
+            suggestions?: components["schemas"]["SpecSuggestion"][];
+            /** @description Required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
+            typeNote?: string | null;
+            /**
+             * @deprecated
+             * @description Ignored: use productTypeId.
+             */
             categoryId?: string;
             name?: components["schemas"]["LocalizedText"];
-            unit?: components["schemas"]["LocalizedText"];
+            unit?: components["schemas"]["LocalizedText"] & unknown;
             attributes?: components["schemas"]["LocalizedText"];
             /**
              * Format: float
@@ -1382,7 +1438,7 @@ export interface components {
             image?: string | null;
             /** @default [] */
             wholesaleTiers: components["schemas"]["WholesaleTier"][];
-            /** @description Hide the product from the catalog. */
+            /** @description Hide the product from the catalog; listing an incomplete one answers 422 `INCOMPLETE`. */
             active?: boolean;
         };
         CatalogNodeCard: {

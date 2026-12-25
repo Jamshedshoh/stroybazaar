@@ -2,6 +2,7 @@ import { prisma } from "@stroybazaar/db";
 import { signAccessToken, signSetupToken } from "@stroybazaar/server";
 import { SignJWT } from "jose";
 import { beforeEach, describe, expect, it } from "vitest";
+import { seedCatalog } from "./catalog-helpers";
 import { bearer, http, resetDatabase, seedMarketplace } from "./helpers";
 
 let world: Awaited<ReturnType<typeof seedMarketplace>>;
@@ -9,6 +10,7 @@ let world: Awaited<ReturnType<typeof seedMarketplace>>;
 beforeEach(async () => {
   await resetDatabase();
   world = await seedMarketplace();
+  await seedCatalog();
 });
 
 describe("me", () => {
@@ -103,9 +105,10 @@ describe("catalog", () => {
 
   it("lets suppliers manage only their own products", async () => {
     const product = {
-      categoryId: "rebar",
-      name: { en: "Rebar 10 mm", ru: "Арматура 10 мм", tj: "Арматура 10 мм" },
-      unit: { en: "ton", ru: "тонна", tj: "тонна" },
+      productTypeId: "hex-bolt",
+      unitId: "piece",
+      specs: { material: "steel", thickness: 10 },
+      name: { en: "Bolt M10", ru: "Болт M10", tj: "Болт M10" },
       attributes: { en: "10 mm", ru: "10 мм", tj: "10 мм" },
       price: 9900,
       stock: 12,
@@ -139,12 +142,12 @@ describe("catalog", () => {
     expect(catalog.body.map((p: { id: string }) => p.id)).toEqual([world.rebar.id]);
   });
 
-  it("rejects unknown categories", async () => {
+  it("rejects unknown product types", async () => {
     const res = await http()
       .patch(`/v1/products/${world.cement.id}`)
       .set(bearer(world.tokens.supplierA))
-      .send({ categoryId: "nope" })
+      .send({ productTypeId: "nope", unitId: "bag" })
       .expect(422);
-    expect(res.body.code).toBe("UNKNOWN_CATEGORY");
+    expect(res.body.code).toBe("UNKNOWN_PRODUCT_TYPE");
   });
 });

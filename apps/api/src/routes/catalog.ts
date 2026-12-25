@@ -1,12 +1,15 @@
 import { prisma } from "@stroybazaar/db";
 import {
+  catalogFieldsForCreate,
+  catalogFieldsForUpdate,
   catalogProductWhere,
   cleanFilters,
   forbidden,
   listedProductWhere,
+  missingFor,
+  nextActive,
   notFound,
   specsOf,
-  unprocessable,
   z,
   type ApiRouter,
   type AuthUser,
@@ -44,11 +47,6 @@ const ProductsQuery = z.object({
   city: S.City.optional().openapi({ description: "Only products of suppliers serving this city." }),
   search: CatalogSearch,
 });
-
-async function assertCategory(categoryId: string) {
-  const category = await prisma.category.findUnique({ where: { id: categoryId } });
-  if (!category) throw unprocessable("UNKNOWN_CATEGORY", `Category "${categoryId}" does not exist.`);
-}
 
 async function ownedProduct(user: AuthUser, productId: string) {
   const product = await prisma.product.findUnique({ where: { id: productId } });
@@ -130,7 +128,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });
-      return (await forDisplay(products)).map((product) => ({ ...serializeProduct(product), active: product.active }));
+      return (await forDisplay(products)).map(serializeOwnProduct);
     },
   });
 
@@ -142,22 +140,27 @@ export function registerCatalogRoutes(api: ApiRouter) {
     description: "Suppliers list and price their own products (business model section 1).",
     access: "authenticated",
     body: S.ProductInput,
-    response: { status: 201, description: "Created.", schema: S.Product },
+    response: { status: 201, description: "Created; unlisted when required specs are missing.", schema: S.SupplierProduct },
     errors: [403, 422],
     handler: async ({ user, body }) => {
-      const { supplierId: chosen, wholesaleTiers, image, ...data } = body;
+      const { supplierId: chosen, wholesaleTiers, image, active, categoryId: _category, unit: _unit, productTypeId, unitId, specs, suggestions, typeNote, ...data } =
+        body;
       const supplierId = requireSupplierId(user, chosen);
-      await assertCategory(body.categoryId);
-      const product = await prisma.product.create({
-        data: {
-          ...data,
-          imageUrl: image ?? null,
-          supplierId,
-          wholesaleTiers: { create: wholesaleTiers },
-        },
-        include: productInclude,
+      const product = await prisma.$transaction(async (tx) => {
+        const { missing: _missing, ...catalog } = await catalogFieldsForCreate({ productTypeId, unitId, specs, suggestions, typeNote }, supplierId, tx);
+        return tx.product.create({
+          data: {
+            ...data,
+            ...catalog,
+            active: active && !catalog.incomplete,
+            imageUrl: image ?? null,
+            supplierId,
+            wholesaleTiers: { create: wholesaleTiers },
+          },
+          include: productInclude,
+        });
       });
-      return serializeProduct(await forDisplayOne(product));
+      return serializeOwnProduct(await forDisplayOne(product));
     },
   });
 
@@ -170,22 +173,38 @@ export function registerCatalogRoutes(api: ApiRouter) {
     access: "authenticated",
     params: S.ProductParams,
     body: S.UpdateProductInput,
-    response: { status: 200, description: "Updated.", schema: S.Product },
-    errors: [403, 404],
+    response: { status: 200, description: "Updated.", schema: S.SupplierProduct },
+    errors: [403, 404, 422],
     handler: async ({ user, params, body }) => {
-      await ownedProduct(user, params.productId);
-      if (body.categoryId) await assertCategory(body.categoryId);
-      const { wholesaleTiers, image, ...data } = body;
-      const product = await prisma.product.update({
-        where: { id: params.productId },
-        data: {
-          ...data,
-          ...(image !== undefined && { imageUrl: image }),
-          ...(wholesaleTiers && { wholesaleTiers: { deleteMany: {}, create: wholesaleTiers } }),
-        },
-        include: productInclude,
+      const stored = await ownedProduct(user, params.productId);
+      const { wholesaleTiers, image, active, categoryId: _category, unit: _unit, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
+      const product = await prisma.$transaction(async (tx) => {
+        const catalog = await catalogFieldsForUpdate({ productTypeId, unitId, specs, suggestions, typeNote }, stored, stored.supplierId, tx);
+        const { missing, ...fields } = catalog ?? { missing: undefined };
+        const nowActive = nextActive(active, stored.active, active && !stored.active ? (missing ?? (await missingFor(stored))) : []);
+        return tx.product.update({
+          where: { id: params.productId },
+          data: {
+            ...data,
+            ...(catalog && { ...fields, catalogNotice: null }),
+            active: nowActive,
+            ...(image !== undefined && { imageUrl: image }),
+            ...(wholesaleTiers && { wholesaleTiers: { deleteMany: {}, create: wholesaleTiers } }),
+          },
+          include: productInclude,
+        });
       });
-      return serializeProduct(await forDisplayOne(product));
+      return serializeOwnProduct(await forDisplayOne(product));
     },
   });
+}
+
+function serializeOwnProduct(product: Parameters<typeof serializeProduct>[0]) {
+  return {
+    ...serializeProduct(product),
+    active: product.active,
+    incomplete: product.incomplete,
+    typeNote: product.typeNote,
+    catalogNotice: product.catalogNotice,
+  };
 }

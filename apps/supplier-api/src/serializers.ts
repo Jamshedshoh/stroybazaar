@@ -1,6 +1,6 @@
 import type { OrderStatus, Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
-import type { z } from "@stroybazaar/server";
+import { specsOf, type z } from "@stroybazaar/server";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -69,6 +69,12 @@ export function serializeProduct(
     categoryId: product.categoryId,
     price: num(product.price),
     unit: text(product.unit),
+    productTypeId: product.productTypeId,
+    unitId: product.unitId,
+    specs: specsOf(product.specs),
+    incomplete: product.incomplete,
+    typeNote: product.typeNote,
+    catalogNotice: product.catalogNotice,
     image: product.imageUrl,
     media: product.media && {
       id: product.media._id.toHexString(),
