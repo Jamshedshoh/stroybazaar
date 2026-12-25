@@ -158,6 +158,46 @@ groups:
 
   - { shortcut: bathroom-accessories, key: hardware-bath-accessories, n: [Bathroom accessories, Аксессуары для ванной, Лавозимоти ҳаммом] }
 
+  - key: industrial-hardware
+    n: [Industrial hardware, Промышленная фурнитура, Фурнитураи саноатӣ]
+    icon: settings
+    batch: 3
+    subgroups:
+      - key: casters-wheels
+        n: [Casters & wheels, Колёса и ролики, Чархҳо ва ғалтакҳо]
+        labels:
+          - { label: caster-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: load-capacity, req: recommended, filter: true }
+          - { label: material, filter: true, values: [rubber, polyurethane, pp, nylon, cast-iron] }
+      - key: latches-catches
+        n: [Latches & catches, Замки-защёлки и фиксаторы, Зулфинҳо ва қайдкунакҳо]
+        labels:
+          - { label: latch-kind, req: recommended, filter: true }
+          - { label: load-capacity }
+          - { label: material, filter: true, values: [steel, stainless-steel, zinc-alloy] }
+      - key: gas-springs
+        n: [Gas springs, Газовые пружины, Пружинаҳои газӣ]
+        labels:
+          - { label: gas-spring-force, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: load-capacity }
+      - key: magnets
+        n: [Magnets, Магниты, Магнитҳо]
+        labels:
+          - { label: magnet-kind, req: recommended, filter: true }
+          - { label: diameter, filter: true }
+          - { label: thickness }
+          - { label: load-capacity, filter: true }
+      - key: machine-handles
+        n: [Machine handles & knobs, Ручки и маховики для станков, Дастакҳо ва маховикҳои дастгоҳ]
+        labels:
+          - { label: machine-handle-kind, req: recommended, filter: true }
+          - { label: metric-thread, filter: true }
+          - { label: material, filter: true, values: [steel, stainless-steel, polymer] }
+
+  - { shortcut: fastening-joining, key: hardware-fasteners, n: [Fasteners, Крепёж, Маҳкамкунакҳо], batch: 3 }
+
   - key: hardware-other
     n: [Other hardware, Другая фурнитура, Дигар фурнитура]
     icon: package

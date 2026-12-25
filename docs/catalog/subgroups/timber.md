@@ -34,7 +34,7 @@ Planed timber & profiles · Строганые изделия · Маҳсуло�
 | P5 | Piece length | recommended | number, m | — | Both |
 | P5 | Thickness | required | number, mm | — | Both |
 | P5 | Width | required | number, mm | — | Both |
-| P6 | Standard | recommended | multiple choice | any of its 80 values (see labels.md) | Listing |
+| P6 | Standard | recommended | multiple choice | any of its 84 values (see labels.md) | Listing |
 
 ## Sawn timber › Round timber [round-timber]
 

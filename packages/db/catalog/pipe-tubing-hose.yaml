@@ -1,0 +1,77 @@
+# Pipe, Tubing, Hose & Fittings (batch 3). Industrial hose, tubing, couplings and steel pipe fittings. Water, heating and
+# gas pipes are Plumbing's (shortcuts): plumbers buy them.
+batch: 3
+review: [tj]
+category: { key: pipe-tubing-hose, n: ["Pipe, Tubing, Hose & Fittings", "Трубы, шланги и фитинги", "Қубурҳо, шлангҳо ва фитингҳо"], icon: cylinder }
+groups:
+  - key: industrial-hoses
+    n: [Industrial hose, Промышленные рукава и шланги, Шлангҳои саноатӣ]
+    icon: waves
+    subgroups:
+      - key: industrial-hoses-all
+        n: [Industrial hose, Промышленные рукава и шланги, Шлангҳои саноатӣ]
+        pass: true
+        labels:
+          - { label: industrial-hose-kind, req: recommended, filter: true }
+          - { label: inside-diameter, req: required, filter: true }
+          - { label: pressure-rating, req: recommended, filter: true }
+          - { label: roll-length }
+          - { label: max-temperature }
+          - { label: fluid-compatibility, filter: true, values: [cold-water, hot-water, compressed-air, gas, oil-fuel] }
+
+  - key: hose-fittings
+    n: [Hose couplings & clamps, Соединения и хомуты, Пайвасткунакҳо ва хомутҳо]
+    icon: link
+    subgroups:
+      - key: hose-fittings-all
+        n: [Hose couplings & clamps, Соединения и хомуты, Пайвасткунакҳо ва хомутҳо]
+        pass: true
+        labels:
+          - { label: hose-fitting-kind, req: recommended, filter: true }
+          - { label: inside-diameter, req: recommended, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: material, filter: true, values: [steel, stainless-steel, brass, aluminium, pp] }
+
+  - key: tubing
+    n: [Tubing, Трубки, Найчаҳо]
+    icon: cylinder
+    subgroups:
+      - key: tubing-all
+        n: [Tubing, Трубки, Найчаҳо]
+        pass: true
+        labels:
+          - { label: tubing-kind, req: recommended, filter: true }
+          - { label: outside-diameter, req: required, filter: true }
+          - { label: inside-diameter, req: recommended, filter: true }
+          - { label: roll-length }
+          - { label: pressure-rating }
+          - { label: max-temperature }
+
+  - key: steel-pipe-fittings
+    n: [Steel pipe fittings & flanges, Стальные фитинги и фланцы, Фитингҳо ва фланесҳои пӯлодӣ]
+    icon: settings
+    subgroups:
+      - key: steel-pipe-fittings-all
+        n: [Steel pipe fittings & flanges, Стальные фитинги и фланцы, Фитингҳо ва фланесҳои пӯлодӣ]
+        pass: true
+        labels:
+          - { label: steel-fitting-kind, req: recommended, filter: true }
+          - { label: nominal-diameter, req: required, filter: true }
+          - { label: wall-thickness }
+          - { label: pressure-rating, filter: true }
+          - { label: connection-type, filter: true, values: [threaded, flanged] }
+          - { label: material, filter: true, values: [steel, stainless-steel, cast-iron] }
+
+  - key: plumbing-pipe-links
+    n: ["Water, heating & gas pipes", "Трубы для воды, отопления и газа", "Қубурҳои об, гармидиҳӣ ва газ"]
+    icon: droplet
+    subgroups:
+      - { shortcut: pressure-pipes, key: industrial-pressure-pipes, n: [Water & heating pipes, Трубы для водоснабжения и отопления, Қубурҳо барои обтаъминкунӣ ва гармидиҳӣ] }
+      - { shortcut: drain-pipes, key: industrial-drain-pipes, n: [Drain & sewer pipes, Канализационные трубы, Қубурҳои канализатсия] }
+      - { shortcut: fittings, key: industrial-plumbing-fittings, n: [Plumbing fittings, Сантехнические фитинги, Фитингҳои сантехникӣ] }
+
+  - key: pipe-tubing-hose-other
+    n: [Other pipe & hose, Другие трубы и шланги, Дигар қубурҳо ва шлангҳо]
+    icon: package
+    subgroups:
+      - { key: pipe-tubing-hose-other-all, n: [Other pipe & hose, Другие трубы и шланги, Дигар қубурҳо ва шлангҳо], pass: true, fallback: true }

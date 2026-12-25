@@ -1,0 +1,61 @@
+# Sealing (batch 3). Gaskets, O-rings, oil seals and packing. Silicone sealants and foam are Building Materials', thread
+# sealing Plumbing's (shortcuts).
+batch: 3
+review: [tj]
+category: { key: sealing, n: [Sealing, Уплотнения, Зичкунакҳо], icon: shield }
+groups:
+  - key: gaskets-orings
+    n: [Gaskets & O-rings, Прокладки и кольца, Прокладкаҳо ва ҳалқаҳо]
+    icon: cog
+    subgroups:
+      - key: o-rings
+        n: [O-rings, Уплотнительные кольца, Ҳалқаҳои зичкунанда]
+        labels:
+          - { label: o-ring-kind, req: recommended, filter: true }
+          - { label: inside-diameter, req: recommended, filter: true }
+          - { label: thickness, req: recommended, filter: true }
+          - { label: seal-material, req: recommended, filter: true }
+          - { label: max-temperature }
+      - key: gaskets
+        n: [Gaskets & gasket sheet, Прокладки и прокладочные материалы, Прокладкаҳо ва маводи прокладка]
+        labels:
+          - { label: gasket-kind, req: recommended, filter: true }
+          - { label: seal-material, req: recommended, filter: true }
+          - { label: nominal-diameter, filter: true }
+          - { label: thickness }
+          - { label: pressure-rating }
+          - { label: max-temperature }
+
+  - key: oil-seals-packing
+    n: [Oil seals & packing, Сальники и набивки, Салникҳо ва набивкаҳо]
+    icon: settings
+    subgroups:
+      - key: oil-seals
+        n: [Oil seals & cups, Сальники и манжеты, Салникҳо ва манжетҳо]
+        labels:
+          - { label: oil-seal-kind, req: recommended, filter: true }
+          - { label: inside-diameter, req: required, filter: true }
+          - { label: outside-diameter, req: required, filter: true }
+          - { label: thickness, req: recommended }
+          - { label: seal-material, filter: true }
+      - key: packing
+        n: [Gland packing & cord, Сальниковая набивка и шнуры, Набивкаи салникӣ ва шнурҳо]
+        labels:
+          - { label: packing-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: seal-material, filter: true }
+          - { label: max-temperature }
+          - { label: roll-length }
+
+  - key: sealant-links
+    n: [Sealants & thread sealing, Герметики и уплотнение резьбы, Герметикҳо ва зичкунии резба]
+    icon: droplet
+    subgroups:
+      - { shortcut: sealants-foams, key: sealing-sealants, n: [Sealants & foam, Герметики и пена, Герметикҳо ва кафк] }
+      - { shortcut: pipe-accessories, key: sealing-thread-sealing, n: [Thread sealing & pipe accessories, Уплотнение резьбы и аксессуары для труб, Зичкунии резба ва лавозимоти қубур] }
+
+  - key: sealing-other
+    n: [Other sealing, Другие уплотнения, Дигар зичкунакҳо]
+    icon: package
+    subgroups:
+      - { key: sealing-other-all, n: [Other sealing, Другие уплотнения, Дигар зичкунакҳо], pass: true, fallback: true }

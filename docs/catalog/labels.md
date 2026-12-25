@@ -79,6 +79,8 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of drain pipe | `drain-pipe-kind` | single choice | — | Indoor drain pipe, Outdoor sewer pipe, Twin-wall corrugated sewer pipe | no | 1 | 1 |  |
 | Fitting system | `fitting-system` | single choice | — | PP-R fitting, Metal-plastic pipe fitting, Brass threaded fitting, Polyethylene compression fitting, Drain and sewer fitting | no | 1 | 1 |  |
 | Cylinder type | `cylinder-type` | single choice | — | Key / key, Key / thumbturn | no | 0 | 0 |  |
+| Head | `head-type` | single choice | — | Countersunk, Pan, Hex, Press washer | no | 0 | 0 |  |
+| Drive | `drive-type` | single choice | — | Phillips (PH), Pozidriv (PZ), Torx, Hex socket, Slotted | no | 0 | 0 |  |
 | Kind of pipe accessory | `pipe-accessory-kind` | single choice | — | Pipe clip, Pipe insulation, Thread sealing | no | 1 | 1 |  |
 | Kind of valve | `valve-kind` | single choice | — | Ball valve, Check valve, Gate valve, Pressure-reducing valve, Y-strainer, Thermostatic mixing valve, Radiator valve | no | 1 | 1 |  |
 | Kind of toilet item | `toilet-kind` | single choice | — | Toilet, Squat toilet, Concealed toilet frame, Toilet cistern, Toilet seat | no | 1 | 1 |  |
@@ -161,7 +163,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of item | `ac-accessory-kind` | single choice | — | Copper pipe kit, Outdoor unit bracket, Condensate pump, Remote control, Pipe insulation & tape | no | 0 | 0 |  |
 | Kind of boiler | `boiler-kind` | single choice | — | Wall-hung gas boiler, Floor-standing gas boiler, Electric boiler, Solid fuel boiler, Diesel boiler | no | 0 | 0 |  |
 | Kind of radiator | `radiator-kind` | single choice | — | Bimetal, Aluminium, Steel panel, Cast iron, Tubular & designer | no | 0 | 0 |  |
-| Kind of item | `heating-accessory-kind` | single choice | — | Radiator valve, Thermostatic head, Expansion tank, Manifold, Air vent, Radiator bracket | no | 0 | 0 |  |
+| Kind of item | `heating-accessory-kind` | single choice | — | Thermostatic head, Expansion tank, Manifold, Air vent, Radiator bracket | no | 0 | 0 |  |
 | Kind of system | `floor-heating-kind` | single choice | — | Heating cable, Heating mat, Infrared film, Water underfloor heating kit | no | 0 | 0 |  |
 | Kind of thermostat | `thermostat-kind` | single choice | — | Room thermostat, Programmable thermostat, Underfloor heating thermostat, Wi-Fi thermostat | no | 0 | 0 |  |
 | Kind of heater | `heater-kind` | single choice | — | Oil-filled radiator, Convector, Fan heater, Infrared heater, Heat cannon | no | 0 | 0 |  |
@@ -198,16 +200,45 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of item | `garage-door-kind` | single choice | — | Sectional door, Roller door, Swing doors, Opener | no | 0 | 0 |  |
 | Kind of screen | `screen-kind` | single choice | — | Framed screen, Roller screen, Door screen | no | 0 | 0 |  |
 | Kind of item | `seal-kind` | single choice | — | Door seal, Window seal, Door bottom sweep, Threshold | no | 0 | 0 |  |
+| Kind of screw | `screw-kind` | single choice | — | Drywall screw, Wood screw, Self-drilling metal screw, Roofing screw, Furniture screw (confirmat), Machine screw | no | 0 | 0 |  |
+| Kind of bolt | `bolt-kind` | single choice | — | Hex bolt, Carriage bolt, Socket cap screw, Eye bolt | no | 0 | 0 |  |
+| Kind of nut | `nut-kind` | single choice | — | Hex nut, Lock nut (nylon insert), Flange nut, Wing nut, Cap nut, Coupling nut | no | 0 | 0 |  |
+| Kind of washer | `washer-kind` | single choice | — | Flat washer, Spring washer, Penny washer, Sealing washer (EPDM) | no | 0 | 0 |  |
+| Kind of plug | `plug-kind` | single choice | — | Nylon plug, Frame fixing, Hammer-in fixing, Drywall & cavity anchor, Insulation fixing | no | 0 | 0 |  |
+| Kind of anchor | `anchor-kind` | single choice | — | Wedge anchor, Sleeve anchor, Drop-in anchor, Chemical anchor, Hook & eye anchor | no | 0 | 0 |  |
+| Kind of nail | `nail-kind` | single choice | — | Construction nail, Roofing nail, Finishing nail, Ring & screw nail, Collated nails (for nail guns) | no | 0 | 0 |  |
+| Rivet or rivet nut | `rivet-kind` | single choice | — | Blind rivet, Rivet nut | no | 0 | 0 |  |
+| Kind of hose | `industrial-hose-kind` | single choice | — | Rubber water & air hose, Hydraulic hose, Pneumatic hose, Suction & delivery hose, Oil & fuel hose, Gas & welding hose | no | 0 | 0 |  |
+| Kind of item | `hose-fitting-kind` | single choice | — | Hose clamp, Camlock coupling, Air quick coupler, Hydraulic fitting, Hose barb | no | 0 | 0 |  |
+| Kind of tubing | `tubing-kind` | single choice | — | Clear PVC tubing, Polyurethane air tubing, Silicone tubing, PTFE tubing, Copper tube | no | 0 | 0 |  |
+| Kind of fitting | `steel-fitting-kind` | single choice | — | Weld elbow, Weld tee, Reducer, Flange, Nipple & running nipple, Cap | no | 0 | 0 |  |
+| Shape | `bar-kind` | single choice | — | Round bar, Hex bar, Square bar, Flat bar | no | 0 | 0 |  |
+| Shape | `metal-profile-kind` | single choice | — | Round tube, Square & rectangular tube, Angle, Channel & T-profile | no | 0 | 0 |  |
+| Wire, foil or mesh | `metal-wire-kind` | single choice | — | Wire, Foil & strip, Woven mesh | no | 0 | 0 |  |
+| Plastic | `engineering-plastic-kind` | single choice | — | Polyamide (caprolon), PTFE, Polypropylene, Polyethylene (HDPE), Acetal (POM) | no | 0 | 0 |  |
+| Kind of item | `rubber-stock-kind` | single choice | — | Rubber sheet, Rubber cord, Foam rubber | no | 0 | 0 |  |
+| Ring or kit | `o-ring-kind` | single choice | — | O-ring, O-ring kit | no | 0 | 0 |  |
+| Kind of gasket | `gasket-kind` | single choice | — | Flange gasket, Spiral wound gasket, Gasket sheet, Gasket maker (liquid) | no | 0 | 0 |  |
+| Kind of seal | `oil-seal-kind` | single choice | — | Rotary shaft seal, Hydraulic cup & seal, V-ring | no | 0 | 0 |  |
+| Packing or cord | `packing-kind` | single choice | — | Gland packing, Sealing cord & tape | no | 0 | 0 |  |
+| Kind of oil | `oil-kind` | single choice | — | Hydraulic oil, Gear oil, Compressor oil, Engine oil, Two-stroke & chain oil, Cutting fluid | no | 0 | 0 |  |
+| Kind of grease | `grease-kind` | single choice | — | Lithium grease, High-temperature grease, Graphite grease, Copper & anti-seize paste, Silicone grease | no | 0 | 0 |  |
+| Kind of spray | `lubricant-spray-kind` | single choice | — | Penetrating oil, Silicone spray, Chain lube, Dry PTFE lube | no | 0 | 0 |  |
+| Kind of item | `lubrication-tool-kind` | single choice | — | Grease gun, Oil can, Oil transfer pump, Grease nipple | no | 0 | 0 |  |
+| Kind of caster | `caster-kind` | single choice | — | Swivel caster, Fixed caster, Swivel caster with brake, Wheel | no | 0 | 0 |  |
+| Kind of latch | `latch-kind` | single choice | — | Toggle latch, Cam lock, Spring plunger & index pin, Magnetic catch | no | 0 | 0 |  |
+| Kind of magnet | `magnet-kind` | single choice | — | Neodymium magnet, Ferrite magnet, Magnetic base, Pot magnet with hook | no | 0 | 0 |  |
+| Kind of handle | `machine-handle-kind` | single choice | — | Star knob, Ball knob, Handwheel, Machine pull handle | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
 | Label | Key | Field type | Unit | Values | Suggestions | Subgroups | Filter in | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone) | yes | 28 | 26 |  |
+| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone), Copper | yes | 28 | 26 |  |
 | Steel grade | `material-grade` | single choice | — | St3, 25G2S, 35GS, AISI 201, AISI 304, AISI 430 | yes | 4 | 3 |  |
 | Composition | `composition` | single choice | — | Unreinforced, Reinforced, Fibreglass-reinforced, Aluminium-reinforced | no | 2 | 1 |  |
 | Mineral additives | `cement-additives` | single choice | — | None (D0), Up to 5% (D5), Up to 20% (D20) | no | 1 | 1 | Share of mineral additives as GOST 10178 marks it (D0 is none). |
-| Coating | `coating` | single choice | — | Uncoated, Galvanized, Hot-dip galvanized, Polymer-coated, Powder-coated, Painted, Chrome-plated, Nickel-plated, Anodized | no | 10 | 8 |  |
+| Coating | `coating` | single choice | — | Uncoated, Galvanized, Hot-dip galvanized, Polymer-coated, Powder-coated, Painted, Chrome-plated, Nickel-plated, Anodized, Phosphated (black) | no | 10 | 8 |  |
 | Finish | `finish` | single choice | — | Matte, Semi-matte, Satin, Semi-gloss, Glossy, Polished, Lappato (semi-polished), Textured, Brushed | no | 9 | 9 |  |
 | Colour | `color` | single choice | — | White, Black, Grey, Beige, Brown, Red, Terracotta, Yellow, Orange, Green, Blue, Silver, Gold, Transparent, Natural, Multicolour | yes | 32 | 32 |  |
 | Wood species | `wood-species` | single choice | — | Pine, Spruce, Larch, Birch, Oak, Beech, Ash, Poplar, Walnut | yes | 6 | 6 |  |
@@ -217,6 +248,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Fuel | `fuel-type` | single choice | — | Natural gas, Bottled gas (LPG), Electricity, Solid fuel (wood, coal), Diesel | no | 0 | 0 |  |
 | Glazing | `glass-unit` | single choice | — | Double glazing (one chamber), Triple glazing (two chambers), Energy-saving | no | 0 | 0 |  |
 | Glass | `door-glazing` | single choice | — | Solid (no glass), With glass | no | 0 | 0 |  |
+| Seal material | `seal-material` | single choice | — | NBR (oil-resistant rubber), FKM (Viton), EPDM, Silicone, PTFE, Paronite, Graphite | no | 0 | 0 |  |
 
 ## P3 Application & usage
 
@@ -228,7 +260,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Conditions of use | `use-environment` | multiple choice | — | General purpose, Wet and humid rooms, High foot traffic | no | 4 | 3 |  |
 | Installation method | `installation-method` | multiple choice | — | Adhesive, Mechanical fastening, Click lock, Floating, Nail-down, Torch-applied, Self-adhesive | no | 6 | 3 |  |
 | Suitable surfaces | `surface-compatibility` | multiple choice | — | Concrete, Plaster, Drywall, Brick, Wood, Metal, Tile, Glass, Plastic | no | 10 | 8 |  |
-| Medium | `fluid-compatibility` | multiple choice | — | Cold water, Hot water, Drinking water, Heating systems, Waste water, Gas, Compressed air | no | 6 | 4 |  |
+| Medium | `fluid-compatibility` | multiple choice | — | Cold water, Hot water, Drinking water, Heating systems, Waste water, Gas, Compressed air, Oil & fuel | no | 6 | 4 |  |
 | Application method | `application-method` | multiple choice | — | Brush, Roller, Spray, Gun, Straw applicator | no | 4 | 1 |  |
 | Battery platform | `battery-platform` | text | — | — | no | 5 | 0 | The maker's battery system the tool works with. |
 | Connection | `smart-protocol` | single choice | — | Wi-Fi, Zigbee, Bluetooth | no | 0 | 0 |  |
@@ -280,6 +312,10 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Motion sensor | `motion-sensor` | yes/no | — | — | no | 0 | 0 |  |
 | Profile chambers | `profile-chambers` | single choice | — | 3 chambers, 4 chambers, 5 chambers, 6 chambers, 7 chambers | no | 0 | 0 |  |
 | With lighting | `backlit` | yes/no | — | — | no | 0 | 0 |  |
+| Property class | `property-class` | single choice | — | 4.8, 5.8, 8.8, 10.9, 12.9, A2 (stainless), A4 (acid-resistant) | no | 0 | 0 |  |
+| Oil-resistant | `oil-resistant` | yes/no | — | — | no | 0 | 0 |  |
+| NLGI grade | `nlgi-grade` | single choice | — | NLGI 0, NLGI 1, NLGI 2, NLGI 3 | no | 0 | 0 |  |
+| Viscosity grade | `viscosity-grade` | single choice | — | ISO VG 32, ISO VG 46, ISO VG 68, ISO VG 100, ISO VG 150, ISO VG 220, SAE 5W-30, SAE 10W-40, SAE 15W-40, SAE 80W-90 | no | 0 | 0 |  |
 
 ## P5 Technical classification & specifications
 
@@ -357,10 +393,13 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Number of lamps | `lamp-count` | single choice | — | 1, 2, 3, 4, 5, 6, 8 | no | 0 | 0 |  |
 | LEDs per metre | `led-density` | single choice | — | 60 LEDs/m, 120 LEDs/m, 240 LEDs/m | no | 0 | 0 |  |
 | Opening side | `opening-side` | single choice | — | Left, Right, Reversible | no | 0 | 0 |  |
+| Thread | `metric-thread` | single choice | — | M3, M4, M5, M6, M8, M10, M12, M14, M16, M20, M24, M30 | no | 0 | 0 |  |
+| Inside diameter | `inside-diameter` | number | mm | — | no | 0 | 0 |  |
+| Force | `gas-spring-force` | single choice | — | 100 N, 150 N, 200 N, 300 N, 400 N, 500 N, 800 N | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 
 | Label | Key | Field type | Unit | Values | Suggestions | Subgroups | Filter in | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Standard | `standard` | multiple choice | — | GOST 31108 (common cements), GOST 10178 (Portland cement), EN 197-1 (cement), GOST 26633 (concrete), GOST 7473 (ready-mixed concrete), GOST 34028 (rebar), GOST 5781 (rebar), GOST 530 (ceramic bricks and blocks), GOST 379 (sand-lime bricks and blocks), GOST 31360 (autoclaved aerated concrete blocks), GOST 32614 (gypsum boards), GOST 9573 (mineral wool boards), GOST 15588 (polystyrene boards), GOST 965 (white Portland cement), GOST 22266 (sulfate-resisting cement), GOST 125 (gypsum binders), GOST 9179 (building lime), GOST 28013 (mortars), GOST 24211 (concrete admixtures), GOST 17608 (concrete paving slabs), GOST 6665 (kerb stones), GOST 13579 (foundation blocks), GOST 9561 (hollow-core floor slabs), GOST 8020 (concrete well rings), GOST 390 (fireclay refractories), GOST 6133 (concrete wall blocks), GOST 6428 (gypsum partition blocks), GOST 31938 (composite rebar), GOST 3282 (low-carbon steel wire), GOST 30136 (wire rod), GOST 23279 (welded reinforcing mesh), GOST 5336 (woven steel mesh), GOST 8509 (steel angles), GOST 8240 (steel channels), GOST 8239 (steel I-beams), GOST 30245 (steel hollow sections), GOST 19903 (hot-rolled steel sheet), GOST 31377 (gypsum plasters), GOST 31357 (cement-based dry mixes), GOST 31358 (floor dry mixes), EN 12004 (tile adhesives), EN 13888 (tile grouts), EN 13162 (mineral wool), EN 13163 (expanded polystyrene), EN 13164 (extruded polystyrene), GOST 24045 (profiled steel sheet), GOST 30340 (corrugated fibre-cement sheets), GOST 32806 (bitumen shingles), GOST 30547 (roll roofing and waterproofing), GOST 30693 (roofing and waterproofing mastics), GOST 8736 (building sand), GOST 8267 (crushed stone and gravel), GOST 23735 (sand and gravel mixes), GOST 32496 (porous aggregates), ISO 13006 (ceramic tiles), EN 14411 (ceramic tiles), EN 13329 (laminate flooring), GOST 28196 (water-dispersion paints), GOST 6465 (PF-115 enamels), GOST 8486 (softwood lumber), GOST 3916 (plywood), EN 300 (OSB), GOST 25129 (GF-021 primer), GOST 10632 (chipboard), GOST 32274 (MDF), GOST 4598 (hardboard), GOST 26816 (cement-bonded particle board), GOST 32415 (plastic pressure pipes), ISO 15874 (polypropylene hot and cold water pipes), GOST 18599 (polyethylene pressure pipes), GOST 3262 (steel water and gas pipes), GOST 31996 (power cables), IEC 60227 (PVC-insulated cables), IEC 60898-1 (circuit breakers), IEC 61008-1 (RCDs), IEC 61009-1 (RCBOs), IEC 61643-11 (surge protective devices), IEC 60884-1 (plugs and sockets), IEC 60669-1 (switches), IEC 62841 (power tool safety) | yes | 31 | 0 | The standards the maker states the product complies with. Not a certification. |
+| Standard | `standard` | multiple choice | — | GOST 31108 (common cements), GOST 10178 (Portland cement), EN 197-1 (cement), GOST 26633 (concrete), GOST 7473 (ready-mixed concrete), GOST 34028 (rebar), GOST 5781 (rebar), GOST 530 (ceramic bricks and blocks), GOST 379 (sand-lime bricks and blocks), GOST 31360 (autoclaved aerated concrete blocks), GOST 32614 (gypsum boards), GOST 9573 (mineral wool boards), GOST 15588 (polystyrene boards), GOST 965 (white Portland cement), GOST 22266 (sulfate-resisting cement), GOST 125 (gypsum binders), GOST 9179 (building lime), GOST 28013 (mortars), GOST 24211 (concrete admixtures), GOST 17608 (concrete paving slabs), GOST 6665 (kerb stones), GOST 13579 (foundation blocks), GOST 9561 (hollow-core floor slabs), GOST 8020 (concrete well rings), GOST 390 (fireclay refractories), GOST 6133 (concrete wall blocks), GOST 6428 (gypsum partition blocks), GOST 31938 (composite rebar), GOST 3282 (low-carbon steel wire), GOST 30136 (wire rod), GOST 23279 (welded reinforcing mesh), GOST 5336 (woven steel mesh), GOST 8509 (steel angles), GOST 8240 (steel channels), GOST 8239 (steel I-beams), GOST 30245 (steel hollow sections), GOST 19903 (hot-rolled steel sheet), GOST 31377 (gypsum plasters), GOST 31357 (cement-based dry mixes), GOST 31358 (floor dry mixes), EN 12004 (tile adhesives), EN 13888 (tile grouts), EN 13162 (mineral wool), EN 13163 (expanded polystyrene), EN 13164 (extruded polystyrene), GOST 24045 (profiled steel sheet), GOST 30340 (corrugated fibre-cement sheets), GOST 32806 (bitumen shingles), GOST 30547 (roll roofing and waterproofing), GOST 30693 (roofing and waterproofing mastics), GOST 8736 (building sand), GOST 8267 (crushed stone and gravel), GOST 23735 (sand and gravel mixes), GOST 32496 (porous aggregates), ISO 13006 (ceramic tiles), EN 14411 (ceramic tiles), EN 13329 (laminate flooring), GOST 28196 (water-dispersion paints), GOST 6465 (PF-115 enamels), GOST 8486 (softwood lumber), GOST 3916 (plywood), EN 300 (OSB), GOST 25129 (GF-021 primer), GOST 10632 (chipboard), GOST 32274 (MDF), GOST 4598 (hardboard), GOST 26816 (cement-bonded particle board), GOST 32415 (plastic pressure pipes), ISO 15874 (polypropylene hot and cold water pipes), GOST 18599 (polyethylene pressure pipes), GOST 3262 (steel water and gas pipes), GOST 31996 (power cables), IEC 60227 (PVC-insulated cables), IEC 60898-1 (circuit breakers), IEC 61008-1 (RCDs), IEC 61009-1 (RCBOs), IEC 61643-11 (surge protective devices), IEC 60884-1 (plugs and sockets), IEC 60669-1 (switches), IEC 62841 (power tool safety), DIN 933, DIN 934, DIN 125, DIN 975 | yes | 31 | 0 | The standards the maker states the product complies with. Not a certification. |
 | Flammability group | `flammability` | single choice | — | Non-combustible (NG), G1 (low combustibility), G2 (moderately combustible), G3 (normally combustible), G4 (highly combustible) | no | 4 | 3 | Combustibility group as GOST 30244 names it. |

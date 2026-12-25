@@ -678,6 +678,25 @@ labels:
     values:
       - { key: key-key, n: [Key / key, Ключ / ключ, Калид / калид] }
       - { key: key-thumbturn, n: [Key / thumbturn, Ключ / вертушка, Калид / гардонак] }
+  - key: head-type
+    family: P1
+    type: single
+    n: [Head, Головка, Сар]
+    values:
+      - { key: countersunk, n: [Countersunk, Потайная, Пинҳон] }
+      - { key: pan, n: [Pan, Полукруглая, Нимгирд] }
+      - { key: hex, n: [Hex, Шестигранная, Шашқирра] }
+      - { key: press-washer, n: [Press washer, С прессшайбой, Бо шайбаи пресс] }
+  - key: drive-type
+    family: P1
+    type: single
+    n: [Drive, Шлиц, Шлитс]
+    values:
+      - { key: phillips, n: [Phillips (PH), Крестовой (PH), Салибӣ (PH)] }
+      - { key: pozidriv, n: [Pozidriv (PZ), Pozidriv (PZ), Pozidriv (PZ)] }
+      - { key: torx, n: [Torx, Torx, Torx] }
+      - { key: hex-socket, n: [Hex socket, Внутренний шестигранник, Шашқиррагии дохилӣ] }
+      - { key: slotted, n: [Slotted, Прямой, Рост] }
   - key: pipe-accessory-kind
     family: P1
     type: single
@@ -1417,7 +1436,6 @@ labels:
     type: single
     n: [Kind of item, Вид изделия, Навъи маҳсулот]
     values:
-      - { key: radiator-valve, n: [Radiator valve, Радиаторный кран, Крани радиатор] }
       - { key: thermostatic-head, n: [Thermostatic head, Термоголовка, Сари термостатӣ] }
       - { key: expansion-tank, n: [Expansion tank, Расширительный бак, Зарфи васеъшавӣ] }
       - { key: heating-manifold, n: [Manifold, Коллектор, Коллектор] }
@@ -1748,6 +1766,275 @@ labels:
       - { key: window-seal, n: [Window seal, Уплотнитель для окон, Зичкунаки тиреза] }
       - { key: door-sweep, n: [Door bottom sweep, Щётка для двери, Чӯткаи поёни дар] }
       - { key: threshold, n: [Threshold, Порог, Остона] }
+  - key: screw-kind
+    family: P1
+    type: single
+    n: [Kind of screw, Вид самореза, Навъи худпеч]
+    values:
+      - { key: drywall-screw, n: [Drywall screw, Саморез по гипсокартону, Худпечи гипсокартон] }
+      - { key: wood-screw, n: [Wood screw, Саморез по дереву, Худпечи чӯб] }
+      - { key: self-drilling-screw, n: [Self-drilling metal screw, Саморез по металлу со сверлом, Худпечи пармадори металл] }
+      - { key: roofing-screw, n: [Roofing screw, Кровельный саморез, Худпечи бом] }
+      - { key: furniture-screw, n: [Furniture screw (confirmat), Конфирмат, Конфирмат] }
+      - { key: machine-screw, n: [Machine screw, Винт, Винт] }
+  - key: bolt-kind
+    family: P1
+    type: single
+    n: [Kind of bolt, Вид болта, Навъи болт]
+    values:
+      - { key: hex-bolt, n: [Hex bolt, Болт с шестигранной головкой, Болти сари шашқирра] }
+      - { key: carriage-bolt, n: [Carriage bolt, Болт мебельный, Болти мебел] }
+      - { key: socket-bolt, n: [Socket cap screw, Винт с внутренним шестигранником, Винти шашқиррагии дохилӣ] }
+      - { key: eye-bolt, n: [Eye bolt, Рым-болт, Рим-болт] }
+  - key: nut-kind
+    family: P1
+    type: single
+    n: [Kind of nut, Вид гайки, Навъи гайка]
+    values:
+      - { key: hex-nut, n: [Hex nut, Шестигранная гайка, Гайкаи шашқирра] }
+      - { key: lock-nut, n: [Lock nut (nylon insert), Самоконтрящаяся гайка, Гайкаи худқулфшаванда] }
+      - { key: flange-nut, n: [Flange nut, Гайка с фланцем, Гайкаи фланесдор] }
+      - { key: wing-nut, n: [Wing nut, Гайка-барашек, Гайкаи гӯшдор] }
+      - { key: cap-nut, n: [Cap nut, Колпачковая гайка, Гайкаи сарпӯшдор] }
+      - { key: coupling-nut, n: [Coupling nut, Удлинённая гайка, Гайкаи дароз] }
+  - key: washer-kind
+    family: P1
+    type: single
+    n: [Kind of washer, Вид шайбы, Навъи шайба]
+    values:
+      - { key: flat-washer, n: [Flat washer, Плоская шайба, Шайбаи ҳамвор] }
+      - { key: spring-washer, n: [Spring washer, Пружинная шайба (гровер), Шайбаи пружинӣ (гровер)] }
+      - { key: penny-washer, n: [Penny washer, Увеличенная шайба, Шайбаи калон] }
+      - { key: sealing-washer, n: [Sealing washer (EPDM), Шайба с уплотнителем, Шайбаи зичкунакдор] }
+  - key: plug-kind
+    family: P1
+    type: single
+    n: [Kind of plug, Вид дюбеля, Навъи дюбел]
+    values:
+      - { key: nylon-plug, n: [Nylon plug, Распорный дюбель, Дюбели паҳнкунанда] }
+      - { key: frame-plug, n: [Frame fixing, Рамный дюбель, Дюбели чорчӯба] }
+      - { key: hammer-fixing, n: [Hammer-in fixing, Дюбель-гвоздь, Дюбел-мех] }
+      - { key: cavity-anchor, n: [Drywall & cavity anchor, "Дюбель для гипсокартона (бабочка, молли)", "Дюбели гипсокартон (шапалак, молли)"] }
+      - { key: insulation-plug, n: [Insulation fixing, Дюбель для теплоизоляции (грибок), Дюбели гармиҷудокунӣ (замбурӯғ)] }
+  - key: anchor-kind
+    family: P1
+    type: single
+    n: [Kind of anchor, Вид анкера, Навъи анкер]
+    values:
+      - { key: wedge-anchor, n: [Wedge anchor, Клиновой анкер, Анкери понагӣ] }
+      - { key: sleeve-anchor, n: [Sleeve anchor, Анкерный болт с гайкой, Болти анкерӣ бо гайка] }
+      - { key: drop-in-anchor, n: [Drop-in anchor, Забивной анкер, Анкери кӯфташаванда] }
+      - { key: chemical-anchor, n: [Chemical anchor, Химический анкер, Анкери химиявӣ] }
+      - { key: hook-anchor, n: [Hook & eye anchor, Анкер с крюком или кольцом, Анкер бо қалмоқ ё ҳалқа] }
+  - key: nail-kind
+    family: P1
+    type: single
+    n: [Kind of nail, Вид гвоздя, Навъи мех]
+    values:
+      - { key: construction-nail, n: [Construction nail, Строительный гвоздь, Мехи сохтмонӣ] }
+      - { key: roofing-nail, n: [Roofing nail, Кровельный гвоздь, Мехи бом] }
+      - { key: finishing-nail, n: [Finishing nail, Финишный гвоздь, Мехи финишӣ] }
+      - { key: ring-nail, n: [Ring & screw nail, Ершёный гвоздь, Мехи ершдор] }
+      - { key: collated-nail, n: [Collated nails (for nail guns), Гвозди для пневмо- и электрогвоздезабивателя, Мехҳо барои мехкӯбак] }
+  - key: rivet-kind
+    family: P1
+    type: single
+    n: [Rivet or rivet nut, Заклёпка или гайка, Парчин ё гайка]
+    values:
+      - { key: blind-rivet, n: [Blind rivet, Вытяжная заклёпка, Парчини кашишӣ] }
+      - { key: rivet-nut, n: [Rivet nut, Резьбовая заклёпка, Парчини резбадор] }
+  - key: industrial-hose-kind
+    family: P1
+    type: single
+    n: [Kind of hose, Вид рукава, Навъи шланг]
+    values:
+      - { key: rubber-hose, n: [Rubber water & air hose, Резиновый напорный рукав, Шланги резинии фишорӣ] }
+      - { key: hydraulic-hose, n: [Hydraulic hose, Рукав высокого давления (РВД), Шланги фишори баланд (РВД)] }
+      - { key: pneumatic-hose, n: [Pneumatic hose, Пневматический шланг, Шланги пневматикӣ] }
+      - { key: suction-hose, n: [Suction & delivery hose, Напорно-всасывающий рукав, Шланги фишорию кашанда] }
+      - { key: fuel-hose, n: [Oil & fuel hose, Бензомаслостойкий рукав, Шланги ба равғану бензин тобовар] }
+      - { key: gas-hose, n: [Gas & welding hose, Газовый рукав, Шланги газ] }
+  - key: hose-fitting-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: hose-clamp, n: [Hose clamp, Хомут червячный, Хомути кирмакӣ] }
+      - { key: camlock, n: [Camlock coupling, Быстроразъёмное соединение (камлок), Пайвасткунаки зудҷудошаванда (камлок)] }
+      - { key: quick-coupler, n: [Air quick coupler, Быстросъёмное соединение (БРС), Пайвасткунаки зуд (БРС)] }
+      - { key: hydraulic-fitting, n: [Hydraulic fitting, Гидравлический фитинг, Фитинги гидравликӣ] }
+      - { key: hose-barb, n: [Hose barb, Штуцер (ёлочка), Штутсер (арчача)] }
+  - key: tubing-kind
+    family: P1
+    type: single
+    n: [Kind of tubing, Вид трубки, Навъи найча]
+    values:
+      - { key: pvc-tubing, n: [Clear PVC tubing, Трубка ПВХ, Найчаи ПВХ] }
+      - { key: pu-tubing, n: [Polyurethane air tubing, Полиуретановая трубка, Найчаи полиуретанӣ] }
+      - { key: silicone-tubing, n: [Silicone tubing, Силиконовая трубка, Найчаи силиконӣ] }
+      - { key: ptfe-tubing, n: [PTFE tubing, Фторопластовая трубка, Найчаи фторопластӣ] }
+      - { key: copper-tube, n: [Copper tube, Медная труба, Қубури мисӣ] }
+  - key: steel-fitting-kind
+    family: P1
+    type: single
+    n: [Kind of fitting, Вид фитинга, Навъи фитинг]
+    values:
+      - { key: weld-elbow, n: [Weld elbow, Отвод, Тобхӯрак] }
+      - { key: weld-tee, n: [Weld tee, Тройник, Сешоха] }
+      - { key: weld-reducer, n: [Reducer, Переход, Гузаранда] }
+      - { key: flange, n: [Flange, Фланец, Фланес] }
+      - { key: steel-nipple, n: [Nipple & running nipple, Сгон и бочонок, Сгон ва бочонка] }
+      - { key: weld-cap, n: [Cap, Заглушка, Сарпӯш] }
+  - key: bar-kind
+    family: P1
+    type: single
+    n: [Shape, Профиль, Шакл]
+    values:
+      - { key: round-bar, n: [Round bar, Круг, Гирд] }
+      - { key: hex-bar, n: [Hex bar, Шестигранник, Шашқирра] }
+      - { key: square-bar, n: [Square bar, Квадрат, Квадрат] }
+      - { key: flat-bar, n: [Flat bar, Полоса, Тасма] }
+  - key: metal-profile-kind
+    family: P1
+    type: single
+    n: [Shape, Профиль, Шакл]
+    values:
+      - { key: metal-round-tube, n: [Round tube, Круглая труба, Қубури гирд] }
+      - { key: metal-square-tube, n: [Square & rectangular tube, Профильная труба, Қубури профилӣ] }
+      - { key: metal-angle, n: [Angle, Уголок, Кунҷак] }
+      - { key: metal-channel, n: [Channel & T-profile, Швеллер и тавр, Швеллер ва тавр] }
+  - key: metal-wire-kind
+    family: P1
+    type: single
+    n: ["Wire, foil or mesh", "Проволока, фольга или сетка", "Сим, фолга ё тӯр"]
+    values:
+      - { key: metal-wire, n: [Wire, Проволока, Сим] }
+      - { key: metal-foil, n: [Foil & strip, Фольга и лента, Фолга ва лента] }
+      - { key: metal-mesh, n: [Woven mesh, Тканая сетка, Тӯри бофта] }
+  - key: engineering-plastic-kind
+    family: P1
+    type: single
+    n: [Plastic, Пластик, Пластик]
+    values:
+      - { key: polyamide, n: [Polyamide (caprolon), Капролон (полиамид), Капролон (полиамид)] }
+      - { key: ptfe-stock, n: [PTFE, Фторопласт, Фторопласт] }
+      - { key: polypropylene, n: [Polypropylene, Полипропилен, Полипропилен] }
+      - { key: hdpe, n: [Polyethylene (HDPE), Полиэтилен (ПНД), Полиэтилен (ПНД)] }
+      - { key: pom, n: [Acetal (POM), Полиацеталь (POM), Полиатсетал (POM)] }
+  - key: rubber-stock-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: rubber-sheet, n: [Rubber sheet, Техпластина, Техпластина] }
+      - { key: rubber-cord, n: [Rubber cord, Резиновый шнур, Шнури резинӣ] }
+      - { key: foam-rubber, n: [Foam rubber, Пористая резина, Резини ковок] }
+  - key: o-ring-kind
+    family: P1
+    type: single
+    n: [Ring or kit, Кольцо или набор, Ҳалқа ё маҷмӯъ]
+    values:
+      - { key: o-ring, n: [O-ring, Кольцо круглого сечения, Ҳалқаи буриши гирд] }
+      - { key: o-ring-kit, n: [O-ring kit, Набор колец, Маҷмӯи ҳалқаҳо] }
+  - key: gasket-kind
+    family: P1
+    type: single
+    n: [Kind of gasket, Вид прокладки, Навъи прокладка]
+    values:
+      - { key: flange-gasket, n: [Flange gasket, Фланцевая прокладка, Прокладкаи фланес] }
+      - { key: spiral-gasket, n: [Spiral wound gasket, Спирально-навитая прокладка, Прокладкаи спиралӣ] }
+      - { key: gasket-sheet, n: [Gasket sheet, Прокладочный лист, Варақи прокладка] }
+      - { key: gasket-maker, n: [Gasket maker (liquid), Жидкая прокладка (герметик), Прокладкаи моеъ (герметик)] }
+  - key: oil-seal-kind
+    family: P1
+    type: single
+    n: [Kind of seal, Вид уплотнения, Навъи зичкунак]
+    values:
+      - { key: shaft-seal, n: [Rotary shaft seal, Армированная манжета (сальник), Манжетаи арматурадор (салник)] }
+      - { key: hydraulic-seal, n: [Hydraulic cup & seal, Гидравлическая манжета, Манжетаи гидравликӣ] }
+      - { key: v-ring, n: [V-ring, V-образное кольцо, Ҳалқаи V-шакл] }
+  - key: packing-kind
+    family: P1
+    type: single
+    n: [Packing or cord, Набивка или шнур, Набивка ё шнур]
+    values:
+      - { key: gland-packing, n: [Gland packing, Сальниковая набивка, Набивкаи салникӣ] }
+      - { key: sealing-cord, n: [Sealing cord & tape, Уплотнительный шнур и лента, Шнур ва лентаи зичкунанда] }
+  - key: oil-kind
+    family: P1
+    type: single
+    n: [Kind of oil, Вид масла, Навъи равған]
+    values:
+      - { key: hydraulic-oil, n: [Hydraulic oil, Гидравлическое масло, Равғани гидравликӣ] }
+      - { key: gear-oil, n: [Gear oil, Трансмиссионное масло, Равғани трансмиссионӣ] }
+      - { key: compressor-oil, n: [Compressor oil, Компрессорное масло, Равғани компрессор] }
+      - { key: engine-oil, n: [Engine oil, Моторное масло, Равғани мотор] }
+      - { key: two-stroke-oil, n: [Two-stroke & chain oil, Масло для двухтактных двигателей и цепей, Равғани муҳаррикҳои дутакта ва занҷир] }
+      - { key: cutting-fluid, n: [Cutting fluid, СОЖ (смазочно-охлаждающая жидкость), Моеъи хунуккунанда (СОЖ)] }
+  - key: grease-kind
+    family: P1
+    type: single
+    n: [Kind of grease, Вид смазки, Навъи молида]
+    values:
+      - { key: lithium-grease, n: [Lithium grease, Литиевая смазка (литол), Молидаи литийӣ (литол)] }
+      - { key: high-temp-grease, n: [High-temperature grease, Высокотемпературная смазка, Молидаи ба ҳарорат тобовар] }
+      - { key: graphite-grease, n: [Graphite grease, Графитная смазка, Молидаи графитӣ] }
+      - { key: copper-paste, n: [Copper & anti-seize paste, Медная противозадирная паста, Пастаи мисӣ] }
+      - { key: silicone-grease, n: [Silicone grease, Силиконовая смазка, Молидаи силиконӣ] }
+  - key: lubricant-spray-kind
+    family: P1
+    type: single
+    n: [Kind of spray, Вид спрея, Навъи пошанда]
+    values:
+      - { key: penetrating-oil, n: [Penetrating oil, Проникающая смазка, Молидаи нуфузкунанда] }
+      - { key: silicone-spray, n: [Silicone spray, Силиконовая смазка-спрей, Пошандаи силиконӣ] }
+      - { key: chain-spray, n: [Chain lube, Смазка для цепей, Молидаи занҷир] }
+      - { key: ptfe-spray, n: [Dry PTFE lube, Сухая тефлоновая смазка, Молидаи хушки тефлонӣ] }
+  - key: lubrication-tool-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: grease-gun, n: [Grease gun, Шприц для смазки, Шприси молида] }
+      - { key: oil-can, n: [Oil can, Маслёнка, Равғандон] }
+      - { key: oil-pump, n: [Oil transfer pump, Насос для масла, Насоси равған] }
+      - { key: grease-nipple, n: [Grease nipple, Пресс-маслёнка (тавотница), Пресс-равғандон] }
+  - key: caster-kind
+    family: P1
+    type: single
+    n: [Kind of caster, Вид колеса, Навъи чарх]
+    values:
+      - { key: swivel-caster, n: [Swivel caster, Поворотное колесо, Чархи гардон] }
+      - { key: fixed-caster, n: [Fixed caster, Неповоротное колесо, Чархи собит] }
+      - { key: braked-caster, n: [Swivel caster with brake, Поворотное колесо с тормозом, Чархи гардон бо тормоз] }
+      - { key: wheel, n: [Wheel, Колесо без кронштейна, Чархи бекронштейн] }
+  - key: latch-kind
+    family: P1
+    type: single
+    n: [Kind of latch, Вид фиксатора, Навъи қайдкунак]
+    values:
+      - { key: toggle-latch, n: [Toggle latch, Замок-лягушка, Қулфи қурбоққагӣ] }
+      - { key: cam-lock, n: [Cam lock, Почтовый замок, Қулфи почтагӣ] }
+      - { key: spring-plunger, n: [Spring plunger & index pin, Фиксатор подпружиненный, Қайдкунаки пружинадор] }
+      - { key: magnetic-catch, n: [Magnetic catch, Магнитная защёлка, Зулфини магнитӣ] }
+  - key: magnet-kind
+    family: P1
+    type: single
+    n: [Kind of magnet, Вид магнита, Навъи магнит]
+    values:
+      - { key: neodymium-magnet, n: [Neodymium magnet, Неодимовый магнит, Магнити неодимӣ] }
+      - { key: ferrite-magnet, n: [Ferrite magnet, Ферритовый магнит, Магнити ферритӣ] }
+      - { key: magnetic-base, n: [Magnetic base, Магнитная стойка, Поягаи магнитӣ] }
+      - { key: pot-magnet, n: [Pot magnet with hook, Магнитное крепление с крючком, Магнит бо қалмоқ] }
+  - key: machine-handle-kind
+    family: P1
+    type: single
+    n: [Kind of handle, Вид ручки, Навъи дастак]
+    values:
+      - { key: star-knob, n: [Star knob, Барашек-звезда, Тугмаи ситорагӣ] }
+      - { key: ball-knob, n: [Ball knob, Шаровая рукоятка, Дастаки соқмагӣ] }
+      - { key: handwheel, n: [Handwheel, Маховик, Маховик] }
+      - { key: machine-pull, n: [Machine pull handle, Скобовая ручка, Дастаки скобагӣ] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -1802,6 +2089,7 @@ labels:
       - { key: wpc, n: [Wood-plastic composite (WPC), ДПК, Композити чӯбу пластик (ДПК)] }
       - { key: chipboard, n: [Chipboard (laminated), ЛДСП, ДСП-и ламинатӣ] }
       - { key: quartz, n: [Quartz (engineered stone), Кварцевый агломерат, Агломерати кварсӣ] }
+      - { key: copper, n: [Copper, Медь, Мис] }
   - key: material-grade
     family: P2
     type: single
@@ -1846,6 +2134,7 @@ labels:
       - { key: chrome-plated, n: [Chrome-plated, Хромированное, Хромдор] }
       - { key: nickel-plated, n: [Nickel-plated, Никелированное, Никелдор] }
       - { key: anodized, n: [Anodized, Анодированное, Анодшуда] }
+      - { key: phosphated, n: [Phosphated (black), Фосфатированный, Фосфатонидашуда] }
   - key: finish
     family: P2
     type: single
@@ -1959,6 +2248,18 @@ labels:
     values:
       - { key: solid, n: [Solid (no glass), Глухая, Бешиша] }
       - { key: glazed, n: [With glass, Остеклённая, Шишадор] }
+  - key: seal-material
+    family: P2
+    type: single
+    n: [Seal material, Материал уплотнения, Маводи зичкунак]
+    values:
+      - { key: nbr, n: [NBR (oil-resistant rubber), NBR (маслостойкая резина), NBR (резини ба равған тобовар)] }
+      - { key: fkm, n: [FKM (Viton), FKM (витон), FKM (витон)] }
+      - { key: epdm, n: [EPDM, EPDM, EPDM] }
+      - { key: silicone, n: [Silicone, Силикон, Силикон] }
+      - { key: ptfe, n: [PTFE, PTFE (фторопласт), PTFE (фторопласт)] }
+      - { key: paronite, n: [Paronite, Паронит, Паронит] }
+      - { key: graphite, n: [Graphite, Графит, Графит] }
 
   # ---- P3 Application and usage ----------------------------------------------------------------
   - key: application
@@ -2049,6 +2350,7 @@ labels:
       - { key: sewage, n: [Waste water, Сточные воды, Оби партов] }
       - { key: gas, n: [Gas, Газ, Газ] }
       - { key: compressed-air, n: [Compressed air, Сжатый воздух, Ҳавои фишурда] }
+      - { key: oil-fuel, n: [Oil & fuel, Масло и топливо, Равған ва сӯзишворӣ] }
   - key: application-method
     family: P3
     type: multi
@@ -2301,6 +2603,46 @@ labels:
     family: P4
     type: boolean
     n: [With lighting, С подсветкой, Бо равшанидиҳӣ]
+  - key: property-class
+    family: P4
+    type: single
+    n: [Property class, Класс прочности, Синфи мустаҳкамӣ]
+    values:
+      - { key: 4-8, n: ["4.8", "4.8", "4.8"] }
+      - { key: 5-8, n: ["5.8", "5.8", "5.8"] }
+      - { key: 8-8, n: ["8.8", "8.8", "8.8"] }
+      - { key: 10-9, n: ["10.9", "10.9", "10.9"] }
+      - { key: 12-9, n: ["12.9", "12.9", "12.9"] }
+      - { key: a2, n: [A2 (stainless), A2 (нержавеющая), A2 (зангногир)] }
+      - { key: a4, n: [A4 (acid-resistant), A4 (кислотостойкая), A4 (ба кислота тобовар)] }
+  - key: oil-resistant
+    family: P4
+    type: boolean
+    n: [Oil-resistant, Маслостойкий, Ба равған тобовар]
+  - key: nlgi-grade
+    family: P4
+    type: single
+    n: [NLGI grade, Класс NLGI, Синфи NLGI]
+    values:
+      - { key: nlgi-0, n: [NLGI 0, NLGI 0, NLGI 0] }
+      - { key: nlgi-1, n: [NLGI 1, NLGI 1, NLGI 1] }
+      - { key: nlgi-2, n: [NLGI 2, NLGI 2, NLGI 2] }
+      - { key: nlgi-3, n: [NLGI 3, NLGI 3, NLGI 3] }
+  - key: viscosity-grade
+    family: P4
+    type: single
+    n: [Viscosity grade, Класс вязкости, Синфи часпакӣ]
+    values:
+      - { key: vg-32, n: [ISO VG 32, ISO VG 32, ISO VG 32] }
+      - { key: vg-46, n: [ISO VG 46, ISO VG 46, ISO VG 46] }
+      - { key: vg-68, n: [ISO VG 68, ISO VG 68, ISO VG 68] }
+      - { key: vg-100, n: [ISO VG 100, ISO VG 100, ISO VG 100] }
+      - { key: vg-150, n: [ISO VG 150, ISO VG 150, ISO VG 150] }
+      - { key: vg-220, n: [ISO VG 220, ISO VG 220, ISO VG 220] }
+      - { key: sae-5w-30, n: [SAE 5W-30, SAE 5W-30, SAE 5W-30] }
+      - { key: sae-10w-40, n: [SAE 10W-40, SAE 10W-40, SAE 10W-40] }
+      - { key: sae-15w-40, n: [SAE 15W-40, SAE 15W-40, SAE 15W-40] }
+      - { key: sae-80w-90, n: [SAE 80W-90, SAE 80W-90, SAE 80W-90] }
 
   # ---- P5 Technical specifications -------------------------------------------------------------
   - { key: length, family: P5, type: number, unit: mm, n: [Length, Длина, Дарозӣ] }
@@ -2702,6 +3044,40 @@ labels:
       - { key: left, n: [Left, Левая, Чап] }
       - { key: right, n: [Right, Правая, Рост] }
       - { key: reversible, n: [Reversible, Универсальная, Универсалӣ] }
+  - key: metric-thread
+    family: P5
+    type: single
+    n: [Thread, Резьба, Резба]
+    values:
+      - { key: m3, n: [M3, M3, M3] }
+      - { key: m4, n: [M4, M4, M4] }
+      - { key: m5, n: [M5, M5, M5] }
+      - { key: m6, n: [M6, M6, M6] }
+      - { key: m8, n: [M8, M8, M8] }
+      - { key: m10, n: [M10, M10, M10] }
+      - { key: m12, n: [M12, M12, M12] }
+      - { key: m14, n: [M14, M14, M14] }
+      - { key: m16, n: [M16, M16, M16] }
+      - { key: m20, n: [M20, M20, M20] }
+      - { key: m24, n: [M24, M24, M24] }
+      - { key: m30, n: [M30, M30, M30] }
+  - key: inside-diameter
+    family: P5
+    type: number
+    unit: mm
+    n: [Inside diameter, Внутренний диаметр, Қутри дохилӣ]
+  - key: gas-spring-force
+    family: P5
+    type: single
+    n: [Force, Усилие, Қувва]
+    values:
+      - { key: 100n, n: [100 N, 100 Н, 100 Н] }
+      - { key: 150n, n: [150 N, 150 Н, 150 Н] }
+      - { key: 200n, n: [200 N, 200 Н, 200 Н] }
+      - { key: 300n, n: [300 N, 300 Н, 300 Н] }
+      - { key: 400n, n: [400 N, 400 Н, 400 Н] }
+      - { key: 500n, n: [500 N, 500 Н, 500 Н] }
+      - { key: 800n, n: [800 N, 800 Н, 800 Н] }
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard
@@ -2791,6 +3167,10 @@ labels:
       - { key: iec-60884-1, n: [IEC 60884-1 (plugs and sockets), IEC 60884-1, IEC 60884-1] }
       - { key: iec-60669-1, n: [IEC 60669-1 (switches), IEC 60669-1, IEC 60669-1] }
       - { key: iec-62841, n: [IEC 62841 (power tool safety), IEC 62841, IEC 62841] }
+      - { key: din-933, n: [DIN 933, DIN 933, DIN 933] }
+      - { key: din-934, n: [DIN 934, DIN 934, DIN 934] }
+      - { key: din-125, n: [DIN 125, DIN 125, DIN 125] }
+      - { key: din-975, n: [DIN 975, DIN 975, DIN 975] }
   - key: flammability
     family: P6
     type: single

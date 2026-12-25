@@ -77,6 +77,7 @@ groups:
           - { label: smart-protocol, filter: true }
           - { label: current }
           - { label: color, filter: true }
+      - { shortcut: valves-all, key: heating-valves, n: [Radiator & heating valves, Краны для радиаторов и отопления, Кранҳои радиатор ва гармидиҳӣ] }
       - { shortcut: water-heaters, key: heating-water-heaters, n: [Water heaters, Водонагреватели, Обгармкунакҳо] }
       - { shortcut: pumps, key: heating-pumps, n: [Circulation pumps, Циркуляционные насосы, Насосҳои гардишӣ] }
 
