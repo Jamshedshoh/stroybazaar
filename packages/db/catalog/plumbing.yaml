@@ -147,6 +147,14 @@ groups:
           - { label: diameter, filter: true }
           - { label: thread-size, filter: true }
           - { label: material, values: [brass, rubber, pp, ceramic, stainless-steel] }
+      - key: urinals
+        n: [Urinals & flush valves, Писсуары и смывные устройства, Писсуарҳо ва клапанҳои обрез]
+        batch: 4
+        labels:
+          - { label: urinal-kind, req: recommended, filter: true }
+          - { label: flush-control, req: recommended, filter: true }
+          - { label: mounting-type, filter: true, values: [wall, floor] }
+          - { label: material, values: [ceramic, stainless-steel, brass] }
 
   - key: water-heating-pumps
     n: ["Water heaters, pumps & tanks", "Водонагреватели, насосы и баки", "Обгармкунакҳо, насосҳо ва бакҳо"]

@@ -264,6 +264,8 @@ groups:
 
   - { shortcut: fabricating, key: tools-welding, n: [Welding & soldering, Сварка и пайка, Кафшеркунӣ ва лаҳимкунӣ], batch: 3 }
 
+  - { shortcut: safety-supplies, key: tools-safety-gear, n: [Apparel & safety gear, Спецодежда и СИЗ, Либоси махсус ва воситаҳои муҳофизат], batch: 4 }
+
   - key: tools-other
     n: [Other tools, Другой инструмент, Дигар асбобҳо]
     icon: package

@@ -273,6 +273,28 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of tool | `torque-tool-kind` | single choice | — | Click torque wrench, Digital torque wrench, Torque screwdriver, Torque multiplier | no | 0 | 0 |  |
 | Kind of tool | `non-sparking-tool-kind` | single choice | — | Wrench, Hammer, Chisel & scraper | no | 0 | 0 |  |
 | Kind of tool | `puller-kind` | single choice | — | Gear & bearing puller, Bolt & stud extractor, Slide hammer | no | 0 | 0 |  |
+| Hard hat or bump cap | `hard-hat-kind` | single choice | — | Hard hat, Bump cap, Liner & chin strap | no | 0 | 0 |  |
+| Kind of protection | `eye-protection-kind` | single choice | — | Safety glasses, Goggles, Face shield | no | 0 | 0 |  |
+| Plugs or muffs | `hearing-protection-kind` | single choice | — | Ear plugs, Ear muffs | no | 0 | 0 |  |
+| Kind of respirator | `respirator-kind` | single choice | — | Disposable respirator, Half mask, Full face mask, Filters & cartridges | no | 0 | 0 |  |
+| Kind of glove | `glove-kind` | single choice | — | Knitted with PVC dots, Nitrile coated, Latex coated, Leather, Cut-resistant, Disposable nitrile, Dielectric | no | 0 | 0 |  |
+| Kind of garment | `workwear-kind` | single choice | — | Work suit, Overalls, Work jacket, Work trousers, Hi-vis vest, Rainwear | no | 0 | 0 |  |
+| Kind of footwear | `safety-footwear-kind` | single choice | — | Safety boots, Safety shoes, Rubber boots, Dielectric boots | no | 0 | 0 |  |
+| Kind of item | `fall-protection-kind` | single choice | — | Safety harness, Lanyard, Fall arrester, Safety belt | no | 0 | 0 |  |
+| Kind of item | `first-aid-kind` | single choice | — | First aid kit, Eye wash, Burn care | no | 0 | 0 |  |
+| Kind of filter | `hvac-filter-kind` | single choice | — | Panel filter, Bag (pocket) filter, Filter media roll, HEPA filter, Carbon filter | no | 0 | 0 |  |
+| Filter or element | `air-line-filter-kind` | single choice | — | In-line filter, Filter element | no | 0 | 0 |  |
+| Kind of filter | `liquid-filter-kind` | single choice | — | Filter bag, Filter cartridge, Filter housing, Oil & fuel filter | no | 0 | 0 |  |
+| Kind of mat | `entrance-mat-kind` | single choice | — | Scraper mat, Textile mat, Rubber mat, Modular grille | no | 0 | 0 |  |
+| Kind of item | `traffic-item-kind` | single choice | — | Traffic cone, Road barrier, Speed bump, Parking wheel stop, Traffic mirror, Barrier & warning tape | no | 0 | 0 |  |
+| Kind of item | `spill-kind` | single choice | — | Absorbent pads & rolls, Spill kit, Absorbent granules | no | 0 | 0 |  |
+| Kind of tape | `marking-tape-kind` | single choice | — | Floor marking tape, Anti-slip tape | no | 0 | 0 |  |
+| Kind of sign | `safety-sign-kind` | single choice | — | Prohibition, Warning, Mandatory, Evacuation & first aid, Fire safety | no | 0 | 0 |  |
+| Kind of item | `label-tag-kind` | single choice | — | Information plate, Labels & stickers, Tags & markers | no | 0 | 0 |  |
+| Kind of item | `paper-kind` | single choice | — | Copy paper, Notebook & pad, Sticky notes | no | 0 | 0 |  |
+| Kind of item | `writing-kind` | single choice | — | Pen, Pencil, Permanent marker, Paint marker, Marking crayon & chalk | no | 0 | 0 |  |
+| Kind of item | `office-accessory-kind` | single choice | — | Files & folders, Stapler & punch, Clipboard, Desk organiser | no | 0 | 0 |  |
+| Kind of item | `urinal-kind` | single choice | — | Urinal, Urinal flush valve, Toilet flush valve | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
@@ -308,6 +330,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Application method | `application-method` | multiple choice | — | Brush, Roller, Spray, Gun, Straw applicator | no | 4 | 1 |  |
 | Battery platform | `battery-platform` | text | — | — | no | 5 | 0 | The maker's battery system the tool works with. |
 | Connection | `smart-protocol` | single choice | — | Wi-Fi, Zigbee, Bluetooth | no | 0 | 0 |  |
+| Season | `season` | single choice | — | Summer, Winter (insulated), All-season | no | 0 | 0 |  |
 
 ## P4 Performance & properties
 
@@ -362,6 +385,11 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Viscosity grade | `viscosity-grade` | single choice | — | ISO VG 32, ISO VG 46, ISO VG 68, ISO VG 100, ISO VG 150, ISO VG 220, SAE 5W-30, SAE 10W-40, SAE 15W-40, SAE 80W-90 | no | 0 | 0 |  |
 | Duty cycle | `duty-cycle` | number | % | — | no | 0 | 0 |  |
 | Auto-darkening | `auto-darkening` | yes/no | — | — | no | 0 | 0 |  |
+| Protection class | `respirator-class` | single choice | — | FFP1, FFP2, FFP3 | no | 0 | 0 |  |
+| Noise reduction (SNR) | `noise-reduction` | number | dB | — | no | 0 | 0 |  |
+| Protective toe cap | `steel-toe` | yes/no | — | — | no | 0 | 0 |  |
+| Filter class | `filter-class` | single choice | — | G3, G4, M5, M6, F7, F8, F9, H13, H14 | no | 0 | 0 |  |
+| Photoluminescent | `glow-in-dark` | yes/no | — | — | no | 0 | 0 |  |
 
 ## P5 Technical classification & specifications
 
@@ -454,6 +482,13 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Measuring range | `precision-range` | number | mm | — | no | 0 | 0 |  |
 | Readout | `readout` | single choice | — | Vernier, Dial, Digital | no | 0 | 0 |  |
 | Square drive | `square-drive` | single choice | — | 1/4″, 3/8″, 1/2″, 3/4″, 1″ | no | 0 | 0 |  |
+| Glove size | `glove-size` | single choice | — | 7 (S), 8 (M), 9 (L), 10 (XL), 11 (XXL) | no | 0 | 0 |  |
+| Clothing size | `clothing-size` | single choice | — | 44–46 (S), 48–50 (M), 52–54 (L), 56–58 (XL), 60–62 (XXL) | no | 0 | 0 |  |
+| Shoe size | `shoe-size` | single choice | — | 38, 39, 40, 41, 42, 43, 44, 45, 46, 47 | no | 0 | 0 |  |
+| Lens | `lens-tint` | single choice | — | Clear, Tinted, Yellow, Mirrored | no | 0 | 0 |  |
+| Filtration rating | `micron-rating` | single choice | — | 1 µm, 5 µm, 10 µm, 25 µm, 50 µm, 100 µm | no | 0 | 0 |  |
+| Paper size | `paper-size` | single choice | — | A3, A4, A5 | no | 0 | 0 |  |
+| Flush control | `flush-control` | single choice | — | Push button, Sensor | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 

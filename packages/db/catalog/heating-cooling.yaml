@@ -210,6 +210,8 @@ groups:
           - { label: voltage, filter: true }
           - { label: model }
 
+  - { shortcut: hvac-filters, key: heating-air-filters, n: [Air & furnace filters, Фильтры для вентиляции, Филтрҳои вентилятсия], batch: 4 }
+
   - key: heating-cooling-other
     n: [Other heating & cooling, Другое отопление и климат, Дигар гармидиҳӣ ва иқлим]
     icon: package

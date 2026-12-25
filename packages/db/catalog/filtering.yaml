@@ -1,0 +1,45 @@
+# Filtering (batch 4). Air and HVAC filters, compressed-air filters, industrial liquid filters. Household water filters are
+# Plumbing's (a shortcut): plumbing suppliers sell them.
+batch: 4
+review: [tj]
+category: { key: filtering, n: [Filtering, Фильтры и фильтрация, Филтрҳо ва филтркунӣ], icon: filter }
+groups:
+  - key: air-filtration
+    n: [Air filtration, Воздушные фильтры, Филтрҳои ҳаво]
+    icon: wind
+    subgroups:
+      - key: hvac-filters
+        n: [HVAC filters, Фильтры для вентиляции, Филтрҳои вентилятсия]
+        labels:
+          - { label: hvac-filter-kind, req: recommended, filter: true }
+          - { label: filter-class, req: recommended, filter: true }
+          - { label: width, req: recommended }
+          - { label: height, req: recommended }
+          - { label: thickness }
+      - key: compressed-air-filters
+        n: [Compressed-air filters, Фильтры сжатого воздуха, Филтрҳои ҳавои фишурда]
+        labels:
+          - { label: air-line-filter-kind, req: recommended, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: micron-rating, filter: true }
+          - { label: pressure-rating }
+
+  - key: liquid-filtration
+    n: [Liquid filtration, Фильтры для жидкостей, Филтрҳои моеъ]
+    icon: droplets
+    subgroups:
+      - key: liquid-filters
+        n: [Industrial liquid filters, Промышленные фильтры для жидкостей, Филтрҳои саноатии моеъ]
+        labels:
+          - { label: liquid-filter-kind, req: recommended, filter: true }
+          - { label: micron-rating, req: recommended, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: flow-rate }
+          - { label: fluid-compatibility, filter: true, values: [cold-water, hot-water, oil-fuel] }
+      - { shortcut: water-treatment-all, key: filtering-water-filters, n: [Household water filters, Бытовые фильтры для воды, Филтрҳои маишии об] }
+
+  - key: filtering-other
+    n: [Other filters, Другие фильтры, Дигар филтрҳо]
+    icon: package
+    subgroups:
+      - { key: filtering-other-all, n: [Other filters, Другие фильтры, Дигар филтрҳо], pass: true, fallback: true }

@@ -1,0 +1,58 @@
+# Facility & Grounds (batch 4). Entrance matting, traffic and parking control, spill control, floor marking. Shortcuts to
+# Lawn & Garden and Snow & Ice Removal come with batch 5, their batch.
+batch: 4
+review: [tj]
+category: { key: facility-grounds, n: [Facility & Grounds, Обустройство территории, Ободонии ҳудуд], icon: traffic-cone }
+groups:
+  - key: entrance-matting
+    n: [Entrance matting, Входные покрытия и коврики, Фаршҳо ва пойандозҳои даромад]
+    icon: grid
+    subgroups:
+      - key: entrance-mats
+        n: [Entrance mats, Грязезащитные коврики, Пойандозҳои зидди лой]
+        pass: true
+        labels:
+          - { label: entrance-mat-kind, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: thickness }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
+
+  - key: traffic-parking
+    n: [Traffic & parking control, Дорожное и парковочное оборудование, Таҷҳизоти роҳ ва таваққуфгоҳ]
+    icon: traffic-cone
+    subgroups:
+      - key: traffic-control
+        n: [Traffic & parking control, Дорожное и парковочное оборудование, Таҷҳизоти роҳ ва таваққуфгоҳ]
+        pass: true
+        labels:
+          - { label: traffic-item-kind, req: recommended, filter: true }
+          - { label: height }
+          - { label: length }
+          - { label: material, filter: true, values: [rubber, pvc, polymer, steel, concrete] }
+          - { label: color, filter: true, values: [orange, red, yellow, white, black] }
+
+  - key: site-safety-supplies
+    n: [Spill control & floor marking, Сорбенты и разметка, Сорбентҳо ва аломатгузорӣ]
+    icon: shield
+    subgroups:
+      - key: spill-control
+        n: [Spill control, Сорбенты и средства от разливов, Сорбентҳо ва воситаҳои зидди резиш]
+        labels:
+          - { label: spill-kind, req: recommended, filter: true }
+          - { label: fluid-compatibility, filter: true, values: [oil-fuel, cold-water] }
+          - { label: package-weight }
+      - key: floor-marking
+        n: [Floor marking & anti-slip tape, Разметочная и противоскользящая лента, Лентаҳои аломатгузорӣ ва зидди лағжиш]
+        labels:
+          - { label: marking-tape-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: roll-length }
+          - { label: color, filter: true, values: [yellow, red, white, black, green] }
+          - { label: glow-in-dark, filter: true }
+
+  - key: facility-grounds-other
+    n: [Other facility supplies, Другие товары для территории, Дигар молҳо барои ҳудуд]
+    icon: package
+    subgroups:
+      - { key: facility-grounds-other-all, n: [Other facility supplies, Другие товары для территории, Дигар молҳо барои ҳудуд], pass: true, fallback: true }

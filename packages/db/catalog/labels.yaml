@@ -2439,6 +2439,201 @@ labels:
       - { key: gear-puller, n: [Gear & bearing puller, Съёмник подшипников, Кашандаи подшипник] }
       - { key: bolt-extractor, n: [Bolt & stud extractor, Экстрактор для болтов, Экстрактори болт] }
       - { key: slide-hammer, n: [Slide hammer, Обратный молоток, Болғаи баръакс] }
+  - key: hard-hat-kind
+    family: P1
+    type: single
+    n: [Hard hat or bump cap, Каска или каскетка, Каска ё каскетка]
+    values:
+      - { key: hard-hat, n: [Hard hat, Строительная каска, Каскаи сохтмонӣ] }
+      - { key: bump-cap, n: [Bump cap, Каскетка, Каскетка] }
+      - { key: hard-hat-accessory, n: [Liner & chin strap, Подшлемник и подбородочный ремень, Зеркулоҳ ва тасмаи манаҳ] }
+  - key: eye-protection-kind
+    family: P1
+    type: single
+    n: [Kind of protection, Вид защиты, Навъи муҳофизат]
+    values:
+      - { key: safety-glasses, n: [Safety glasses, Защитные очки, Айнаки муҳофизатӣ] }
+      - { key: goggles, n: [Goggles, Закрытые очки, Айнаки пӯшида] }
+      - { key: face-shield, n: [Face shield, Защитный щиток, Сипари рӯй] }
+  - key: hearing-protection-kind
+    family: P1
+    type: single
+    n: [Plugs or muffs, Беруши или наушники, Гӯшмонак ё гӯшпӯшак]
+    values:
+      - { key: ear-plugs, n: [Ear plugs, Беруши, Гӯшмонак] }
+      - { key: ear-muffs, n: [Ear muffs, Противошумные наушники, Гӯшпӯшаки зидди садо] }
+  - key: respirator-kind
+    family: P1
+    type: single
+    n: [Kind of respirator, Вид респиратора, Навъи респиратор]
+    values:
+      - { key: disposable-respirator, n: [Disposable respirator, Одноразовый респиратор, Респиратори якдафъаина] }
+      - { key: half-mask, n: [Half mask, Полумаска, Нимниқоб] }
+      - { key: full-face-mask, n: [Full face mask, Полнолицевая маска, Ниқоби пурра] }
+      - { key: respirator-filter, n: [Filters & cartridges, Фильтры и патроны, Филтрҳо ва патронҳо] }
+  - key: glove-kind
+    family: P1
+    type: single
+    n: [Kind of glove, Вид перчаток, Навъи дастпӯшак]
+    values:
+      - { key: knitted-dotted, n: [Knitted with PVC dots, Трикотажные с ПВХ, Бофтагӣ бо ПВХ] }
+      - { key: nitrile-coated, n: [Nitrile coated, С нитриловым покрытием, Бо пӯшиши нитрилӣ] }
+      - { key: latex-coated, n: [Latex coated, С латексным покрытием, Бо пӯшиши латексӣ] }
+      - { key: leather-gloves, n: [Leather, Кожаные, Чармӣ] }
+      - { key: cut-resistant, n: [Cut-resistant, Порезостойкие, Ба буриш тобовар] }
+      - { key: disposable-gloves, n: [Disposable nitrile, Одноразовые нитриловые, Нитрилии якдафъаина] }
+      - { key: dielectric-gloves, n: [Dielectric, Диэлектрические, Диэлектрикӣ] }
+  - key: workwear-kind
+    family: P1
+    type: single
+    n: [Kind of garment, Вид одежды, Навъи либос]
+    values:
+      - { key: work-suit, n: [Work suit, Рабочий костюм, Костюми корӣ] }
+      - { key: overalls, n: [Overalls, Комбинезон, Комбинезон] }
+      - { key: work-jacket, n: [Work jacket, Рабочая куртка, Куртаи корӣ] }
+      - { key: work-trousers, n: [Work trousers, Рабочие брюки, Шими корӣ] }
+      - { key: hi-vis-vest, n: [Hi-vis vest, Сигнальный жилет, Камзӯли сигналӣ] }
+      - { key: rainwear, n: [Rainwear, Дождевик, Боронпӯш] }
+  - key: safety-footwear-kind
+    family: P1
+    type: single
+    n: [Kind of footwear, Вид обуви, Навъи пойафзол]
+    values:
+      - { key: safety-boots, n: [Safety boots, Рабочие ботинки, Мӯзаҳои корӣ] }
+      - { key: safety-shoes, n: [Safety shoes, Рабочие полуботинки, Пойафзоли корӣ] }
+      - { key: rubber-boots, n: [Rubber boots, Резиновые сапоги, Мӯзаҳои резинӣ] }
+      - { key: dielectric-boots, n: [Dielectric boots, Диэлектрические боты, Мӯзаҳои диэлектрикӣ] }
+  - key: fall-protection-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: safety-harness, n: [Safety harness, Страховочная привязь, Камарбанди суғуртавӣ] }
+      - { key: lanyard, n: [Lanyard, Строп страховочный, Стропи суғуртавӣ] }
+      - { key: fall-arrester, n: [Fall arrester, Блокирующее устройство, Дастгоҳи боздоранда] }
+      - { key: safety-belt, n: [Safety belt, Пояс монтажника, Камарбанди монтажчӣ] }
+  - key: first-aid-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: first-aid-kit, n: [First aid kit, Аптечка, Доруқуттӣ] }
+      - { key: eye-wash, n: [Eye wash, Средство для промывания глаз, Воситаи шустани чашм] }
+      - { key: burn-kit, n: [Burn care, Противоожоговые средства, Воситаҳои зидди сӯхтагӣ] }
+  - key: hvac-filter-kind
+    family: P1
+    type: single
+    n: [Kind of filter, Вид фильтра, Навъи филтр]
+    values:
+      - { key: panel-filter, n: [Panel filter, Панельный фильтр, Филтри панелӣ] }
+      - { key: bag-filter, n: [Bag (pocket) filter, Карманный фильтр, Филтри ҷайбӣ] }
+      - { key: filter-media, n: [Filter media roll, Фильтрующий материал в рулоне, Маводи филтрии рулонӣ] }
+      - { key: hepa-filter, n: [HEPA filter, HEPA-фильтр, Филтри HEPA] }
+      - { key: carbon-filter, n: [Carbon filter, Угольный фильтр, Филтри ангиштӣ] }
+  - key: air-line-filter-kind
+    family: P1
+    type: single
+    n: [Filter or element, Фильтр или элемент, Филтр ё элемент]
+    values:
+      - { key: inline-air-filter, n: [In-line filter, Магистральный фильтр, Филтри магистралӣ] }
+      - { key: air-filter-element, n: [Filter element, Фильтроэлемент, Элементи филтр] }
+  - key: liquid-filter-kind
+    family: P1
+    type: single
+    n: [Kind of filter, Вид фильтра, Навъи филтр]
+    values:
+      - { key: filter-bag, n: [Filter bag, Фильтровальный мешок, Халтаи филтр] }
+      - { key: filter-cartridge, n: [Filter cartridge, Фильтрующий картридж, Картриҷи филтр] }
+      - { key: filter-housing, n: [Filter housing, Корпус фильтра, Корпуси филтр] }
+      - { key: oil-filter, n: [Oil & fuel filter, Масляный и топливный фильтр, Филтри равған ва сӯзишворӣ] }
+  - key: entrance-mat-kind
+    family: P1
+    type: single
+    n: [Kind of mat, Вид покрытия, Навъи фарш]
+    values:
+      - { key: scraper-mat, n: [Scraper mat, Щетинистый коврик, Пойандози чӯткадор] }
+      - { key: textile-mat, n: [Textile mat, Ворсовый коврик, Пойандози пашмин] }
+      - { key: rubber-mat, n: [Rubber mat, Резиновый коврик, Пойандози резинӣ] }
+      - { key: grille-mat, n: [Modular grille, Модульная решётка, Панҷараи модулӣ] }
+  - key: traffic-item-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: traffic-cone, n: [Traffic cone, Дорожный конус, Конуси роҳ] }
+      - { key: road-barrier, n: [Road barrier, Дорожное ограждение, Девораи роҳ] }
+      - { key: speed-bump, n: [Speed bump, Искусственная неровность (лежачий полицейский), Монеаи суръат] }
+      - { key: wheel-stop, n: [Parking wheel stop, Колесоотбойник, Боздорандаи чарх] }
+      - { key: traffic-mirror, n: [Traffic mirror, Дорожное зеркало, Оинаи роҳ] }
+      - { key: warning-tape, n: [Barrier & warning tape, Сигнальная лента, Лентаи сигналӣ] }
+  - key: spill-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: absorbent-pad, n: [Absorbent pads & rolls, Сорбирующие салфетки и рулоны, Салфеткаҳо ва рулонҳои ҷаббанда] }
+      - { key: spill-kit, n: [Spill kit, Набор для ликвидации разливов, Маҷмӯи зидди резиш] }
+      - { key: absorbent-granules, n: [Absorbent granules, Сорбент гранулированный, Сорбенти донадор] }
+  - key: marking-tape-kind
+    family: P1
+    type: single
+    n: [Kind of tape, Вид ленты, Навъи лента]
+    values:
+      - { key: floor-marking-tape, n: [Floor marking tape, Разметочная лента, Лентаи аломатгузорӣ] }
+      - { key: anti-slip-tape, n: [Anti-slip tape, Противоскользящая лента, Лентаи зидди лағжиш] }
+  - key: safety-sign-kind
+    family: P1
+    type: single
+    n: [Kind of sign, Вид знака, Навъи аломат]
+    values:
+      - { key: prohibition-sign, n: [Prohibition, Запрещающий, Манъкунанда] }
+      - { key: warning-sign, n: [Warning, Предупреждающий, Огоҳкунанда] }
+      - { key: mandatory-sign, n: [Mandatory, Предписывающий, Ҳатмӣ] }
+      - { key: evacuation-sign, n: [Evacuation & first aid, Эвакуационный, Эвакуатсионӣ] }
+      - { key: fire-sign, n: [Fire safety, Знак пожарной безопасности, Аломати бехатарии сӯхтор] }
+  - key: label-tag-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: info-plate, n: [Information plate, Информационная табличка, Лавҳаи иттилоотӣ] }
+      - { key: sticker-label, n: [Labels & stickers, Наклейки и этикетки, Барчаспҳо ва тамғаҳо] }
+      - { key: cable-tag, n: [Tags & markers, Бирки и маркеры, Барчаспҳо ва маркерҳо] }
+  - key: paper-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: copy-paper, n: [Copy paper, Офисная бумага, Қоғази офисӣ] }
+      - { key: notebook, n: [Notebook & pad, Тетрадь и блокнот, Дафтар ва блокнот] }
+      - { key: sticky-notes, n: [Sticky notes, Стикеры, Стикерҳо] }
+  - key: writing-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: pen, n: [Pen, Ручка, Қалам] }
+      - { key: pencil, n: [Pencil, Карандаш, Қалами сурбӣ] }
+      - { key: permanent-marker, n: [Permanent marker, Перманентный маркер, Маркери доимӣ] }
+      - { key: paint-marker, n: [Paint marker, Маркер-краска, Маркери рангӣ] }
+      - { key: marking-crayon, n: [Marking crayon & chalk, Мел и разметочный карандаш, Бӯр ва қалами аломатгузорӣ] }
+  - key: office-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: file-folder, n: [Files & folders, Папки и файлы, Папкаҳо ва файлҳо] }
+      - { key: office-stapler, n: [Stapler & punch, Степлер и дырокол, Степлер ва сӯрохкунак] }
+      - { key: clipboard, n: [Clipboard, Планшет для бумаг, Планшети қоғаз] }
+      - { key: desk-organizer, n: [Desk organiser, Настольный органайзер, Органайзери мизӣ] }
+  - key: urinal-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: urinal, n: [Urinal, Писсуар, Писсуар] }
+      - { key: urinal-flush-valve, n: [Urinal flush valve, Смывное устройство для писсуара, Клапани обрези писсуар] }
+      - { key: toilet-flush-valve, n: [Toilet flush valve, Смывной кран для унитаза, Крани обрези унитаз] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -2777,6 +2972,14 @@ labels:
       - { key: wifi, n: [Wi-Fi, Wi-Fi, Wi-Fi] }
       - { key: zigbee, n: [Zigbee, Zigbee, Zigbee] }
       - { key: bluetooth, n: [Bluetooth, Bluetooth, Bluetooth] }
+  - key: season
+    family: P3
+    type: single
+    n: [Season, Сезон, Мавсим]
+    values:
+      - { key: summer, n: [Summer, Летний, Тобистона] }
+      - { key: winter, n: [Winter (insulated), Зимний (утеплённый), Зимистона (гарм)] }
+      - { key: all-season, n: [All-season, Всесезонный, Ҳамафасла] }
 
   # ---- P4 Performance and properties -----------------------------------------------------------
   - { key: compressive-strength, family: P4, type: number, unit: MPa, n: [Compressive strength, Прочность на сжатие, Мустаҳкамӣ ба фишор] }
@@ -3059,6 +3262,41 @@ labels:
     family: P4
     type: boolean
     n: [Auto-darkening, Автозатемнение (хамелеон), Худторикшавӣ (хамелеон)]
+  - key: respirator-class
+    family: P4
+    type: single
+    n: [Protection class, Класс защиты, Синфи муҳофизат]
+    values:
+      - { key: ffp1, n: [FFP1, FFP1, FFP1] }
+      - { key: ffp2, n: [FFP2, FFP2, FFP2] }
+      - { key: ffp3, n: [FFP3, FFP3, FFP3] }
+  - key: noise-reduction
+    family: P4
+    type: number
+    unit: dB
+    n: [Noise reduction (SNR), Снижение шума (SNR), Камкунии садо (SNR)]
+  - key: steel-toe
+    family: P4
+    type: boolean
+    n: [Protective toe cap, Защитный подносок, Пешпӯши муҳофизатӣ]
+  - key: filter-class
+    family: P4
+    type: single
+    n: [Filter class, Класс фильтрации, Синфи филтр]
+    values:
+      - { key: g3, n: [G3, G3, G3] }
+      - { key: g4, n: [G4, G4, G4] }
+      - { key: m5, n: [M5, M5, M5] }
+      - { key: m6, n: [M6, M6, M6] }
+      - { key: f7, n: [F7, F7, F7] }
+      - { key: f8, n: [F8, F8, F8] }
+      - { key: f9, n: [F9, F9, F9] }
+      - { key: h13, n: [H13, H13, H13] }
+      - { key: h14, n: [H14, H14, H14] }
+  - key: glow-in-dark
+    family: P4
+    type: boolean
+    n: [Photoluminescent, Фотолюминесцентный, Дар торикӣ дурахшон]
 
   # ---- P5 Technical specifications -------------------------------------------------------------
   - { key: length, family: P5, type: number, unit: mm, n: [Length, Длина, Дарозӣ] }
@@ -3605,6 +3843,76 @@ labels:
       - { key: 1-2, n: [1/2″, 1/2″, 1/2″] }
       - { key: 3-4, n: [3/4″, 3/4″, 3/4″] }
       - { key: 1-in, n: [1″, 1″, 1″] }
+  - key: glove-size
+    family: P5
+    type: single
+    n: [Glove size, Размер перчаток, Андозаи дастпӯшак]
+    values:
+      - { key: "7", n: [7 (S), 7 (S), 7 (S)] }
+      - { key: "8", n: [8 (M), 8 (M), 8 (M)] }
+      - { key: "9", n: [9 (L), 9 (L), 9 (L)] }
+      - { key: "10", n: [10 (XL), 10 (XL), 10 (XL)] }
+      - { key: "11", n: [11 (XXL), 11 (XXL), 11 (XXL)] }
+  - key: clothing-size
+    family: P5
+    type: single
+    n: [Clothing size, Размер одежды, Андозаи либос]
+    values:
+      - { key: 44-46, n: [44–46 (S), 44–46 (S), 44–46 (S)] }
+      - { key: 48-50, n: [48–50 (M), 48–50 (M), 48–50 (M)] }
+      - { key: 52-54, n: [52–54 (L), 52–54 (L), 52–54 (L)] }
+      - { key: 56-58, n: [56–58 (XL), 56–58 (XL), 56–58 (XL)] }
+      - { key: 60-62, n: [60–62 (XXL), 60–62 (XXL), 60–62 (XXL)] }
+  - key: shoe-size
+    family: P5
+    type: single
+    n: [Shoe size, Размер обуви, Андозаи пойафзол]
+    values:
+      - { key: "38", n: ["38", "38", "38"] }
+      - { key: "39", n: ["39", "39", "39"] }
+      - { key: "40", n: ["40", "40", "40"] }
+      - { key: "41", n: ["41", "41", "41"] }
+      - { key: "42", n: ["42", "42", "42"] }
+      - { key: "43", n: ["43", "43", "43"] }
+      - { key: "44", n: ["44", "44", "44"] }
+      - { key: "45", n: ["45", "45", "45"] }
+      - { key: "46", n: ["46", "46", "46"] }
+      - { key: "47", n: ["47", "47", "47"] }
+  - key: lens-tint
+    family: P5
+    type: single
+    n: [Lens, Линза, Линза]
+    values:
+      - { key: clear-lens, n: [Clear, Прозрачная, Шаффоф] }
+      - { key: tinted-lens, n: [Tinted, Затемнённая, Торик] }
+      - { key: yellow-lens, n: [Yellow, Жёлтая, Зард] }
+      - { key: mirrored-lens, n: [Mirrored, Зеркальная, Оинагӣ] }
+  - key: micron-rating
+    family: P5
+    type: single
+    n: [Filtration rating, Тонкость фильтрации, Дақиқии филтр]
+    values:
+      - { key: 1-micron, n: [1 µm, 1 мкм, 1 мкм] }
+      - { key: 5-micron, n: [5 µm, 5 мкм, 5 мкм] }
+      - { key: 10-micron, n: [10 µm, 10 мкм, 10 мкм] }
+      - { key: 25-micron, n: [25 µm, 25 мкм, 25 мкм] }
+      - { key: 50-micron, n: [50 µm, 50 мкм, 50 мкм] }
+      - { key: 100-micron, n: [100 µm, 100 мкм, 100 мкм] }
+  - key: paper-size
+    family: P5
+    type: single
+    n: [Paper size, Формат, Формат]
+    values:
+      - { key: a3, n: [A3, A3, A3] }
+      - { key: a4, n: [A4, A4, A4] }
+      - { key: a5, n: [A5, A5, A5] }
+  - key: flush-control
+    family: P5
+    type: single
+    n: [Flush control, Управление смывом, Идоракунии обрез]
+    values:
+      - { key: push-button, n: [Push button, Кнопка, Тугма] }
+      - { key: sensor-flush, n: [Sensor, Сенсорное, Сенсорӣ] }
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard

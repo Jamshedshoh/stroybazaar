@@ -1,0 +1,51 @@
+# Office Supplies & Signs (batch 4). Safety and information signs, labels and tags, paper, pens and markers, office accessories.
+batch: 4
+review: [tj]
+category: { key: office-supplies-signs, n: [Office Supplies & Signs, Канцтовары и знаки, Лавозимоти дафтарӣ ва аломатҳо], icon: clipboard }
+groups:
+  - key: signs
+    n: [Signs & labels, Знаки и таблички, Аломатҳо ва лавҳаҳо]
+    icon: signpost
+    subgroups:
+      - key: safety-signs
+        n: [Safety signs, Знаки безопасности, Аломатҳои бехатарӣ]
+        labels:
+          - { label: safety-sign-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pvc, aluminium, polymer] }
+          - { label: width }
+          - { label: height }
+          - { label: glow-in-dark, filter: true }
+      - key: info-signs-labels
+        n: ["Information signs, labels & tags", "Информационные таблички, наклейки и бирки", "Лавҳаҳои иттилоотӣ, тамғаҳо ва барчаспҳо"]
+        labels:
+          - { label: label-tag-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pvc, paper, aluminium, polymer] }
+          - { label: width }
+          - { label: height }
+
+  - key: office-supplies
+    n: [Office supplies, Канцелярские товары, Лавозимоти дафтарӣ]
+    icon: file
+    subgroups:
+      - key: paper-notebooks
+        n: [Paper & notebooks, Бумага и тетради, Қоғаз ва дафтарҳо]
+        labels:
+          - { label: paper-kind, req: recommended, filter: true }
+          - { label: paper-size, req: recommended, filter: true }
+      - key: pens-markers
+        n: [Pens & markers, Ручки и маркеры, Қаламҳо ва маркерҳо]
+        labels:
+          - { label: writing-kind, req: recommended, filter: true }
+          - { label: color, filter: true, values: [black, blue, red, white, yellow, green] }
+      - key: office-accessories
+        n: ["Files, staplers & desk accessories", "Папки, степлеры и настольные принадлежности", "Папкаҳо, степлерҳо ва лавозимоти мизӣ"]
+        labels:
+          - { label: office-accessory-kind, req: recommended, filter: true }
+          - { label: paper-size, filter: true }
+          - { label: color, filter: true }
+
+  - key: office-supplies-signs-other
+    n: [Other office supplies, Другие канцтовары, Дигар лавозимоти дафтарӣ]
+    icon: package
+    subgroups:
+      - { key: office-supplies-signs-other-all, n: [Other office supplies, Другие канцтовары, Дигар лавозимоти дафтарӣ], pass: true, fallback: true }
