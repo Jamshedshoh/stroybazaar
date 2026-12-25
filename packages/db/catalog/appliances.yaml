@@ -1,0 +1,115 @@
+# Appliances (batch 5). Large kitchen and laundry appliances, small kitchen appliances, home care. Water heaters are
+# Plumbing's and air conditioners Heating & Cooling's (shortcuts): installers buy them.
+batch: 5
+review: [tj]
+category: { key: appliances, n: [Appliances, Бытовая техника, Техникаи маишӣ], icon: refrigerator }
+groups:
+  - key: cooking-appliances
+    n: [Cooking appliances, Техника для кухни, Техникаи ошхона]
+    icon: cooking-pot
+    subgroups:
+      - key: cookers-hobs-ovens
+        n: ["Cookers, hobs & ovens", "Плиты, варочные панели и духовки", "Плитаҳо, панелҳои пухтупаз ва танӯрҳо"]
+        labels:
+          - { label: cooker-kind, req: recommended, filter: true }
+          - { label: fuel-type, req: recommended, filter: true, values: [electricity, natural-gas, lpg] }
+          - { label: burners, filter: true }
+          - { label: appliance-installation, filter: true }
+          - { label: width }
+          - { label: color, filter: true, values: [white, black, silver, beige] }
+      - key: cooker-hoods
+        n: [Cooker hoods, Вытяжки, Ҳавокашҳо]
+        labels:
+          - { label: hood-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: airflow, req: recommended, filter: true }
+          - { label: noise-level }
+          - { label: color, filter: true, values: [white, black, silver] }
+      - key: microwaves
+        n: [Microwave ovens, Микроволновые печи, Печҳои микромавҷӣ]
+        labels:
+          - { label: volume, req: recommended, filter: true }
+          - { label: power }
+          - { label: appliance-installation, filter: true }
+          - { label: color, filter: true, values: [white, black, silver] }
+
+  - key: fridges-dishwashers
+    n: ["Fridges, freezers & dishwashers", "Холодильники, морозильники и посудомойки", "Яхдонҳо, яхкунакҳо ва зарфшӯякҳо"]
+    icon: refrigerator
+    subgroups:
+      - key: refrigerators
+        n: [Refrigerators & freezers, Холодильники и морозильники, Яхдонҳо ва яхкунакҳо]
+        labels:
+          - { label: fridge-kind, req: recommended, filter: true }
+          - { label: capacity, req: recommended, filter: true }
+          - { label: height, filter: true }
+          - { label: no-frost, filter: true }
+          - { label: energy-class, filter: true }
+          - { label: appliance-installation, filter: true }
+          - { label: color, filter: true, values: [white, black, silver, beige] }
+      - key: dishwashers
+        n: [Dishwashers, Посудомоечные машины, Мошинҳои зарфшӯӣ]
+        labels:
+          - { label: width, req: required, filter: true }
+          - { label: appliance-installation, req: recommended, filter: true }
+          - { label: energy-class, filter: true }
+          - { label: noise-level }
+
+  - key: laundry-appliances
+    n: [Washing machines & dryers, Стиральные и сушильные машины, Мошинҳои ҷомашӯӣ ва хушккунӣ]
+    icon: washing-machine
+    subgroups:
+      - key: washing-machines
+        n: [Washing machines & dryers, Стиральные и сушильные машины, Мошинҳои ҷомашӯӣ ва хушккунӣ]
+        pass: true
+        labels:
+          - { label: washing-machine-kind, req: recommended, filter: true }
+          - { label: drum-load, req: required, filter: true }
+          - { label: speed, req: recommended, filter: true }
+          - { label: energy-class, filter: true }
+          - { label: appliance-installation, filter: true }
+          - { label: width }
+
+  - key: small-kitchen-appliances
+    n: [Small kitchen appliances, Мелкая кухонная техника, Техникаи хурди ошхона]
+    icon: microwave
+    subgroups:
+      - key: small-kitchen-appliances-all
+        n: [Small kitchen appliances, Мелкая кухонная техника, Техникаи хурди ошхона]
+        pass: true
+        labels:
+          - { label: small-appliance-kind, req: recommended, filter: true }
+          - { label: power, req: recommended, filter: true }
+          - { label: volume, filter: true }
+          - { label: color, filter: true, values: [white, black, silver, red] }
+
+  - key: home-care-appliances
+    n: [Vacuum cleaners & irons, Пылесосы и утюги, Чангкашакҳо ва дарзмолҳо]
+    icon: wind
+    subgroups:
+      - key: vacuum-cleaners
+        n: [Vacuum cleaners, Пылесосы, Чангкашакҳо]
+        labels:
+          - { label: vacuum-kind, req: recommended, filter: true }
+          - { label: power, req: recommended, filter: true }
+          - { label: power-source, filter: true, values: [corded, cordless] }
+          - { label: noise-level }
+          - { label: smart-protocol, filter: true }
+      - key: irons-steamers
+        n: [Irons & steamers, Утюги и отпариватели, Дарзмолҳо ва буғдиҳандаҳо]
+        labels:
+          - { label: iron-kind, req: recommended, filter: true }
+          - { label: power, req: recommended, filter: true }
+
+  - key: appliance-links
+    n: [Water heaters & air conditioning, Водонагреватели и кондиционеры, Обгармкунакҳо ва кондитсионерҳо]
+    icon: thermometer
+    subgroups:
+      - { shortcut: water-heaters, key: appliances-water-heaters, n: [Water heaters, Водонагреватели, Обгармкунакҳо] }
+      - { shortcut: air-conditioners, key: appliances-air-conditioners, n: [Air conditioners, Кондиционеры, Кондитсионерҳо] }
+
+  - key: appliances-other
+    n: [Other appliances, Другая бытовая техника, Дигар техникаи маишӣ]
+    icon: package
+    subgroups:
+      - { key: appliances-other-all, n: [Other appliances, Другая бытовая техника, Дигар техникаи маишӣ], pass: true, fallback: true }

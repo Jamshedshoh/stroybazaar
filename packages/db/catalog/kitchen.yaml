@@ -75,6 +75,8 @@ groups:
 
   - { shortcut: cabinet-hardware, key: kitchen-cabinet-hardware, n: [Cabinet & drawer hardware, Мебельная фурнитура, Фурнитураи мебел] }
 
+  - { shortcut: cooking-appliances, key: kitchen-cooking-appliances, n: [Cooking appliances, Техника для кухни, Техникаи ошхона], batch: 5 }
+
   - key: kitchen-other
     n: [Other kitchen goods, Другие товары для кухни, Дигар молҳои ошхона]
     icon: package

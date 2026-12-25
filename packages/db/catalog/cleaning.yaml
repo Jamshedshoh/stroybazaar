@@ -1,0 +1,66 @@
+# Cleaning (batch 5). Household and commercial cleaning products and tools, restroom supplies, waste bins and bags (the
+# janitorial half of Plumbing & Janitorial). Vacuum cleaners are Appliances', wet & dry vacuums Tools' (shortcuts).
+batch: 5
+review: [tj]
+category: { key: cleaning, n: [Cleaning, Уборка и чистящие средства, Тозакунӣ ва воситаҳои тозакунанда], icon: spray-can }
+groups:
+  - key: cleaning-products
+    n: [Cleaning products, Чистящие средства, Воситаҳои тозакунанда]
+    icon: spray-can
+    subgroups:
+      - key: household-cleaners
+        n: [Household cleaners, Бытовая химия, Кимиёи маишӣ]
+        labels:
+          - { label: cleaner-kind, req: recommended, filter: true }
+          - { label: volume, filter: true }
+          - { label: package-weight, filter: true }
+          - { label: product-form, filter: true, values: [powder, liquid, paste] }
+      - key: construction-cleaners
+        n: [After-build & industrial cleaners, Средства после ремонта и промышленные, Воситаҳо пас аз таъмир ва саноатӣ]
+        labels:
+          - { label: industrial-cleaner-kind, req: recommended, filter: true }
+          - { label: volume, filter: true }
+          - { label: surface-compatibility, filter: true, values: [concrete, brick, tile, metal, wood] }
+
+  - key: cleaning-tools
+    n: [Cleaning tools, Инвентарь для уборки, Асбобҳои тозакунӣ]
+    icon: trash
+    subgroups:
+      - key: cleaning-tools-all
+        n: [Cleaning tools, Инвентарь для уборки, Асбобҳои тозакунӣ]
+        pass: true
+        labels:
+          - { label: cleaning-tool-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pp, microfibre, cotton, natural-bristle, steel] }
+          - { label: color, filter: true }
+
+  - key: restroom-waste
+    n: [Restroom & waste supplies, Гигиена и мусор, Гигиена ва партовҳо]
+    icon: recycle
+    subgroups:
+      - key: restroom-supplies
+        n: ["Paper, soap & dispensers", "Бумага, мыло и диспенсеры", "Қоғаз, собун ва диспенсерҳо"]
+        labels:
+          - { label: restroom-kind, req: recommended, filter: true }
+          - { label: volume, filter: true }
+          - { label: power }
+      - key: waste-bins-bags
+        n: [Bins & bin bags, "Урны, баки и мешки для мусора", Сатилҳо ва халтаҳои партов]
+        labels:
+          - { label: waste-kind, req: recommended, filter: true }
+          - { label: volume, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pp, pe, steel, stainless-steel] }
+          - { label: color, filter: true }
+
+  - key: cleaning-machine-links
+    n: [Vacuums & cleaning machines, Пылесосы и уборочная техника, Чангкашакҳо ва техникаи тозакунӣ]
+    icon: wind
+    subgroups:
+      - { shortcut: vacuum-cleaners, key: cleaning-vacuum-cleaners, n: [Vacuum cleaners, Пылесосы, Чангкашакҳо] }
+      - { shortcut: wet-dry-vacuums, key: cleaning-wet-dry-vacuums, n: [Wet & dry vacuums, Строительные пылесосы, Чангкашакҳои сохтмонӣ] }
+
+  - key: cleaning-other
+    n: [Other cleaning supplies, Другие товары для уборки, Дигар молҳо барои тозакунӣ]
+    icon: package
+    subgroups:
+      - { key: cleaning-other-all, n: [Other cleaning supplies, Другие товары для уборки, Дигар молҳо барои тозакунӣ], pass: true, fallback: true }

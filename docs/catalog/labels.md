@@ -313,12 +313,31 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of shelving | `shelving-kind` | single choice | — | Metal shelving unit, Pallet racking, Cantilever racking, Wall shelving system | no | 0 | 0 |  |
 | Kind of item | `workbench-kind` | single choice | — | Workbench, Workbench with drawers, Folding workbench, Pegboard tool wall | no | 0 | 0 |  |
 | Kind of cabinet | `cabinet-kind` | single choice | — | Tool cabinet, Tool trolley (roller cabinet), Metal cupboard, Small parts cabinet, Flammables cabinet | no | 0 | 0 |  |
+| Kind of appliance | `cooker-kind` | single choice | — | Cooker (stove), Hob, Built-in oven, Tabletop cooker | no | 0 | 0 |  |
+| Kind of hood | `hood-kind` | single choice | — | Chimney (wall) hood, Built-in hood, Flat hood, Island hood | no | 0 | 0 |  |
+| Kind of appliance | `fridge-kind` | single choice | — | Fridge freezer, Single-door fridge, Side-by-side, Chest freezer, Upright freezer | no | 0 | 0 |  |
+| Kind of machine | `washing-machine-kind` | single choice | — | Front-loading washer, Top-loading washer, Semi-automatic (twin tub), Washer dryer, Tumble dryer | no | 0 | 0 |  |
+| Kind of appliance | `small-appliance-kind` | single choice | — | Electric kettle, Multicooker, Blender & mixer, Meat grinder, Toaster & sandwich maker, Coffee maker, Food processor, Air fryer | no | 0 | 0 |  |
+| Kind of vacuum | `vacuum-kind` | single choice | — | With dust bag, Bagless (cyclone), Stick & handheld, Robot vacuum, Washing vacuum | no | 0 | 0 |  |
+| Kind of appliance | `iron-kind` | single choice | — | Steam iron, Steam station, Garment steamer | no | 0 | 0 |  |
+| Kind of product | `cleaner-kind` | single choice | — | All-purpose cleaner, Dishwashing liquid, Laundry detergent, Glass cleaner, Bathroom & toilet cleaner, Floor cleaner, Degreaser, Disinfectant & bleach | no | 0 | 0 |  |
+| Kind of product | `industrial-cleaner-kind` | single choice | — | Cement & lime remover, Facade & paving cleaner, Hand cleaner paste, Mould remover | no | 0 | 0 |  |
+| Kind of tool | `cleaning-tool-kind` | single choice | — | Mop & mop set, Broom & dustpan, Bucket, Cloths & sponges, Scrub brush, Squeegee & window wiper, Household gloves, Janitorial cart | no | 0 | 0 |  |
+| Kind of item | `restroom-kind` | single choice | — | Toilet paper, Paper towels & napkins, Liquid soap & sanitiser, Paper & soap dispenser, Hand dryer, Air freshener | no | 0 | 0 |  |
+| Kind of item | `waste-kind` | single choice | — | Pedal & kitchen bin, Outdoor bin & wheelie bin, Recycling bin, Bin bags | no | 0 | 0 |  |
+| Kind of device | `smart-switch-kind` | single choice | — | Smart switch, Smart plug, Smart relay module, Curtain & blind motor | no | 0 | 0 |  |
+| Kind of device | `smart-hub-kind` | single choice | — | Hub (gateway), Smart speaker, Smart display & control panel, Universal IR remote | no | 0 | 0 |  |
+| Kind of sensor | `smart-sensor-kind` | single choice | — | Door & window sensor, Motion sensor, Water leak sensor, Temperature & humidity sensor, Leak protection kit (with valves) | no | 0 | 0 |  |
+| Kind of item | `storage-box-kind` | single choice | — | Plastic box with lid, Vacuum storage bag, Basket, Drawer unit, Tool box & organiser | no | 0 | 0 |  |
+| Kind of item | `closet-kind` | single choice | — | Wardrobe system, Clothes rail, Shoe rack, Hangers | no | 0 | 0 |  |
+| Kind of item | `wall-storage-kind` | single choice | — | Wall shelf & bracket, Tool & garden rack, Bike hook & rack, Ceiling storage rack | no | 0 | 0 |  |
+| Kind of item | `laundry-storage-kind` | single choice | — | Clothes drying rack, Laundry basket, Ironing board | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
 | Label | Key | Field type | Unit | Values | Suggestions | Subgroups | Filter in | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone), Copper, High-speed steel (HSS), Carbide, Bimetal | yes | 28 | 26 |  |
+| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone), Copper, High-speed steel (HSS), Carbide, Bimetal, Microfibre, Cotton | yes | 28 | 26 |  |
 | Steel grade | `material-grade` | single choice | — | St3, 25G2S, 35GS, AISI 201, AISI 304, AISI 430 | yes | 4 | 3 |  |
 | Composition | `composition` | single choice | — | Unreinforced, Reinforced, Fibreglass-reinforced, Aluminium-reinforced | no | 2 | 1 |  |
 | Mineral additives | `cement-additives` | single choice | — | None (D0), Up to 5% (D5), Up to 20% (D20) | no | 1 | 1 | Share of mineral additives as GOST 10178 marks it (D0 is none). |
@@ -349,6 +368,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Battery platform | `battery-platform` | text | — | — | no | 5 | 0 | The maker's battery system the tool works with. |
 | Connection | `smart-protocol` | single choice | — | Wi-Fi, Zigbee, Bluetooth | no | 0 | 0 |  |
 | Season | `season` | single choice | — | Summer, Winter (insulated), All-season | no | 0 | 0 |  |
+| Installation | `appliance-installation` | single choice | — | Freestanding, Built-in | no | 0 | 0 |  |
 
 ## P4 Performance & properties
 
@@ -408,6 +428,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Protective toe cap | `steel-toe` | yes/no | — | — | no | 0 | 0 |  |
 | Filter class | `filter-class` | single choice | — | G3, G4, M5, M6, F7, F8, F9, H13, H14 | no | 0 | 0 |  |
 | Photoluminescent | `glow-in-dark` | yes/no | — | — | no | 0 | 0 |  |
+| No Frost | `no-frost` | yes/no | — | — | no | 0 | 0 |  |
 
 ## P5 Technical classification & specifications
 
@@ -509,6 +530,9 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Flush control | `flush-control` | single choice | — | Push button, Sensor | no | 0 | 0 |  |
 | Shelves | `shelf-count` | single choice | — | 3 shelves, 4 shelves, 5 shelves, 6 shelves | no | 0 | 0 |  |
 | Lifting height | `lift-height` | number | m | — | no | 0 | 0 |  |
+| Works with | `works-with` | multiple choice | — | Yandex Alice, Google Home, Tuya / Smart Life, Apple Home | no | 0 | 0 |  |
+| Load | `drum-load` | number | kg | — | no | 0 | 0 |  |
+| Cooking zones | `burners` | single choice | — | 2 zones, 3 zones, 4 zones, 5 zones, 6 zones | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 

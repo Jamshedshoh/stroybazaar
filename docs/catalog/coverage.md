@@ -1,7 +1,7 @@
 # Coverage and gaps
 
-Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 28 written and
-awaiting approval, 15 planned for a later batch (the gaps). Batches and placement are in changelog.md.
+Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 35 written and
+awaiting approval, 8 planned for a later batch (the gaps). Batches and placement are in changelog.md.
 A category in both source lists is counted once per list it appears in.
 
 ## A. Industrial & MRO Supplies
@@ -17,15 +17,15 @@ A category in both source lists is counted once per list it appears in.
 | Flow & Level Control | `flow-level-control` | 3 | 6 | written, awaiting approval |
 | Furniture & Storage | `furniture-storage` | 4 | 5 | written, awaiting approval |
 | Hand Tools | `tools` | 1 (merge); 3 (industrial groups) | 27 | in the catalog |
-| Hardware | — | 3 (industrial groups) | 0 | planned |
-| Heating & Cooling | — | 3 (industrial groups) | 0 | planned |
-| Lighting | — | 3 (industrial groups) | 0 | planned |
+| Hardware | `hardware` | 3 (industrial groups) | 20 | written, awaiting approval |
+| Heating & Cooling | `heating-cooling` | 3 (industrial groups) | 21 | written, awaiting approval |
+| Lighting | `lighting` | 3 (industrial groups) | 16 | written, awaiting approval |
 | Lubricating | `lubricating` | 3 | 5 | written, awaiting approval |
 | Material Handling | `material-handling` | 4 | 6 | written, awaiting approval |
 | Measuring & Inspecting | `measuring-inspecting` | 3 | 4 | written, awaiting approval |
 | Office Supplies & Signs | `office-supplies-signs` | 4 | 6 | written, awaiting approval |
 | Pipe, Tubing, Hose & Fittings | `pipe-tubing-hose` | 3 | 5 | written, awaiting approval |
-| Plumbing & Janitorial | `plumbing` | 1 (plumbing); 4 (restroom fixtures); planned, batch 5 (janitorial, with Cleaning) | 23 | in the catalog |
+| Plumbing & Janitorial | `plumbing` | 1 (plumbing); 4 (restroom fixtures); 5 (janitorial, with Cleaning) | 23 | in the catalog |
 | Power Transmission | `power-transmission` | 3 | 8 | written, awaiting approval |
 | Pressure & Temperature Control | `pressure-temperature-control` | 3 | 6 | written, awaiting approval |
 | Pulling & Lifting | `pulling-lifting` | 4 | 4 | written, awaiting approval |
@@ -40,12 +40,12 @@ A category in both source lists is counted once per list it appears in.
 
 | Source category | Catalog id | Batch | Subgroups | Status |
 | --- | --- | --- | --- | --- |
-| Appliances | — | planned, batch 5 | 0 | planned |
+| Appliances | `appliances` | 5 | 10 | written, awaiting approval |
 | Bath | `bath` | 2 | 6 | written, awaiting approval |
 | Blinds & Window Coverings | — | planned, batch 5 | 0 | planned |
 | Building Materials | `building-materials` | 1 | 34 | in the catalog |
 | Christmas | — | planned, batch 5 | 0 | planned |
-| Cleaning | — | planned, batch 5 | 0 | planned |
+| Cleaning | `cleaning` | 5 | 6 | written, awaiting approval |
 | Décor & Furniture | — | planned, batch 5 | 0 | planned |
 | Doors & Windows | `doors-windows` | 2 | 11 | written, awaiting approval |
 | Electrical | `electrical` | 1 | 20 | in the catalog |
@@ -61,8 +61,8 @@ A category in both source lists is counted once per list it appears in.
 | Paint | `paint` | 1 | 11 | in the catalog |
 | Plumbing | `plumbing` | 1 | 23 | in the catalog |
 | Sheds & Outdoor Structures | — | planned, batch 5 | 0 | planned |
-| Storage & Organization | — | planned, batch 5 | 0 | planned |
-| Smart Home | — | planned, batch 5 | 0 | planned |
+| Storage & Organization | `storage-organization` | 5 | 5 | written, awaiting approval |
+| Smart Home | `smart-home` | 5 | 4 | written, awaiting approval |
 | Tools | `tools` | 1 | 27 | in the catalog |
 | Snow & Ice Removal | — | planned, batch 5 | 0 | planned |
 

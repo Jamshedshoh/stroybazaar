@@ -2799,6 +2799,194 @@ labels:
       - { key: metal-cupboard, n: [Metal cupboard, Шкаф металлический, Ҷевони металлӣ] }
       - { key: parts-cabinet, n: [Small parts cabinet, Шкаф для метизов, Ҷевони қисмҳои хурд] }
       - { key: flammables-cabinet, n: [Flammables cabinet, Шкаф для ЛВЖ, Ҷевони моеъҳои сӯзанда] }
+  - key: cooker-kind
+    family: P1
+    type: single
+    n: [Kind of appliance, Вид техники, Навъи техника]
+    values:
+      - { key: cooker, n: [Cooker (stove), Плита, Плита] }
+      - { key: hob, n: [Hob, Варочная панель, Панели пухтупаз] }
+      - { key: oven, n: [Built-in oven, Духовой шкаф, Танӯри дарунсохт] }
+      - { key: tabletop-cooker, n: [Tabletop cooker, Настольная плитка, Плитаи рӯимизӣ] }
+  - key: hood-kind
+    family: P1
+    type: single
+    n: [Kind of hood, Вид вытяжки, Навъи ҳавокаш]
+    values:
+      - { key: chimney-hood, n: [Chimney (wall) hood, Купольная (настенная), Гунбазӣ (деворӣ)] }
+      - { key: built-in-hood, n: [Built-in hood, Встраиваемая, Дарунсохт] }
+      - { key: flat-hood, n: [Flat hood, Плоская (подвесная), Ҳамвор (овезон)] }
+      - { key: island-hood, n: [Island hood, Островная, Ҷазиравӣ] }
+  - key: fridge-kind
+    family: P1
+    type: single
+    n: [Kind of appliance, Вид техники, Навъи техника]
+    values:
+      - { key: fridge-freezer, n: [Fridge freezer, Двухкамерный холодильник, Яхдони дукамерагӣ] }
+      - { key: single-door-fridge, n: [Single-door fridge, Однокамерный холодильник, Яхдони яккамерагӣ] }
+      - { key: side-by-side, n: [Side-by-side, Side-by-Side, Side-by-Side] }
+      - { key: chest-freezer, n: [Chest freezer, Морозильный ларь, Сандуқи яхкунак] }
+      - { key: upright-freezer, n: [Upright freezer, Морозильная камера, Камераи яхкунак] }
+  - key: washing-machine-kind
+    family: P1
+    type: single
+    n: [Kind of machine, Вид машины, Навъи мошин]
+    values:
+      - { key: front-loader, n: [Front-loading washer, Стиральная машина с фронтальной загрузкой, Ҷомашӯи пешборкунӣ] }
+      - { key: top-loader, n: [Top-loading washer, Стиральная машина с вертикальной загрузкой, Ҷомашӯи болоборкунӣ] }
+      - { key: twin-tub, n: [Semi-automatic (twin tub), Полуавтомат (активаторная), Нимавтомат] }
+      - { key: washer-dryer, n: [Washer dryer, Стирально-сушильная машина, Ҷомашӯю хушккунак] }
+      - { key: tumble-dryer, n: [Tumble dryer, Сушильная машина, Мошини хушккунӣ] }
+  - key: small-appliance-kind
+    family: P1
+    type: single
+    n: [Kind of appliance, Вид техники, Навъи техника]
+    values:
+      - { key: kettle, n: [Electric kettle, Электрочайник, Чойники барқӣ] }
+      - { key: multicooker, n: [Multicooker, Мультиварка, Мултиварка] }
+      - { key: blender, n: [Blender & mixer, Блендер и миксер, Блендер ва миксер] }
+      - { key: meat-grinder, n: [Meat grinder, Мясорубка, Гӯшткӯбак] }
+      - { key: toaster, n: [Toaster & sandwich maker, Тостер и сэндвичница, Тостер ва сэндвичпаз] }
+      - { key: coffee-maker, n: [Coffee maker, Кофеварка, Қаҳваҷӯшон] }
+      - { key: food-processor, n: [Food processor, Кухонный комбайн, Комбайни ошхона] }
+      - { key: air-fryer, n: [Air fryer, Аэрогриль, Аэрогрил] }
+  - key: vacuum-kind
+    family: P1
+    type: single
+    n: [Kind of vacuum, Вид пылесоса, Навъи чангкашак]
+    values:
+      - { key: bagged-vacuum, n: [With dust bag, С мешком, Бо халта] }
+      - { key: bagless-vacuum, n: [Bagless (cyclone), С контейнером (циклон), Бо контейнер (сиклон)] }
+      - { key: stick-vacuum, n: [Stick & handheld, Вертикальный и ручной, Амудӣ ва дастӣ] }
+      - { key: robot-vacuum, n: [Robot vacuum, Робот-пылесос, Робот-чангкашак] }
+      - { key: washing-vacuum, n: [Washing vacuum, Моющий пылесос, Чангкашаки шӯянда] }
+  - key: iron-kind
+    family: P1
+    type: single
+    n: [Kind of appliance, Вид техники, Навъи техника]
+    values:
+      - { key: steam-iron, n: [Steam iron, Утюг, Дарзмол] }
+      - { key: steam-station, n: [Steam station, Парогенератор, Буғгенератор] }
+      - { key: garment-steamer, n: [Garment steamer, Отпариватель, Буғдиҳанда] }
+  - key: cleaner-kind
+    family: P1
+    type: single
+    n: [Kind of product, Вид средства, Навъи восита]
+    values:
+      - { key: all-purpose-cleaner, n: [All-purpose cleaner, Универсальное средство, Воситаи универсалӣ] }
+      - { key: dish-detergent, n: [Dishwashing liquid, Средство для мытья посуды, Воситаи зарфшӯӣ] }
+      - { key: laundry-detergent, n: [Laundry detergent, Стиральный порошок и гель, Хокаи ҷомашӯӣ ва гел] }
+      - { key: glass-cleaner, n: [Glass cleaner, Средство для стёкол, Воситаи шиша] }
+      - { key: bathroom-cleaner, n: [Bathroom & toilet cleaner, Средство для ванной и туалета, Воситаи ҳаммом ва ҳоҷатхона] }
+      - { key: floor-cleaner, n: [Floor cleaner, Средство для пола, Воситаи фарш] }
+      - { key: degreaser, n: [Degreaser, Антижир, Зидди равған] }
+      - { key: disinfectant, n: [Disinfectant & bleach, Дезинфицирующее средство и отбеливатель, Воситаи безараргардонӣ ва сафедкунанда] }
+  - key: industrial-cleaner-kind
+    family: P1
+    type: single
+    n: [Kind of product, Вид средства, Навъи восита]
+    values:
+      - { key: cement-remover, n: [Cement & lime remover, Очиститель цемента и извести, Тозакунандаи семент ва оҳак] }
+      - { key: facade-cleaner, n: [Facade & paving cleaner, Очиститель фасадов и плитки, Тозакунандаи фасад ва плитка] }
+      - { key: hand-cleaner, n: [Hand cleaner paste, Паста для рук, Пастаи даст] }
+      - { key: mould-remover, n: [Mould remover, Средство от плесени, Воситаи зидди капак] }
+  - key: cleaning-tool-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инвентаря, Навъи асбоб]
+    values:
+      - { key: mop, n: [Mop & mop set, Швабра и комплект для мытья, Швабра ва маҷмӯи шустушӯй] }
+      - { key: broom, n: [Broom & dustpan, "Веник, щётка и совок", Ҷорӯб ва хокандоз] }
+      - { key: bucket, n: [Bucket, Ведро, Сатил] }
+      - { key: cloth-sponge, n: [Cloths & sponges, "Тряпки, салфетки и губки", Латтаҳо ва исфанҷҳо] }
+      - { key: scrub-brush, n: [Scrub brush, Щётка, Чӯтка] }
+      - { key: squeegee, n: [Squeegee & window wiper, Стяжка для окон и пола, Обкашаки тиреза ва фарш] }
+      - { key: cleaning-gloves, n: [Household gloves, Хозяйственные перчатки, Дастпӯшакҳои хоҷагӣ] }
+      - { key: janitor-cart, n: [Janitorial cart, Уборочная тележка, Аробачаи тозакунӣ] }
+  - key: restroom-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: toilet-paper, n: [Toilet paper, Туалетная бумага, Қоғази ҳоҷатхона] }
+      - { key: paper-towels, n: [Paper towels & napkins, Бумажные полотенца и салфетки, Сачоқҳо ва салфеткаҳои қоғазӣ] }
+      - { key: liquid-soap, n: [Liquid soap & sanitiser, Жидкое мыло и антисептик, Собуни моеъ ва антисептик] }
+      - { key: paper-dispenser, n: [Paper & soap dispenser, Диспенсер для бумаги и мыла, Диспенсери қоғаз ва собун] }
+      - { key: hand-dryer, n: [Hand dryer, Электросушилка для рук, Хушккунаки барқии даст] }
+      - { key: air-freshener, n: [Air freshener, Освежитель воздуха, Хушбӯйкунандаи ҳаво] }
+  - key: waste-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: pedal-bin, n: [Pedal & kitchen bin, Ведро для мусора, Сатили партов] }
+      - { key: outdoor-bin, n: [Outdoor bin & wheelie bin, Уличная урна и мусорный бак, Урнаи кӯча ва зарфи партов] }
+      - { key: recycling-bin, n: [Recycling bin, Контейнер для раздельного сбора, Контейнери ҷудогона] }
+      - { key: bin-bags, n: [Bin bags, Мешки для мусора, Халтаҳои партов] }
+  - key: smart-switch-kind
+    family: P1
+    type: single
+    n: [Kind of device, Вид устройства, Навъи дастгоҳ]
+    values:
+      - { key: smart-switch, n: [Smart switch, Умный выключатель, Калиди ҳушманд] }
+      - { key: smart-plug, n: [Smart plug, Умная розетка, Розеткаи ҳушманд] }
+      - { key: smart-relay, n: [Smart relay module, Умное реле, Релеи ҳушманд] }
+      - { key: smart-curtain-motor, n: [Curtain & blind motor, Привод для штор, Гардонандаи парда] }
+  - key: smart-hub-kind
+    family: P1
+    type: single
+    n: [Kind of device, Вид устройства, Навъи дастгоҳ]
+    values:
+      - { key: smart-hub, n: [Hub (gateway), Хаб (шлюз), Хаб (шлюз)] }
+      - { key: smart-speaker, n: [Smart speaker, Умная колонка, Колонкаи ҳушманд] }
+      - { key: smart-display, n: [Smart display & control panel, Умный дисплей и панель управления, Дисплей ва панели идоракунӣ] }
+      - { key: ir-remote, n: [Universal IR remote, Универсальный ИК-пульт, Пулти универсалии ИК] }
+  - key: smart-sensor-kind
+    family: P1
+    type: single
+    n: [Kind of sensor, Вид датчика, Навъи датчик]
+    values:
+      - { key: door-window-sensor, n: [Door & window sensor, Датчик открытия, Датчики кушодашавӣ] }
+      - { key: smart-motion-sensor, n: [Motion sensor, Датчик движения, Датчики ҳаракат] }
+      - { key: leak-sensor, n: [Water leak sensor, Датчик протечки, Датчики обравӣ] }
+      - { key: temp-humidity-sensor, n: [Temperature & humidity sensor, Датчик температуры и влажности, Датчики ҳарорат ва намӣ] }
+      - { key: leak-protection-kit, n: [Leak protection kit (with valves), Система защиты от протечек, Системаи ҳифз аз обравӣ] }
+  - key: storage-box-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: plastic-box, n: [Plastic box with lid, Пластиковый контейнер с крышкой, Контейнери пластикӣ бо сарпӯш] }
+      - { key: vacuum-bag, n: [Vacuum storage bag, Вакуумный пакет, Бастаи вакуумӣ] }
+      - { key: basket, n: [Basket, Корзина, Сабад] }
+      - { key: drawer-unit, n: [Drawer unit, Комод пластиковый, Ҷевони пластикии қуттидор] }
+      - { key: tool-box, n: [Tool box & organiser, Ящик для инструментов и органайзер, Қуттии асбоб ва органайзер] }
+  - key: closet-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: wardrobe-system, n: [Wardrobe system, Гардеробная система, Системаи либосхона] }
+      - { key: clothes-rail, n: [Clothes rail, Напольная вешалка, Овезаки фаршӣ] }
+      - { key: shoe-rack, n: [Shoe rack, Обувница, Рафи пойафзол] }
+      - { key: hangers, n: [Hangers, Плечики, Китфакҳо] }
+  - key: wall-storage-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: wall-shelf, n: [Wall shelf & bracket, Настенная полка, Рафи деворӣ] }
+      - { key: tool-rack, n: [Tool & garden rack, Держатель для инструмента, Нигоҳдорандаи асбоб] }
+      - { key: bike-hook, n: [Bike hook & rack, Крюк и держатель для велосипеда, Қалмоқи велосипед] }
+      - { key: ceiling-rack, n: [Ceiling storage rack, Потолочная полка, Рафи шифтӣ] }
+  - key: laundry-storage-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: clothes-dryer-rack, n: [Clothes drying rack, Сушилка для белья, Хушккунаки либос] }
+      - { key: laundry-basket, n: [Laundry basket, Корзина для белья, Сабади либос] }
+      - { key: ironing-board, n: [Ironing board, Гладильная доска, Тахтаи дарзмол] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -2857,6 +3045,8 @@ labels:
       - { key: hss, n: [High-speed steel (HSS), Быстрорежущая сталь (HSS), Пӯлоди тезбур (HSS)] }
       - { key: carbide, n: [Carbide, Твёрдый сплав, Хӯлаи сахт] }
       - { key: bimetal, n: [Bimetal, Биметалл, Биметалл] }
+      - { key: microfibre, n: [Microfibre, Микрофибра, Микрофибра] }
+      - { key: cotton, n: [Cotton, Хлопок, Пахта] }
   - key: material-grade
     family: P2
     type: single
@@ -3145,6 +3335,13 @@ labels:
       - { key: summer, n: [Summer, Летний, Тобистона] }
       - { key: winter, n: [Winter (insulated), Зимний (утеплённый), Зимистона (гарм)] }
       - { key: all-season, n: [All-season, Всесезонный, Ҳамафасла] }
+  - key: appliance-installation
+    family: P3
+    type: single
+    n: [Installation, Тип установки, Тарзи насб]
+    values:
+      - { key: freestanding, n: [Freestanding, Отдельностоящий, Алоҳида] }
+      - { key: built-in, n: [Built-in, Встраиваемый, Дарунсохт] }
 
   # ---- P4 Performance and properties -----------------------------------------------------------
   - { key: compressive-strength, family: P4, type: number, unit: MPa, n: [Compressive strength, Прочность на сжатие, Мустаҳкамӣ ба фишор] }
@@ -3462,6 +3659,10 @@ labels:
     family: P4
     type: boolean
     n: [Photoluminescent, Фотолюминесцентный, Дар торикӣ дурахшон]
+  - key: no-frost
+    family: P4
+    type: boolean
+    n: [No Frost, No Frost, No Frost]
 
   # ---- P5 Technical specifications -------------------------------------------------------------
   - { key: length, family: P5, type: number, unit: mm, n: [Length, Длина, Дарозӣ] }
@@ -4092,6 +4293,30 @@ labels:
     type: number
     unit: m
     n: [Lifting height, Высота подъёма, Баландии бардоштан]
+  - key: works-with
+    family: P5
+    type: multi
+    n: [Works with, Совместимость, Мутобиқат]
+    values:
+      - { key: yandex-alice, n: [Yandex Alice, Яндекс Алиса, Яндекс Алиса] }
+      - { key: google-home, n: [Google Home, Google Home, Google Home] }
+      - { key: tuya-smart-life, n: [Tuya / Smart Life, Tuya / Smart Life, Tuya / Smart Life] }
+      - { key: apple-home, n: [Apple Home, Apple Home, Apple Home] }
+  - key: drum-load
+    family: P5
+    type: number
+    unit: kg
+    n: [Load, Загрузка, Сарбории барабан]
+  - key: burners
+    family: P5
+    type: single
+    n: [Cooking zones, Конфорки, Конфоркаҳо]
+    values:
+      - { key: "2", n: [2 zones, 2 конфорки, 2 конфорка] }
+      - { key: "3", n: [3 zones, 3 конфорки, 3 конфорка] }
+      - { key: "4", n: [4 zones, 4 конфорки, 4 конфорка] }
+      - { key: "5", n: [5 zones, 5 конфорки, 5 конфорка] }
+      - { key: "6", n: [6 zones, 6 конфорки, 6 конфорка] }
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard
