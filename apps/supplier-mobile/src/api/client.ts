@@ -80,10 +80,12 @@ export const supplier = client(SUPPLIER_API_URL);
 
 /** The product catalog, for classifying a product (supplier-api). */
 export const catalog = {
-  /** Product types matching a name in any language, each with its place in the catalog (at most 20). */
-  searchTypes: (search: string) => supplier.get<SupplierApi['ProductTypeMatch'][]>(`/catalog/types${query({ search: search.trim().slice(0, 100) })}`),
-  /** A product type with the labels its products are described by, in form order. */
-  fetchType: (typeId: string) => supplier.get<SupplierApi['SupplierProductType']>(`/catalog/types/${encodeURIComponent(typeId)}`),
+  /** Subgroups matching words in any language, each with its place in the catalog (at most 20). */
+  searchSubgroups: (search: string) => supplier.get<SupplierApi['SubgroupMatch'][]>(`/catalog/subgroups${query({ search: search.trim().slice(0, 100) })}`),
+  /** The categories, or the groups or subgroups under one, to browse to a subgroup. */
+  browse: (parentId?: string) => supplier.get<SupplierApi['SupplierCatalogNode'][]>(`/catalog/nodes${query({ parentId })}`),
+  /** A subgroup with the fields its products are described by, in form order. */
+  fetchSubgroup: (subgroupId: string) => supplier.get<SupplierApi['SupplierSubgroup']>(`/catalog/subgroups/${encodeURIComponent(subgroupId)}`),
   /** The units products are sold in. */
   fetchUnits: () => supplier.get<SupplierApi['SellUnit'][]>('/units'),
 };

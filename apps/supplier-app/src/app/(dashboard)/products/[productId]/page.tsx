@@ -21,8 +21,8 @@ export default async function EditProductPage({ params }: { params: Promise<{ pr
   ]);
   if (response.status === 404) notFound();
   if (!product) throw new Error(`supplier-api GET /products/${productId} failed with ${response.status}`);
-  const typeId = product.productTypeId;
-  const productType = typeId ? await unwrap(client.GET("/catalog/types/{typeId}", { params: { path: { typeId } } })) : null;
+  const subgroupId = product.subgroupId;
+  const subgroup = subgroupId ? await unwrap(client.GET("/catalog/subgroups/{subgroupId}", { params: { path: { subgroupId } } })) : null;
 
   return (
     <div className="max-w-3xl">
@@ -33,7 +33,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ pr
       <ProductForm
         supplierId={(await requireSupplier(`/products/${productId}`)).supplier.id}
         product={product}
-        productType={productType}
+        subgroup={subgroup}
         units={units}
         images={images}
       />

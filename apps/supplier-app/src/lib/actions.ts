@@ -153,26 +153,26 @@ export async function setLocale(form: FormData) {
 // Products
 
 /** The product fields the form sends every time; the catalog fields come from the form itself. */
-export type ProductBase = Omit<SupplierApi["CreateProductRequest"], "productTypeId" | "unitId" | "specs" | "suggestions" | "typeNote">;
+export type ProductBase = Omit<SupplierApi["CreateProductRequest"], "subgroupId" | "unitId" | "specs" | "suggestions" | "classNote">;
 
 /**
- * Creates or updates a product. `catalog` is the form when its catalog part (type, unit, specs,
+ * Creates or updates a product. `catalog` is the form when its catalog part (subgroup, unit, specs,
  * note) is new or changed; null leaves the stored catalog fields alone, so a price or stock edit of
- * an old product runs no catalog checks. Spec fields are read with the chosen type's labels.
+ * an old product runs no catalog checks. Spec fields are read with the chosen subgroup's fields.
  */
 export async function saveProduct(supplierId: string, productId: string | undefined, input: ProductBase, catalog: FormData | null): Promise<ActionState> {
   try {
     const client = await supplierApi(supplierId);
     let body: SupplierApi["CreateProductRequest"] = input;
     if (catalog) {
-      const productTypeId = text(catalog, "productTypeId");
-      const type = productTypeId ? await unwrap(client.GET("/catalog/types/{typeId}", { params: { path: { typeId: productTypeId } } })) : null;
+      const subgroupId = text(catalog, "subgroupId");
+      const subgroup = subgroupId ? await unwrap(client.GET("/catalog/subgroups/{subgroupId}", { params: { path: { subgroupId } } })) : null;
       body = {
         ...input,
-        productTypeId: productTypeId || undefined,
+        subgroupId: subgroupId || undefined,
         unitId: text(catalog, "unitId") || undefined,
-        ...(type && specsFromForm(catalog, type.labels)),
-        typeNote: type?.fallback ? text(catalog, "typeNote") || null : null,
+        ...(subgroup && specsFromForm(catalog, subgroup.labels)),
+        classNote: subgroup?.fallback ? text(catalog, "classNote") || null : null,
       };
     }
     if (productId) {
@@ -195,22 +195,32 @@ function specProblems(error: unknown): SpecProblem[] | undefined {
   return undefined;
 }
 
-/** Product types matching what the supplier typed, in any language; nothing for under two letters. */
-export async function searchTypes(query: string): Promise<SupplierApi["ProductTypeMatch"][]> {
+/** Subgroups matching what the supplier typed, in any language; nothing for under two letters. */
+export async function searchSubgroups(query: string): Promise<SupplierApi["SubgroupMatch"][]> {
   const search = query.trim();
   if (search.length < 2) return [];
   try {
-    return await unwrap((await supplierApi()).GET("/catalog/types", { params: { query: { search: search.slice(0, 100) } } }));
+    return await unwrap((await supplierApi()).GET("/catalog/subgroups", { params: { query: { search: search.slice(0, 100) } } }));
   } catch (error) {
     console.error(error);
     return [];
   }
 }
 
-/** A product type with the labels its products are described by; null if it is gone. */
-export async function loadType(typeId: string): Promise<SupplierApi["SupplierProductType"] | null> {
+/** The catalog's categories, or the groups or subgroups under one; null if that node is gone. */
+export async function browseCatalog(parentId?: string): Promise<SupplierApi["SupplierCatalogNode"][] | null> {
   try {
-    return await unwrap((await supplierApi()).GET("/catalog/types/{typeId}", { params: { path: { typeId } } }));
+    return await unwrap((await supplierApi()).GET("/catalog/nodes", { params: { query: { parentId } } }));
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** A subgroup with the fields its products are described by; null if it is gone. */
+export async function loadSubgroup(subgroupId: string): Promise<SupplierApi["SupplierSubgroup"] | null> {
+  try {
+    return await unwrap((await supplierApi()).GET("/catalog/subgroups/{subgroupId}", { params: { path: { subgroupId } } }));
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) return null;
     throw error;

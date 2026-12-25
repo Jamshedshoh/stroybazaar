@@ -158,6 +158,15 @@ export const ProductMedia = z
 
 export const CatalogNodeRef = z.object({ id: Id("cements"), name: LocalizedText }).openapi("CatalogNodeRef");
 
+export const SupplierCatalogNode = z
+  .object({
+    id: Id("cement"),
+    name: LocalizedText,
+    level: z.enum(["category", "group", "subgroup"]).openapi({ description: "A subgroup is picked; a category or group is opened." }),
+    fallback: z.boolean().openapi({ description: "The category's catch-all subgroup (\"Other …\"): it needs a `classNote`." }),
+  })
+  .openapi("SupplierCatalogNode");
+
 export const SubgroupMatch = z
   .object({
     id: Id("cements"),

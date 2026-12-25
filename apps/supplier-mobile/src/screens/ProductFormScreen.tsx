@@ -8,9 +8,9 @@ import { supplier } from '@/api/client';
 import { Field, FormError } from '@/components/Field';
 import { ImagePicker, type ChosenImage } from '@/components/ImagePicker';
 import { SpecFields } from '@/components/SpecFields';
-import { TypeSearch } from '@/components/TypeSearch';
+import { SubgroupSearch } from '@/components/SubgroupSearch';
 import { Button, Card, Chip, ErrorState, LoadingState } from '@/components/ui';
-import { useProduct, useProductType, useUnits } from '@/hooks/useProducts';
+import { useProduct, useSubgroup, useUnits } from '@/hooks/useProducts';
 import { useT, type TextKey } from '@/i18n';
 import { draftFrom, missingFor, toProductRequest, type FieldError, type ProductDraft, type ProductField } from '@/lib/productForm';
 import type { Nav, RootStackParamList } from '@/navigation/types';
@@ -18,7 +18,7 @@ import { colors, spacing } from '@/theme';
 
 const LANGUAGE_KEYS: Record<Locale, TextKey> = { en: 'field.nameEn', ru: 'field.nameRu', tj: 'field.nameTj' };
 
-/** Add or edit a product with the website's fields: its type and specs, wholesale tiers and image. */
+/** Add or edit a product with the website's fields: its subgroup and specs, wholesale tiers and image. */
 export default function ProductFormScreen() {
   const { t, text } = useT();
   const navigation = useNavigation<Nav>();
@@ -30,7 +30,7 @@ export default function ProductFormScreen() {
   const [draft, setDraft] = useState<ProductDraft | null>(productId ? null : draftFrom());
   const [image, setImage] = useState<ChosenImage | null>(null);
   const [invalid, setInvalid] = useState<{ field: ProductField; error: FieldError } | null>(null);
-  const type = useProductType(draft?.productTypeId || null);
+  const subgroup = useSubgroup(draft?.subgroupId || null);
 
   useLayoutEffect(() => navigation.setOptions({ title: t(productId ? 'products.edit' : 'products.new') }), [navigation, productId, t]);
   // Fill the form once the product has loaded.
@@ -58,11 +58,11 @@ export default function ProductFormScreen() {
   const set = (patch: Partial<ProductDraft>) => setDraft({ ...draft, ...patch });
   const error = (field: ProductField) => (invalid?.field === field ? t(invalid.error) : null);
   const submit = () => {
-    const result = toProductRequest({ ...draft, mediaId: image?.id ?? null }, type.data ?? null, product.data);
+    const result = toProductRequest({ ...draft, mediaId: image?.id ?? null }, subgroup.data ?? null, product.data);
     setInvalid(result.ok ? null : { field: result.field, error: result.error });
     if (result.ok) save.mutate(result.body);
   };
-  const chosenType = type.data && type.data.id === draft.productTypeId ? type.data : undefined;
+  const chosen = subgroup.data && subgroup.data.id === draft.subgroupId ? subgroup.data : undefined;
   const saved = product.data;
 
   const localized = (field: 'name' | 'attributes', label: string) => (
@@ -94,18 +94,18 @@ export default function ProductFormScreen() {
         ) : null}
 
         <Card>
-          <Text style={styles.section}>{t('field.productType')}</Text>
-          <Text style={styles.hint}>{saved && !saved.productTypeId ? t('products.chooseTypeOld') : t('typePicker.hint')}</Text>
-          <TypeSearch
-            chosen={chosenType}
-            loading={Boolean(draft.productTypeId) && type.isPending}
-            onChoose={(productTypeId) => set({ productTypeId })}
-            error={error('productTypeId')}
+          <Text style={styles.section}>{t('field.subgroup')}</Text>
+          <Text style={styles.hint}>{saved && !saved.subgroupId ? t('products.chooseSubgroupOld') : t('subgroupPicker.hint')}</Text>
+          <SubgroupSearch
+            chosen={chosen}
+            loading={Boolean(draft.subgroupId) && subgroup.isPending}
+            onChoose={(subgroupId) => set({ subgroupId })}
+            error={error('subgroupId')}
           />
-          {chosenType?.fallback ? (
+          {chosen?.fallback ? (
             <View style={styles.gap}>
-              <Field label={t('field.typeNote')} value={draft.typeNote} onChangeText={(typeNote) => set({ typeNote })} maxLength={200} error={error('typeNote')} />
-              <Text style={styles.hint}>{t('field.typeNoteHint')}</Text>
+              <Field label={t('field.classNote')} value={draft.classNote} onChangeText={(classNote) => set({ classNote })} maxLength={200} error={error('classNote')} />
+              <Text style={styles.hint}>{t('field.classNoteHint')}</Text>
             </View>
           ) : null}
           <Text style={[styles.label, styles.gap]}>{t('field.unit')}</Text>
@@ -115,16 +115,16 @@ export default function ProductFormScreen() {
             ))}
           </View>
           {error('unitId') ? <Text style={styles.error}>{error('unitId')}</Text> : null}
-          {chosenType ? (
+          {chosen ? (
             <View style={styles.specs}>
               <Text style={styles.section}>{t('specs.title')}</Text>
               <Text style={styles.hint}>{t('specs.intro')}</Text>
               <SpecFields
-                key={chosenType.id}
-                labels={chosenType.labels}
+                key={chosen.id}
+                labels={chosen.labels}
                 specs={draft.specs}
                 suggestions={draft.suggestions}
-                missing={missingFor(draft, chosenType)}
+                missing={missingFor(draft, chosen)}
                 errorFor={(key) => error(`spec.${key}`)}
                 onSpec={(key, value) => set({ specs: { ...draft.specs, [key]: value } })}
                 onSuggest={(key, value) => set({ suggestions: { ...draft.suggestions, [key]: value } })}

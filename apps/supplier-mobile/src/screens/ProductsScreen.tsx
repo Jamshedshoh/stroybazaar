@@ -5,7 +5,7 @@ import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } fr
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FilterChips } from '@/components/Status';
 import { Badge, EmptyState, ErrorState, LoadingState } from '@/components/ui';
-import { useProductType, useProducts } from '@/hooks/useProducts';
+import { useProducts, useSubgroup } from '@/hooks/useProducts';
 import { useRefresh } from '@/hooks/useRefresh';
 import { useT } from '@/i18n';
 import type { Nav } from '@/navigation/types';
@@ -67,9 +67,9 @@ export default function ProductsScreen() {
 
   function ProductRow({ product, onPress }: { product: SupplierApi['Product']; onPress: () => void }) {
     const url = product.media?.url ?? product.image;
-    // One request per product type, shared by every row of that type.
-    const type = useProductType(product.productTypeId);
-    const kind = product.productTypeId ? (type.data ? text(type.data.name) : '') : t('products.noType');
+    // One request per subgroup, shared by every row in it.
+    const subgroup = useSubgroup(product.subgroupId);
+    const kind = product.subgroupId ? (subgroup.data ? text(subgroup.data.name) : '') : t('products.noSubgroup');
     return (
       <Pressable style={styles.row} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${t('products.edit')}: ${text(product.name)}`}>
         {url ? (

@@ -9,7 +9,7 @@ import { saveProduct, type SpecProblem } from "@/lib/actions";
 import { useI18n } from "./i18n-provider";
 import { ImagePicker, type ImageChoices } from "./image-picker";
 import { SpecFields } from "./spec-fields";
-import { TypePicker } from "./type-picker";
+import { SubgroupPicker } from "./subgroup-picker";
 
 const LANGS = [
   ["ru", "field.nameRu"],
@@ -42,29 +42,29 @@ const localized = (form: FormData, prefix: string) => {
 export function ProductForm({
   supplierId,
   product,
-  productType,
+  subgroup: initialSubgroup,
   units,
   images,
 }: {
   /** The supplier this form is shown for; saving refuses if the user has switched since. */
   supplierId: string;
   product?: SupplierApi["Product"];
-  /** The product's type with its labels; null for a product filed before the catalog had types. */
-  productType?: SupplierApi["SupplierProductType"] | null;
+  /** The product's subgroup with its fields; null for a product filed before the catalog. */
+  subgroup?: SupplierApi["SupplierSubgroup"] | null;
   units: SupplierApi["SellUnit"][];
   images: ImageChoices;
 }) {
   const { t, text } = useI18n();
   const [tiers, setTiers] = useState<SupplierApi["WholesaleTier"][]>(product?.wholesaleTiers ?? []);
-  const [type, setType] = useState(productType ?? null);
+  const [subgroup, setSubgroup] = useState(initialSubgroup ?? null);
   // Only a changed catalog part is sent, so editing the price of an older product never trips over its specs.
   const [catalogChanged, setCatalogChanged] = useState(false);
   const [error, setError] = useState<string>();
   const [problems, setProblems] = useState<SpecProblem[]>([]);
   const [pending, startTransition] = useTransition();
 
-  const chooseType = (next: SupplierApi["SupplierProductType"] | null) => {
-    setType(next);
+  const chooseSubgroup = (next: SupplierApi["SupplierSubgroup"] | null) => {
+    setSubgroup(next);
     setCatalogChanged(true);
     setProblems([]);
   };
@@ -73,10 +73,10 @@ export function ProductForm({
     setError(undefined);
     const active = form.get("active") === "on";
     // Switching a product on needs its required specs, as the API checks; a listed one stays listed.
-    if (type && active && !product?.active) {
-      const missing = missingSpecs(type.labels, specsFromForm(form, type.labels));
+    if (subgroup && active && !product?.active) {
+      const missing = missingSpecs(subgroup.labels, specsFromForm(form, subgroup.labels));
       if (missing.length) {
-        const names = missing.map((key) => text(type.labels.find((l) => l.key === key)!.name));
+        const names = missing.map((key) => text(subgroup.labels.find((l) => l.key === key)!.name));
         setError(t("products.missingToList", { labels: names.join(", ") }));
         setProblems(missing.map((label) => ({ label, code: "MISSING" })));
         return;
@@ -105,7 +105,7 @@ export function ProductForm({
     });
   };
 
-  // Any named field of the catalog part counts as a change; the type search box has no name.
+  // Any named field of the catalog part counts as a change; the subgroup search box has no name.
   const markCatalog = (event: React.FormEvent) => {
     if ((event.target as HTMLInputElement).name) setCatalogChanged(true);
   };
@@ -128,19 +128,19 @@ export function ProductForm({
 
       <Card className="space-y-5 p-6" onChange={markCatalog}>
         <div>
-          <h2 className="font-semibold">{t("field.productType")}</h2>
-          <p className="text-sm text-stone-500">{product && !product.productTypeId ? t("products.chooseTypeOld") : t("typePicker.hint")}</p>
+          <h2 className="font-semibold">{t("field.subgroup")}</h2>
+          <p className="text-sm text-stone-500">{product && !product.subgroupId ? t("products.chooseSubgroupOld") : t("subgroupPicker.hint")}</p>
         </div>
-        <TypePicker value={type} onChange={chooseType} />
-        {type?.fallback && (
-          <Field label={t("field.typeNote")} hint={t("field.typeNoteHint")}>
-            <input name="typeNote" required maxLength={200} defaultValue={product?.typeNote ?? ""} className={inputClass} />
+        <SubgroupPicker value={subgroup} onChange={chooseSubgroup} />
+        {subgroup?.fallback && (
+          <Field label={t("field.classNote")} hint={t("field.classNoteHint")}>
+            <input name="classNote" required maxLength={200} defaultValue={product?.classNote ?? ""} className={inputClass} />
           </Field>
         )}
         <Field label={t("field.unit")}>
-          <select name="unitId" required={!!type} defaultValue={product?.unitId ?? ""} className={`${inputClass} block max-w-xs`}>
-            {/* An older product has no unit from the list until it gets a type; both are then required. */}
-            <option value="" disabled={!!type}>
+          <select name="unitId" required={!!subgroup} defaultValue={product?.unitId ?? ""} className={`${inputClass} block max-w-xs`}>
+            {/* An older product has no unit from the list until it gets a subgroup; both are then required. */}
+            <option value="" disabled={!!subgroup}>
               {t("specs.choose")}
             </option>
             {unitChoices(units, product?.unitId ? { id: product.unitId, name: product.unit, aliases: [] } : null).map((unit) => (
@@ -150,13 +150,13 @@ export function ProductForm({
             ))}
           </select>
         </Field>
-        {type && (
+        {subgroup && (
           <div className="space-y-2 border-t border-stone-100 pt-4">
             <div>
               <h3 className="font-semibold">{t("specs.title")}</h3>
               <p className="text-sm text-stone-500">{t("specs.intro")}</p>
             </div>
-            <SpecFields key={type.id} labels={type.labels} initial={product?.specs ?? {}} problems={problems} />
+            <SpecFields key={subgroup.id} labels={subgroup.labels} initial={product?.specs ?? {}} problems={problems} />
           </div>
         )}
       </Card>

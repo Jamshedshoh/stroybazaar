@@ -7,13 +7,13 @@ import { useEffect, useRef, useState } from "react";
 import type { SpecProblem } from "@/lib/actions";
 import { useI18n } from "./i18n-provider";
 
-type Label = SupplierApi["SupplierTypeLabel"];
+type Label = SupplierApi["SupplierSubgroupField"];
 type Specs = SupplierApi["Product"]["specs"];
 
 const isChoice = (label: Label) => label.fieldType === "single" || label.fieldType === "multi";
 
 /**
- * A product type's labels as form fields named `spec.<label>` (and `suggest.<label>` for a value
+ * A subgroup's fields as form fields named `spec.<label>` (and `suggest.<label>` for a value
  * that isn't listed), read by `specsFromForm`. Required labels come first, then recommended ones,
  * then the optional ones folded away. Required labels still empty are marked as the supplier types.
  */

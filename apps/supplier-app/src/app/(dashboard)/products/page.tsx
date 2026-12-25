@@ -15,10 +15,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const active = activeParam === "true" || activeParam === "false" ? activeParam : undefined;
   const client = await supplierApi();
   const [{ t, text, money, number }, products] = await Promise.all([getI18n(), unwrap(client.GET("/products", { params: { query: { active } } }))]);
-  // One request per product type in use (a supplier sells a few dozen at most).
-  const typeIds = [...new Set(products.map((p) => p.productTypeId).filter((id): id is string => !!id))];
-  const types = await Promise.all(typeIds.map((typeId) => client.GET("/catalog/types/{typeId}", { params: { path: { typeId } } }).then((r) => r.data)));
-  const typeName = new Map(types.flatMap((type) => (type ? [[type.id, text(type.name)] as const] : [])));
+  // One request per subgroup in use (a supplier sells in a few dozen at most).
+  const subgroupIds = [...new Set(products.map((p) => p.subgroupId).filter((id): id is string => !!id))];
+  const subgroups = await Promise.all(
+    subgroupIds.map((subgroupId) => client.GET("/catalog/subgroups/{subgroupId}", { params: { path: { subgroupId } } }).then((r) => r.data)),
+  );
+  const subgroupName = new Map(subgroups.flatMap((subgroup) => (subgroup ? [[subgroup.id, text(subgroup.name)] as const] : [])));
   const addButton = (
     <ButtonLink href="/products/new">
       <Plus className="h-4 w-4" /> {t("products.new")}
@@ -41,7 +43,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       {products.length === 0 ? (
         <EmptyState action={active ? undefined : addButton}>{active ? t("common.empty") : t("products.empty")}</EmptyState>
       ) : (
-        <Table head={[t("field.name"), t("field.productType"), t("field.price"), t("field.tiers"), t("field.stock"), ""]}>
+        <Table head={[t("field.name"), t("field.subgroup"), t("field.price"), t("field.tiers"), t("field.stock"), ""]}>
           {products.map((product) => (
             <tr key={product.id} className={product.active ? "" : "text-stone-400"}>
               <Td>
@@ -50,10 +52,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 </Link>
               </Td>
               <Td>
-                {product.productTypeId ? (
-                  (typeName.get(product.productTypeId) ?? product.productTypeId)
+                {product.subgroupId ? (
+                  (subgroupName.get(product.subgroupId) ?? product.subgroupId)
                 ) : (
-                  <span className="text-amber-700">{t("products.noType")}</span>
+                  <span className="text-amber-700">{t("products.noSubgroup")}</span>
                 )}
               </Td>
               <Td className="whitespace-nowrap">

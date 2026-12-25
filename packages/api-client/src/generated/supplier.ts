@@ -313,6 +313,56 @@ export interface paths {
         };
         trace?: never;
     };
+    "/catalog/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse the catalog to the subgroup a product belongs in
+         * @description The children of `parentId` (the categories without it), in sort order: every level as it is, empty ones included, hidden ones left out. A shortcut answers with the id and level of the node it points at, under its own name. Pick a subgroup; open a category or group.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    parentId?: string;
+                };
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierCatalogNode"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalog/subgroups": {
         parameters: {
             query?: never;
@@ -1065,6 +1115,18 @@ export interface components {
             wholesaleTiers?: components["schemas"]["WholesaleTier"][];
             /** @description Listing an incomplete product answers 422 `INCOMPLETE` with `details.missing`. */
             active?: boolean;
+        };
+        SupplierCatalogNode: {
+            /** @example cement */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            /**
+             * @description A subgroup is picked; a category or group is opened.
+             * @enum {string}
+             */
+            level: "category" | "group" | "subgroup";
+            /** @description The category's catch-all subgroup ("Other …"): it needs a `classNote`. */
+            fallback: boolean;
         };
         SubgroupMatch: {
             /** @example cements */

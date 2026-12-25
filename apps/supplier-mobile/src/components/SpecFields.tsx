@@ -9,12 +9,12 @@ import { useT } from '@/i18n';
 import type { SpecDraft } from '@/lib/productForm';
 import { colors, spacing } from '@/theme';
 
-type Label = SupplierApi['SupplierTypeLabel'];
+type Label = SupplierApi['SupplierSubgroupField'];
 
 const isChoice = (label: Label) => label.fieldType === 'single' || label.fieldType === 'multi';
 
 /**
- * A product type's labels as form fields, in the website's order: required ones first, then
+ * A subgroup's fields as form fields, in the website's order: required ones first, then
  * recommended ones, then the optional ones folded away. Required labels still empty are marked.
  */
 export function SpecFields({

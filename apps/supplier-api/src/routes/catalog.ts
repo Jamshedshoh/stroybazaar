@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { getNodeWithPath, notFound, searchSubgroups, subgroupLabels, z, type ApiRouter } from "@stroybazaar/server";
+import { getNodeWithPath, isVisible, loadTree, notFound, searchSubgroups, subgroupLabels, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { SupplierHeader, supplierIdOf } from "../supplier";
 
@@ -9,6 +9,31 @@ const ref = (node: { id: string; name: unknown }) => ({ id: node.id, name: text(
 
 /** What suppliers classify products with: subgroups, their fields, and selling units. */
 export function registerCatalogRoutes(api: ApiRouter) {
+  api.route({
+    method: "get",
+    path: "/catalog/nodes",
+    tags: ["Catalog"],
+    summary: "Browse the catalog to the subgroup a product belongs in",
+    description:
+      "The children of `parentId` (the categories without it), in sort order: every level as it is, empty ones included, hidden ones left out. A shortcut answers with the id and level of the node it points at, under its own name. Pick a subgroup; open a category or group.",
+    access: "authenticated",
+    headers: SupplierHeader,
+    query: z.object({ parentId: z.string().min(1).optional().openapi({ example: "building-materials" }) }),
+    response: { status: 200, description: "OK.", schema: z.array(S.SupplierCatalogNode) },
+    errors: [403, 404, 409],
+    handler: async ({ user, headers, query }) => {
+      supplierIdOf(user, headers);
+      const tree = await loadTree();
+      const parent = query.parentId ? tree.byId.get(query.parentId) : null;
+      if (parent === undefined || (parent && (parent.linkToId || !isVisible(tree, parent)))) throw notFound("Catalog node");
+      return (tree.children.get(parent?.id ?? null) ?? []).flatMap((child) => {
+        const target = child.linkToId ? tree.byId.get(child.linkToId) : child;
+        if (!target || !isVisible(tree, child) || !isVisible(tree, target)) return [];
+        return [{ id: target.id, name: text(child.name), level: target.level, fallback: target.fallback }];
+      });
+    },
+  });
+
   api.route({
     method: "get",
     path: "/catalog/subgroups",

@@ -1,5 +1,5 @@
 import type { SupplierApi } from '@stroybazaar/api-client';
-import { LOCALES, missingSpecs, specsFromFields, type LocalizedText, type TypeLabel } from '@stroybazaar/shared';
+import { LOCALES, missingSpecs, specsFromFields, type LocalizedText, type SubgroupField } from '@stroybazaar/shared';
 import { parseNumber } from './numbers';
 
 export type TierDraft = { minQty: string; pricePerUnit: string };
@@ -8,11 +8,11 @@ export type SpecDraft = string | string[] | boolean;
 
 /** The product form's state: text as typed, so half-typed numbers survive re-renders. */
 export type ProductDraft = {
-  /** What the product is; empty for a product filed before the catalog had types. */
-  productTypeId: string;
+  /** Where the product sits in the catalog; empty for a product filed before the catalog. */
+  subgroupId: string;
   unitId: string;
-  /** What the product is, for a category's catch-all ("Other …") type. */
-  typeNote: string;
+  /** What the product is, in a category's catch-all ("Other …") subgroup. */
+  classNote: string;
   specs: Record<string, SpecDraft>;
   /** A value typed for a label whose list has nothing that fits, by label. */
   suggestions: Record<string, string>;
@@ -27,20 +27,20 @@ export type ProductDraft = {
   active: boolean;
 };
 
-export type ProductField = 'productTypeId' | 'unitId' | 'typeNote' | `spec.${string}` | 'name' | 'attributes' | 'price' | 'stock' | 'image' | 'tiers';
+export type ProductField = 'subgroupId' | 'unitId' | 'classNote' | `spec.${string}` | 'name' | 'attributes' | 'price' | 'stock' | 'image' | 'tiers';
 /** The message for a wrong field (a dictionary key). */
 export type FieldError = 'form.required' | 'products.localizedHint' | 'form.positiveNumber' | 'form.wholeNumber' | 'form.link' | 'form.tiers' | 'specs.notNumber';
 
-type ProductType = SupplierApi['SupplierProductType'];
+type Subgroup = SupplierApi['SupplierSubgroup'];
 type Product = SupplierApi['Product'];
 
 const empty = (): LocalizedText => ({ en: '', ru: '', tj: '' });
 
 export function draftFrom(product?: Product): ProductDraft {
   return {
-    productTypeId: product?.productTypeId ?? '',
+    subgroupId: product?.subgroupId ?? '',
     unitId: product?.unitId ?? '',
-    typeNote: product?.typeNote ?? '',
+    classNote: product?.classNote ?? '',
     specs: Object.fromEntries(Object.entries(product?.specs ?? {}).map(([key, value]) => [key, typeof value === 'number' ? String(value) : value])),
     suggestions: {},
     name: product ? { ...product.name } : empty(),
@@ -61,18 +61,18 @@ const trimmed = (text: LocalizedText): LocalizedText | null => {
 
 const isLink = (value: string) => /^https?:\/\/\S+$/i.test(value);
 
-export const toTypeLabel = (label: SupplierApi['SupplierTypeLabel']): TypeLabel => ({ ...label, values: label.values.map((v) => v.key) });
+export const toSubgroupField = (label: SupplierApi['SupplierSubgroupField']): SubgroupField => ({ ...label, values: label.values.map((v) => v.key) });
 
 /** The specs and suggestions as the API takes them, read with the same rules as the website's form. */
-export function readSpecs(draft: ProductDraft, type: ProductType) {
+export function readSpecs(draft: ProductDraft, subgroup: Subgroup) {
   const fields: Record<string, string | string[]> = {};
   for (const [key, value] of Object.entries(draft.specs)) fields[`spec.${key}`] = typeof value === 'boolean' ? String(value) : value;
   for (const [key, text] of Object.entries(draft.suggestions)) fields[`suggest.${key}`] = text;
-  return specsFromFields(fields, type.labels);
+  return specsFromFields(fields, subgroup.labels);
 }
 
 /** The required labels still empty (a suggested value fills its label). */
-export const missingFor = (draft: ProductDraft, type: ProductType) => missingSpecs(type.labels.map(toTypeLabel), readSpecs(draft, type));
+export const missingFor = (draft: ProductDraft, subgroup: Subgroup) => missingSpecs(subgroup.labels.map(toSubgroupField), readSpecs(draft, subgroup));
 
 /** The catalog part, compared without empty values or key order. */
 const catalogKey = (draft: ProductDraft) => {
@@ -80,30 +80,30 @@ const catalogKey = (draft: ProductDraft) => {
     Object.entries(record)
       .filter(([, v]) => !(v === '' || (Array.isArray(v) && v.length === 0) || (typeof v === 'string' && !v.trim())))
       .sort(([a], [b]) => a.localeCompare(b));
-  return JSON.stringify([draft.productTypeId, draft.unitId, draft.typeNote.trim(), filled(draft.specs), filled(draft.suggestions)]);
+  return JSON.stringify([draft.subgroupId, draft.unitId, draft.classNote.trim(), filled(draft.specs), filled(draft.suggestions)]);
 };
 
 type Result = { ok: true; body: SupplierApi['CreateProductRequest'] } | { ok: false; field: ProductField; error: FieldError };
 
 /**
  * The form as an API request (same rules as the website's form), or the first wrong field.
- * `type` is the chosen product type with its labels; `original` the product being edited. Its
+ * `subgroup` is the chosen subgroup with its fields; `original` the product being edited. Its
  * catalog fields are sent only when new or changed, so editing the price of an older product runs
  * no catalog checks. Switching a product on needs its required specs; a draft saves anyway.
  */
-export function toProductRequest(draft: ProductDraft, type: ProductType | null, original?: Product): Result {
+export function toProductRequest(draft: ProductDraft, subgroup: Subgroup | null, original?: Product): Result {
   const fail = (field: ProductField, error: FieldError): Result => ({ ok: false, field, error });
   const sendCatalog = !original || catalogKey(draft) !== catalogKey(draftFrom(original));
   let catalog: Partial<SupplierApi['CreateProductRequest']> = {};
   if (sendCatalog) {
-    if (!draft.productTypeId || !type || type.id !== draft.productTypeId) return fail('productTypeId', 'form.required');
+    if (!draft.subgroupId || !subgroup || subgroup.id !== draft.subgroupId) return fail('subgroupId', 'form.required');
     if (!draft.unitId) return fail('unitId', 'form.required');
-    const typeNote = draft.typeNote.trim();
-    if (type.fallback && !typeNote) return fail('typeNote', 'form.required');
-    const read = readSpecs(draft, type);
-    const notNumber = type.labels.find((l) => l.fieldType === 'number' && typeof read.specs[l.key] === 'string');
+    const classNote = draft.classNote.trim();
+    if (subgroup.fallback && !classNote) return fail('classNote', 'form.required');
+    const read = readSpecs(draft, subgroup);
+    const notNumber = subgroup.labels.find((l) => l.fieldType === 'number' && typeof read.specs[l.key] === 'string');
     if (notNumber) return fail(`spec.${notNumber.key}`, 'specs.notNumber');
-    catalog = { productTypeId: type.id, unitId: draft.unitId, specs: read.specs, suggestions: read.suggestions, typeNote: type.fallback ? typeNote : null };
+    catalog = { subgroupId: subgroup.id, unitId: draft.unitId, specs: read.specs, suggestions: read.suggestions, classNote: subgroup.fallback ? classNote : null };
   }
 
   const name = trimmed(draft.name);
@@ -129,8 +129,8 @@ export function toProductRequest(draft: ProductDraft, type: ProductType | null, 
   }
 
   // Only switching on is checked, as the API does: a listed product stays listed while it is completed.
-  if (draft.active && !original?.active && type && type.id === draft.productTypeId) {
-    const missing = missingFor(draft, type);
+  if (draft.active && !original?.active && subgroup && subgroup.id === draft.subgroupId) {
+    const missing = missingFor(draft, subgroup);
     if (missing.length) return fail(`spec.${missing[0]}`, 'form.required');
   }
 
@@ -141,7 +141,7 @@ export function toProductRequest(draft: ProductDraft, type: ProductType | null, 
 }
 
 /** The first wrong field and its message, or null when the form can be sent. */
-export function validate(draft: ProductDraft, type: ProductType | null, original?: Product): { field: ProductField; error: FieldError } | null {
-  const result = toProductRequest(draft, type, original);
+export function validate(draft: ProductDraft, subgroup: Subgroup | null, original?: Product): { field: ProductField; error: FieldError } | null {
+  const result = toProductRequest(draft, subgroup, original);
   return result.ok ? null : { field: result.field, error: result.error };
 }

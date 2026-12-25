@@ -33,6 +33,46 @@ const create = (body: object, who = mine) => http().post("/v1/products").set(as(
 const patch = (id: string, body: object, who = mine) => http().patch(`/v1/products/${id}`).set(as(who)).send(body);
 
 describe("classifying products", () => {
+  it("browses categories, groups and subgroups, empty ones included, hidden ones left out and shortcuts resolved", async () => {
+    const children = async (parentId?: string) =>
+      (await http().get("/v1/catalog/nodes").query(parentId ? { parentId } : {}).set(as(mine)).expect(200)).body as {
+        id: string;
+        level: string;
+        name: { en: string };
+        fallback: boolean;
+      }[];
+    expect((await children()).map((n) => [n.id, n.level])).toEqual([
+      ["building", "category"],
+      ["floors", "category"],
+      ["paint", "category"],
+      ["hardware", "category"],
+    ]);
+    // The real levels, pass-through ones too: a supplier picks a subgroup, never a group.
+    expect((await children("building")).map((n) => n.id)).toEqual(["cement", "building-other"]);
+    expect((await children("cement")).map((n) => [n.id, n.level])).toEqual([["cements", "subgroup"]]);
+    // A shortcut answers with where it points, under its own name.
+    await prisma.catalogNode.update({ where: { id: "shortcut-cement" }, data: { name: t("Cement for anchors") } });
+    const hardware = await children("hardware");
+    expect(hardware.map((n) => [n.id, n.level])).toEqual([
+      ["cement", "group"],
+      ["bolts", "group"],
+    ]);
+    expect(hardware[0]!.name.en).toBe("Cement for anchors");
+    expect((await children("bolts")).map((n) => [n.id, n.fallback])).toEqual([
+      ["hex-bolts", false],
+      ["other-hardware", true],
+    ]);
+    // Empty subgroups are offered (nothing is listed in the fixture); hidden ones are not.
+    expect((await children("tiles")).map((n) => n.id)).toEqual(["ceramic-porcelain", "wall-tiles"]);
+    await prisma.catalogNode.update({ where: { id: "wall-tiles" }, data: { hidden: true } });
+    expect((await children("tiles")).map((n) => n.id)).toEqual(["ceramic-porcelain"]);
+    await prisma.catalogNode.update({ where: { id: "tiles" }, data: { hidden: true } });
+    expect((await children("floors")).map((n) => n.id)).toEqual(["floors-other"]);
+    await http().get("/v1/catalog/nodes").query({ parentId: "tiles" }).set(as(mine)).expect(404);
+    await http().get("/v1/catalog/nodes").query({ parentId: "nowhere" }).set(as(mine)).expect(404);
+    await http().get("/v1/catalog/nodes").expect(401);
+  });
+
   it("searches subgroups and returns a subgroup's labels with approved values and only this supplier's pending ones", async () => {
     // Both subgroups of the Bolts group.
     const found = await http().get("/v1/catalog/subgroups").query({ search: "BOLT" }).set(as(mine)).expect(200);
