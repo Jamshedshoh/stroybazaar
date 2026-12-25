@@ -35,6 +35,10 @@ A shortcut to [stone]; its specification is there.
 
 A shortcut to [concrete-products]; its specification is there.
 
+## Tile › Tile adhesive, grout & dry mixes [tiles-adhesive-grout]
+
+A shortcut to [dry-mixes]; its specification is there.
+
 ## Tile › Tile installation [tile-installation]
 
 Tile installation · Монтаж плитки · Насби сафол

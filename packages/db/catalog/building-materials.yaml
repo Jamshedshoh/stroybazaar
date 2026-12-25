@@ -256,6 +256,7 @@ groups:
           - { label: width }
           - { label: coverage-per-package, req: recommended }
           - { label: roll-length }
+      - { shortcut: waterproofing-all, key: roofing-waterproofing, n: [Bitumen rolls & waterproofing, Рулонные битумные материалы и гидроизоляция, Маводҳои рулонии битумӣ ва гидроизолятсия] }
 
   - key: facades
     n: [Siding & facades, Сайдинг и фасады, Сайдинг ва намо]

@@ -31,6 +31,7 @@ groups:
           - { label: material, req: recommended, filter: true, values: [ceramic, porcelain, glass, natural-stone] }
       - { shortcut: stone, key: tiles-natural-stone, n: [Natural stone tile, Плитка из натурального камня, Сафоли санги табиӣ] }
       - { shortcut: concrete-products, key: tiles-paving, n: [Paving slabs, Тротуарная плитка, Сафоли пиёдагард] }
+      - { shortcut: dry-mixes, key: tiles-adhesive-grout, n: ["Tile adhesive, grout & dry mixes", "Плиточный клей, затирка и сухие смеси", "Ширеши сафол, пуркунандаи дарзҳо ва омехтаҳои хушк"] }
       - key: tile-installation
         n: [Tile installation, Монтаж плитки, Насби сафол]
         labels:

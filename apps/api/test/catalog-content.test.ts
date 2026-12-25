@@ -107,6 +107,20 @@ describe("the catalog content", () => {
     expect(Object.entries(LEGACY_SUBGROUP).filter(([, id]) => !subgroups.has(id))).toEqual([]);
   });
 
+  it("keeps the approved batch's ways in from the five-level catalog: tile adhesive and grout from Tile, bitumen rolls from Roofing", () => {
+    const nodes = readCatalog(DIR).nodes;
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const under = (id: string, ancestor: string) => {
+      for (let n = byId.get(id); n; n = n.parentId ? byId.get(n.parentId) : undefined) if (n.id === ancestor) return true;
+      return false;
+    };
+    const reaches = (from: string, target: string) => nodes.some((n) => n.linkToId === target && under(n.id, from));
+    expect({ tileAdhesiveAndGrout: reaches("tiles", "dry-mixes"), bitumenRolls: reaches("roofing", "waterproofing-all") }).toEqual({
+      tileAdhesiveAndGrout: true,
+      bitumenRolls: true,
+    });
+  });
+
   it("uses every label and value key", () => {
     const { labels, values, subgroupLabels } = catalog();
     const usedLabels = new Set(subgroupLabels.map((t) => t.labelId));

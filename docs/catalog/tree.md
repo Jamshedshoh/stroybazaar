@@ -8,7 +8,7 @@ catalog team. `→ [id]`: a shortcut to a node elsewhere. `⚑ check`: a name to
 
 | Categories | Groups | Subgroups | Shortcuts | Tajik names to review |
 | --- | --- | --- | --- | --- |
-| 7 | 45 | 90 | 2 | 144 of 144 |
+| 7 | 45 | 90 | 4 | 146 of 146 |
 
 ```
 Building Materials · Стройматериалы · Масолеҳи сохтмонӣ [building-materials]
@@ -35,7 +35,8 @@ Building Materials · Стройматериалы · Масолеҳи сохт�
 ├── Roofing · Кровля · Бомпӯшӣ [roofing]
 │   ├── Roofing sheets · Листовая кровля · Бомпӯшии варақӣ [roof-sheets]
 │   ├── Soft roofing · Мягкая кровля · Бомпӯшии нарм [soft-roofing]
-│   └── Gutters & roof accessories · Водостоки и комплектующие для кровли · Новадонҳо ва лавозимоти бом [roof-accessories]
+│   ├── Gutters & roof accessories · Водостоки и комплектующие для кровли · Новадонҳо ва лавозимоти бом [roof-accessories]
+│   └── Bitumen rolls & waterproofing · Рулонные битумные материалы и гидроизоляция · Маводҳои рулонии битумӣ ва гидроизолятсия [roofing-waterproofing] → [waterproofing-all]
 ├── Siding & facades · Сайдинг и фасады · Сайдинг ва намо [facades]
 │   └── Siding & facades · Сайдинг и фасады · Сайдинг ва намо [facades-all] · pass-through
 ├── Waterproofing · Гидроизоляция · Гидроизолятсия [waterproofing]
@@ -149,6 +150,7 @@ Floors & Area Rugs · Напольные покрытия и ковры · Фа�
 │   ├── Ceramic & porcelain tile · Керамическая плитка и керамогранит · Сафоли сафолӣ ва керамогранит [ceramic-porcelain]
 │   ├── Natural stone tile · Плитка из натурального камня · Сафоли санги табиӣ [tiles-natural-stone] → [stone]
 │   ├── Paving slabs · Тротуарная плитка · Сафоли пиёдагард [tiles-paving] → [concrete-products]
+│   ├── Tile adhesive, grout & dry mixes · Плиточный клей, затирка и сухие смеси · Ширеши сафол, пуркунандаи дарзҳо ва омехтаҳои хушк [tiles-adhesive-grout] → [dry-mixes]
 │   └── Tile installation · Монтаж плитки · Насби сафол [tile-installation]
 ├── Laminate & wood flooring · Ламинат и паркет · Ламинат ва паркет [laminate-wood]
 │   ├── Laminate · Ламинат · Ламинат [laminate]

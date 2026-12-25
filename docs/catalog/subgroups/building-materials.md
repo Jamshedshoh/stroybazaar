@@ -300,6 +300,10 @@ Gutters & roof accessories · Водостоки и комплектующие �
 | P5 | Area per package | recommended | number, m² | — | Listing |
 | P5 | Length in roll or coil | optional | number, m | — | Listing |
 
+## Roofing › Bitumen rolls & waterproofing [roofing-waterproofing]
+
+A shortcut to [waterproofing-all]; its specification is there.
+
 ## Siding & facades › Siding & facades [facades-all]
 
 Siding & facades · Сайдинг и фасады · Сайдинг ва намо
