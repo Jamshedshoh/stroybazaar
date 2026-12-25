@@ -2987,6 +2987,122 @@ labels:
       - { key: clothes-dryer-rack, n: [Clothes drying rack, Сушилка для белья, Хушккунаки либос] }
       - { key: laundry-basket, n: [Laundry basket, Корзина для белья, Сабади либос] }
       - { key: ironing-board, n: [Ironing board, Гладильная доска, Тахтаи дарзмол] }
+  - key: home-furniture-kind
+    family: P1
+    type: single
+    n: [Kind of furniture, Вид мебели, Навъи мебел]
+    values:
+      - { key: sofa, n: [Sofa & armchair, Диван и кресло, Диван ва курсии нарм] }
+      - { key: bed, n: [Bed & mattress, Кровать и матрас, Кат ва матрас] }
+      - { key: wardrobe, n: [Wardrobe, Шкаф, Ҷевон] }
+      - { key: chest-of-drawers, n: [Chest of drawers, Комод, Комод] }
+      - { key: tv-stand, n: [TV stand, Тумба под ТВ, Тумбаи телевизор] }
+      - { key: bookcase, n: [Bookcase & shelving, Стеллаж и книжный шкаф, Ҷевони китоб] }
+  - key: table-chair-kind
+    family: P1
+    type: single
+    n: [Kind of furniture, Вид мебели, Навъи мебел]
+    values:
+      - { key: dining-table, n: [Dining table, Обеденный стол, Мизи хӯрокхӯрӣ] }
+      - { key: coffee-table, n: [Coffee table, Журнальный столик, Мизчаи журналӣ] }
+      - { key: chair, n: [Chair & stool, Стул и табурет, Курсӣ ва табурет] }
+      - { key: desk, n: [Desk, Письменный стол, Мизи корӣ] }
+      - { key: office-chair, n: [Office chair, Офисное кресло, Курсии офисӣ] }
+  - key: wall-decor-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: wall-mirror, n: [Wall & floor mirror, Зеркало настенное и напольное, Оинаи деворӣ ва фаршӣ] }
+      - { key: picture-frame, n: [Picture & photo frame, Рамка и картина, Чорчӯба ва сурат] }
+      - { key: wall-clock, n: [Wall clock, Настенные часы, Соати деворӣ] }
+      - { key: wall-sticker, n: [Wall sticker & mural, Наклейка и фотообои, Барчасп ва фотокоғаз] }
+  - key: home-textile-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: cushion, n: [Cushion & pillow, Подушка, Болишт] }
+      - { key: blanket, n: [Blanket & throw, Плед и одеяло, Пледи ва кӯрпа] }
+      - { key: bedding, n: [Bedding set, Постельное бельё, Ҷилди кӯрпаю болишт] }
+      - { key: tablecloth, n: [Tablecloth, Скатерть, Дастархон] }
+      - { key: towel, n: [Towel, Полотенце, Сачоқ] }
+  - key: decoration-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: vase, n: [Vase, Ваза, Гулдон] }
+      - { key: candle, n: [Candle & holder, Свеча и подсвечник, Шамъ ва шамъдон] }
+      - { key: artificial-plant, n: [Artificial plant & flowers, Искусственные растения и цветы, Растаниҳо ва гулҳои сунъӣ] }
+      - { key: ornament, n: [Ornament & figurine, Статуэтка и сувенир, Ҳайкалча ва тӯҳфа] }
+  - key: blind-kind
+    family: P1
+    type: single
+    n: [Kind of blind, Вид жалюзи, Навъи жалюзи]
+    values:
+      - { key: roller-blind, n: [Roller blind, Рулонная штора, Пардаи рулонӣ] }
+      - { key: day-night-blind, n: [Day & night (zebra) blind, Штора день-ночь (зебра), Пардаи рӯзу шаб (зебра)] }
+      - { key: horizontal-blind, n: [Horizontal (venetian) blind, Горизонтальные жалюзи, Жалюзии уфуқӣ] }
+      - { key: vertical-blind, n: [Vertical blind, Вертикальные жалюзи, Жалюзии амудӣ] }
+      - { key: pleated-blind, n: [Pleated blind, Плиссе, Плиссе] }
+      - { key: roman-blind, n: [Roman blind, Римская штора, Пардаи румӣ] }
+  - key: curtain-kind
+    family: P1
+    type: single
+    n: [Kind of curtain, Вид штор, Навъи парда]
+    values:
+      - { key: curtain, n: [Curtain, Штора (портьера), Парда] }
+      - { key: tulle, n: [Net curtain (tulle), Тюль, Тюл] }
+      - { key: curtain-set, n: [Curtain set, Комплект штор, Маҷмӯи пардаҳо] }
+      - { key: kitchen-curtain, n: [Kitchen curtain, Кухонная штора, Пардаи ошхона] }
+  - key: curtain-rail-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: curtain-rod, n: [Curtain rod, Круглый карниз (штанга), Карнизи гирд] }
+      - { key: ceiling-track, n: [Ceiling track, Потолочный карниз (шина), Карнизи шифтӣ] }
+      - { key: motorised-track, n: [Motorised track, Электрокарниз, Карнизи барқӣ] }
+      - { key: curtain-hooks, n: ["Hooks, rings & tiebacks", "Крючки, кольца и подхваты", "Қалмоқҳо, ҳалқаҳо ва бандакҳо"] }
+  - key: tree-kind
+    family: P1
+    type: single
+    n: [Kind of tree, Вид ёлки, Навъи арча]
+    values:
+      - { key: pvc-tree, n: [PVC tree, Ёлка из ПВХ, Арчаи ПВХ] }
+      - { key: cast-tree, n: [Cast (PE) tree, Литая ёлка, Арчаи рехта] }
+      - { key: snowy-tree, n: [Snowy tree, Заснеженная ёлка, Арчаи барфпӯш] }
+      - { key: tree-stand, n: [Tree stand, Подставка для ёлки, Поягаи арча] }
+  - key: tree-decoration-kind
+    family: P1
+    type: single
+    n: [Kind of decoration, Вид украшения, Навъи ороиш]
+    values:
+      - { key: bauble, n: [Baubles, Ёлочные шары, Тӯбчаҳои арча] }
+      - { key: tinsel, n: [Tinsel, Мишура, Мишура] }
+      - { key: tree-topper, n: [Tree topper, Верхушка (звезда), Нӯги арча (ситора)] }
+      - { key: ornament-set, n: [Decoration set, Набор украшений, Маҷмӯи ороишҳо] }
+  - key: festive-light-kind
+    family: P1
+    type: single
+    n: [Kind of lights, Вид гирлянды, Навъи гирлянда]
+    values:
+      - { key: string-lights, n: [String lights, Гирлянда-нить, Гирлянда-ришта] }
+      - { key: curtain-lights, n: [Curtain lights, Гирлянда-занавес, Гирлянда-парда] }
+      - { key: net-lights, n: [Net lights, Гирлянда-сетка, Гирлянда-тӯр] }
+      - { key: icicle-lights, n: [Icicle & fringe lights, Гирлянда-бахрома, Гирлянда-попак] }
+      - { key: light-figure, n: [Light figure & motif, Светодиодная фигура, Шакли LED] }
+  - key: party-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: gift-wrap, n: [Gift wrap & bags, Упаковка и пакеты для подарков, Бастабандӣ ва бастаҳои тӯҳфа] }
+      - { key: balloons, n: [Balloons, Воздушные шары, Пуфакҳо] }
+      - { key: costume, n: [Costumes & masks, Костюмы и маски, Костюмҳо ва ниқобҳо] }
+      - { key: fireworks, n: [Sparklers & party poppers, Бенгальские огни и хлопушки, Оташакҳо ва хлопушкаҳо] }
+      - { key: festive-decor, n: ["Wreaths, garlands & window décor", "Венки, гирлянды и наклейки на окна", Гулчанбарҳо ва ороиши тиреза] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -3047,6 +3163,8 @@ labels:
       - { key: bimetal, n: [Bimetal, Биметалл, Биметалл] }
       - { key: microfibre, n: [Microfibre, Микрофибра, Микрофибра] }
       - { key: cotton, n: [Cotton, Хлопок, Пахта] }
+      - { key: linen, n: [Linen, Лён, Зағир] }
+      - { key: bamboo, n: [Bamboo, Бамбук, Бамбук] }
   - key: material-grade
     family: P2
     type: single
@@ -3342,6 +3460,15 @@ labels:
     values:
       - { key: freestanding, n: [Freestanding, Отдельностоящий, Алоҳида] }
       - { key: built-in, n: [Built-in, Встраиваемый, Дарунсохт] }
+  - key: light-control
+    family: P3
+    type: single
+    n: [Light control, Светопропускание, Гузариши рӯшноӣ]
+    values:
+      - { key: sheer, n: [Sheer, Прозрачный (тюль), Шаффоф (тюл)] }
+      - { key: translucent, n: [Translucent, Светорассеивающий, Рӯшноипароканда] }
+      - { key: dimout, n: [Dim-out, Затемняющий (димаут), Торикунанда (димаут)] }
+      - { key: blackout, n: [Blackout, Блэкаут, Блэкаут] }
 
   # ---- P4 Performance and properties -----------------------------------------------------------
   - { key: compressive-strength, family: P4, type: number, unit: MPa, n: [Compressive strength, Прочность на сжатие, Мустаҳкамӣ ба фишор] }
@@ -4317,6 +4444,31 @@ labels:
       - { key: "4", n: [4 zones, 4 конфорки, 4 конфорка] }
       - { key: "5", n: [5 zones, 5 конфорки, 5 конфорка] }
       - { key: "6", n: [6 zones, 6 конфорки, 6 конфорка] }
+  - key: seats
+    family: P5
+    type: single
+    n: [Seats, Посадочных мест, Ҷойҳои нишаст]
+    values:
+      - { key: seats-1, n: ["1", "1", "1"] }
+      - { key: seats-2, n: ["2", "2", "2"] }
+      - { key: seats-3, n: ["3", "3", "3"] }
+      - { key: seats-4, n: ["4", "4", "4"] }
+      - { key: seats-6, n: ["6", "6", "6"] }
+      - { key: seats-8, n: ["8", "8", "8"] }
+  - key: operation-type
+    family: P5
+    type: single
+    n: [Operation, Управление, Идоракунӣ]
+    values:
+      - { key: chain, n: [Chain, Цепочка, Занҷирча] }
+      - { key: cord, n: [Cord, Шнур, Шнур] }
+      - { key: spring, n: [Spring (cordless), Пружина (без шнура), Пружина (бешнур)] }
+      - { key: motorised, n: [Motorised, Электропривод, Барқгардон] }
+  - key: tree-height
+    family: P5
+    type: number
+    unit: m
+    n: [Tree height, Высота ёлки, Баландии арча]
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard

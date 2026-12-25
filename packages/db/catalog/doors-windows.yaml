@@ -131,6 +131,8 @@ groups:
 
   - { shortcut: window-hardware, key: doors-window-hardware, n: [Window hardware, Оконная фурнитура, Фурнитураи тиреза] }
 
+  - { shortcut: blinds-window-coverings, key: doors-window-coverings, n: [Blinds & curtains, Жалюзи и шторы, Жалюзиҳо ва пардаҳо], batch: 5 }
+
   - key: doors-windows-other
     n: [Other doors & windows, Другие товары для дверей и окон, Дигар молҳо барои дару тиреза]
     icon: package

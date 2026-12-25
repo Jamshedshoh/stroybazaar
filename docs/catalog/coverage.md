@@ -1,7 +1,7 @@
 # Coverage and gaps
 
-Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 35 written and
-awaiting approval, 8 planned for a later batch (the gaps). Batches and placement are in changelog.md.
+Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 38 written and
+awaiting approval, 5 planned for a later batch (the gaps). Batches and placement are in changelog.md.
 A category in both source lists is counted once per list it appears in.
 
 ## A. Industrial & MRO Supplies
@@ -42,11 +42,11 @@ A category in both source lists is counted once per list it appears in.
 | --- | --- | --- | --- | --- |
 | Appliances | `appliances` | 5 | 10 | written, awaiting approval |
 | Bath | `bath` | 2 | 6 | written, awaiting approval |
-| Blinds & Window Coverings | — | planned, batch 5 | 0 | planned |
+| Blinds & Window Coverings | `blinds-window-coverings` | 5 | 4 | written, awaiting approval |
 | Building Materials | `building-materials` | 1 | 34 | in the catalog |
-| Christmas | — | planned, batch 5 | 0 | planned |
+| Christmas | `new-year-holidays` | 5 | 5 | written, awaiting approval |
 | Cleaning | `cleaning` | 5 | 6 | written, awaiting approval |
-| Décor & Furniture | — | planned, batch 5 | 0 | planned |
+| Décor & Furniture | `decor-furniture` | 5 | 6 | written, awaiting approval |
 | Doors & Windows | `doors-windows` | 2 | 11 | written, awaiting approval |
 | Electrical | `electrical` | 1 | 20 | in the catalog |
 | Floors & Area Rugs | `floors` | 1 | 11 | in the catalog |

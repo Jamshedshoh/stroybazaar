@@ -1,0 +1,54 @@
+# New Year & Holidays (batch 5; the brief's "Christmas"). Artificial trees, tree decorations, festive lights, party and
+# gift goods. The winter holiday in Tajikistan is New Year; Navruz and other holidays share the decorations.
+batch: 5
+review: [tj]
+category: { key: new-year-holidays, n: [New Year & Holidays, Новый год и праздники, Соли нав ва идҳо], icon: gift }
+groups:
+  - key: new-year-trees
+    n: [Trees & tree decorations, Ёлки и ёлочные украшения, Арчаҳо ва ороишҳои арча]
+    icon: tree-pine
+    subgroups:
+      - key: artificial-trees
+        n: [Artificial trees, Искусственные ёлки, Арчаҳои сунъӣ]
+        labels:
+          - { label: tree-kind, req: recommended, filter: true }
+          - { label: tree-height, req: required, filter: true }
+          - { label: color, filter: true, values: [green, white, blue] }
+      - key: tree-decorations
+        n: [Baubles & tree decorations, Ёлочные игрушки и мишура, Бозичаҳои арча ва мишура]
+        labels:
+          - { label: tree-decoration-kind, req: recommended, filter: true }
+          - { label: diameter, filter: true }
+          - { label: material, filter: true, values: [glass, polymer] }
+          - { label: color, filter: true }
+
+  - key: festive-lights
+    n: [Festive lights, Гирлянды и праздничная подсветка, Гирлянда ва рӯшноии идона]
+    icon: sparkles
+    subgroups:
+      - key: festive-lights-all
+        n: [Festive lights, Гирлянды и праздничная подсветка, Гирлянда ва рӯшноии идона]
+        pass: true
+        labels:
+          - { label: festive-light-kind, req: recommended, filter: true }
+          - { label: cord-length, req: recommended, filter: true }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
+          - { label: power-source, filter: true, values: [corded, cordless, solar] }
+          - { label: color, filter: true, values: [white, yellow, multicolour, blue] }
+
+  - key: party-gifts
+    n: ["Party, gifts & seasonal décor", Праздничный декор и подарки, Ороиши идона ва тӯҳфаҳо]
+    icon: gift
+    subgroups:
+      - key: party-gifts-all
+        n: ["Party, gifts & seasonal décor", Праздничный декор и подарки, Ороиши идона ва тӯҳфаҳо]
+        pass: true
+        labels:
+          - { label: party-kind, req: recommended, filter: true }
+          - { label: color, filter: true }
+
+  - key: new-year-holidays-other
+    n: [Other holiday goods, Другие праздничные товары, Дигар молҳои идона]
+    icon: package
+    subgroups:
+      - { key: new-year-holidays-other-all, n: [Other holiday goods, Другие праздничные товары, Дигар молҳои идона], pass: true, fallback: true }

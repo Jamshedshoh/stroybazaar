@@ -20,7 +20,7 @@ Batch 1 is written and decided. Later batches are **planned**: the placement sho
 | 2 | Bath, Kitchen, Doors & Windows, Hardware, Heating & Cooling, Lighting & Ceiling Fans; and the live categories' missing subcategories (see *Additions to the live categories*) | Written; awaiting the owner's review (`pnpm catalog:docs --batches 1,2`) |
 | 3 | Industrial core: Fastening & Joining; Pipe, Tubing, Hose & Fittings; Electrical Power & Control; Flow & Level Control; Pressure & Temperature Control; Power Transmission; Raw Materials; Sealing; Lubricating; Abrading & Polishing; Sawing & Cutting; Measuring & Inspecting; Fabricating; and the industrial parts of Hand Tools, Hardware, Heating & Cooling and Lighting, as groups of Tools, Hardware, Heating & Cooling and Lighting & Ceiling Fans | Written; awaiting the owner's review (`pnpm catalog:docs --batches 1,2,3`) |
 | 4 | Industrial supplies: Safety Supplies, Material Handling, Pulling & Lifting, Suspending, Filtering, Shipping, Office Supplies & Signs, Furniture & Storage, Facility & Grounds | Written; awaiting the owner's review (`pnpm catalog:docs --batches 1,2,3,4`) |
-| 5 | Home and outdoor living: Appliances, Blinds & Window Coverings, Christmas, Cleaning (with the janitorial half of Plumbing & Janitorial), Décor & Furniture, Lawn & Garden Centre, Outdoor Living & Patio, Outdoor Power Equipment, Sheds & Outdoor Structures, Storage & Organization, Smart Home, Snow & Ice Removal | Appliances, Cleaning, Smart Home and Storage & Organization written; the rest planned |
+| 5 | Home and outdoor living: Appliances, Blinds & Window Coverings, Christmas, Cleaning (with the janitorial half of Plumbing & Janitorial), Décor & Furniture, Lawn & Garden Centre, Outdoor Living & Patio, Outdoor Power Equipment, Sheds & Outdoor Structures, Storage & Organization, Smart Home, Snow & Ice Removal | Written except Lawn & Garden, Outdoor Living & Patio, Outdoor Power Equipment, Sheds & Outdoor Structures and Snow & Ice Removal (planned) |
 
 ## A. Industrial & MRO Supplies
 
@@ -64,11 +64,11 @@ The second source list. Its building-trade categories come first in the navigati
 |---|---|---|---|
 | Appliances | Category `appliances`: cookers, hobs and ovens, hoods, microwaves, fridges and freezers, dishwashers, washing machines and dryers, small kitchen appliances, vacuum cleaners and irons. Shortcut group to the water heaters in Plumbing and the air conditioners in Heating & Cooling. | 5 | Water heaters are installed by plumbers and air conditioners by HVAC fitters, so those categories own them. Kitchen gets a shortcut to cooking appliances. |
 | Bath | Category `bath`: bathroom furniture, mirrors, accessories and heated towel rails. Shortcuts to the toilets, bidets, basins, baths, showers, taps and drains in Plumbing, and to the exhaust fans in Heating & Cooling. | 2 | In Tajikistan "сантехника" covers fixtures and pipes alike and the same suppliers sell both, so Plumbing owns the fixtures. |
-| Blinds & Window Coverings | Category. Blinds, curtains and rails, shutters. | planned, batch 5 | No overlap. |
+| Blinds & Window Coverings | Category `blinds-window-coverings`: blinds, curtains and net curtains, curtain rails and rods. Shortcut to the roller shutters and insect screens in Doors & Windows. | 5 | Shutters are fitted with the windows, so Doors & Windows owns them; Doors & Windows and Hardware lead here. |
 | Building Materials | Category `building-materials`: cement and concrete, masonry, rebar and steel, drywall and plaster, insulation, roofing, siding and facades, waterproofing, adhesives, sealants and dry mixes, aggregates. | 1 | Holds the old Cement, Rebar and Bricks & blocks categories. Roofing (a brief Part 6 domain, not a source name) is a group here. |
-| Christmas | Renamed **New Year & Holidays**. Category: decorations, trees, lights, gifts. | planned, batch 5 | The winter holiday in Tajikistan is New Year; the products are the same. |
+| Christmas | Renamed **New Year & Holidays**. Category `new-year-holidays`: artificial trees and tree decorations, festive lights, party, gift and seasonal décor. | 5 | The winter holiday in Tajikistan is New Year; the products are the same. |
 | Cleaning | Category `cleaning`: household and after-build cleaners, cleaning tools, paper, soap and dispensers, bins and bin bags (the janitorial half of Plumbing & Janitorial). Shortcut group to the vacuum cleaners in Appliances and the wet & dry vacuums in Tools. | 5 | One category for cleaning, whoever buys it. |
-| Décor & Furniture | Category. Home furniture, décor, mirrors, rugs other than floor coverings. | planned, batch 5 | Floor rugs live in Floors & Area Rugs. |
+| Décor & Furniture | Category `decor-furniture`: living room, bedroom and dining furniture, mirrors and wall décor, home textiles, vases, candles and ornaments. Shortcut group to the rugs in Floors & Area Rugs and the bathroom furniture in Bath. | 5 | Floor rugs live in Floors & Area Rugs, bathroom furniture in Bath. |
 | Doors & Windows | Category `doors-windows`: interior and entrance doors, frames and casings, windows and sills, roof windows, garage doors, insect screens and roller shutters, seals and thresholds. | 2 | Door and window handles, locks and hinges live in Hardware, with shortcuts. |
 | Electrical | Category `electrical`: wire and cable, wiring devices (sockets, switches), circuit protection and distribution boards, cable management, extension leads, electrical installation supplies. | 1 | The old Electrical category. Lamps and fixtures go to Lighting & Ceiling Fans (batch 2); industrial controls go to Electrical Power & Control (batch 3). |
 | Floors & Area Rugs | Category `floors`: tile (group `tiles`), laminate, vinyl and linoleum, wood flooring, carpet and rugs, underlay, flooring accessories. | 1 | The old Tiles category becomes the Tile group. |
@@ -162,7 +162,7 @@ Where the store list's sections of the batch 2 categories went. Every category a
 | Hardware › Specialty Hardware | Group Industrial hardware (casters and wheels, latches, gas springs, magnets, machine handles). | 3 | — |
 | Hardware › Metal Sheets & Rods | Raw Materials (non-ferrous and stainless stock); steel sheet is in Building Materials. | 3 | — |
 | Hardware › Chains & Ropes | Shortcut group to Suspending. | 4 | Suspending owns chain and rope. |
-| Hardware › Curtain Rods & Hardware | Blinds & Window Coverings. | planned, batch 5 | — |
+| Hardware › Curtain Rods & Hardware | Shortcut to Blinds & Window Coverings' curtain rails and rods. | 5 | — |
 | Hardware › Boat Docks & Hardware | Not carried. | — | Not sold here; an odd item goes to the catch-all. |
 | Heating & Cooling › Air Conditioners, Mini Split Air Conditioners & Heat Pumps | Subgroup Air conditioners & heat pumps, with a kind field (wall split, multi-split, floor-ceiling, cassette, ducted, portable, window, heat pump). | 2 | One subgroup: buyers compare them by size and room area. |
 | Heating & Cooling › Air Conditioner Accessories | Subgroup Air conditioner accessories. | 2 | — |
@@ -206,7 +206,7 @@ Where the store list's sections of the batch 2 categories went. Every category a
 | Doors & Windows › Weather Stripping | Group Seals & thresholds. | 2 | Hardware gets a shortcut to it. |
 | Doors & Windows › Door Hardware, Window Hardware | Shortcut groups to Hardware. | 2 | Hardware owns them. |
 | Doors & Windows › Door & Window Moulding | Frames, casings and extensions with the interior doors; decorative mouldings in Building Materials. | 2 | Door casings are sold with the doors. |
-| Doors & Windows › Window Coverings | Blinds & Window Coverings. | planned, batch 5 | — |
+| Doors & Windows › Window Coverings | Shortcut group to Blinds & Window Coverings. | 5 | — |
 | Doors & Windows › Awnings | Sheds & Outdoor Structures. | planned, batch 5 | Listed there too. |
 | Doors & Windows › Custom Doors & Windows Consultation | Not a catalog section. | — | A service. |
 

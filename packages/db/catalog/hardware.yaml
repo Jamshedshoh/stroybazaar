@@ -200,6 +200,8 @@ groups:
 
   - { shortcut: suspending, key: hardware-chains-ropes, n: [Chains & ropes, Цепи и верёвки, Занҷирҳо ва ресмонҳо], batch: 4 }
 
+  - { shortcut: curtain-rods, key: hardware-curtain-rods, n: [Curtain rods & rails, Карнизы, Карнизҳо], batch: 5 }
+
   - key: hardware-other
     n: [Other hardware, Другая фурнитура, Дигар фурнитура]
     icon: package

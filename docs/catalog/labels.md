@@ -332,12 +332,24 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of item | `closet-kind` | single choice | — | Wardrobe system, Clothes rail, Shoe rack, Hangers | no | 0 | 0 |  |
 | Kind of item | `wall-storage-kind` | single choice | — | Wall shelf & bracket, Tool & garden rack, Bike hook & rack, Ceiling storage rack | no | 0 | 0 |  |
 | Kind of item | `laundry-storage-kind` | single choice | — | Clothes drying rack, Laundry basket, Ironing board | no | 0 | 0 |  |
+| Kind of furniture | `home-furniture-kind` | single choice | — | Sofa & armchair, Bed & mattress, Wardrobe, Chest of drawers, TV stand, Bookcase & shelving | no | 0 | 0 |  |
+| Kind of furniture | `table-chair-kind` | single choice | — | Dining table, Coffee table, Chair & stool, Desk, Office chair | no | 0 | 0 |  |
+| Kind of item | `wall-decor-kind` | single choice | — | Wall & floor mirror, Picture & photo frame, Wall clock, Wall sticker & mural | no | 0 | 0 |  |
+| Kind of item | `home-textile-kind` | single choice | — | Cushion & pillow, Blanket & throw, Bedding set, Tablecloth, Towel | no | 0 | 0 |  |
+| Kind of item | `decoration-kind` | single choice | — | Vase, Candle & holder, Artificial plant & flowers, Ornament & figurine | no | 0 | 0 |  |
+| Kind of blind | `blind-kind` | single choice | — | Roller blind, Day & night (zebra) blind, Horizontal (venetian) blind, Vertical blind, Pleated blind, Roman blind | no | 0 | 0 |  |
+| Kind of curtain | `curtain-kind` | single choice | — | Curtain, Net curtain (tulle), Curtain set, Kitchen curtain | no | 0 | 0 |  |
+| Kind of item | `curtain-rail-kind` | single choice | — | Curtain rod, Ceiling track, Motorised track, Hooks, rings & tiebacks | no | 0 | 0 |  |
+| Kind of tree | `tree-kind` | single choice | — | PVC tree, Cast (PE) tree, Snowy tree, Tree stand | no | 0 | 0 |  |
+| Kind of decoration | `tree-decoration-kind` | single choice | — | Baubles, Tinsel, Tree topper, Decoration set | no | 0 | 0 |  |
+| Kind of lights | `festive-light-kind` | single choice | — | String lights, Curtain lights, Net lights, Icicle & fringe lights, Light figure & motif | no | 0 | 0 |  |
+| Kind of item | `party-kind` | single choice | — | Gift wrap & bags, Balloons, Costumes & masks, Sparklers & party poppers, Wreaths, garlands & window décor | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
 | Label | Key | Field type | Unit | Values | Suggestions | Subgroups | Filter in | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone), Copper, High-speed steel (HSS), Carbide, Bimetal, Microfibre, Cotton | yes | 28 | 26 |  |
+| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone), Copper, High-speed steel (HSS), Carbide, Bimetal, Microfibre, Cotton, Linen, Bamboo | yes | 28 | 26 |  |
 | Steel grade | `material-grade` | single choice | — | St3, 25G2S, 35GS, AISI 201, AISI 304, AISI 430 | yes | 4 | 3 |  |
 | Composition | `composition` | single choice | — | Unreinforced, Reinforced, Fibreglass-reinforced, Aluminium-reinforced | no | 2 | 1 |  |
 | Mineral additives | `cement-additives` | single choice | — | None (D0), Up to 5% (D5), Up to 20% (D20) | no | 1 | 1 | Share of mineral additives as GOST 10178 marks it (D0 is none). |
@@ -369,6 +381,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Connection | `smart-protocol` | single choice | — | Wi-Fi, Zigbee, Bluetooth | no | 0 | 0 |  |
 | Season | `season` | single choice | — | Summer, Winter (insulated), All-season | no | 0 | 0 |  |
 | Installation | `appliance-installation` | single choice | — | Freestanding, Built-in | no | 0 | 0 |  |
+| Light control | `light-control` | single choice | — | Sheer, Translucent, Dim-out, Blackout | no | 0 | 0 |  |
 
 ## P4 Performance & properties
 
@@ -533,6 +546,9 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Works with | `works-with` | multiple choice | — | Yandex Alice, Google Home, Tuya / Smart Life, Apple Home | no | 0 | 0 |  |
 | Load | `drum-load` | number | kg | — | no | 0 | 0 |  |
 | Cooking zones | `burners` | single choice | — | 2 zones, 3 zones, 4 zones, 5 zones, 6 zones | no | 0 | 0 |  |
+| Seats | `seats` | single choice | — | 1, 2, 3, 4, 6, 8 | no | 0 | 0 |  |
+| Operation | `operation-type` | single choice | — | Chain, Cord, Spring (cordless), Motorised | no | 0 | 0 |  |
+| Tree height | `tree-height` | number | m | — | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 
