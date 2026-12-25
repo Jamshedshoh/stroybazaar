@@ -455,7 +455,7 @@ export interface paths {
         };
         /**
          * Get the filters for the products under a node
-         * @description Takes the same nodeId, filters, city and search as `GET /products`.
+         * @description Takes the same nodeId, filters, priceMin, priceMax, city and search as `GET /products`. Options are counted within the price range; `price` spans the products the other filters match, whatever their price.
          */
         get: {
             parameters: {
@@ -463,6 +463,8 @@ export interface paths {
                     nodeId?: string;
                     /** @description Spec filters: `label:value1,value2` (any of), `label:min..max` (either end may be left out) or `label:true`, joined by `;`. Unknown labels and values are ignored. */
                     filters?: string;
+                    priceMin?: number | null;
+                    priceMax?: number | null;
                     city?: components["schemas"]["City"];
                     /** @description Case-insensitive search across names, attributes, product type names and spec value names. */
                     search?: string;

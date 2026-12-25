@@ -10,6 +10,7 @@ import {
   nextActive,
   notFound,
   specsOf,
+  typeIdsOf,
   z,
   type ApiRouter,
   type AuthUser,
@@ -70,10 +71,8 @@ export function registerCatalogRoutes(api: ApiRouter) {
       const { filters, ...rest } = query;
       const where = await catalogProductWhere(rest);
       if (!where) return [];
-      const [products, { selection, labels }] = await Promise.all([
-        prisma.product.findMany({ where, include: productInclude, orderBy: { createdAt: "desc" } }),
-        cleanFilters(filters),
-      ]);
+      const products = await prisma.product.findMany({ where, include: productInclude, orderBy: { createdAt: "desc" } });
+      const { selection, labels } = await cleanFilters(filters, typeIdsOf(products));
       const matched = products.filter((p) => matchesFilters(specsOf(p.specs), selection, labels));
       return (await forDisplay(matched)).map(serializeProduct);
     },

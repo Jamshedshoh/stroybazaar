@@ -41,6 +41,10 @@ ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.p
 
 To approve a new content batch, add its number to `manifest.yaml` and redeploy.
 
+After the first deploy with the catalog, an admin picks the home screen's cards in admin-app (**Catalog**,
+tick **On the home page** on a node): the catalog files can't mark them, and until then the home screen shows the
+departments.
+
 ## Seed (once)
 
 ```sh

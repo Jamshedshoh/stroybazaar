@@ -20,7 +20,7 @@ groups:
           - { label: project-type }
         types:
           - key: portland-cement
-            n: [Portland cement, Портландцемент, Портландсемент]
+            n: [Portland cement, Портландцемент, Сементи портланд]
             labels:
               - { label: cement-type, req: recommended, filter: true }
               - { label: strength-class, req: recommended, filter: true }

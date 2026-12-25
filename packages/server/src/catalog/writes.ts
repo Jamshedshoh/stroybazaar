@@ -55,12 +55,21 @@ async function suggestionKey(row: TypeLabelRow, text: string, supplierId: string
   return value.key;
 }
 
+/** Choice values a product already holds for a label, whatever their status now. */
+const heldValues = (held: Specs | undefined, label: string): string[] => {
+  const value = held?.[label];
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : typeof value === "string" ? [value] : [];
+};
+
 /**
  * Checks a product's type, unit and specs, turning suggestions into pending values (written in
- * `tx`, so a refused write leaves none behind). Throws 422 UNKNOWN_PRODUCT_TYPE, UNKNOWN_UNIT,
- * TYPE_NOTE_REQUIRED (fallback types) or INVALID_SPECS with `details.problems`.
+ * `tx`, so a refused write leaves none behind). `held` is what the product already stores for
+ * this type: those values stay allowed even after an admin retires them or takes them off the
+ * type, so a product is never blocked by a value it already had (spec: products keep retired
+ * values). Throws 422 UNKNOWN_PRODUCT_TYPE, UNKNOWN_UNIT, TYPE_NOTE_REQUIRED (fallback types) or
+ * INVALID_SPECS with `details.problems`.
  */
-export async function prepareCatalogFields(input: CatalogInput, supplierId: string, tx: Tx): Promise<CatalogFields> {
+export async function prepareCatalogFields(input: CatalogInput, supplierId: string, tx: Tx, held?: Specs): Promise<CatalogFields> {
   const type = await tx.catalogNode.findUnique({ where: { id: input.productTypeId } });
   if (!type || type.level !== "productType" || type.linkToId) {
     throw unprocessable("UNKNOWN_PRODUCT_TYPE", `Product type "${input.productTypeId}" does not exist.`);
@@ -90,7 +99,11 @@ export async function prepareCatalogFields(input: CatalogInput, supplierId: stri
     }
   }
   const labels = rows.map((r) => r.typeLabel);
-  const checked = checkSpecs(labels, specs);
+  const allowed = labels.map((l) => {
+    const extra = heldValues(held, l.key).filter((v) => !l.values.includes(v));
+    return extra.length ? { ...l, values: [...l.values, ...extra] } : l;
+  });
+  const checked = checkSpecs(allowed, specs);
   problems.push(...checked.problems);
   if (problems.length) throw unprocessable("INVALID_SPECS", "Some specs are not right.", { problems });
 
@@ -149,6 +162,7 @@ export async function catalogFieldsForUpdate(body: CatalogBody, stored: Stored, 
     { ...ids, specs, suggestions: body.suggestions, typeNote: body.typeNote !== undefined ? body.typeNote : stored.typeNote },
     supplierId,
     tx,
+    ids.productTypeId === stored.productTypeId ? specsOf(stored.specs) : undefined,
   );
 }
 

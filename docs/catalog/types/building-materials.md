@@ -4,7 +4,7 @@ Building Materials · Стройматериалы · Масолеҳи сохт�
 
 ## Cement & concrete › Cement › Portland cement [portland-cement]
 
-Portland cement · Портландцемент · Портландсемент
+Portland cement · Портландцемент · Сементи портланд
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |

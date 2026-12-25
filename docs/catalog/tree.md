@@ -14,7 +14,7 @@ Home Improvement & Building Supplies · Строительство и ремон
 ├── Building Materials · Стройматериалы · Масолеҳи сохтмонӣ [building-materials]
 │   ├── Cement & concrete · Цемент и бетон · Семент ва бетон [cement]
 │   │   ├── Cement · Цемент · Семент [cements]
-│   │   │   ├── Portland cement · Портландцемент · Портландсемент [portland-cement]
+│   │   │   ├── Portland cement · Портландцемент · Сементи портланд [portland-cement]
 │   │   │   ├── White cement · Белый цемент · Сементи сафед [white-cement]
 │   │   │   └── Sulfate-resisting cement · Сульфатостойкий цемент · Сементи ба сулфат тобовар [sulfate-resisting-cement]
 │   │   ├── Lime & gypsum · Известь и гипс · Оҳак ва гаҷ [binders]

@@ -99,6 +99,8 @@ describe("product type search", () => {
   });
 });
 
+type FacetLike = { label: string; options?: { value: string; count: number }[] };
+
 describe("products by node and filters", () => {
   const productNames = (body: { name: { en: string } }[]) => names(body).sort();
 
@@ -150,6 +152,33 @@ describe("products by node and filters", () => {
     const bolts = await http().get("/v1/catalog/facets").query({ nodeId: "hex-bolts" }).expect(200);
     const material = bolts.body.facets.find((f: { label: string }) => f.label === "material");
     expect(material.options.map((o: { value: string; count: number }) => [o.value, o.count])).toEqual([["steel", 1]]);
+  });
+
+  it("GET /catalog/facets counts options within the price range, which itself spans every price", async () => {
+    const options = (body: { facets: FacetLike[]; more: FacetLike[] }, label: string) =>
+      [...body.facets, ...body.more].find((f) => f.label === label)?.options?.map((o) => [o.value, o.count]);
+    const price = { nodeId: "tiles", priceMin: "130", priceMax: "200" };
+    const facets = await http().get("/v1/catalog/facets").query(price).expect(200);
+    // Only Tile C (150) is in range: every option offered leads to products.
+    expect(options(facets.body, "finish")).toEqual([["matte", 1]]);
+    expect(facets.body.price).toMatchObject({ min: 90, max: 150 });
+    expect(productNames((await http().get("/v1/products").query({ ...price, filters: "finish:matte" }).expect(200)).body)).toEqual(["Tile C"]);
+  });
+
+  it("ignores a filter label no product type in view uses, in the list and the facets alike", async () => {
+    const list = (filters: string) => http().get("/v1/products").query({ nodeId: "tiles", filters }).expect(200);
+    const finish = async (filters: string) =>
+      (await http().get("/v1/catalog/facets").query({ nodeId: "tiles", filters }).expect(200)).body.facets
+        .concat([])
+        .find((f: FacetLike) => f.label === "finish")
+        ?.options?.map((o: { value: string; count: number }) => [o.value, o.count]);
+    // grade is a cement label: it exists, but no tile type has it.
+    expect(productNames((await list("grade:m400")).body)).toEqual(["Tile A", "Tile B", "Tile C"]);
+    expect(productNames((await list("grade:m400;finish:matte")).body)).toEqual(["Tile A", "Tile C"]);
+    expect(await finish("grade:m400")).toEqual([["matte", 2], ["polished", 1]]);
+    // A label an admin took off the type: an old link that names it still lists everything.
+    await prisma.productTypeLabel.delete({ where: { productTypeId_labelId: { productTypeId: "porcelain-floor-tile", labelId: "frost" } } });
+    expect(productNames((await list("frost:true")).body)).toEqual(["Tile A", "Tile B", "Tile C"]);
   });
 
   it("GET /catalog/facets omits the price range when matched products use different units", async () => {

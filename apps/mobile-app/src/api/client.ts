@@ -220,7 +220,7 @@ export async function fetchNode(nodeId: string, city?: City): Promise<CatalogNod
 }
 
 /** The filters for the products under a node, counted with the other filters applied. */
-export async function fetchFacets(filter: { nodeId?: string; filters?: string; city?: City }): Promise<CatalogFacets> {
+export async function fetchFacets(filter: { nodeId?: string; filters?: string; priceMin?: number; priceMax?: number; city?: City }): Promise<CatalogFacets> {
   return request('GET', `/catalog/facets${query(filter)}`);
 }
 

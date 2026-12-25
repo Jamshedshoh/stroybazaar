@@ -13,6 +13,7 @@ import {
   readCatalogQuery,
   type FacetProduct,
   type TypeLabel,
+  unitChoices,
 } from "./index";
 
 const label = (key: string, over: Partial<TypeLabel> = {}): TypeLabel => ({
@@ -242,5 +243,16 @@ describe("icons", () => {
     expect(new Set(names).size).toBe(names.length);
     expect(names.length).toBeGreaterThanOrEqual(80);
     for (const name of names) expect(name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+});
+
+describe("unitChoices", () => {
+  const bag = { id: "bag", name: "Bag" };
+  const piece = { id: "piece", name: "Piece" };
+  it("offers the visible units, plus the product's own unit when an admin has hidden it", () => {
+    expect(unitChoices([bag, piece], null)).toEqual([bag, piece]);
+    expect(unitChoices([bag, piece], piece)).toEqual([bag, piece]);
+    const bucket = { id: "bucket-20-l", name: "Bucket 20 L" };
+    expect(unitChoices([bag, piece], bucket)).toEqual([bucket, bag, piece]);
   });
 });

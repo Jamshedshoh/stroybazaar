@@ -136,6 +136,14 @@ export type SpecFields = Record<string, string | string[] | undefined>;
 const listOf = (value: string | string[] | undefined) => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
 
 /**
+ * The units a product form offers: the visible ones, plus the product's own unit first when an
+ * admin has hidden it, so editing the product never quietly sells it in another unit.
+ */
+export function unitChoices<U extends { id: string }>(units: U[], current: U | null): U[] {
+  return current && !units.some((u) => u.id === current.id) ? [current, ...units] : units;
+}
+
+/**
  * Reads a type's labels from form fields. Empty fields are left out; a number is read with a
  * decimal comma or point, and one that isn't a number is kept as typed so the API names the label.
  * A suggestion replaces a single choice and joins several choices. Fields of other labels are ignored.

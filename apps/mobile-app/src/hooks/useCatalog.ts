@@ -25,10 +25,15 @@ export function useNode(nodeId: string | null | undefined) {
   return useQuery({ queryKey: ['catalog-node', nodeId, city], queryFn: () => fetchNode(nodeId!, city), enabled: Boolean(nodeId), staleTime: TREE_STALE });
 }
 
-/** The filters for a node's products, with the chosen spec filters applied to the counts. */
-export function useFacets(nodeId: string | undefined, filters: string | undefined) {
+/** The filters for a node's products, with the chosen spec filters and price range applied to the counts. */
+export function useFacets(nodeId: string | undefined, filters: string | undefined, price: { priceMin?: number; priceMax?: number } = {}) {
   const city = useStore((state) => state.city);
-  return useQuery({ queryKey: ['catalog-facets', nodeId, filters ?? '', city], queryFn: () => fetchFacets({ nodeId, filters, city }), enabled: Boolean(nodeId) });
+  const { priceMin, priceMax } = price;
+  return useQuery({
+    queryKey: ['catalog-facets', nodeId, filters ?? '', priceMin ?? null, priceMax ?? null, city],
+    queryFn: () => fetchFacets({ nodeId, filters, priceMin, priceMax, city }),
+    enabled: Boolean(nodeId),
+  });
 }
 
 /** Node id -> icon, from node cards already loaded. */

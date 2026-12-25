@@ -49,11 +49,12 @@ export default async function CatalogNodePage({ params, searchParams }: { params
   if (page.node.id !== nodeId) redirect(catalogHref(page.node.id, query));
 
   const [client, city] = await Promise.all([api(), getCity()]);
-  const shared = { nodeId, filters: query.filters, city, search: query.q };
+  // The facets count what the list shows, so they take the price range too.
+  const shared = { nodeId, filters: query.filters, city, search: query.q, priceMin: query.priceMin, priceMax: query.priceMax };
   const [i18n, facets, products, supplierNames] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/catalog/facets", { params: { query: shared } })),
-    unwrap(client.GET("/products", { params: { query: { ...shared, priceMin: query.priceMin, priceMax: query.priceMax } } })),
+    unwrap(client.GET("/products", { params: { query: shared } })),
     getSupplierNames(),
   ]);
   const { t, text } = i18n;

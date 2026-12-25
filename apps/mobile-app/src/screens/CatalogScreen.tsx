@@ -90,7 +90,7 @@ function CatalogLevel({
 
   const departments = useRootNodes();
   const node = useNode(nodeId);
-  const facets = useFacets(nodeId, filters);
+  const facets = useFacets(nodeId, filters, price);
   const page = node.data;
 
   // A shortcut answers with the node it points at: show that node's own path and filters.

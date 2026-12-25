@@ -5,6 +5,7 @@ import {
   childrenOf,
   cleanFilters,
   getNodeWithPath,
+  inPriceRange,
   isVisible,
   listedCounts,
   loadTree,
@@ -14,6 +15,7 @@ import {
   searchProductTypes,
   specsOf,
   treeOrder,
+  typeIdsOf,
   z,
   type ApiRouter,
 } from "@stroybazaar/server";
@@ -104,24 +106,27 @@ export function registerCatalogTreeRoutes(api: ApiRouter) {
     path: "/catalog/facets",
     tags: ["Catalog"],
     summary: "Get the filters for the products under a node",
-    description: "Takes the same nodeId, filters, city and search as `GET /products`.",
+    description:
+      "Takes the same nodeId, filters, priceMin, priceMax, city and search as `GET /products`. Options are counted within the price range; `price` spans the products the other filters match, whatever their price.",
     access: "public",
     query: z.object({
       nodeId: z.string().optional().openapi({ example: "tiles" }),
       filters: CatalogFilters,
+      priceMin: z.coerce.number().min(0).optional(),
+      priceMax: z.coerce.number().min(0).optional(),
       city: S.City.optional(),
       search: CatalogSearch,
     }),
     response: { status: 200, description: "OK.", schema: S.CatalogFacets },
     handler: async ({ query }) => {
-      const { filters, ...rest } = query;
+      const { filters, priceMin, priceMax, ...rest } = query;
       const where = await catalogProductWhere(rest);
       if (!where) return { facets: [], more: [], price: null };
-      const [products, { selection, labels }] = await Promise.all([
-        prisma.product.findMany({ where, select: { productTypeId: true, specs: true, price: true, unitId: true } }),
-        cleanFilters(filters),
-      ]);
-      const { facets, more } = await catalogFacets(products, selection);
+      const products = await prisma.product.findMany({ where, select: { productTypeId: true, specs: true, price: true, unitId: true } });
+      // The options are counted on what the list shows; the price range is not narrowed by itself.
+      const inRange = products.filter((p) => inPriceRange(p.price, priceMin, priceMax));
+      const { selection, labels } = await cleanFilters(filters, typeIdsOf(inRange));
+      const { facets, more } = await catalogFacets(inRange, selection);
       const range = priceRange(products.filter((p) => matchesFilters(specsOf(p.specs), selection, labels)));
       const unit = range && (await prisma.sellUnit.findUnique({ where: { id: range.unitId } }));
       return {

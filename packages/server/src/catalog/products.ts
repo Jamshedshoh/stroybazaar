@@ -58,18 +58,22 @@ export async function catalogProductWhere(query: CatalogProductQuery): Promise<P
 }
 
 /**
- * A filter link as a selection the products can be matched against. Labels that don't exist,
- * values that aren't approved (unknown, pending or retired) and selections that don't fit the
- * label's kind are dropped, so an old or edited link never fails. The returned labels are the
+ * A filter link as a selection the products in view can be matched against. Labels that none of
+ * `typeIds` (the product types in view) has, values that aren't approved (unknown, pending or
+ * retired) and selections that don't fit the label's kind are dropped, so an old or edited link
+ * never fails or empties a list the facets would offer options on. The returned labels are the
  * ones left: a product without a value for one of them doesn't match.
  */
-export async function cleanFilters(text: string | undefined): Promise<{ selection: FilterSelection; labels: Map<string, Pick<TypeLabel, "key">> }> {
+export async function cleanFilters(
+  text: string | undefined,
+  typeIds: string[],
+): Promise<{ selection: FilterSelection; labels: Map<string, Pick<TypeLabel, "key">> }> {
   const wanted = parseFilters(text);
   const selection: FilterSelection = {};
   const keys = Object.keys(wanted);
-  if (keys.length) {
+  if (keys.length && typeIds.length) {
     const labels = await prisma.label.findMany({
-      where: { id: { in: keys } },
+      where: { id: { in: keys }, typeLabels: { some: { productTypeId: { in: typeIds } } } },
       include: { values: { where: { status: "approved" }, select: { key: true } } },
     });
     for (const label of labels) {
@@ -87,6 +91,15 @@ export async function cleanFilters(text: string | undefined): Promise<{ selectio
   }
   return { selection, labels: new Map(Object.keys(selection).map((key) => [key, { key }])) };
 }
+
+/** The product types of some products, for `cleanFilters`. */
+export const typeIdsOf = (products: { productTypeId: string | null }[]) => [
+  ...new Set(products.flatMap((p) => (p.productTypeId ? [p.productTypeId] : []))),
+];
+
+/** Whether a price is within an optional range. */
+export const inPriceRange = (price: Prisma.Decimal | number, min?: number, max?: number) =>
+  (min === undefined || Number(price) >= min) && (max === undefined || Number(price) <= max);
 
 /** The price range of some products, when they are all sold in the same unit (prices in different units don't compare). */
 export function priceRange(products: { price: Prisma.Decimal | number; unitId: string | null }[]): { min: number; max: number; unitId: string } | null {

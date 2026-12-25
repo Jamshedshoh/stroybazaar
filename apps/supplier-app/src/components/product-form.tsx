@@ -2,6 +2,7 @@
 
 import { missingSpecs, specsFromForm, type SupplierApi } from "@stroybazaar/api-client";
 import { Alert, buttonClass, Card, Field, inputClass } from "@stroybazaar/ui";
+import { unitChoices } from "@stroybazaar/shared";
 import { Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { saveProduct, type SpecProblem } from "@/lib/actions";
@@ -142,7 +143,7 @@ export function ProductForm({
             <option value="" disabled={!!type}>
               {t("specs.choose")}
             </option>
-            {units.map((unit) => (
+            {unitChoices(units, product?.unitId ? { id: product.unitId, name: product.unit, aliases: [] } : null).map((unit) => (
               <option key={unit.id} value={unit.id}>
                 {text(unit.name)}
               </option>

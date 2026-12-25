@@ -1,22 +1,30 @@
 // Product types: finding one by name, and the labels a type uses.
-import { prisma, type CatalogNode, type Label, type LabelValue, type ProductTypeLabel } from "@stroybazaar/db";
+import { prisma, Prisma, type CatalogNode, type Label, type LabelValue, type ProductTypeLabel } from "@stroybazaar/db";
 import type { TypeLabel } from "@stroybazaar/shared";
 import { isVisible, loadTree, pathOf, type CatalogTree } from "./nodes";
 
 /** A LIKE pattern matching `text` anywhere, with its wildcards taken literally. */
 export const containsPattern = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-/** Product types buyers can see whose name contains `q` in any language, in any letter case. */
+/**
+ * Product types buyers can see whose name contains every word of `q`, in any order, in any
+ * language and letter case ("цемент портланд" finds Портландцемент).
+ */
 export async function searchProductTypes(
   q: string,
   limit = 20,
   tree?: CatalogTree,
 ): Promise<{ node: CatalogNode; path: CatalogNode[] }[]> {
-  const pattern = containsPattern(q.trim());
+  const words = q.trim().split(/\s+/).filter(Boolean).slice(0, 10);
+  if (!words.length) return [];
+  const each = words.map((word) => {
+    const p = containsPattern(word);
+    return Prisma.sql`(name->>'en' ILIKE ${p} OR name->>'ru' ILIKE ${p} OR name->>'tj' ILIKE ${p})`;
+  });
   const rows = await prisma.$queryRaw<{ id: string }[]>`
     SELECT id FROM "CatalogNode"
     WHERE level = 'productType' AND "linkToId" IS NULL AND hidden = false
-      AND (name->>'en' ILIKE ${pattern} OR name->>'ru' ILIKE ${pattern} OR name->>'tj' ILIKE ${pattern})
+      AND ${Prisma.join(each, " AND ")}
     ORDER BY name->>'en'`;
   if (!rows.length) return [];
   const t = tree ?? (await loadTree());

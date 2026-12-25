@@ -125,6 +125,27 @@ describe("classifying products", () => {
     expect(edited.body).toMatchObject({ active: true, incomplete: true, specs: { material: "copper" }, catalogNotice: null });
   });
 
+  it("keeps a value an admin retired or took off the type when the product is saved again", async () => {
+    const listed = (await create(bolt).expect(201)).body;
+    await prisma.labelValue.update({ where: { labelId_key: { labelId: "material", key: "steel" } }, data: { status: "retired" } });
+    // A unit-only change re-checks the stored specs: the retired steel stays, and so does the listing.
+    expect((await patch(listed.id, { unitId: "t" }).expect(200)).body).toMatchObject({ active: true, unitId: "t", specs: { material: "steel" } });
+    expect((await patch(listed.id, { specs: { material: "steel", thickness: 14 } }).expect(200)).body).toMatchObject({
+      active: true,
+      specs: { material: "steel", thickness: 14 },
+    });
+    // The same once an admin narrows the type's list so it no longer offers steel.
+    await prisma.labelValue.update({ where: { labelId_key: { labelId: "material", key: "steel" } }, data: { status: "approved" } });
+    await prisma.productTypeLabel.update({ where: { productTypeId_labelId: { productTypeId: "hex-bolt", labelId: "material" } }, data: { values: ["copper"] } });
+    expect((await patch(listed.id, { typeNote: null, specs: { material: "steel", thickness: 15 } }).expect(200)).body.specs).toEqual({ material: "steel", thickness: 15 });
+
+    // Choosing it afresh is still refused, on a new product and on one that had another value.
+    const refused = await create(bolt).expect(422);
+    expect(refused.body).toMatchObject({ code: "INVALID_SPECS", details: { problems: [{ label: "material", code: "UNKNOWN_VALUE" }] } });
+    const copper = (await create({ ...bolt, specs: { material: "copper", thickness: 10 } }).expect(201)).body;
+    expect((await patch(copper.id, { specs: { material: "steel", thickness: 10 } }).expect(422)).body.code).toBe("INVALID_SPECS");
+  });
+
   it("changing the type drops values of labels the new type lacks", async () => {
     const specs = { material: "porcelain", application: ["floor"], slip: "r10", thickness: 8, frost: true, finish: "matte" };
     const tile = (await create({ ...base, productTypeId: "porcelain-floor-tile", unitId: "m2", specs }).expect(201)).body;
