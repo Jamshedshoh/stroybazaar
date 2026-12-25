@@ -1,0 +1,79 @@
+# Coverage and gaps
+
+Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 0 written and
+awaiting approval, 43 planned for a later batch (the gaps). Batches and placement are in changelog.md.
+A category in both departments is counted once per list it appears in.
+
+## A. Industrial & MRO Supplies
+
+| Source category | Catalog id | Batch | Product types | Status |
+| --- | --- | --- | --- | --- |
+| Abrading & Polishing | — | planned, batch 3 | 0 | planned |
+| Electrical Power & Control | — | planned, batch 3 | 0 | planned |
+| Fabricating | — | planned, batch 3 | 0 | planned |
+| Facility & Grounds | — | planned, batch 4 | 0 | planned |
+| Fastening & Joining | — | planned, batch 3 | 0 | planned |
+| Filtering | — | planned, batch 4 | 0 | planned |
+| Flow & Level Control | — | planned, batch 3 | 0 | planned |
+| Furniture & Storage | — | planned, batch 4 | 0 | planned |
+| Hand Tools | `tools` | 1 (merge); planned, batch 3 (industrial category) | 76 | in the catalog |
+| Hardware | — | planned, batch 3 | 0 | planned |
+| Heating & Cooling | — | planned, batch 3 | 0 | planned |
+| Lighting | — | planned, batch 3 | 0 | planned |
+| Lubricating | — | planned, batch 3 | 0 | planned |
+| Material Handling | — | planned, batch 4 | 0 | planned |
+| Measuring & Inspecting | — | planned, batch 3 | 0 | planned |
+| Office Supplies & Signs | — | planned, batch 4 | 0 | planned |
+| Pipe, Tubing, Hose & Fittings | — | planned, batch 3 | 0 | planned |
+| Plumbing & Janitorial | `plumbing` | 1 (merge); planned, batch 4 (Janitorial) | 59 | in the catalog |
+| Power Transmission | — | planned, batch 3 | 0 | planned |
+| Pressure & Temperature Control | — | planned, batch 3 | 0 | planned |
+| Pulling & Lifting | — | planned, batch 4 | 0 | planned |
+| Raw Materials | — | planned, batch 3 | 0 | planned |
+| Safety Supplies | — | planned, batch 4 | 0 | planned |
+| Sawing & Cutting | — | planned, batch 3 | 0 | planned |
+| Sealing | — | planned, batch 3 | 0 | planned |
+| Shipping | — | planned, batch 4 | 0 | planned |
+| Suspending | — | planned, batch 4 | 0 | planned |
+
+## B. Home Improvement & Building Supplies
+
+| Source category | Catalog id | Batch | Product types | Status |
+| --- | --- | --- | --- | --- |
+| Appliances | — | planned, batch 5 | 0 | planned |
+| Bath | — | planned, batch 2 | 0 | planned |
+| Blinds & Window Coverings | — | planned, batch 5 | 0 | planned |
+| Building Materials | `building-materials` | 1 | 86 | in the catalog |
+| Christmas | — | planned, batch 5 | 0 | planned |
+| Cleaning | — | planned, batch 5 | 0 | planned |
+| Décor & Furniture | — | planned, batch 5 | 0 | planned |
+| Doors & Windows | — | planned, batch 2 | 0 | planned |
+| Electrical | `electrical` | 1 | 33 | in the catalog |
+| Floors & Area Rugs | `floors` | 1 | 21 | in the catalog |
+| Hardware | — | planned, batch 2 | 0 | planned |
+| Heating & Cooling | — | planned, batch 2 | 0 | planned |
+| Kitchen | — | planned, batch 2 | 0 | planned |
+| Lawn & Garden Centre | — | planned, batch 5 | 0 | planned |
+| Lighting & Ceiling Fans | — | planned, batch 2 | 0 | planned |
+| Lumber & Composites | `timber` | 1 | 19 | in the catalog |
+| Outdoor Living & Patio | — | planned, batch 5 | 0 | planned |
+| Outdoor Power Equipment | — | planned, batch 5 | 0 | planned |
+| Paint | `paint` | 1 | 22 | in the catalog |
+| Plumbing | `plumbing` | 1 | 59 | in the catalog |
+| Sheds & Outdoor Structures | — | planned, batch 5 | 0 | planned |
+| Storage & Organization | — | planned, batch 5 | 0 | planned |
+| Smart Home | — | planned, batch 5 | 0 | planned |
+| Tools | `tools` | 1 | 76 | in the catalog |
+| Snow & Ice Removal | — | planned, batch 5 | 0 | planned |
+
+## The catalog's categories
+
+| Category | Id | Groups | Subgroups | Product types | Fallback types |
+| --- | --- | --- | --- | --- | --- |
+| Building Materials | `building-materials` | 11 | 25 | 86 | 1 |
+| Electrical | `electrical` | 6 | 9 | 33 | 1 |
+| Floors & Area Rugs | `floors` | 6 | 8 | 21 | 1 |
+| Lumber & Composites | `timber` | 4 | 6 | 19 | 1 |
+| Paint | `paint` | 5 | 9 | 22 | 1 |
+| Plumbing | `plumbing` | 6 | 15 | 59 | 1 |
+| Tools | `tools` | 7 | 18 | 76 | 1 |

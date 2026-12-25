@@ -19,7 +19,7 @@ pnpm install
 cp .env.example .env          # then edit .env, see section 3
 podman compose up -d          # Postgres 17 on localhost:5433, MongoDB 8 on localhost:27018
 pnpm db:migrate               # apply migrations
-pnpm db:seed                  # categories, demo suppliers and products, admin and supplier users
+pnpm db:seed                  # the product catalog, demo suppliers and products, admin and supplier users
 pnpm dev                      # start every app
 ```
 
@@ -190,11 +190,36 @@ The schema is in `packages/db/prisma/schema.prisma`.
 |---|---|
 | `pnpm db:migrate` | After editing the schema: creates a migration and applies it (asks for a name) |
 | `pnpm db:generate` | Regenerates the Prisma client (also runs before `dev`, `build`, `test`) |
-| `pnpm db:seed` | Adds categories and demo data. Safe to re-run: demo suppliers are only created into an empty database |
+| `pnpm db:seed` | Imports the product catalog (as `pnpm db:catalog` does), then adds demo data. Safe to re-run: demo suppliers are only created into an empty database |
+| `pnpm db:catalog` | Imports the product catalog from `packages/db/catalog` (see below); add `--all-batches` to import unapproved batches too |
 | `pnpm db:reset` | **Deletes all data**, re-applies migrations and re-seeds |
 | `pnpm db:studio` | Opens Prisma Studio to browse and edit data |
 
 Commit the generated folder in `packages/db/prisma/migrations/` together with the schema change.
+
+### The product catalog
+
+The catalog (departments down to product types, their labels and values, and the selling units) is
+written in YAML in `packages/db/catalog/`, one file per category plus `departments.yaml`,
+`labels.yaml` and `units.yaml`. `CHANGELOG.md` there records how the taxonomy brief's source
+categories were placed and the batch plan. Admins change names, icons and labels in admin-app
+afterwards; the files are where new content comes from.
+
+- **Batches.** Each category file names its content batch (`batch: N`). `manifest.yaml` lists the batches the
+  owner has approved (`approved: [1]`); only those are imported, here and on deploy.
+- **Add-only imports.** `pnpm db:catalog` adds what is new and changes nothing already in the
+  database, so admin edits are never overwritten: editing a name in a file does not change an
+  existing node, and a removed entry is not deleted. Each import also gives products from before
+  the catalog a product type and a selling unit. Running it twice changes nothing.
+- **Review documents.** `pnpm catalog:docs` writes the catalog as documents to `docs/catalog/`
+  (the tree, the label catalog, each type's specification table, the buyer filter mapping, the
+  brief's supplier examples, coverage). It needs no database. Run it after changing the catalog
+  files and commit the result. To review a new batch before approving it, run
+  `pnpm catalog:docs --batches 1,2` (or `--all-batches`), read the output, then add the batch's
+  number to `manifest.yaml` and run it again without the flag.
+- **Checks.** `apps/api/test/catalog-content.test.ts` reads the real catalog files: unique keys,
+  names in all three languages, units and icons that exist, every source category placed. Run it
+  with `pnpm --filter @stroybazaar/api exec vitest run test/catalog-content.test.ts`.
 
 To open a SQL shell:
 

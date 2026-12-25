@@ -4,28 +4,12 @@ import { join, resolve } from "node:path";
 import { LEGACY_TYPE, readCatalog, type CatalogRows } from "@stroybazaar/db";
 import { isCatalogIconName, LABEL_UNITS } from "@stroybazaar/shared";
 import { describe, expect, it } from "vitest";
+import { SOURCES } from "./catalog-sources";
 
 const DIR = resolve(import.meta.dirname, "../../../packages/db/catalog");
 
 /** The categories StroyBazaar sold before the catalog; old links and products point at these ids. */
 const LEGACY = ["cement", "rebar", "bricks", "tiles", "paint", "plumbing", "electrical", "timber", "tools"];
-
-/** The brief's source catalog (Part 1), both lists as written. */
-const SOURCES = {
-  "A. Industrial & MRO Supplies": [
-    "Abrading & Polishing", "Electrical Power & Control", "Fabricating", "Facility & Grounds", "Fastening & Joining", "Filtering",
-    "Flow & Level Control", "Furniture & Storage", "Hand Tools", "Hardware", "Heating & Cooling", "Lighting", "Lubricating",
-    "Material Handling", "Measuring & Inspecting", "Office Supplies & Signs", "Pipe, Tubing, Hose & Fittings", "Plumbing & Janitorial",
-    "Power Transmission", "Pressure & Temperature Control", "Pulling & Lifting", "Raw Materials", "Safety Supplies", "Sawing & Cutting",
-    "Sealing", "Shipping", "Suspending",
-  ],
-  "B. Home Improvement & Building Supplies": [
-    "Appliances", "Bath", "Blinds & Window Coverings", "Building Materials", "Christmas", "Cleaning", "Décor & Furniture", "Doors & Windows",
-    "Electrical", "Floors & Area Rugs", "Hardware", "Heating & Cooling", "Kitchen", "Lawn & Garden Centre", "Lighting & Ceiling Fans",
-    "Lumber & Composites", "Outdoor Living & Patio", "Outdoor Power Equipment", "Paint", "Plumbing", "Sheds & Outdoor Structures",
-    "Storage & Organization", "Smart Home", "Tools", "Snow & Ice Removal",
-  ],
-};
 
 let rows: CatalogRows | undefined;
 const catalog = () => (rows ??= readCatalog(DIR, "all"));
