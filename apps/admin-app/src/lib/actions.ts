@@ -147,35 +147,6 @@ export async function removeStaff(_prev: ActionState, form: FormData): Promise<A
   );
 }
 
-// Admin: categories
-
-export async function createCategory(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutate(["/admin/categories"], async () =>
-    unwrap(
-      (await admin()).POST("/categories", {
-        body: {
-          id: text(form, "id"),
-          name: localized(form, "name"),
-          icon: text(form, "icon") || "box",
-          sortOrder: Number(text(form, "sortOrder") || 0),
-        },
-      }),
-    ),
-  );
-}
-
-export async function updateCategory(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const categoryId = text(form, "categoryId");
-  return mutate(["/admin/categories"], async () =>
-    unwrap(
-      (await admin()).PATCH("/categories/{categoryId}", {
-        params: { path: { categoryId } },
-        body: { name: localized(form, "name"), icon: text(form, "icon"), sortOrder: Number(text(form, "sortOrder") || 0) },
-      }),
-    ),
-  );
-}
-
 // Admin: media library and caption moderation
 
 const MEDIA_PATHS = ["/admin/library", "/admin/moderation"];
@@ -242,4 +213,143 @@ export async function setModerator(_prev: ActionState, form: FormData): Promise<
 export async function saveAuthSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
   const body = { signUpCode: form.get("signUpCode") === "on", signInCode: form.get("signInCode") === "on" };
   return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/auth", { body })));
+}
+
+// Admin: catalog tree, icons, units and review
+
+const LANGUAGES = ["en", "ru", "tj"] as const;
+type Language = (typeof LANGUAGES)[number];
+/** The flagged languages whose "Checked" box is ticked. */
+const reviewed = (form: FormData) => form.getAll("reviewed").filter((l): l is Language => LANGUAGES.includes(l as Language));
+/** A checkbox the form showed (marked by a hidden `<name>.shown`): true or false; undefined when not shown. */
+const shownFlag = (form: FormData, name: string) => (form.has(`${name}.shown`) ? form.get(name) === "on" : undefined);
+const aliases = (form: FormData) => text(form, "aliases").split(/[,\n]/).map((a) => a.trim()).filter(Boolean);
+
+/** Runs a catalog change, then refreshes every catalog page. */
+async function mutateCatalog(run: () => Promise<unknown>): Promise<ActionState> {
+  const state = await mutate([], run);
+  if (state.ok) {
+    for (const path of ["/admin/catalog", "/admin/catalog/units", "/admin/catalog/review"]) revalidatePath(path);
+    revalidatePath("/admin/catalog/[nodeId]", "page");
+  }
+  return state;
+}
+
+/**
+ * The icon the picker chose: an uploaded image is added to the media library and used; "" means
+ * the parent's. undefined when the form had no choice (leave the icon as it is).
+ */
+async function chosenIcon(form: FormData): Promise<string | null | undefined> {
+  const file = form.get("iconFile");
+  if (file instanceof File && file.size > 0) {
+    const body = new FormData();
+    body.set("file", file, file.name);
+    const uploaded = await unwrap((await media()).POST("/library", { body: body as never, bodySerializer: () => body }));
+    return `media:${uploaded.id}`;
+  }
+  return form.has("icon") ? text(form, "icon") || null : undefined;
+}
+
+export async function createNode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const linkToId = text(form, "linkToId");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).POST("/catalog/nodes", {
+        body: {
+          id: text(form, "id"),
+          parentId: text(form, "parentId") || null,
+          level: text(form, "level") as Admin["CatalogLevel"],
+          name: localized(form, "name"),
+          ...(linkToId && { linkToId }),
+        },
+      }),
+    ),
+  );
+}
+
+/** Saves a node's names, icon, order and flags; ticked "Checked" boxes clear those languages' review flags. */
+export async function saveNode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const nodeId = text(form, "nodeId");
+  return mutateCatalog(async () => {
+    const icon = await chosenIcon(form);
+    return unwrap(
+      (await admin()).PATCH("/catalog/nodes/{nodeId}", {
+        params: { path: { nodeId } },
+        body: {
+          name: localized(form, "name"),
+          ...(icon !== undefined && { icon }),
+          sortOrder: Number(text(form, "sortOrder") || 0),
+          reviewed: reviewed(form),
+          hidden: shownFlag(form, "hidden"),
+          showOnHome: shownFlag(form, "showOnHome"),
+          passThrough: shownFlag(form, "passThrough"),
+          fallback: shownFlag(form, "fallback"),
+        },
+      }),
+    );
+  });
+}
+
+/** Moves a node under another parent, one level up; it goes last there. */
+export async function moveNode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const nodeId = text(form, "nodeId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).PATCH("/catalog/nodes/{nodeId}", { params: { path: { nodeId } }, body: { parentId: text(form, "parentId") } })),
+  );
+}
+
+/** Deletes a node an admin made (no children, products or shortcuts), then shows its parent. */
+export async function deleteNode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const nodeId = text(form, "nodeId");
+  const parentId = text(form, "parentId");
+  const state = await mutateCatalog(async () =>
+    unwrap((await admin()).DELETE("/catalog/nodes/{nodeId}", { params: { path: { nodeId } } })),
+  );
+  if (state.ok) redirect(parentId ? `/admin/catalog/${parentId}` : "/admin/catalog");
+  return state;
+}
+
+export async function createUnit(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/units", { body: { id: text(form, "id"), name: localized(form, "name"), aliases: aliases(form) } })),
+  );
+}
+
+export async function saveUnit(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const unitId = text(form, "unitId");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).PATCH("/catalog/units/{unitId}", {
+        params: { path: { unitId } },
+        body: {
+          name: localized(form, "name"),
+          aliases: aliases(form),
+          sortOrder: Number(text(form, "sortOrder") || 0),
+          hidden: form.get("hidden") === "on",
+          reviewed: reviewed(form),
+        },
+      }),
+    ),
+  );
+}
+
+/** Saves the text of any review-queue item (node, label, value or unit) and clears the ticked languages. */
+export async function saveReviewText(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const id = text(form, "id");
+  const body = { name: localized(form, "name"), reviewed: reviewed(form) };
+  return mutateCatalog(async () => {
+    const client = await admin();
+    switch (text(form, "kind") as Admin["ReviewKind"]) {
+      case "node":
+        return unwrap(client.PATCH("/catalog/nodes/{nodeId}", { params: { path: { nodeId: id } }, body }));
+      case "unit":
+        return unwrap(client.PATCH("/catalog/units/{unitId}", { params: { path: { unitId: id } }, body }));
+      case "label":
+        return unwrap(client.PATCH("/catalog/labels/{labelId}", { params: { path: { labelId: id } }, body }));
+      case "value":
+        return unwrap(
+          client.PATCH("/catalog/labels/{labelId}/values/{valueKey}", { params: { path: { labelId: text(form, "labelId"), valueKey: id } }, body }),
+        );
+    }
+  });
 }

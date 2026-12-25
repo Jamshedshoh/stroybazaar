@@ -885,6 +885,9 @@ importers:
       '@stroybazaar/shared':
         specifier: workspace:*
         version: link:../shared
+      lucide-react:
+        specifier: ^1.74.0
+        version: 1.74.0(@types/react@19.3.0)(react@19.3.1)
     devDependencies:
       '@stroybazaar/tsconfig':
         specifier: workspace:*
