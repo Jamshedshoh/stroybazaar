@@ -1,0 +1,5 @@
+units:
+  - { key: bag, n: [Bag, Мешок, Халта], aliases: [bag, мешок, халта] }
+  - { key: t, n: [Tonne, Тонна, Тонна], aliases: [ton, tonne, t, тонна, т] }
+  - { key: piece, n: [Piece, Штука, Дона], aliases: [piece, pcs, шт., шт, дона] }
+  - { key: m2, n: [Square metre, Квадратный метр, Метри мураббаъ], aliases: [m², м², m2] }

@@ -13,13 +13,16 @@
     "db:seed": "dotenv -e ../../.env -- prisma db seed",
     "db:reset": "dotenv -e ../../.env -- prisma migrate reset",
     "db:studio": "dotenv -e ../../.env -- prisma studio",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:catalog": "dotenv -e ../../.env -- tsx prisma/catalog.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@prisma/client": "^6.18.0"
+    "@prisma/client": "^6.18.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "@stroybazaar/tsconfig": "workspace:*",

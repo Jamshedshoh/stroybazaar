@@ -7,3 +7,6 @@ export const prisma = globalForPrisma.prisma ?? new PrismaClient();
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
 export * from "@prisma/client";
+
+export { importCatalog, type CatalogImportResult } from "./catalog-import";
+export { readCatalog, CatalogFileError, type CatalogRows } from "./catalog-files";

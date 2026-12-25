@@ -24,5 +24,5 @@ export const ionicon = (icon?: string) => (icon && ICONS[icon]) || 'cube-outline
 /** The Ionicons name for a product's category, once categories have loaded. */
 export function useCategoryIcon() {
   const { data } = useCategories();
-  return (categoryId: string) => ionicon(data?.find((c) => c.id === categoryId)?.icon);
+  return (categoryId: string | null) => ionicon(data?.find((c) => c.id === categoryId)?.icon);
 }

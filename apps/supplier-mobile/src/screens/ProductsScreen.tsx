@@ -32,7 +32,7 @@ export default function ProductsScreen() {
     });
   }, [navigation, t]);
 
-  const categoryName = (id: string) => {
+  const categoryName = (id: string | null) => {
     const category = categories.data?.find((c) => c.id === id);
     return category ? text(category.name) : '';
   };

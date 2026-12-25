@@ -82,7 +82,7 @@ export function ProductForm({
       <Card className="space-y-5 p-6">
         <p className="text-sm text-stone-600">{t("products.localizedHint")}</p>
         <Field label={t("field.category")}>
-          <select name="categoryId" required defaultValue={product?.categoryId} className={inputClass}>
+          <select name="categoryId" required defaultValue={product?.categoryId ?? undefined} className={inputClass}>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {text(c.name)}

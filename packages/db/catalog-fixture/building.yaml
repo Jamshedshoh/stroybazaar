@@ -1,0 +1,26 @@
+batch: 1
+department: home
+review: [tj]
+category: { key: building, n: [Building Materials, Стройматериалы, Масолеҳи сохтмон], icon: brick-wall }
+groups:
+  - key: cement
+    n: [Cement, Цемент, Семент]
+    icon: layers
+    subgroups:
+      - key: cement-all
+        n: [Cement, Цемент, Семент]
+        pass: true
+        types:
+          - key: portland-cement
+            n: [Portland cement, Портландцемент, Сементи портланд]
+            labels:
+              - { label: grade, req: required, filter: true }
+              - { label: series, req: optional }
+  - key: building-other
+    n: [Other building materials, Другие стройматериалы, Дигар масолеҳ]
+    subgroups:
+      - key: building-other-all
+        n: [Other building materials, Другие стройматериалы, Дигар масолеҳ]
+        pass: true
+        types:
+          - { key: other-building, n: [Other building material, Другой стройматериал, Дигар масолеҳи сохтмон], fallback: true }

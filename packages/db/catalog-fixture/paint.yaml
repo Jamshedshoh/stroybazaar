@@ -1,0 +1,13 @@
+# Not approved: the import skips this batch unless every batch is asked for.
+batch: 2
+department: home
+category: { key: paint, n: [Paint, Краска, Ранг], icon: paint-roller }
+groups:
+  - key: paint-all
+    n: [Paint, Краска, Ранг]
+    subgroups:
+      - key: paint-interior
+        n: [Interior paint, Интерьерная краска, Ранги дохилӣ]
+        types:
+          - { key: wall-paint, n: [Wall paint, Краска для стен, Ранги девор], labels: [ { label: finish, filter: true } ] }
+          - { key: other-paint, n: [Other paint, Другая краска, Дигар ранг], fallback: true }

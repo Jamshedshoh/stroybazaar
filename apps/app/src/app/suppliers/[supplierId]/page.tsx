@@ -68,7 +68,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} categoryIcon={icons.get(product.categoryId)} i18n={i18n} />
+              <ProductCard key={product.id} product={product} categoryIcon={icons.get(product.categoryId ?? "")} i18n={i18n} />
             ))}
           </div>
         )}

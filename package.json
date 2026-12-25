@@ -13,7 +13,8 @@
     "validate:api": "pnpm test --filter=@stroybazaar/api -- openapi",
     "db:seed": "pnpm --filter @stroybazaar/db db:seed",
     "db:reset": "pnpm --filter @stroybazaar/db db:reset",
-    "api:types": "pnpm --filter @stroybazaar/api-client generate"
+    "api:types": "pnpm --filter @stroybazaar/api-client generate",
+    "db:catalog": "pnpm --filter @stroybazaar/db db:catalog"
   },
   "devDependencies": {
     "turbo": "^2.5.8",

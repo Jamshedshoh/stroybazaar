@@ -801,8 +801,11 @@ export interface components {
             /** @example p-1 */
             id: string;
             name: components["schemas"]["LocalizedText"];
-            /** @example cement */
-            categoryId: string;
+            /**
+             * @description Deprecated: the old flat category; products now have a product type.
+             * @example cement
+             */
+            categoryId: string | null;
             /**
              * Format: float
              * @description Retail price per unit.

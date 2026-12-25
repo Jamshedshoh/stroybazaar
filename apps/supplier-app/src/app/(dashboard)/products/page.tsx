@@ -50,7 +50,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                   {text(product.name)}
                 </Link>
               </Td>
-              <Td>{categoryName.get(product.categoryId) ?? product.categoryId}</Td>
+              <Td>{(product.categoryId && categoryName.get(product.categoryId)) ?? product.categoryId}</Td>
               <Td className="whitespace-nowrap">
                 {money(product.price)} / {text(product.unit)}
               </Td>

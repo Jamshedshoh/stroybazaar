@@ -79,7 +79,7 @@ export default async function CatalogPage({
                   key={product.id}
                   product={product}
                   supplierName={supplierNames.get(product.supplierId)}
-                  categoryIcon={icons.get(product.categoryId)}
+                  categoryIcon={icons.get(product.categoryId ?? "")}
                   i18n={i18n}
                 />
               ))}

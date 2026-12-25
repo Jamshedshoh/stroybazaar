@@ -166,7 +166,7 @@ export const Product = z
   .object({
     id: Id("p-1"),
     name: LocalizedText,
-    categoryId: z.string().openapi({ example: "cement" }),
+    categoryId: z.string().nullable().openapi({ example: "cement", description: "Deprecated: the old flat category; products now have a product type." }),
     price: Money.openapi({
       example: 78,
       description: "Retail price per unit.",

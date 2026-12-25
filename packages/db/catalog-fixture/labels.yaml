@@ -1,0 +1,45 @@
+review: [tj]
+labels:
+  - key: grade
+    family: P1
+    type: single
+    n: [Grade, Марка, Навъ]
+    values:
+      - { key: m400, n: [M400, М400, М400] }
+      - { key: m500, n: [M500, М500, М500] }
+  - key: material
+    family: P2
+    type: single
+    suggestions: true
+    n: [Material, Материал, Мавод]
+    values:
+      - { key: steel, n: [Steel, Сталь, Пӯлод] }
+      - { key: copper, n: [Copper, Медь, Мис] }
+      - { key: porcelain, n: [Porcelain stoneware, Керамогранит, Сафоли сангӣ] }
+  - key: finish
+    family: P2
+    type: single
+    n: [Finish, Поверхность, Сатҳ]
+    values:
+      - { key: matte, n: [Matte, Матовая, Ғубор] }
+      - { key: polished, n: [Polished, Полированная, Сайқалёфта] }
+      - { key: glossy, n: [Glossy, Глянцевая, Ялақдор] }
+  - key: application
+    family: P3
+    type: multi
+    n: [Application, Применение, Истифода]
+    values:
+      - { key: floor, n: [Floor, Пол, Фарш] }
+      - { key: wall, n: [Wall, Стена, Девор] }
+      - { key: roof, n: [Roof, Кровля, Бом] }
+  - key: slip
+    family: P4
+    type: single
+    n: [Slip resistance, Противоскольжение, Зидди лағжиш]
+    values:
+      - { key: r9, n: [R9, R9, R9] }
+      - { key: r10, n: [R10, R10, R10] }
+      - { key: r11, n: [R11, R11, R11] }
+  - { key: frost, family: P4, type: boolean, n: [Frost resistant, Морозостойкая, Ба сармо тобовар] }
+  - { key: thickness, family: P5, type: number, unit: mm, n: [Thickness, Толщина, Ғафсӣ] }
+  - { key: series, family: P1, type: text, n: [Series, Серия, Силсила] }
