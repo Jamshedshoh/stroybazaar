@@ -1,6 +1,7 @@
-import type { MediaApi } from '@stroybazaar/api-client';
+import type { MediaApi, SupplierApi } from '@stroybazaar/api-client';
 import { onHost, parseOnHost } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
+import { query } from '@/api/query';
 import { translator } from '@/i18n';
 import { useLocale } from '@/store/locale';
 import { useSession } from '@/store/session';
@@ -76,6 +77,16 @@ const client = (root: string) => ({
 });
 
 export const supplier = client(SUPPLIER_API_URL);
+
+/** The product catalog, for classifying a product (supplier-api). */
+export const catalog = {
+  /** Product types matching a name in any language, each with its place in the catalog (at most 20). */
+  searchTypes: (search: string) => supplier.get<SupplierApi['ProductTypeMatch'][]>(`/catalog/types${query({ search: search.trim().slice(0, 100) })}`),
+  /** A product type with the labels its products are described by, in form order. */
+  fetchType: (typeId: string) => supplier.get<SupplierApi['SupplierProductType']>(`/catalog/types/${encodeURIComponent(typeId)}`),
+  /** The units products are sold in. */
+  fetchUnits: () => supplier.get<SupplierApi['SellUnit'][]>('/units'),
+};
 
 export const media = {
   ...client(MEDIA_API_URL),

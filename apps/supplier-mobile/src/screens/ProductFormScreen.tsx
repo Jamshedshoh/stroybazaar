@@ -7,37 +7,30 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, V
 import { supplier } from '@/api/client';
 import { Field, FormError } from '@/components/Field';
 import { ImagePicker, type ChosenImage } from '@/components/ImagePicker';
+import { SpecFields } from '@/components/SpecFields';
+import { TypeSearch } from '@/components/TypeSearch';
 import { Button, Card, Chip, ErrorState, LoadingState } from '@/components/ui';
-import { useCategories, useProduct } from '@/hooks/useProducts';
+import { useProduct, useProductType, useUnits } from '@/hooks/useProducts';
 import { useT, type TextKey } from '@/i18n';
-import { draftFrom, toProductRequest, type ProductDraft, type ProductField } from '@/lib/productForm';
+import { draftFrom, missingFor, toProductRequest, type FieldError, type ProductDraft, type ProductField } from '@/lib/productForm';
 import type { Nav, RootStackParamList } from '@/navigation/types';
 import { colors, spacing } from '@/theme';
 
 const LANGUAGE_KEYS: Record<Locale, TextKey> = { en: 'field.nameEn', ru: 'field.nameRu', tj: 'field.nameTj' };
-const FIELD_ERRORS: Record<ProductField, TextKey> = {
-  categoryId: 'form.required',
-  name: 'products.localizedHint',
-  unit: 'products.localizedHint',
-  attributes: 'products.localizedHint',
-  price: 'form.positiveNumber',
-  stock: 'form.wholeNumber',
-  image: 'form.link',
-  tiers: 'form.tiers',
-};
 
-/** Add or edit a product with the website's fields, wholesale tiers and image. */
+/** Add or edit a product with the website's fields: its type and specs, wholesale tiers and image. */
 export default function ProductFormScreen() {
   const { t, text } = useT();
   const navigation = useNavigation<Nav>();
   const { productId } = useRoute<RouteProp<RootStackParamList, 'ProductForm'>>().params ?? {};
   const product = useProduct(productId);
-  const categories = useCategories();
+  const units = useUnits();
   const client = useQueryClient();
 
   const [draft, setDraft] = useState<ProductDraft | null>(productId ? null : draftFrom());
   const [image, setImage] = useState<ChosenImage | null>(null);
-  const [invalid, setInvalid] = useState<ProductField | null>(null);
+  const [invalid, setInvalid] = useState<{ field: ProductField; error: FieldError } | null>(null);
+  const type = useProductType(draft?.productTypeId || null);
 
   useLayoutEffect(() => navigation.setOptions({ title: t(productId ? 'products.edit' : 'products.new') }), [navigation, productId, t]);
   // Fill the form once the product has loaded.
@@ -63,14 +56,16 @@ export default function ProductFormScreen() {
   if (!draft) return <LoadingState />;
 
   const set = (patch: Partial<ProductDraft>) => setDraft({ ...draft, ...patch });
-  const error = (field: ProductField) => (invalid === field ? t(FIELD_ERRORS[field]) : null);
+  const error = (field: ProductField) => (invalid?.field === field ? t(invalid.error) : null);
   const submit = () => {
-    const result = toProductRequest({ ...draft, mediaId: image?.id ?? null });
-    setInvalid(result.ok ? null : result.field);
+    const result = toProductRequest({ ...draft, mediaId: image?.id ?? null }, type.data ?? null, product.data);
+    setInvalid(result.ok ? null : { field: result.field, error: result.error });
     if (result.ok) save.mutate(result.body);
   };
+  const chosenType = type.data && type.data.id === draft.productTypeId ? type.data : undefined;
+  const saved = product.data;
 
-  const localized = (field: 'name' | 'unit' | 'attributes', label: string) => (
+  const localized = (field: 'name' | 'attributes', label: string) => (
     <View>
       {LOCALES.map((locale) => (
         <Field
@@ -87,28 +82,71 @@ export default function ProductFormScreen() {
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {saved?.catalogNotice ? (
+          <Card style={styles.notice}>
+            <Text style={styles.noticeText}>{t('products.notice', { notice: saved.catalogNotice })}</Text>
+          </Card>
+        ) : null}
+        {saved?.incomplete && saved.active ? (
+          <Card style={styles.notice}>
+            <Text style={styles.noticeText}>{t('products.incompleteListed')}</Text>
+          </Card>
+        ) : null}
+
         <Card>
-          <Text style={styles.label}>{t('field.category')}</Text>
+          <Text style={styles.section}>{t('field.productType')}</Text>
+          <Text style={styles.hint}>{saved && !saved.productTypeId ? t('products.chooseTypeOld') : t('typePicker.hint')}</Text>
+          <TypeSearch
+            chosen={chosenType}
+            loading={Boolean(draft.productTypeId) && type.isPending}
+            onChoose={(productTypeId) => set({ productTypeId })}
+            error={error('productTypeId')}
+          />
+          {chosenType?.fallback ? (
+            <View style={styles.gap}>
+              <Field label={t('field.typeNote')} value={draft.typeNote} onChangeText={(typeNote) => set({ typeNote })} maxLength={200} error={error('typeNote')} />
+              <Text style={styles.hint}>{t('field.typeNoteHint')}</Text>
+            </View>
+          ) : null}
+          <Text style={[styles.label, styles.gap]}>{t('field.unit')}</Text>
           <View style={styles.chips}>
-            {(categories.data ?? []).map((category) => (
-              <Chip key={category.id} label={text(category.name)} selected={draft.categoryId === category.id} onPress={() => set({ categoryId: category.id })} />
+            {(units.data ?? []).map((unit) => (
+              <Chip key={unit.id} label={text(unit.name)} selected={draft.unitId === unit.id} onPress={() => set({ unitId: unit.id })} />
             ))}
           </View>
-          {error('categoryId') ? <Text style={styles.error}>{error('categoryId')}</Text> : null}
+          {error('unitId') ? <Text style={styles.error}>{error('unitId')}</Text> : null}
+          {chosenType ? (
+            <View style={styles.specs}>
+              <Text style={styles.section}>{t('specs.title')}</Text>
+              <Text style={styles.hint}>{t('specs.intro')}</Text>
+              <SpecFields
+                key={chosenType.id}
+                labels={chosenType.labels}
+                specs={draft.specs}
+                suggestions={draft.suggestions}
+                missing={missingFor(draft, chosenType)}
+                errorFor={(key) => error(`spec.${key}`)}
+                onSpec={(key, value) => set({ specs: { ...draft.specs, [key]: value } })}
+                onSuggest={(key, value) => set({ suggestions: { ...draft.suggestions, [key]: value } })}
+              />
+            </View>
+          ) : null}
         </Card>
 
         <Card>
           <Text style={styles.hint}>{t('products.localizedHint')}</Text>
           {localized('name', t('field.name'))}
-          {localized('unit', t('field.unit'))}
-          {localized('attributes', t('field.attributes'))}
+          {localized('attributes', t('field.description'))}
         </Card>
 
         <Card>
           <Field label={t('field.price')} value={draft.price} onChangeText={(price) => set({ price })} keyboardType="decimal-pad" error={error('price')} />
           <Field label={t('field.stock')} value={draft.stock} onChangeText={(stock) => set({ stock })} keyboardType="number-pad" error={error('stock')} />
           <View style={styles.switchRow}>
-            <Text style={styles.switchLabel}>{t('field.active')}</Text>
+            <View style={styles.switchLabel}>
+              <Text style={styles.switchText}>{t('field.active')}</Text>
+              <Text style={styles.switchHint}>{t('field.activeHint')}</Text>
+            </View>
             <Switch value={draft.active} onValueChange={(active) => set({ active })} trackColor={{ true: colors.primary }} accessibilityLabel={t('field.active')} />
           </View>
         </Card>
@@ -165,7 +203,12 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12, color: colors.muted, marginBottom: spacing.md, lineHeight: 17 },
   section: { fontSize: 16, fontWeight: '800', color: colors.ink, marginBottom: 4 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  switchLabel: { fontSize: 14, color: colors.ink, flex: 1 },
+  switchLabel: { flex: 1, paddingRight: spacing.md },
+  switchText: { fontSize: 14, color: colors.ink },
+  switchHint: { fontSize: 12, color: colors.muted, marginTop: 2, lineHeight: 16 },
+  specs: { marginTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingTop: spacing.md },
+  notice: { backgroundColor: colors.primaryLight },
+  noticeText: { fontSize: 13, color: colors.primaryDark, lineHeight: 19 },
   tier: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   tierField: { flex: 1 },
   remove: { marginTop: 22, paddingHorizontal: 12 },

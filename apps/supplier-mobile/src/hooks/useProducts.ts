@@ -1,6 +1,6 @@
 import type { SupplierApi } from '@stroybazaar/api-client';
 import { useQuery } from '@tanstack/react-query';
-import { supplier } from '@/api/client';
+import { catalog, supplier } from '@/api/client';
 import { query } from '@/api/query';
 
 type Product = SupplierApi['Product'];
@@ -16,5 +16,17 @@ export const useProduct = (productId: string | undefined) =>
     enabled: Boolean(productId),
   });
 
-export const useCategories = () =>
-  useQuery({ queryKey: ['categories'], queryFn: () => supplier.get<SupplierApi['Category'][]>('/categories'), staleTime: 10 * 60_000 });
+/** Product types matching what the supplier typed; nothing under two letters. */
+export const useTypeSearch = (search: string) =>
+  useQuery({
+    queryKey: ['catalog-types', search.trim().toLowerCase()],
+    queryFn: () => catalog.searchTypes(search),
+    enabled: search.trim().length >= 2,
+    staleTime: 5 * 60_000,
+  });
+
+/** A product type with its labels; shared by the form and the product list. */
+export const useProductType = (typeId: string | null | undefined) =>
+  useQuery({ queryKey: ['catalog-type', typeId], queryFn: () => catalog.fetchType(typeId!), enabled: Boolean(typeId), staleTime: 10 * 60_000 });
+
+export const useUnits = () => useQuery({ queryKey: ['units'], queryFn: catalog.fetchUnits, staleTime: 30 * 60_000 });

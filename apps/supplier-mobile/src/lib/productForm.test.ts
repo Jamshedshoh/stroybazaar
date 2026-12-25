@@ -1,42 +1,113 @@
 import type { SupplierApi } from '@stroybazaar/api-client';
 import { describe, expect, it } from 'vitest';
-import { draftFrom, toProductRequest, type ProductDraft } from './productForm';
+import { draftFrom, toProductRequest, validate, type ProductDraft } from './productForm';
 
 const t = (en: string) => ({ en, ru: `${en} ru`, tj: `${en} tj` });
+type Label = SupplierApi['SupplierTypeLabel'];
+
+const label = (key: string, fieldType: Label['fieldType'], extra: Partial<Label> = {}): Label => ({
+  key,
+  name: t(key),
+  description: null,
+  family: 'P2',
+  fieldType,
+  unit: fieldType === 'number' ? 'mm' : null,
+  requirement: 'optional',
+  condition: null,
+  values: ['steel', 'matte', 'polished'].map((v) => ({ key: v, name: t(v), status: 'approved' as const })),
+  allowSuggestions: false,
+  filter: false,
+  shownOnPage: true,
+  sortOrder: 0,
+  ...extra,
+});
+
+const tileType: SupplierApi['SupplierProductType'] = {
+  id: 'porcelain-floor-tile',
+  name: t('Porcelain floor tile'),
+  path: [],
+  fallback: false,
+  labels: [
+    label('finish', 'single', { requirement: 'required' }),
+    label('thickness', 'number'),
+    label('colour', 'text'),
+    label('material', 'single', { allowSuggestions: true }),
+  ],
+};
 
 const draft = (patch: Partial<ProductDraft> = {}): ProductDraft => ({
   ...draftFrom(),
-  categoryId: 'cement',
-  name: t('Cement M400'),
-  unit: t('bag'),
-  attributes: t('50 kg'),
+  productTypeId: 'porcelain-floor-tile',
+  unitId: 'm2',
+  specs: { finish: 'matte' },
+  name: t('Tile'),
+  attributes: t('60×60'),
   price: '78',
   stock: '2400',
   ...patch,
 });
 
+const product = (patch: Partial<SupplierApi['Product']> = {}) =>
+  ({
+    id: 'p1',
+    categoryId: null,
+    productTypeId: 'porcelain-floor-tile',
+    unitId: 'm2',
+    specs: { finish: 'matte', thickness: 8.5 },
+    incomplete: false,
+    typeNote: null,
+    catalogNotice: null,
+    name: t('Tile'),
+    unit: t('m²'),
+    attributes: t('60×60'),
+    price: 78.5,
+    stock: 10,
+    image: null,
+    media: { id: 'm1', kind: 'library', url: 'http://x/m1', caption: null, textStatus: 'approved' },
+    wholesaleTiers: [{ minQty: 100, pricePerUnit: 70 }],
+    active: true,
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+    ...patch,
+  }) as SupplierApi['Product'];
+
 describe('toProductRequest', () => {
-  it('builds the request with numbers and trimmed text', () => {
-    const result = toProductRequest(draft({ name: { en: ' Cement ', ru: 'Цемент', tj: 'Семент' }, mediaId: 'm1' }));
+  it('builds the request with numbers, trimmed text and the catalog fields', () => {
+    const result = toProductRequest(draft({ name: { en: ' Tile ', ru: 'Плитка', tj: 'Сафол' }, mediaId: 'm1' }), tileType);
     expect(result).toEqual({
       ok: true,
       body: {
-        categoryId: 'cement',
-        name: { en: 'Cement', ru: 'Цемент', tj: 'Семент' },
-        unit: t('bag'),
-        attributes: t('50 kg'),
+        name: { en: 'Tile', ru: 'Плитка', tj: 'Сафол' },
+        attributes: t('60×60'),
         price: 78,
         stock: 2400,
         image: null,
         mediaId: 'm1',
         wholesaleTiers: [],
         active: true,
+        productTypeId: 'porcelain-floor-tile',
+        unitId: 'm2',
+        specs: { finish: 'matte' },
+        suggestions: [],
+        typeNote: null,
       },
     });
   });
 
-  it('comma decimal', () => {
-    expect(toProductRequest(draft({ price: '78,5' }))).toMatchObject({ ok: true, body: { price: 78.5 } });
+  it('toProductRequest converts "12,5" to 12.5 and skips empty specs', () => {
+    const result = toProductRequest(draft({ specs: { finish: 'matte', thickness: ' 12,5 ', colour: ' ', material: '' } }), tileType);
+    expect(result).toMatchObject({ ok: true, body: { specs: { finish: 'matte', thickness: 12.5 } } });
+    expect(toProductRequest(draft({ specs: { finish: 'matte', thickness: '12 mm' } }), tileType)).toEqual({ ok: false, field: 'spec.thickness', error: 'specs.notNumber' });
+  });
+
+  it('toProductRequest sends suggestions for suggested labels', () => {
+    const result = toProductRequest(draft({ specs: { finish: 'matte', material: 'steel' }, suggestions: { material: ' Titanium ', colour: 'Sand' } }), tileType);
+    // The suggestion replaces the single choice; a label that takes none ignores it.
+    expect(result).toMatchObject({ ok: true, body: { specs: { finish: 'matte' }, suggestions: [{ label: 'material', text: 'Titanium' }] } });
+  });
+
+  it('comma decimal price', () => {
+    expect(toProductRequest(draft({ price: '78,5' }), tileType)).toMatchObject({ ok: true, body: { price: 78.5 } });
   });
 
   it('drops blank or zero tiers, as the website does, and reads the rest', () => {
@@ -45,56 +116,64 @@ describe('toProductRequest', () => {
       { minQty: '', pricePerUnit: '' },
       { minQty: '0', pricePerUnit: '70' },
     ];
-    expect(toProductRequest(draft({ tiers }))).toMatchObject({ ok: true, body: { wholesaleTiers: [{ minQty: 100, pricePerUnit: 72.5 }] } });
+    expect(toProductRequest(draft({ tiers }), tileType)).toMatchObject({ ok: true, body: { wholesaleTiers: [{ minQty: 100, pricePerUnit: 72.5 }] } });
   });
 
   it('points at the first wrong field', () => {
-    expect(toProductRequest(draft({ categoryId: '' }))).toEqual({ ok: false, field: 'categoryId' });
-    expect(toProductRequest(draft({ name: { en: 'x', ru: ' ', tj: 'x' } }))).toEqual({ ok: false, field: 'name' });
-    expect(toProductRequest(draft({ unit: { en: '', ru: 'x', tj: 'x' } }))).toEqual({ ok: false, field: 'unit' });
-    expect(toProductRequest(draft({ attributes: { en: 'x', ru: 'x', tj: '' } }))).toEqual({ ok: false, field: 'attributes' });
-    expect(toProductRequest(draft({ price: '0' }))).toEqual({ ok: false, field: 'price' });
-    expect(toProductRequest(draft({ stock: '1.5' }))).toEqual({ ok: false, field: 'stock' });
-    expect(toProductRequest(draft({ stock: '-1' }))).toEqual({ ok: false, field: 'stock' });
-    expect(toProductRequest(draft({ image: 'not a link' }))).toEqual({ ok: false, field: 'image' });
-    expect(toProductRequest(draft({ tiers: [{ minQty: '2.5', pricePerUnit: '70' }] }))).toEqual({ ok: false, field: 'tiers' });
-    expect(toProductRequest(draft({ tiers: [{ minQty: '10', pricePerUnit: 'abc' }] }))).toEqual({ ok: false, field: 'tiers' });
+    const wrong = (patch: Partial<ProductDraft>, type: SupplierApi['SupplierProductType'] | null = tileType) => {
+      const result = toProductRequest(draft(patch), type);
+      return result.ok ? null : result.field;
+    };
+    expect(wrong({ productTypeId: '' }, null)).toBe('productTypeId');
+    expect(wrong({ unitId: '' })).toBe('unitId');
+    expect(wrong({}, { ...tileType, fallback: true })).toBe('typeNote');
+    expect(wrong({ name: { en: 'x', ru: ' ', tj: 'x' } })).toBe('name');
+    expect(wrong({ attributes: { en: 'x', ru: 'x', tj: '' } })).toBe('attributes');
+    expect(wrong({ price: '0' })).toBe('price');
+    expect(wrong({ stock: '1.5' })).toBe('stock');
+    expect(wrong({ stock: '-1' })).toBe('stock');
+    expect(wrong({ image: 'not a link' })).toBe('image');
+    expect(wrong({ tiers: [{ minQty: '2.5', pricePerUnit: '70' }] })).toBe('tiers');
+    expect(wrong({ tiers: [{ minQty: '10', pricePerUnit: 'abc' }] })).toBe('tiers');
   });
 
-  it('keeps a link to an image elsewhere', () => {
-    expect(toProductRequest(draft({ image: ' https://example.com/a.jpg ' }))).toMatchObject({ ok: true, body: { image: 'https://example.com/a.jpg' } });
+  it('keeps a link to an image elsewhere, and the note of a catch-all type', () => {
+    expect(toProductRequest(draft({ image: ' https://example.com/a.jpg ' }), tileType)).toMatchObject({ ok: true, body: { image: 'https://example.com/a.jpg' } });
+    expect(toProductRequest(draft({ typeNote: ' Cork rolls ' }), { ...tileType, fallback: true })).toMatchObject({ ok: true, body: { typeNote: 'Cork rolls' } });
   });
 
-  it('round-trips an existing product', () => {
-    const product = {
-      id: 'p1',
-      categoryId: 'cement',
-      name: t('Cement'),
-      unit: t('bag'),
-      attributes: t('50 kg'),
-      price: 78.5,
-      stock: 10,
-      image: null,
-      media: { id: 'm1', kind: 'library', url: 'http://x/m1', caption: null, textStatus: 'approved' },
-      wholesaleTiers: [{ minQty: 100, pricePerUnit: 70 }],
-      active: false,
-      createdAt: '2026-01-01T00:00:00Z',
-      updatedAt: '2026-01-01T00:00:00Z',
-    } as SupplierApi['Product'];
-    expect(toProductRequest(draftFrom(product))).toEqual({
+  it('round-trips an existing product without resending its catalog fields', () => {
+    const existing = product();
+    expect(toProductRequest(draftFrom(existing), tileType, existing)).toEqual({
       ok: true,
-      body: {
-        categoryId: 'cement',
-        name: t('Cement'),
-        unit: t('bag'),
-        attributes: t('50 kg'),
-        price: 78.5,
-        stock: 10,
-        image: null,
-        mediaId: 'm1',
-        wholesaleTiers: [{ minQty: 100, pricePerUnit: 70 }],
-        active: false,
-      },
+      body: { name: t('Tile'), attributes: t('60×60'), price: 78.5, stock: 10, image: null, mediaId: 'm1', wholesaleTiers: [{ minQty: 100, pricePerUnit: 70 }], active: true },
     });
+    // A changed spec sends them all.
+    const changed = { ...draftFrom(existing), specs: { ...draftFrom(existing).specs, thickness: '9' } };
+    expect(toProductRequest(changed, tileType, existing)).toMatchObject({ ok: true, body: { productTypeId: 'porcelain-floor-tile', specs: { finish: 'matte', thickness: 9 } } });
+  });
+
+  it("edits an older product's price without catalog fields (it has no type yet)", () => {
+    const older = product({ productTypeId: null, unitId: null, specs: {}, categoryId: 'cement' });
+    const result = toProductRequest({ ...draftFrom(older), price: '80' }, null, older);
+    expect(result).toEqual({ ok: true, body: expect.not.objectContaining({ productTypeId: expect.anything() }) });
+    expect(result).toMatchObject({ ok: true, body: { price: 80 } });
+  });
+});
+
+describe('validate', () => {
+  it('validate reports missing required specs only when switching on', () => {
+    const missingFinish = { specs: {}, active: true };
+    // A new product being listed needs its required specs.
+    expect(validate(draft(missingFinish), tileType)).toEqual({ field: 'spec.finish', error: 'form.required' });
+    // A draft saves anyway.
+    expect(validate(draft({ ...missingFinish, active: false }), tileType)).toBeNull();
+    // A product already listed stays listed while it is completed.
+    expect(validate(draft(missingFinish), tileType, product({ active: true, incomplete: true }))).toBeNull();
+    // Switching on a hidden one is checked again.
+    expect(validate(draft(missingFinish), tileType, product({ active: false, incomplete: true }))).toEqual({ field: 'spec.finish', error: 'form.required' });
+    // A suggested value fills its label.
+    const suggested = { ...tileType, labels: [label('material', 'single', { requirement: 'required', allowSuggestions: true })] };
+    expect(validate(draft({ specs: {}, suggestions: { material: 'Titanium' } }), suggested)).toBeNull();
   });
 });
