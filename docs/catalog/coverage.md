@@ -1,7 +1,7 @@
 # Coverage and gaps
 
-Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 3 written and
-awaiting approval, 40 planned for a later batch (the gaps). Batches and placement are in changelog.md.
+Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 6 written and
+awaiting approval, 37 planned for a later batch (the gaps). Batches and placement are in changelog.md.
 A category in both source lists is counted once per list it appears in.
 
 ## A. Industrial & MRO Supplies
@@ -41,18 +41,18 @@ A category in both source lists is counted once per list it appears in.
 | Source category | Catalog id | Batch | Subgroups | Status |
 | --- | --- | --- | --- | --- |
 | Appliances | — | planned, batch 5 | 0 | planned |
-| Bath | — | planned, batch 2 | 0 | planned |
+| Bath | `bath` | 2 | 6 | written, awaiting approval |
 | Blinds & Window Coverings | — | planned, batch 5 | 0 | planned |
 | Building Materials | `building-materials` | 1 | 34 | in the catalog |
 | Christmas | — | planned, batch 5 | 0 | planned |
 | Cleaning | — | planned, batch 5 | 0 | planned |
 | Décor & Furniture | — | planned, batch 5 | 0 | planned |
-| Doors & Windows | — | planned, batch 2 | 0 | planned |
+| Doors & Windows | `doors-windows` | 2 | 11 | written, awaiting approval |
 | Electrical | `electrical` | 1 | 20 | in the catalog |
 | Floors & Area Rugs | `floors` | 1 | 11 | in the catalog |
 | Hardware | `hardware` | 2 | 15 | written, awaiting approval |
 | Heating & Cooling | `heating-cooling` | 2 | 17 | written, awaiting approval |
-| Kitchen | — | planned, batch 2 | 0 | planned |
+| Kitchen | `kitchen` | 2 | 6 | written, awaiting approval |
 | Lawn & Garden Centre | — | planned, batch 5 | 0 | planned |
 | Lighting & Ceiling Fans | `lighting` | 2 | 13 | written, awaiting approval |
 | Lumber & Composites | `timber` | 1 | 8 | in the catalog |

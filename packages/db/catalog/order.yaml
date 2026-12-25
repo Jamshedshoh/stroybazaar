@@ -1,4 +1,4 @@
 # The order categories are shown in (admins can reorder them later): the building trade first, then
 # the rest of the home list, then the industrial categories, each list in its source order. Every
 # category file is listed here once; add a new one where it belongs.
-categories: [building-materials, timber, tools, plumbing, electrical, paint, floors, hardware, heating-cooling, lighting]
+categories: [building-materials, timber, tools, plumbing, electrical, paint, floors, doors-windows, hardware, heating-cooling, bath, kitchen, lighting]

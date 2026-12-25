@@ -1603,6 +1603,151 @@ labels:
       - { key: lighting-driver, n: [Transformer & driver, Трансформатор и драйвер, Трансформатор ва драйвер] }
       - { key: light-sensor, n: [Motion & light sensor, Датчик движения и освещённости, Датчики ҳаракат ва равшанӣ] }
       - { key: ceiling-hook, n: [Ceiling hook & canopy, Крюк и чашка для люстры, Қалмоқ ва косачаи қандил] }
+  - key: vanity-kind
+    family: P1
+    type: single
+    n: [Kind of vanity, Вид тумбы, Навъи ҷевонча]
+    values:
+      - { key: floor-vanity, n: [Floor-standing, Напольная, Фаршӣ] }
+      - { key: wall-vanity, n: [Wall-hung, Подвесная, Овезон] }
+      - { key: vanity-no-basin, n: [Without basin, Без раковины, Бе дастшӯяк] }
+  - key: bath-storage-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид мебели, Навъи мебел]
+    values:
+      - { key: tall-cabinet, n: [Tall cabinet, Пенал, Ҷевони баланд] }
+      - { key: mirror-cabinet, n: [Mirror cabinet, Шкаф-зеркало, Ҷевони оинадор] }
+      - { key: wall-cabinet, n: [Wall cabinet, Навесной шкаф, Ҷевони овезон] }
+      - { key: bath-shelf, n: [Shelf, Полка, Раф] }
+  - key: bath-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of accessory, Вид аксессуара, Навъи лавозимот]
+    values:
+      - { key: towel-holder, n: [Towel rail & ring, Полотенцедержатель, Дастмолоовезак] }
+      - { key: toilet-roll-holder, n: [Toilet roll holder, Держатель для туалетной бумаги, Нигоҳдорандаи қоғази ҳоҷатхона] }
+      - { key: soap-dispenser, n: [Soap dish & dispenser, Мыльница и дозатор, Собундон ва дозатор] }
+      - { key: toilet-brush, n: [Toilet brush, Ёршик для унитаза, Чӯткаи унитаз] }
+      - { key: shower-curtain, n: [Shower curtain & rail, Шторка и карниз для ванной, Пардаи ванна ва карниз] }
+      - { key: grab-bar, n: [Grab bar, Поручень для ванной, Дастгираки ванна] }
+      - { key: shower-seat, n: [Shower seat, Сиденье для душа, Курсии душ] }
+      - { key: accessory-set, n: [Accessory set, Набор аксессуаров, Маҷмӯи лавозимот] }
+  - key: towel-rail-kind
+    family: P1
+    type: single
+    n: [Kind of towel rail, Вид полотенцесушителя, Навъи дастмолхушккунак]
+    values:
+      - { key: water-towel-rail, n: [Water, Водяной, Обӣ] }
+      - { key: electric-towel-rail, n: [Electric, Электрический, Барқӣ] }
+      - { key: combined-towel-rail, n: [Dual fuel, Комбинированный, Омехта] }
+  - key: kitchen-cabinet-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: kitchen-set, n: [Kitchen set, Кухонный гарнитур, Гарнитури ошхона] }
+      - { key: base-unit, n: [Base unit, Напольный модуль, Модули фаршӣ] }
+      - { key: wall-unit, n: [Wall unit, Навесной модуль, Модули овезон] }
+      - { key: tall-unit, n: [Tall unit, Пенал, Ҷевони баланд] }
+      - { key: sink-unit, n: [Sink unit, Модуль под мойку, Модули зери обшӯяк] }
+  - key: countertop-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: countertop, n: [Countertop, Столешница, Мизпӯш] }
+      - { key: splashback, n: [Splashback panel, Стеновая панель (фартук), Панели деворӣ (фартук)] }
+      - { key: edge-strip, n: [Edge & joint strips, Кромки и планки, Кромкаҳо ва планкаҳо] }
+  - key: kitchen-storage-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: pull-out-basket, n: [Pull-out basket, Выдвижная корзина, Сабади кашишӣ] }
+      - { key: dish-rack, n: [Dish rack, Сушилка для посуды, Хушккунаки зарфҳо] }
+      - { key: cutlery-tray, n: [Cutlery tray, Лоток для столовых приборов, Лавҳаи қошуқу чангол] }
+      - { key: corner-carousel, n: [Corner carousel, Угловая карусель, Карусели кунҷӣ] }
+      - { key: built-in-bin, n: [Built-in waste bin, Встраиваемое мусорное ведро, Сатили партови дарунсохт] }
+  - key: sink-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of accessory, Вид аксессуара, Навъи лавозимот]
+    values:
+      - { key: waste-disposer, n: [Food waste disposer, Измельчитель пищевых отходов, Майдакунаки партови хӯрок] }
+      - { key: built-in-dispenser, n: [Built-in soap dispenser, Встраиваемый дозатор, Дозатори дарунсохт] }
+      - { key: sink-strainer, n: [Strainer & plug, Корзинчатый вентиль, Тӯрча ва пробка] }
+      - { key: over-sink-colander, n: [Over-sink colander & board, Коландер и разделочная доска, Коландр ва тахтаи бурриш] }
+  - key: interior-door-kind
+    family: P1
+    type: single
+    n: [Kind of door, Вид двери, Навъи дар]
+    values:
+      - { key: hinged-door, n: [Hinged door, Распашная дверь, Дари кушодашаванда] }
+      - { key: sliding-door, n: [Sliding door, Раздвижная дверь, Дари лағжанда] }
+      - { key: folding-door, n: [Folding door, Складная дверь (книжка), Дари қатшаванда] }
+      - { key: wardrobe-door, n: [Wardrobe door, Дверь для шкафа-купе, Дари ҷевони купе] }
+  - key: door-frame-kind
+    family: P1
+    type: single
+    n: [Kind of part, Вид элемента, Навъи қисм]
+    values:
+      - { key: door-frame, n: [Door frame, Дверная коробка, Чорчӯбаи дар] }
+      - { key: door-casing, n: [Casing, Наличник, Ҳошия] }
+      - { key: door-extension, n: [Extension board, Добор, Добор] }
+  - key: entrance-door-kind
+    family: P1
+    type: single
+    n: [Kind of door, Вид двери, Навъи дар]
+    values:
+      - { key: steel-door, n: [Steel door, Металлическая дверь, Дари металлӣ] }
+      - { key: wooden-door, n: [Wooden door, Деревянная дверь, Дари чӯбӣ] }
+      - { key: pvc-aluminium-door, n: [PVC or aluminium door, Дверь из ПВХ или алюминия, Дари ПВХ ё алюминӣ] }
+      - { key: thermal-break-door, n: [Insulated (thermal-break) door, Дверь с терморазрывом, Дари гармиҷудокунандадор] }
+  - key: window-kind
+    family: P1
+    type: single
+    n: [Kind of window, Вид окна, Навъи тиреза]
+    values:
+      - { key: pvc-window, n: [PVC window, Пластиковое окно, Тирезаи пластикӣ] }
+      - { key: aluminium-window, n: [Aluminium window, Алюминиевое окно, Тирезаи алюминӣ] }
+      - { key: wooden-window, n: [Wooden window, Деревянное окно, Тирезаи чӯбӣ] }
+      - { key: balcony-door, n: [Balcony door, Балконная дверь, Дари балкон] }
+      - { key: balcony-glazing, n: [Balcony glazing, Остекление балкона, Шишабандии балкон] }
+  - key: sill-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: window-sill, n: [Window sill, Подоконник, Тахтаи тиреза] }
+      - { key: reveal-panel, n: [Reveal panel, Откос, Откос] }
+      - { key: drip-sill, n: [Outside drip sill, Отлив, Обпартоб] }
+  - key: garage-door-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: sectional-door, n: [Sectional door, Секционные ворота, Дарвозаи қисмӣ] }
+      - { key: roller-garage-door, n: [Roller door, Рулонные ворота, Дарвозаи рулонӣ] }
+      - { key: swing-garage-door, n: [Swing doors, Распашные ворота, Дарвозаи кушодашаванда] }
+      - { key: garage-door-opener, n: [Opener, Привод, Гардонанда] }
+  - key: screen-kind
+    family: P1
+    type: single
+    n: [Kind of screen, Вид сетки, Навъи тӯр]
+    values:
+      - { key: framed-screen, n: [Framed screen, Рамочная сетка, Тӯри чорчӯбадор] }
+      - { key: roller-screen, n: [Roller screen, Рулонная сетка, Тӯри рулонӣ] }
+      - { key: door-screen, n: [Door screen, Сетка на дверь, Тӯри дар] }
+  - key: seal-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: door-seal, n: [Door seal, Уплотнитель для дверей, Зичкунаки дар] }
+      - { key: window-seal, n: [Window seal, Уплотнитель для окон, Зичкунаки тиреза] }
+      - { key: door-sweep, n: [Door bottom sweep, Щётка для двери, Чӯткаи поёни дар] }
+      - { key: threshold, n: [Threshold, Порог, Остона] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -1655,6 +1800,8 @@ labels:
       - { key: natural-bristle, n: [Natural bristle, Натуральная щетина, Мӯйи табиӣ] }
       - { key: polystyrene, n: [Polystyrene, Полистирол, Полистирол] }
       - { key: wpc, n: [Wood-plastic composite (WPC), ДПК, Композити чӯбу пластик (ДПК)] }
+      - { key: chipboard, n: [Chipboard (laminated), ЛДСП, ДСП-и ламинатӣ] }
+      - { key: quartz, n: [Quartz (engineered stone), Кварцевый агломерат, Агломерати кварсӣ] }
   - key: material-grade
     family: P2
     type: single
@@ -1797,6 +1944,21 @@ labels:
       - { key: electricity, n: [Electricity, Электричество, Барқ] }
       - { key: solid-fuel, n: ["Solid fuel (wood, coal)", "Твёрдое топливо (дрова, уголь)", "Сӯзишвории сахт (ҳезум, ангишт)"] }
       - { key: diesel, n: [Diesel, Дизельное топливо, Сӯзишвории дизелӣ] }
+  - key: glass-unit
+    family: P2
+    type: single
+    n: [Glazing, Стеклопакет, Шишапакет]
+    values:
+      - { key: single-chamber, n: [Double glazing (one chamber), Однокамерный, Яккамерагӣ] }
+      - { key: double-chamber, n: [Triple glazing (two chambers), Двухкамерный, Дукамерагӣ] }
+      - { key: energy-saving, n: [Energy-saving, Энергосберегающий, Каммасраф] }
+  - key: door-glazing
+    family: P2
+    type: single
+    n: [Glass, Остекление, Шишабандӣ]
+    values:
+      - { key: solid, n: [Solid (no glass), Глухая, Бешиша] }
+      - { key: glazed, n: [With glass, Остеклённая, Шишадор] }
 
   # ---- P3 Application and usage ----------------------------------------------------------------
   - key: application
@@ -2125,6 +2287,20 @@ labels:
     family: P4
     type: boolean
     n: [Motion sensor, Датчик движения, Датчики ҳаракат]
+  - key: profile-chambers
+    family: P4
+    type: single
+    n: [Profile chambers, Камеры профиля, Камераҳои профил]
+    values:
+      - { key: "3", n: [3 chambers, 3 камер, 3 камера] }
+      - { key: "4", n: [4 chambers, 4 камер, 4 камера] }
+      - { key: "5", n: [5 chambers, 5 камер, 5 камера] }
+      - { key: "6", n: [6 chambers, 6 камер, 6 камера] }
+      - { key: "7", n: [7 chambers, 7 камер, 7 камера] }
+  - key: backlit
+    family: P4
+    type: boolean
+    n: [With lighting, С подсветкой, Бо равшанидиҳӣ]
 
   # ---- P5 Technical specifications -------------------------------------------------------------
   - { key: length, family: P5, type: number, unit: mm, n: [Length, Длина, Дарозӣ] }
@@ -2518,6 +2694,14 @@ labels:
       - { key: "60", n: [60 LEDs/m, 60 диодов/м, 60 диод/м] }
       - { key: "120", n: [120 LEDs/m, 120 диодов/м, 120 диод/м] }
       - { key: "240", n: [240 LEDs/m, 240 диодов/м, 240 диод/м] }
+  - key: opening-side
+    family: P5
+    type: single
+    n: [Opening side, Сторона открывания, Тарафи кушодашавӣ]
+    values:
+      - { key: left, n: [Left, Левая, Чап] }
+      - { key: right, n: [Right, Правая, Рост] }
+      - { key: reversible, n: [Reversible, Универсальная, Универсалӣ] }
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard

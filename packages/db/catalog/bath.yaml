@@ -1,0 +1,76 @@
+# Bath (batch 2). Bathroom furniture, mirrors and accessories. Toilets, basins, baths, showers and taps are
+# Plumbing's (сантехника covers them; CHANGELOG.md), so Bath leads to them with shortcuts.
+batch: 2
+review: [tj]
+category: { key: bath, n: [Bath, Ванная комната, Ҳаммом], icon: bath }
+groups:
+  - key: bath-fixtures
+    n: ["Toilets, basins & showers", "Унитазы, раковины и душевые", "Унитазҳо, дастшӯякҳо ва душҳо"]
+    icon: toilet
+    subgroups:
+      - { shortcut: toilets, key: bath-toilets, n: [Toilets, Унитазы, Унитазҳо] }
+      - { shortcut: bidets, key: bath-bidets, n: [Bidets, Биде, Биде] }
+      - { shortcut: sinks, key: bath-basins, n: [Basins, Раковины, Дастшӯякҳо] }
+      - { shortcut: bathtubs-showers, key: bath-tubs-showers, n: [Baths & showers, Ванны и душевые, Ваннаҳо ва душҳо] }
+      - { shortcut: taps-mixers, key: bath-taps, n: [Taps & shower heads, Смесители и душевые лейки, Омехтакунакҳо ва сарҳои душ] }
+      - { shortcut: drains-connectors, key: bath-drains, n: [Drains & traps, Сифоны и трапы, Сифонҳо ва трапҳо] }
+
+  - key: bathroom-furniture
+    n: [Bathroom furniture, Мебель для ванной, Мебели ҳаммом]
+    icon: boxes
+    subgroups:
+      - key: vanities
+        n: [Vanity units, Тумбы с раковиной, Ҷевончаҳо бо дастшӯяк]
+        labels:
+          - { label: vanity-kind, req: recommended, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height }
+          - { label: material, req: recommended, filter: true, values: [mdf, chipboard, wood, polymer] }
+          - { label: color, filter: true }
+          - { label: finish, values: [matte, glossy] }
+          - { label: moisture-resistant, filter: true }
+      - key: bathroom-cabinets
+        n: [Cabinets & shelves, "Шкафы, пеналы и полки", Ҷевонҳо ва рафҳо]
+        labels:
+          - { label: bath-storage-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: height }
+          - { label: material, filter: true, values: [mdf, chipboard, glass, stainless-steel, polymer] }
+          - { label: color, filter: true }
+      - key: bathroom-mirrors
+        n: [Mirrors, Зеркала, Оинаҳо]
+        labels:
+          - { label: width, req: required, filter: true }
+          - { label: height, req: required }
+          - { label: backlit, filter: true }
+
+  - key: bathroom-accessories
+    n: [Bathroom accessories, Аксессуары для ванной, Лавозимоти ҳаммом]
+    icon: shower
+    subgroups:
+      - key: bath-accessories
+        n: [Accessories, Аксессуары, Лавозимот]
+        labels:
+          - { label: bath-accessory-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [stainless-steel, brass, zinc-alloy, glass, ceramic, polymer] }
+          - { label: coating, filter: true, values: [chrome-plated, nickel-plated, powder-coated] }
+          - { label: color, filter: true }
+          - { label: mounting-type, values: [wall, floor] }
+      - key: heated-towel-rails
+        n: [Heated towel rails, Полотенцесушители, Дастмолхушккунакҳо]
+        labels:
+          - { label: towel-rail-kind, req: recommended, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: width, req: recommended }
+          - { label: material, filter: true, values: [stainless-steel, steel, brass] }
+          - { label: coating, values: [chrome-plated, powder-coated, painted] }
+          - { label: power }
+          - { label: thread-size }
+
+  - { shortcut: exhaust-fans, key: bath-fans, n: [Bathroom fans, Вентиляторы для ванной, Вентиляторҳои ҳаммом] }
+
+  - key: bath-other
+    n: [Other bathroom goods, Другие товары для ванной, Дигар молҳои ҳаммом]
+    icon: package
+    subgroups:
+      - { key: bath-other-all, n: [Other bathroom goods, Другие товары для ванной, Дигар молҳои ҳаммом], pass: true, fallback: true }

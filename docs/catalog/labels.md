@@ -182,12 +182,28 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of light | `outdoor-light-kind` | single choice | — | Outdoor wall light, Garden & path light, Bollard, Street light, String lights | no | 0 | 0 |  |
 | With or without light | `ceiling-fan-kind` | single choice | — | With light, Without light | no | 0 | 0 |  |
 | Kind of part | `lighting-part-kind` | single choice | — | Lampholder, Transformer & driver, Motion & light sensor, Ceiling hook & canopy | no | 0 | 0 |  |
+| Kind of vanity | `vanity-kind` | single choice | — | Floor-standing, Wall-hung, Without basin | no | 0 | 0 |  |
+| Kind of item | `bath-storage-kind` | single choice | — | Tall cabinet, Mirror cabinet, Wall cabinet, Shelf | no | 0 | 0 |  |
+| Kind of accessory | `bath-accessory-kind` | single choice | — | Towel rail & ring, Toilet roll holder, Soap dish & dispenser, Toilet brush, Shower curtain & rail, Grab bar, Shower seat, Accessory set | no | 0 | 0 |  |
+| Kind of towel rail | `towel-rail-kind` | single choice | — | Water, Electric, Dual fuel | no | 0 | 0 |  |
+| Kind of item | `kitchen-cabinet-kind` | single choice | — | Kitchen set, Base unit, Wall unit, Tall unit, Sink unit | no | 0 | 0 |  |
+| Kind of item | `countertop-kind` | single choice | — | Countertop, Splashback panel, Edge & joint strips | no | 0 | 0 |  |
+| Kind of item | `kitchen-storage-kind` | single choice | — | Pull-out basket, Dish rack, Cutlery tray, Corner carousel, Built-in waste bin | no | 0 | 0 |  |
+| Kind of accessory | `sink-accessory-kind` | single choice | — | Food waste disposer, Built-in soap dispenser, Strainer & plug, Over-sink colander & board | no | 0 | 0 |  |
+| Kind of door | `interior-door-kind` | single choice | — | Hinged door, Sliding door, Folding door, Wardrobe door | no | 0 | 0 |  |
+| Kind of part | `door-frame-kind` | single choice | — | Door frame, Casing, Extension board | no | 0 | 0 |  |
+| Kind of door | `entrance-door-kind` | single choice | — | Steel door, Wooden door, PVC or aluminium door, Insulated (thermal-break) door | no | 0 | 0 |  |
+| Kind of window | `window-kind` | single choice | — | PVC window, Aluminium window, Wooden window, Balcony door, Balcony glazing | no | 0 | 0 |  |
+| Kind of item | `sill-kind` | single choice | — | Window sill, Reveal panel, Outside drip sill | no | 0 | 0 |  |
+| Kind of item | `garage-door-kind` | single choice | — | Sectional door, Roller door, Swing doors, Opener | no | 0 | 0 |  |
+| Kind of screen | `screen-kind` | single choice | — | Framed screen, Roller screen, Door screen | no | 0 | 0 |  |
+| Kind of item | `seal-kind` | single choice | — | Door seal, Window seal, Door bottom sweep, Threshold | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
 | Label | Key | Field type | Unit | Values | Suggestions | Subgroups | Filter in | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC) | yes | 28 | 26 |  |
+| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone) | yes | 28 | 26 |  |
 | Steel grade | `material-grade` | single choice | — | St3, 25G2S, 35GS, AISI 201, AISI 304, AISI 430 | yes | 4 | 3 |  |
 | Composition | `composition` | single choice | — | Unreinforced, Reinforced, Fibreglass-reinforced, Aluminium-reinforced | no | 2 | 1 |  |
 | Mineral additives | `cement-additives` | single choice | — | None (D0), Up to 5% (D5), Up to 20% (D20) | no | 1 | 1 | Share of mineral additives as GOST 10178 marks it (D0 is none). |
@@ -199,6 +215,8 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Base | `paint-base` | single choice | — | Acrylic (water-based), Latex (water-based), PVA (water-based), Alkyd, Oil, Epoxy, Polyurethane, Silicone, Silicate, Nitrocellulose | no | 5 | 5 |  |
 | Chemistry | `battery-chemistry` | single choice | — | Alkaline, Lithium, NiMH, Lithium-ion, AGM, Gel, LiFePO₄ | no | 0 | 0 |  |
 | Fuel | `fuel-type` | single choice | — | Natural gas, Bottled gas (LPG), Electricity, Solid fuel (wood, coal), Diesel | no | 0 | 0 |  |
+| Glazing | `glass-unit` | single choice | — | Double glazing (one chamber), Triple glazing (two chambers), Energy-saving | no | 0 | 0 |  |
+| Glass | `door-glazing` | single choice | — | Solid (no glass), With glass | no | 0 | 0 |  |
 
 ## P3 Application & usage
 
@@ -260,6 +278,8 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Remote control | `remote-control` | yes/no | — | — | no | 0 | 0 |  |
 | Soft close | `soft-close` | yes/no | — | — | no | 0 | 0 |  |
 | Motion sensor | `motion-sensor` | yes/no | — | — | no | 0 | 0 |  |
+| Profile chambers | `profile-chambers` | single choice | — | 3 chambers, 4 chambers, 5 chambers, 6 chambers, 7 chambers | no | 0 | 0 |  |
+| With lighting | `backlit` | yes/no | — | — | no | 0 | 0 |  |
 
 ## P5 Technical classification & specifications
 
@@ -336,6 +356,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Luminous flux | `luminous-flux` | number | lm | — | no | 0 | 0 |  |
 | Number of lamps | `lamp-count` | single choice | — | 1, 2, 3, 4, 5, 6, 8 | no | 0 | 0 |  |
 | LEDs per metre | `led-density` | single choice | — | 60 LEDs/m, 120 LEDs/m, 240 LEDs/m | no | 0 | 0 |  |
+| Opening side | `opening-side` | single choice | — | Left, Right, Reversible | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 

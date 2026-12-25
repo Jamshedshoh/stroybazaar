@@ -154,6 +154,10 @@ groups:
           - { label: material, filter: true, values: [steel, stainless-steel, aluminium, polymer] }
           - { label: color, filter: true }
 
+  - { shortcut: weather-stripping, key: hardware-weather-stripping, n: [Weather stripping, Уплотнители, Зичкунакҳо] }
+
+  - { shortcut: bathroom-accessories, key: hardware-bath-accessories, n: [Bathroom accessories, Аксессуары для ванной, Лавозимоти ҳаммом] }
+
   - key: hardware-other
     n: [Other hardware, Другая фурнитура, Дигар фурнитура]
     icon: package

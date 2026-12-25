@@ -1,0 +1,82 @@
+# Kitchen (batch 2). Kitchen furniture, countertops and storage. Sinks, taps and water filters are Plumbing's and
+# cabinet hardware Hardware's (shortcuts); cooking appliances come with Appliances (batch 5).
+batch: 2
+review: [tj]
+category: { key: kitchen, n: [Kitchen, Кухня, Ошхона], icon: cooking-pot }
+groups:
+  - key: kitchen-furniture
+    n: [Kitchen furniture, Кухонная мебель, Мебели ошхона]
+    icon: boxes
+    subgroups:
+      - key: kitchen-cabinets
+        n: [Kitchen units & sets, Кухонные гарнитуры и модули, Гарнитурҳо ва модулҳои ошхона]
+        labels:
+          - { label: kitchen-cabinet-kind, req: recommended, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height }
+          - { label: length }
+          - { label: material, req: recommended, filter: true, values: [chipboard, mdf, wood] }
+          - { label: finish, filter: true, values: [matte, glossy, textured] }
+          - { label: color, filter: true }
+      - key: kitchen-islands
+        n: [Islands & carts, Кухонные острова и тележки, Ҷазираҳо ва аробачаҳои ошхона]
+        labels:
+          - { label: length, req: recommended }
+          - { label: width }
+          - { label: height }
+          - { label: material, filter: true, values: [wood, mdf, chipboard, stainless-steel] }
+          - { label: color, filter: true }
+
+  - key: countertops
+    n: [Countertops & splashbacks, Столешницы и фартуки, Мизпӯшҳо ва фартукҳо]
+    icon: square
+    subgroups:
+      - key: countertops-all
+        n: [Countertops & splashbacks, Столешницы и фартуки, Мизпӯшҳо ва фартукҳо]
+        pass: true
+        labels:
+          - { label: countertop-kind, req: recommended, filter: true }
+          - { label: material, req: required, filter: true, values: [chipboard, quartz, artificial-stone, granite, marble, wood, stainless-steel, glass] }
+          - { label: length, req: required, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: thickness, req: recommended, filter: true }
+          - { label: color, filter: true }
+          - { label: finish, filter: true, values: [matte, glossy, textured, polished] }
+          - { label: moisture-resistant, filter: true }
+
+  - key: kitchen-storage
+    n: [Kitchen storage, Хранение на кухне, Нигоҳдорӣ дар ошхона]
+    icon: boxes
+    subgroups:
+      - key: kitchen-storage-all
+        n: [Kitchen storage, Хранение на кухне, Нигоҳдорӣ дар ошхона]
+        pass: true
+        labels:
+          - { label: kitchen-storage-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: material, filter: true, values: [stainless-steel, steel, polymer, wood] }
+          - { label: coating, values: [chrome-plated, powder-coated] }
+          - { label: color }
+
+  - key: kitchen-sinks-taps
+    n: ["Sinks, taps & filters", "Мойки, смесители и фильтры", "Обшӯякҳо, омехтакунакҳо ва филтрҳо"]
+    icon: droplet
+    subgroups:
+      - { shortcut: sinks, key: kitchen-sinks, n: [Kitchen sinks, Кухонные мойки, Обшӯякҳои ошхона] }
+      - { shortcut: taps-mixers, key: kitchen-taps, n: [Kitchen taps, Смесители для кухни, Омехтакунакҳои ошхона] }
+      - { shortcut: water-treatment-all, key: kitchen-water-filters, n: [Water filters, Фильтры для воды, Филтрҳои об] }
+      - key: sink-accessories
+        n: [Sink accessories, Аксессуары для мойки, Лавозимоти обшӯяк]
+        labels:
+          - { label: sink-accessory-kind, req: recommended, filter: true }
+          - { label: power }
+          - { label: material, values: [stainless-steel, brass, polymer] }
+          - { label: color }
+
+  - { shortcut: cabinet-hardware, key: kitchen-cabinet-hardware, n: [Cabinet & drawer hardware, Мебельная фурнитура, Фурнитураи мебел] }
+
+  - key: kitchen-other
+    n: [Other kitchen goods, Другие товары для кухни, Дигар молҳои ошхона]
+    icon: package
+    subgroups:
+      - { key: kitchen-other-all, n: [Other kitchen goods, Другие товары для кухни, Дигар молҳои ошхона], pass: true, fallback: true }
