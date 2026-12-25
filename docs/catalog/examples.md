@@ -11,6 +11,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of cement | recommended | single choice | Portland cement, White cement, Sulfate-resisting cement | Both |
 | P1 | Cement grade | required | single choice | M300, M400, M500, M550, M600 | Both |
 | P1 | Cement type | recommended | single choice | CEM I Portland cement, CEM II Portland-composite cement, CEM III Blast-furnace cement, CEM IV Pozzolanic cement, CEM V Composite cement | Both |
 | P1 | Strength class | recommended | single choice | 32.5N, 32.5R, 42.5N, 42.5R, 52.5N, 52.5R | Both |
@@ -33,6 +34,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of dry mix | recommended | single choice | Tile adhesive, Block adhesive, Masonry mortar mix, Sand-concrete mix, Self-levelling floor compound, Floor screed mix, Tile grout | Both |
 | P1 | Concrete or mortar grade | recommended | single choice | M75, M100 (B7.5), M150 (B12.5), M200 (B15), M300 (B22.5), M400 (B30) | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
 | P3 | Where it is used | optional | single choice | Indoor, Outdoor, Indoor and outdoor | Both |
@@ -53,8 +55,9 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of sawn timber | recommended | single choice | Edged board, Unedged board, Timber beam, Batten | Both |
 | P2 | Wood species | required | single choice | Pine, Spruce, Larch, Birch, Oak, Beech, Ash, Poplar, Walnut | Both |
-| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood) | Both |
+| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood), Pressure-treated | Both |
 | P5 | Lumber grade | recommended | single choice | Select, Grade 1, Grade 2, Grade 3, Grade 4 | Both |
 | P5 | Moisture content | recommended | number, % | — | Both |
 | P5 | Piece length | recommended | number, m | — | Both |
@@ -70,6 +73,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of panel | recommended | single choice | Plywood, OSB board, Chipboard, Laminated chipboard, MDF board, Hardboard, Cement-bonded particle board | Both |
 | P1 | Plywood grade | recommended | single choice | I/II, II/II, II/III, II/IV, III/III, III/IV, IV/IV | Both |
 | P1 | OSB class (EN 300) | recommended | single choice | OSB/2 (dry conditions), OSB/3 (humid conditions), OSB/4 (heavy-duty humid) | Both |
 | P2 | Wood species | recommended | single choice | Birch, Pine, Spruce, Poplar | Both |
@@ -103,6 +107,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of tile | recommended | single choice | Porcelain floor tile, Ceramic floor tile, Ceramic wall tile, Clinker tile, Décor & border tiles, Mosaic | Both |
 | P1 | Tile shape | recommended | single choice | Square, Rectangle, Hexagon | Both |
 | P1 | Series | optional | text | — | Listing |
 | P2 | Finish | required | single choice | Matte, Polished, Lappato (semi-polished), Glossy, Textured, Satin | Both |
@@ -129,6 +134,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Linoleum or vinyl | recommended | single choice | Linoleum, Vinyl plank and tile (LVT, SPC) | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
 | P3 | Installation method | recommended | multiple choice | Click lock, Adhesive | Both |
 | P4 | Use class | recommended | single choice | Class 21, Class 22, Class 23, Class 31, Class 32, Class 33, Class 34 | Both |
@@ -148,6 +154,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Interior or facade | recommended | single choice | Interior paint, Exterior (facade) paint | Both |
 | P2 | Base | required | single choice | Acrylic (water-based), Latex (water-based), PVA (water-based), Silicone, Silicate | Both |
 | P2 | Finish | recommended | single choice | Matte, Semi-matte, Satin, Semi-gloss, Glossy | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
@@ -176,6 +183,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of drain pipe | recommended | single choice | Indoor drain pipe, Outdoor sewer pipe, Twin-wall corrugated sewer pipe | Both |
 | P2 | Material | recommended | single choice | Polypropylene (PP), PVC, Polyethylene (PE) | Both |
 | P3 | Medium | optional | multiple choice | Waste water | Listing |
 | P5 | Outside diameter | required | number, mm | — | Both |
@@ -218,6 +226,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of protective device | recommended | single choice | Circuit breaker, Residual current device (RCD), RCBO (combined breaker and RCD), Surge protective device, Voltage monitoring relay | Both |
 | P1 | Series | optional | text | — | Listing |
 | P4 | Breaking capacity | recommended | single choice | 4.5 kA, 6 kA, 10 kA | Both |
 | P5 | Rated current | recommended | number, A | — | Both |
@@ -252,6 +261,7 @@ What the supplier fills in:
 | P1 | Configuration | conditional: when Power source is Cordless (battery) | single choice | Tool only (no battery), Kit | Both |
 | P1 | Tool class | recommended | single choice | Household, Professional | Both |
 | P1 | Model | recommended | text | — | Listing |
+| P1 | Kind of drill or driver | recommended | single choice | Drill driver, Impact drill, Rotary hammer, Demolition hammer, Impact driver, Impact wrench, Mixer drill | Both |
 | P1 | Chuck or shank | recommended | single choice | Keyless chuck, Keyed chuck, SDS-plus, SDS-max, Hex | Both |
 | P3 | Battery platform | optional | text | — | Listing |
 | P4 | No-load speed | optional | number, rpm | — | Listing |
@@ -278,6 +288,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Wheelbarrow or ladder | recommended | single choice | Wheelbarrow, Stepladder, Extension and combination ladder | Both |
 | P2 | Material | recommended | single choice | Aluminium, Steel, Fibreglass | Both |
 | P5 | Maximum load | recommended | number, kg | — | Both |
 | P5 | Capacity | recommended | number, L | — | Both |
@@ -292,6 +303,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of pump | recommended | single choice | Circulation pump, Surface pump, Submersible well pump, Pressure booster pump, Pumping station, Drainage pump | Both |
 | P4 | Maximum head | recommended | number, m | — | Both |
 | P5 | Power | recommended | number, W | — | Both |
 | P5 | Maximum flow | recommended | number, L/min | — | Both |

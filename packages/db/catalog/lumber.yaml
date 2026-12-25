@@ -17,11 +17,13 @@ groups:
       - key: boards-beams
         n: [Boards & beams, Доски и брус, Тахта ва брус]
         labels:
+          - { label: sawn-timber-kind, req: recommended, filter: true }
           - { label: thickness, req: required, filter: true }
           - { label: width, req: required, filter: true }
       - key: planed-timber
         n: [Planed timber & profiles, Строганые изделия, Маҳсулоти рандашуда]
         labels:
+          - { label: planed-timber-kind, req: recommended, filter: true }
           - { label: standard, req: recommended }
           - { label: thickness, req: required, filter: true }
           - { label: width, req: required, filter: true }
@@ -41,6 +43,7 @@ groups:
         n: [Wood-based panels, Листовые древесные материалы, Плитаҳои чӯбӣ]
         pass: true
         labels:
+          - { label: wood-panel-kind, req: recommended, filter: true }
           - { label: thickness, req: required, filter: true }
           - { label: length, req: recommended, filter: true }
           - { label: width, req: recommended }
@@ -61,12 +64,47 @@ groups:
         n: [Decking & composites, Террасная доска и ДПК, Тахтаи террасӣ ва ДПК]
         pass: true
         labels:
+          - { label: decking-kind, req: recommended, filter: true }
           - { label: thickness, req: required, filter: true }
           - { label: width, req: recommended, filter: true }
           - { label: piece-length, req: recommended, filter: true }
           - { label: color, req: recommended, filter: true }
           - { label: wood-species, req: recommended, filter: true }
           - { label: wood-treatment, filter: true }
+
+  - key: engineered-wood
+    n: [Engineered timber, Клееный брус и балки, Чӯбҳои ширешӣ]
+    icon: trees
+    batch: 2
+    subgroups:
+      - key: engineered-wood-all
+        n: [Engineered timber, Клееный брус и балки, Чӯбҳои ширешӣ]
+        pass: true
+        labels:
+          - { label: engineered-wood-kind, req: recommended, filter: true }
+          - { label: wood-species, req: recommended, filter: true, values: [pine, spruce, larch] }
+          - { label: piece-length, req: required, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height, req: required, filter: true }
+          - { label: moisture-content }
+
+  - key: shims
+    n: [Shims & wedges, Клинья и подкладки, Понаҳо ва зерпояҳо]
+    icon: layers
+    batch: 2
+    subgroups:
+      - key: shims-all
+        n: [Shims & wedges, Клинья и подкладки, Понаҳо ва зерпояҳо]
+        pass: true
+        labels:
+          - { label: material, req: recommended, filter: true, values: [wood, pp, polymer] }
+          - { label: thickness, req: recommended, filter: true }
+          - { label: length }
+          - { label: width }
+
+  - { shortcut: fencing-gates, key: timber-fencing, n: [Fencing & gates, Заборы и ворота, Деворҳо ва дарвозаҳо], batch: 2 }
+
+  - { shortcut: wall-panels, key: timber-wall-panels, n: [Wall panels, Стеновые панели, Панелҳои деворӣ], batch: 2 }
 
   - key: timber-other
     n: [Other lumber & panels, Другие пиломатериалы и плиты, Дигар тахтаҳо ва плитаҳо]

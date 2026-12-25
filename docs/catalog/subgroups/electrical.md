@@ -26,6 +26,7 @@ Data & signal cable · Кабели связи · Кабелҳои алоқа
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of data cable | recommended | single choice | Twisted pair (UTP, FTP), Coaxial cable | Both |
 | P3 | Where it is used | optional | single choice | Indoor, Outdoor | Both |
 | P5 | Length in roll or coil | recommended | number, m | — | Both |
 | P5 | Conductor material | recommended | single choice | Copper, Copper-clad aluminium (CCA) | Both |
@@ -37,6 +38,7 @@ Sockets & switches · Розетки и выключатели · Розетка
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of wiring device | recommended | single choice | Power socket, Light switch, Dimmer, Data and TV socket, Cover frame | Both |
 | P1 | Series | recommended | text | — | Listing |
 | P2 | Colour | recommended | single choice | White, Black, Grey, Beige, Silver, Gold, Brown | Both |
 | P4 | Ingress protection (IP) | optional | single choice | IP20, IP44, IP54, IP55, IP65, IP66, IP67, IP68 | Both |
@@ -53,6 +55,7 @@ Breakers, RCDs & relays · Автоматы, УЗО и реле · Автома�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of protective device | recommended | single choice | Circuit breaker, Residual current device (RCD), RCBO (combined breaker and RCD), Surge protective device, Voltage monitoring relay | Both |
 | P1 | Series | optional | text | — | Listing |
 | P4 | Breaking capacity | recommended | single choice | 4.5 kA, 6 kA, 10 kA | Both |
 | P5 | Rated current | recommended | number, A | — | Both |
@@ -69,6 +72,7 @@ Boards & meters · Щиты и счётчики · Щитҳо ва ҳисобк�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Board or meter | recommended | single choice | Distribution board, Electricity meter | Both |
 | P2 | Material | recommended | single choice | Steel, ABS plastic, PVC | Both |
 | P4 | Ingress protection (IP) | optional | single choice | IP20, IP44, IP54, IP55, IP65, IP66, IP67, IP68 | Both |
 | P5 | DIN modules | recommended | single choice | 4, 6, 8, 12, 18, 24, 36, 48 | Both |
@@ -82,6 +86,7 @@ Cable management & installation · Кабель-каналы и электром
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of item | recommended | single choice | Cable trunking, Corrugated conduit, Rigid conduit, Flush box, Junction box, Cable ties, Wire connectors, Insulating tape | Both |
 | P2 | Colour | optional | single choice | White, Grey, Brown, Black, Orange, Blue, Red, Yellow, Green | Both |
 | P2 | Material | optional | single choice | PVC, Polyethylene (PE), Polypropylene (PP) | Both |
 | P3 | Suitable surfaces | recommended | multiple choice | Concrete, Brick, Drywall | Both |
@@ -103,6 +108,7 @@ Extension leads & adapters · Удлинители и переходники · 
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of lead or adapter | recommended | single choice | Extension lead, Cable reel, Surge-protected power strip, Plug adapter | Both |
 | P5 | Earth contact | optional | yes/no | — | Both |
 | P5 | Rated current | optional | number, A | — | Listing |
 | P5 | Number of gangs | recommended | single choice | 1, 2, 3, 4, 5, 6 | Both |
@@ -115,6 +121,7 @@ Voltage stabilizers & UPS · Стабилизаторы напряжения и 
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Stabilizer or UPS | recommended | single choice | Voltage stabilizer, Uninterruptible power supply (UPS) | Both |
 | P1 | Stabilizer type | recommended | single choice | Relay, Electronic (thyristor), Servo (electromechanical), Inverter (double conversion) | Both |
 | P5 | Power | required | number, W | — | Both |
 | P5 | Phases | recommended | single choice | Single-phase, Three-phase | Both |

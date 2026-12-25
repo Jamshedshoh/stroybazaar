@@ -8,8 +8,9 @@ Boards & beams · Доски и брус · Тахта ва брус
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of sawn timber | recommended | single choice | Edged board, Unedged board, Timber beam, Batten | Both |
 | P2 | Wood species | required | single choice | Pine, Spruce, Larch, Birch, Oak, Beech, Ash, Poplar, Walnut | Both |
-| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood) | Both |
+| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood), Pressure-treated | Both |
 | P5 | Lumber grade | recommended | single choice | Select, Grade 1, Grade 2, Grade 3, Grade 4 | Both |
 | P5 | Moisture content | recommended | number, % | — | Both |
 | P5 | Piece length | recommended | number, m | — | Both |
@@ -23,8 +24,9 @@ Planed timber & profiles · Строганые изделия · Маҳсуло�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of planed timber | recommended | single choice | Tongue-and-groove board, Wood lining (clapboard), Block house, Wooden mouldings | Both |
 | P2 | Wood species | required | single choice | Pine, Spruce, Larch, Birch, Oak, Beech, Ash, Poplar, Walnut | Both |
-| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood) | Both |
+| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood), Pressure-treated | Both |
 | P3 | Where it is used | optional | single choice | Indoor, Outdoor, Indoor and outdoor | Both |
 | P3 | Application | optional | multiple choice | Floor, Wall, Ceiling, Facade | Both |
 | P5 | Lumber grade | recommended | single choice | Select, Grade 1, Grade 2, Grade 3, Grade 4 | Both |
@@ -41,7 +43,7 @@ Round timber · Круглый лес · Чӯби мудаввар
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
 | P2 | Wood species | required | single choice | Pine, Spruce, Larch, Birch, Oak, Beech, Ash, Poplar, Walnut | Both |
-| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood) | Both |
+| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood), Pressure-treated | Both |
 | P5 | Lumber grade | optional | single choice | Select, Grade 1, Grade 2, Grade 3, Grade 4 | Internal |
 | P5 | Moisture content | recommended | number, % | — | Both |
 | P5 | Piece length | recommended | number, m | — | Both |
@@ -54,6 +56,7 @@ Wood-based panels · Листовые древесные материалы · �
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of panel | recommended | single choice | Plywood, OSB board, Chipboard, Laminated chipboard, MDF board, Hardboard, Cement-bonded particle board | Both |
 | P1 | Plywood grade | recommended | single choice | I/II, II/II, II/III, II/IV, III/III, III/IV, IV/IV | Both |
 | P1 | OSB class (EN 300) | recommended | single choice | OSB/2 (dry conditions), OSB/3 (humid conditions), OSB/4 (heavy-duty humid) | Both |
 | P2 | Wood species | recommended | single choice | Birch, Pine, Spruce, Poplar | Both |
@@ -72,9 +75,10 @@ Decking & composites · Террасная доска и ДПК · Тахтаи 
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of decking | recommended | single choice | Composite decking (WPC), Wood decking | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
 | P2 | Wood species | recommended | single choice | Pine, Spruce, Larch, Birch, Oak, Beech, Ash, Poplar, Walnut | Both |
-| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood) | Both |
+| P2 | Treatment | optional | single choice | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood), Pressure-treated | Both |
 | P5 | Thickness | required | number, mm | — | Both |
 | P5 | Width | recommended | number, mm | — | Both |
 | P5 | Piece length | recommended | number, m | — | Both |

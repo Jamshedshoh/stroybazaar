@@ -72,7 +72,7 @@ Tools · Инструменты · Асбобҳо [tools]
 │   ├── Wrenches, screwdrivers & pliers · Ключи, отвёртки и пассатижи · Калидҳо, мурваттобҳо ва анбӯрҳо [wrenches-pliers]
 │   ├── Hand saws & cutting tools · Ножовки и режущий инструмент · Арраҳои дастӣ ва асбобҳои буранда [cutting-hand-tools]
 │   ├── Masonry & plastering tools · Инструмент для кладки и штукатурки · Асбобҳои девормонӣ ва андова [masonry-plastering-tools]
-│   └── Tool kits · Наборы инструментов · Маҷмӯаҳои асбобҳо [tool-kits]
+│   └── Tool kits & staplers · Наборы инструментов и степлеры · Маҷмӯаҳои асбобҳо ва степлерҳо [tool-kits]
 ├── Measuring & layout tools · Измерительный инструмент · Асбобҳои ченкунӣ [measuring-layout]
 │   └── Measuring & layout tools · Измерительный инструмент · Асбобҳои ченкунӣ [measuring-layout-all] · pass-through
 ├── Power tool accessories · Оснастка для инструмента · Лавозимоти асбобҳо [tool-accessories]

@@ -10,6 +10,7 @@ groups:
       - key: wall-ceiling-paint
         n: [Wall & ceiling paint, Краски для стен и потолков, Рангҳо барои девор ва шифт]
         labels:
+          - { label: wall-paint-kind, req: recommended, filter: true }
           - { label: paint-base, req: required, filter: true, values: [acrylic, latex, pva, silicone, silicate] }
           - { label: finish, req: recommended, filter: true, values: [matte, semi-matte, satin, semi-gloss, glossy] }
           - { label: color, req: recommended, filter: true }
@@ -30,6 +31,7 @@ groups:
       - key: enamels
         n: [Enamels & metal paints, Эмали и краски по металлу, Эмалҳо ва рангҳо барои металл]
         labels:
+          - { label: enamel-kind, req: recommended, filter: true }
           - { label: paint-base, req: required, filter: true, values: [alkyd, oil, acrylic, epoxy, polyurethane, silicone] }
           - { label: finish, req: recommended, filter: true, values: [matte, semi-matte, semi-gloss, glossy] }
           - { label: color, req: recommended, filter: true }
@@ -66,6 +68,7 @@ groups:
         n: [Primers & surface prep, Грунтовки и подготовка поверхности, Грунтҳо ва тайёр кардани сатҳ]
         pass: true
         labels:
+          - { label: primer-kind, req: recommended, filter: true }
           - { label: volume, req: recommended, filter: true }
           - { label: package-weight }
           - { label: installation-location, filter: true }
@@ -82,6 +85,7 @@ groups:
         n: [Wood stains & varnishes, Пропитки и лаки для дерева, Рангҳо ва лакҳо барои чӯб]
         pass: true
         labels:
+          - { label: wood-finish-kind, req: recommended, filter: true }
           - { label: volume, req: recommended, filter: true }
           - { label: installation-location, req: recommended, filter: true, values: [indoor, outdoor, both] }
           - { label: color, filter: true }
@@ -99,15 +103,40 @@ groups:
       - key: brushes-rollers
         n: [Brushes & rollers, Кисти и валики, Мӯқаламҳо ва ғалтакҳо]
         labels:
+          - { label: painting-tool-kind, req: recommended, filter: true }
           - { label: width, req: recommended, filter: true }
           - { label: material, req: recommended, filter: true, values: [natural-bristle, nylon, polyester, foam] }
       - key: masking-protection
         n: [Masking & protection, Малярная лента и укрывные материалы, Лентаи рангкунӣ ва пӯшишҳо]
         labels:
+          - { label: masking-kind, req: recommended, filter: true }
           - { label: width, req: recommended, filter: true }
           - { label: roll-length, req: recommended }
           - { label: coverage-per-package, req: recommended }
           - { label: thickness }
+
+  - key: decorative-finishes
+    n: [Decorative finishes, Декоративные покрытия, Рӯйпӯшҳои ороишӣ]
+    icon: palette
+    batch: 2
+    subgroups:
+      - key: decorative-plasters
+        n: [Decorative plasters, Декоративная штукатурка, Андоваи ороишӣ]
+        labels:
+          - { label: decorative-plaster-kind, req: recommended, filter: true }
+          - { label: package-weight, req: required, filter: true }
+          - { label: application, values: [wall, ceiling, facade] }
+          - { label: installation-location, filter: true, values: [indoor, outdoor, both] }
+          - { label: tintable, filter: true }
+          - { label: color, filter: true }
+      - key: effect-paints
+        n: [Effect & craft paints, Декоративные и художественные краски, Рангҳои ороишӣ ва бадеӣ]
+        labels:
+          - { label: effect-paint-kind, req: recommended, filter: true }
+          - { label: volume, req: required, filter: true }
+          - { label: paint-base, filter: true, values: [acrylic, alkyd, oil] }
+          - { label: color, filter: true }
+          - { label: surface-compatibility, values: [wood, metal, plaster, glass, plastic] }
 
   - key: paint-other
     n: [Other paint products, Другие лакокрасочные товары, Дигар маҳсулоти рангу лак]

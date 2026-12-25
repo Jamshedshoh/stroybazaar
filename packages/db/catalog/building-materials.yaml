@@ -11,6 +11,7 @@ groups:
       - key: cements
         n: [Cement, Цемент, Семент]
         labels:
+          - { label: cement-kind, req: recommended, filter: true }
           - { label: packaging-type, req: required, filter: true, values: [bag, big-bag, bulk] }
           - { label: package-weight, req: conditional, when: { label: packaging-type, value: bag }, filter: true }
           - { label: cement-grade, req: required, filter: true }
@@ -25,6 +26,7 @@ groups:
       - key: binders
         n: [Lime & gypsum, Известь и гипс, Оҳак ва гаҷ]
         labels:
+          - { label: binder-kind, req: recommended, filter: true }
           - { label: packaging-type, req: recommended, filter: true, values: [bag, big-bag, bulk] }
           - { label: package-weight, req: conditional, when: { label: packaging-type, value: bag }, filter: true }
           - { label: application, req: recommended, values: [plastering, masonry, general-construction] }
@@ -34,6 +36,7 @@ groups:
       - key: concrete-mortar
         n: [Ready-mixed concrete & mortar, Товарный бетон и раствор, Бетон ва маҳлули тайёр]
         labels:
+          - { label: ready-mix-kind, req: recommended, filter: true }
           - { label: concrete-grade, req: required, filter: true, values: [m100, m150, m200, m250, m300, m350, m400, m50, m75] }
           - { label: slump-class, req: recommended, filter: true }
           - { label: frost-resistance, req: recommended, filter: true, values: [f50, f75, f100, f150, f200, f300] }
@@ -42,6 +45,7 @@ groups:
       - key: concrete-products
         n: [Concrete products, Бетонные и железобетонные изделия, Маҳсулоти бетонӣ]
         labels:
+          - { label: concrete-product-kind, req: recommended, filter: true }
           - { label: length, req: recommended, filter: true }
           - { label: width, req: recommended, filter: true }
           - { label: height, req: recommended, filter: true }
@@ -56,6 +60,7 @@ groups:
       - key: concrete-admixtures
         n: [Concrete admixtures, Добавки для бетона, Иловаҳо барои бетон]
         labels:
+          - { label: admixture-kind, req: recommended, filter: true }
           - { label: product-form, req: recommended, filter: true, values: [liquid, powder] }
           - { label: volume }
           - { label: package-weight }
@@ -74,6 +79,7 @@ groups:
       - key: brick
         n: [Bricks, Кирпич, Хишт]
         labels:
+          - { label: brick-kind, req: recommended, filter: true }
           - { label: structure, req: recommended, filter: true }
           - { label: masonry-grade, req: recommended, filter: true }
           - { label: frost-resistance, req: recommended, filter: true }
@@ -86,6 +92,7 @@ groups:
       - key: blocks
         n: [Blocks, Блоки, Блокҳо]
         labels:
+          - { label: block-kind, req: recommended, filter: true }
           - { label: masonry-grade, req: recommended, filter: true }
           - { label: frost-resistance, filter: true }
           - { label: thermal-conductivity }
@@ -97,6 +104,7 @@ groups:
       - key: stone
         n: [Natural stone, Природный камень, Санги табиӣ]
         labels:
+          - { label: stone-kind, req: recommended, filter: true }
           - { label: length }
           - { label: width }
           - { label: height }
@@ -114,6 +122,7 @@ groups:
       - key: rebar
         n: [Rebar, Арматура, Арматура]
         labels:
+          - { label: rebar-kind, req: recommended, filter: true }
           - { label: diameter, req: required, filter: true }
           - { label: piece-length, req: recommended, filter: true }
           - { label: packaging-type, values: [bundle, coil] }
@@ -124,6 +133,7 @@ groups:
       - key: wire-mesh
         n: [Wire & mesh, Проволока и сетка, Сим ва тӯр]
         labels:
+          - { label: wire-mesh-kind, req: recommended, filter: true }
           - { label: diameter, req: required, filter: true }
           - { label: coating, req: recommended, filter: true, values: [uncoated, galvanized, polymer-coated] }
           - { label: package-weight }
@@ -139,6 +149,7 @@ groups:
       - key: rolled-steel
         n: [Rolled steel, Металлопрокат, Металлопрокат]
         labels:
+          - { label: rolled-steel-kind, req: recommended, filter: true }
           - { label: piece-length, req: recommended, filter: true }
           - { label: material-grade, filter: true, values: [st3] }
           - { label: coating, filter: true, values: [uncoated, galvanized, painted] }
@@ -156,6 +167,7 @@ groups:
       - key: building-boards
         n: [Gypsum & cement boards, Гипсокартон и цементные плиты, Гипсокартон ва плитаҳои сементӣ]
         labels:
+          - { label: building-board-kind, req: recommended, filter: true }
           - { label: thickness, req: required, filter: true }
           - { label: length, req: recommended, filter: true }
           - { label: width, req: recommended }
@@ -166,6 +178,7 @@ groups:
       - key: drywall-profiles
         n: [Drywall profiles & accessories, Профили и комплектующие для ГКЛ, Профилҳо ва лавозимот барои ГКЛ]
         labels:
+          - { label: drywall-item-kind, req: recommended, filter: true }
           - { label: drywall-profile-type, req: recommended, filter: true }
           - { label: piece-length, req: recommended, filter: true }
           - { label: thickness }
@@ -177,6 +190,7 @@ groups:
       - key: plasters-putties
         n: [Plasters & fillers, Штукатурки и шпаклёвки, Андова ва шпаклёвка]
         labels:
+          - { label: plaster-kind, req: recommended, filter: true }
           - { label: package-weight, req: required, filter: true }
           - { label: packaging-type, req: recommended, values: [bag, bucket] }
           - { label: installation-location, req: recommended, filter: true, values: [indoor, outdoor, both] }
@@ -197,6 +211,7 @@ groups:
         n: [Insulation, Теплоизоляция, Гармигоҳдорӣ]
         pass: true
         labels:
+          - { label: insulation-kind, req: recommended, filter: true }
           - { label: thickness, req: required, filter: true }
           - { label: product-form, req: recommended, filter: true, values: [roll, board] }
           - { label: density, req: recommended, filter: true }
@@ -215,6 +230,7 @@ groups:
       - key: roof-sheets
         n: [Roofing sheets, Листовая кровля, Бомпӯшии варақӣ]
         labels:
+          - { label: roof-sheet-kind, req: recommended, filter: true }
           - { label: thickness, req: required, filter: true }
           - { label: color, req: recommended, filter: true }
           - { label: length }
@@ -234,6 +250,7 @@ groups:
       - key: roof-accessories
         n: [Gutters & roof accessories, Водостоки и комплектующие для кровли, Новадонҳо ва лавозимоти бом]
         labels:
+          - { label: roof-accessory-kind, req: recommended, filter: true }
           - { label: material, req: recommended, filter: true, values: [pvc, steel] }
           - { label: color, filter: true, values: [white, brown, gray, red, green, black] }
           - { label: width }
@@ -248,6 +265,7 @@ groups:
         n: [Siding & facades, Сайдинг и фасады, Сайдинг ва намо]
         pass: true
         labels:
+          - { label: cladding-kind, req: recommended, filter: true }
           - { label: color, req: recommended, filter: true }
           - { label: thickness, req: recommended, filter: true }
           - { label: length }
@@ -264,6 +282,7 @@ groups:
         n: [Waterproofing, Гидроизоляция, Гидроизолятсия]
         pass: true
         labels:
+          - { label: waterproofing-kind, req: recommended, filter: true }
           - { label: application, req: recommended, filter: true, values: [waterproofing, foundation, roofing, floor, wall] }
           - { label: installation-method, req: recommended, filter: true, values: [torch-applied, self-adhesive, adhesive] }
           - { label: coverage-per-package, req: recommended, filter: true }
@@ -284,6 +303,7 @@ groups:
       - key: dry-mixes
         n: [Dry mixes, Сухие смеси, Омехтаҳои хушк]
         labels:
+          - { label: dry-mix-kind, req: recommended, filter: true }
           - { label: package-weight, req: required, filter: true }
           - { label: packaging-type, values: [bag, bucket] }
           - { label: installation-location, filter: true, values: [indoor, outdoor, both] }
@@ -298,6 +318,7 @@ groups:
       - key: sealants-foams
         n: [Sealants & foams, Герметики и монтажная пена, Герметикҳо ва кафки монтажӣ]
         labels:
+          - { label: sealant-kind, req: recommended, filter: true }
           - { label: volume, req: required, filter: true }
           - { label: installation-location, filter: true, values: [indoor, outdoor, both] }
           - { label: packaging-type, values: [cartridge, can] }
@@ -309,6 +330,7 @@ groups:
       - key: construction-adhesives
         n: [Construction adhesives, Монтажные клеи, Ширешҳои монтажӣ]
         labels:
+          - { label: adhesive-kind, req: recommended, filter: true }
           - { label: volume, req: recommended, filter: true }
           - { label: packaging-type, values: [cartridge, bucket, can] }
           - { label: surface-compatibility, req: recommended, filter: true, values: [concrete, brick, wood, metal, drywall, tile, glass, plastic, plaster] }
@@ -324,11 +346,134 @@ groups:
         n: ["Sand, gravel & aggregates", "Песок, щебень и сыпучие материалы", "Қум, шағал ва масолеҳи ғализ"]
         pass: true
         labels:
+          - { label: aggregate-kind, req: recommended, filter: true }
           - { label: packaging-type, req: recommended, filter: true, values: [bulk, bag, big-bag] }
           - { label: package-weight, req: conditional, when: { label: packaging-type, value: bag } }
           - { label: fraction, req: recommended, filter: true, values: [0-2, 0-5, 5-10, 5-20, 10-20, 20-40, 40-70] }
           - { label: standard, req: recommended, values: [gost-8736, gost-8267, gost-23735, gost-32496] }
           - { label: density }
+
+  - key: scaffolding-formwork
+    n: [Scaffolding & formwork, Леса и опалубка, Ҳавозаҳо ва қолипҳо]
+    icon: construction
+    batch: 2
+    subgroups:
+      - key: scaffolding
+        n: [Scaffolding, Строительные леса, Ҳавозаҳои сохтмонӣ]
+        labels:
+          - { label: scaffolding-kind, req: recommended, filter: true }
+          - { label: working-height, req: required, filter: true }
+          - { label: load-capacity, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [steel, aluminium] }
+          - { label: coating, filter: true, values: [painted, galvanized, powder-coated] }
+      - key: formwork
+        n: [Formwork, Опалубка, Қолипбандӣ]
+        labels:
+          - { label: formwork-kind, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [steel, aluminium, wood] }
+          - { label: height, filter: true }
+          - { label: width }
+          - { label: load-capacity }
+      - { shortcut: wheelbarrows-ladders, key: scaffolding-ladders, n: [Ladders, Лестницы и стремянки, Нардбонҳо] }
+
+  - key: millwork
+    n: [Mouldings & millwork, Молдинги и лепнина, Молдингҳо ва гаҷкорӣ]
+    icon: frame
+    batch: 2
+    subgroups:
+      - key: millwork-all
+        n: [Mouldings & millwork, Молдинги и лепнина, Молдингҳо ва гаҷкорӣ]
+        pass: true
+        labels:
+          - { label: moulding-kind, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [polyurethane, polystyrene, gypsum, mdf, wood] }
+          - { label: length, req: recommended }
+          - { label: height, filter: true }
+          - { label: width }
+          - { label: color, values: [white, beige, gold, natural] }
+
+  - key: wall-panels
+    n: [Wall panels, Стеновые панели, Панелҳои деворӣ]
+    icon: layers
+    batch: 2
+    subgroups:
+      - key: wall-panels-all
+        n: [Wall panels, Стеновые панели, Панелҳои деворӣ]
+        pass: true
+        labels:
+          - { label: wall-panel-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pvc, mdf, gypsum, wpc, wood] }
+          - { label: length, req: required, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: thickness, req: recommended, filter: true }
+          - { label: color, req: recommended, filter: true }
+          - { label: moisture-resistant, filter: true }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
+          - { label: coverage-per-package }
+
+  - key: ceilings
+    n: [Ceilings, Потолки, Шифтҳо]
+    icon: grid
+    batch: 2
+    subgroups:
+      - key: suspended-ceilings
+        n: [Suspended ceilings, Подвесные потолки, Шифтҳои овезон]
+        labels:
+          - { label: ceiling-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [mineral-wool, aluminium, steel, gypsum] }
+          - { label: length, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: thickness }
+          - { label: color, filter: true }
+          - { label: moisture-resistant, filter: true }
+      - key: stretch-ceilings
+        n: [Stretch ceilings, Натяжные потолки, Шифтҳои кашишӣ]
+        labels:
+          - { label: material, req: recommended, filter: true, values: [pvc, polyester] }
+          - { label: finish, req: recommended, filter: true, values: [matte, satin, glossy] }
+          - { label: color, filter: true }
+          - { label: width, req: recommended, filter: true }
+
+  - key: fencing-gates
+    n: [Fencing & gates, Заборы и ворота, Деворҳо ва дарвозаҳо]
+    icon: fence
+    batch: 2
+    subgroups:
+      - key: fencing
+        n: [Fencing, Заборы и ограждения, Деворҳо ва панҷараҳо]
+        labels:
+          - { label: fence-kind, req: recommended, filter: true }
+          - { label: height, req: required, filter: true }
+          - { label: width, filter: true }
+          - { label: coating, req: recommended, filter: true, values: [galvanized, polymer-coated, powder-coated] }
+          - { label: color, filter: true }
+      - key: gates
+        n: [Gates, Ворота и калитки, Дарвозаҳо ва даричаҳо]
+        labels:
+          - { label: gate-kind, req: recommended, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: material, filter: true, values: [steel, aluminium, wood] }
+          - { label: coating, filter: true, values: [galvanized, powder-coated, painted] }
+          - { label: color, filter: true }
+      - { shortcut: wire-mesh, key: fencing-mesh, n: [Chain-link & wire mesh, Сетка-рабица и проволока, Тӯри рабитса ва сим] }
+
+  - key: plastic-sheets
+    n: [Acrylic & plastic sheets, Оргстекло и листовой пластик, Шишаи органикӣ ва варақаҳои пластикӣ]
+    icon: square
+    batch: 2
+    subgroups:
+      - key: plastic-sheets-all
+        n: [Acrylic & plastic sheets, Оргстекло и листовой пластик, Шишаи органикӣ ва варақаҳои пластикӣ]
+        pass: true
+        labels:
+          - { label: plastic-sheet-kind, req: recommended, filter: true }
+          - { label: thickness, req: required, filter: true }
+          - { label: length, req: recommended }
+          - { label: width, req: recommended }
+          - { label: color, filter: true, values: [transparent, white, black, multicolour] }
+
+  - { shortcut: decking-composites, key: building-decking, n: [Decking, Террасная доска, Тахтаи террасӣ], batch: 2 }
 
   - key: building-materials-other
     n: [Other building materials, Другие стройматериалы, Дигар масолеҳи сохтмонӣ]

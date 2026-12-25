@@ -11,6 +11,7 @@ groups:
       - key: ceramic-porcelain
         n: [Ceramic & porcelain tile, Керамическая плитка и керамогранит, Сафоли сафолӣ ва керамогранит]
         labels:
+          - { label: tile-kind, req: recommended, filter: true }
           - { label: length, req: required, filter: true }
           - { label: width, req: required, filter: true }
           - { label: thickness, req: recommended, filter: true }
@@ -33,6 +34,7 @@ groups:
       - key: tile-installation
         n: [Tile installation, Монтаж плитки, Насби сафол]
         labels:
+          - { label: tile-accessory-kind, req: recommended, filter: true }
           - { label: thickness, req: recommended, filter: true }
           - { label: configuration, filter: true, values: [single, kit, set] }
           - { label: material, req: recommended, filter: true, values: [pvc, aluminium, stainless-steel] }
@@ -64,6 +66,7 @@ groups:
       - key: wood-flooring
         n: [Wood flooring, Паркет и массивная доска, Паркет ва тахтаи яклухт]
         labels:
+          - { label: wood-floor-kind, req: recommended, filter: true }
           - { label: wood-species, req: required, filter: true }
           - { label: thickness, req: required, filter: true }
           - { label: length }
@@ -73,6 +76,20 @@ groups:
           - { label: color, filter: true }
           - { label: underfloor-heating, filter: true }
           - { label: installation-method, filter: true, values: [click-lock, adhesive, nail-down, floating] }
+      - key: hybrid-flooring
+        n: [Hybrid & SPC flooring, Кварцвиниловый ламинат (SPC), Ламинати кварсу винилӣ (SPC)]
+        batch: 2
+        labels:
+          - { label: use-class, req: required, filter: true }
+          - { label: thickness, req: required, filter: true }
+          - { label: wear-layer, req: recommended, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: coverage-per-package, req: required }
+          - { label: color, req: recommended, filter: true }
+          - { label: bevelled-edge, filter: true }
+          - { label: underfloor-heating, filter: true }
+          - { label: installation-method, values: [click-lock] }
 
   - key: vinyl-linoleum
     n: [Vinyl & linoleum, Линолеум и виниловые покрытия, Линолеум ва фаршҳои винилӣ]
@@ -82,6 +99,7 @@ groups:
         n: [Vinyl & linoleum, Линолеум и виниловые покрытия, Линолеум ва фаршҳои винилӣ]
         pass: true
         labels:
+          - { label: resilient-floor-kind, req: recommended, filter: true }
           - { label: thickness, req: required, filter: true }
           - { label: wear-layer, req: recommended, filter: true }
           - { label: use-class, req: recommended, filter: true }
@@ -101,6 +119,7 @@ groups:
         n: [Carpet & rugs, Ковры и ковролин, Қолинҳо ва гилемҳо]
         pass: true
         labels:
+          - { label: carpet-kind, req: recommended, filter: true }
           - { label: material, req: recommended, filter: true, values: [wool, pp, polyester, nylon, rubber] }
           - { label: color, req: recommended, filter: true }
           - { label: width, req: recommended, filter: true }
@@ -116,6 +135,7 @@ groups:
         n: [Underlay & flooring accessories, Подложка и комплектующие для пола, Зерфаршӣ ва лавозимоти фарш]
         pass: true
         labels:
+          - { label: floor-accessory-kind, req: recommended, filter: true }
           - { label: material, req: recommended, filter: true, values: [pe, xps, cork, pvc, mdf, wood, aluminium, brass] }
           - { label: thickness, req: recommended, filter: true }
           - { label: coverage-per-package, req: recommended }
@@ -124,6 +144,39 @@ groups:
           - { label: color, req: recommended, filter: true }
           - { label: coating, filter: true, values: [anodized, powder-coated, uncoated] }
           - { label: width }
+
+  - key: stair-parts
+    n: [Stair parts, Комплектующие для лестниц, Қисмҳои зинапоя]
+    icon: layers
+    batch: 2
+    subgroups:
+      - key: stair-parts-all
+        n: [Stair parts, Комплектующие для лестниц, Қисмҳои зинапоя]
+        pass: true
+        labels:
+          - { label: stair-part-kind, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [wood, mdf, steel, stainless-steel, glass, natural-stone] }
+          - { label: wood-species, filter: true, values: [pine, oak, beech, ash, birch] }
+          - { label: length, req: recommended }
+          - { label: width }
+          - { label: thickness }
+
+  - key: rubber-garage-flooring
+    n: [Rubber & garage flooring, Резиновые и гаражные покрытия, Фаршҳои резинӣ ва гаражӣ]
+    icon: grid
+    batch: 2
+    subgroups:
+      - key: rubber-garage-flooring-all
+        n: [Rubber & garage flooring, Резиновые и гаражные покрытия, Фаршҳои резинӣ ва гаражӣ]
+        pass: true
+        labels:
+          - { label: rubber-floor-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [rubber, pvc] }
+          - { label: thickness, req: required, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: color, filter: true }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
 
   - key: floors-other
     n: [Other flooring, Другие напольные покрытия, Дигар фаршҳо]

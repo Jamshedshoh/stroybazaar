@@ -12,6 +12,7 @@ Drills & drivers · Дрели и шуруповёрты · Пармаҳо ва 
 | P1 | Configuration | conditional: when Power source is Cordless (battery) | single choice | Tool only (no battery), Kit | Both |
 | P1 | Tool class | recommended | single choice | Household, Professional | Both |
 | P1 | Model | recommended | text | — | Listing |
+| P1 | Kind of drill or driver | recommended | single choice | Drill driver, Impact drill, Rotary hammer, Demolition hammer, Impact driver, Impact wrench, Mixer drill | Both |
 | P1 | Chuck or shank | recommended | single choice | Keyless chuck, Keyed chuck, SDS-plus, SDS-max, Hex | Both |
 | P3 | Battery platform | optional | text | — | Listing |
 | P4 | No-load speed | optional | number, rpm | — | Listing |
@@ -32,6 +33,7 @@ Grinders & sanders · Шлифовальные машины · Мошинҳои 
 | P1 | Configuration | conditional: when Power source is Cordless (battery) | single choice | Tool only (no battery), Kit | Both |
 | P1 | Tool class | recommended | single choice | Household, Professional | Both |
 | P1 | Model | recommended | text | — | Listing |
+| P1 | Kind of grinder or sander | recommended | single choice | Angle grinder, Random orbital sander, Belt sander, Bench grinder | Both |
 | P3 | Battery platform | optional | text | — | Listing |
 | P4 | No-load speed | optional | number, rpm | — | Listing |
 | P5 | Voltage | conditional: when Power source is Cordless (battery) | number, V | — | Both |
@@ -51,6 +53,7 @@ Power saws · Электропилы · Арраҳои барқӣ
 | P1 | Configuration | conditional: when Power source is Cordless (battery) | single choice | Tool only (no battery), Kit | Both |
 | P1 | Tool class | recommended | single choice | Household, Professional | Both |
 | P1 | Model | recommended | text | — | Listing |
+| P1 | Kind of saw | recommended | single choice | Circular saw, Jigsaw, Reciprocating saw, Mitre saw, Cut-off saw, Wall chaser | Both |
 | P3 | Battery platform | optional | text | — | Listing |
 | P5 | Voltage | conditional: when Power source is Cordless (battery) | number, V | — | Both |
 | P5 | Battery capacity | optional | number, Ah | — | Listing |
@@ -69,6 +72,7 @@ Other power tools · Другой электроинструмент · Дига
 | P1 | Configuration | conditional: when Power source is Cordless (battery) | single choice | Tool only (no battery), Kit | Both |
 | P1 | Tool class | recommended | single choice | Household, Professional | Both |
 | P1 | Model | recommended | text | — | Listing |
+| P1 | Kind of power tool | recommended | single choice | Heat gun, Electric planer, Router, Oscillating multi-tool, Nail gun | Both |
 | P3 | Battery platform | optional | text | — | Listing |
 | P4 | Highest operating temperature | recommended | number, °C | — | Both |
 | P4 | No-load speed | optional | number, rpm | — | Listing |
@@ -85,6 +89,7 @@ Hammers & striking tools · Молотки и ударный инструмен�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of striking tool | recommended | single choice | Hammer, Sledgehammer, Mallet, Pry bar and crowbar | Both |
 | P2 | Material | recommended | single choice | Rubber, Solid wood | Both |
 | P5 | Weight | recommended | number, kg | — | Both |
 | P5 | Length | recommended | number, mm | — | Both |
@@ -95,6 +100,7 @@ Wrenches, screwdrivers & pliers · Ключи, отвёртки и пассат�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of hand tool | recommended | single choice | Spanner, Adjustable wrench, Pipe wrench, Socket set, Screwdriver, Pliers and cutters, Hex keys | Both |
 | P1 | Configuration | recommended | single choice | Single item, Set | Both |
 | P5 | Wrench size | recommended | number, mm | — | Both |
 | P5 | Length | recommended | number, mm | — | Both |
@@ -105,6 +111,7 @@ Hand saws & cutting tools · Ножовки и режущий инструмен
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of cutting tool | recommended | single choice | Wood saw, Hacksaw, Utility knife, Tin snips, Bolt cutter, Pipe cutter | Both |
 | P5 | Length | recommended | number, mm | — | Both |
 | P5 | Outside diameter | recommended | number, mm | — | Both |
 
@@ -114,16 +121,19 @@ Masonry & plastering tools · Инструмент для кладки и шту
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of masonry tool | recommended | single choice | Bricklaying trowel, Putty knife and notched trowel, Plastering float, Plaster straightedge, Tile cutter | Both |
 | P1 | Power source | recommended | single choice | Manual, Corded (mains) | Both |
 | P2 | Material | optional | single choice | Steel, Stainless steel, Polymer | Both |
 | P5 | Width | recommended | number, mm | — | Both |
 | P5 | Length | recommended | number, mm | — | Both |
 
-## Hand tools › Tool kits [tool-kits]
+## Hand tools › Tool kits & staplers [tool-kits]
 
-Tool kits · Наборы инструментов · Маҷмӯаҳои асбобҳо
+Tool kits & staplers · Наборы инструментов и степлеры · Маҷмӯаҳои асбобҳо ва степлерҳо
 
-No labels: suppliers describe it in the name and description.
+| Priority | Label | Requirement | Field type | Values | Listing/Filter |
+| --- | --- | --- | --- | --- | --- |
+| P1 | Kit or stapler | recommended | single choice | Tool kit, Staple gun | Both |
 
 ## Measuring & layout tools › Measuring & layout tools [measuring-layout-all]
 
@@ -131,6 +141,7 @@ Measuring & layout tools · Измерительный инструмент · �
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of measuring tool | recommended | single choice | Tape measure, Spirit level, Laser level, Laser distance meter, Square, Chalk line | Both |
 | P1 | Beam colour | recommended | single choice | Red, Green | Both |
 | P1 | Model | optional | text | — | Listing |
 | P4 | Accuracy (±) | recommended | number, mm | — | Listing |
@@ -145,6 +156,7 @@ Discs & saw blades · Диски и пильные полотна · Дискҳ�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of disc or blade | recommended | single choice | Abrasive cutting disc, Grinding disc, Flap disc, Diamond blade, Circular saw blade, Jigsaw and reciprocating saw blades | Both |
 | P1 | Configuration | optional | single choice | Single item, Set | Both |
 | P1 | Rim type | recommended | single choice | Segmented, Turbo, Continuous rim | Both |
 | P3 | Suitable surfaces | required | multiple choice | Metal, Concrete, Brick, Tile, Wood, Glass, Plastic | Both |
@@ -159,6 +171,7 @@ Drill bits & chisels · Свёрла, буры и зубила · Пармаҳо
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of bit | recommended | single choice | Drill bit, Hammer drill bit (SDS), Core bit, Hammer chisel and point, Screwdriver bits | Both |
 | P1 | Chuck or shank | recommended | single choice | Keyless chuck, Keyed chuck, SDS-plus, SDS-max, Hex, Round (cylindrical) | Both |
 | P1 | Configuration | optional | single choice | Single item, Set | Both |
 | P3 | Suitable surfaces | recommended | multiple choice | Concrete, Plaster, Drywall, Brick, Wood, Metal, Tile, Glass, Plastic | Both |
@@ -182,6 +195,7 @@ Batteries & chargers · Аккумуляторы и зарядные устро�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Battery or charger | recommended | single choice | Tool battery, Tool battery charger | Both |
 | P3 | Battery platform | recommended | text | — | Listing |
 | P5 | Voltage | required | number, V | — | Both |
 | P5 | Battery capacity | recommended | number, Ah | — | Both |
@@ -192,6 +206,7 @@ Mixers, compactors & compressors · Бетономешалки, вибропли
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of machine | recommended | single choice | Concrete mixer, Plate compactor, Concrete vibrator, Air compressor | Both |
 | P1 | Model | optional | text | — | Listing |
 | P1 | Power source | recommended | single choice | Petrol, Corded (mains) | Both |
 | P5 | Power | recommended | number, W | — | Both |
@@ -208,6 +223,7 @@ Wheelbarrows & ladders · Тачки и лестницы · Аробачаҳо �
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Wheelbarrow or ladder | recommended | single choice | Wheelbarrow, Stepladder, Extension and combination ladder | Both |
 | P2 | Material | recommended | single choice | Aluminium, Steel, Fibreglass | Both |
 | P5 | Maximum load | recommended | number, kg | — | Both |
 | P5 | Capacity | recommended | number, L | — | Both |
@@ -220,6 +236,7 @@ Tool storage · Хранение инструмента · Нигоҳдории 
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Box or bag | recommended | single choice | Toolbox and organiser, Tool bag and belt | Both |
 | P2 | Material | recommended | single choice | Polypropylene (PP), ABS plastic, Steel, Aluminium, Polyester, Nylon (polyamide) | Both |
 | P5 | Length | recommended | number, mm | — | Both |
 | P5 | Width | optional | number, mm | — | Listing |

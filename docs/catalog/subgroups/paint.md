@@ -8,6 +8,7 @@ Wall & ceiling paint · Краски для стен и потолков · Ра
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Interior or facade | recommended | single choice | Interior paint, Exterior (facade) paint | Both |
 | P2 | Base | required | single choice | Acrylic (water-based), Latex (water-based), PVA (water-based), Silicone, Silicate | Both |
 | P2 | Finish | recommended | single choice | Matte, Semi-matte, Satin, Semi-gloss, Glossy | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
@@ -32,6 +33,7 @@ Enamels & metal paints · Эмали и краски по металлу · Эм
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of enamel | recommended | single choice | Alkyd enamel (PF-115), Rust-converting enamel (3-in-1), Floor paint, Heat-resistant paint | Both |
 | P2 | Base | required | single choice | Alkyd, Oil, Acrylic (water-based), Epoxy, Polyurethane, Silicone | Both |
 | P2 | Finish | recommended | single choice | Matte, Semi-matte, Semi-gloss, Glossy | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
@@ -74,6 +76,7 @@ Primers & surface prep · Грунтовки и подготовка повер�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Primer or solvent | recommended | single choice | Deep-penetrating primer, Bonding primer (Betonkontakt), Metal primer (GF-021), Solvent & thinner | Both |
 | P2 | Colour | optional | single choice | Grey, Red, Brown, White, Black | Both |
 | P3 | Where it is used | optional | single choice | Indoor, Outdoor, Indoor and outdoor, Underground | Both |
 | P3 | Suitable surfaces | recommended | multiple choice | Concrete, Plaster, Drywall, Brick, Tile | Both |
@@ -88,6 +91,7 @@ Wood stains & varnishes · Пропитки и лаки для дерева · �
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of wood finish | recommended | single choice | Varnish, Wood stain, Wood preservative, Wood oil | Both |
 | P2 | Colour | optional | single choice | any of its 16 values (see labels.md) | Both |
 | P2 | Base | recommended | single choice | Alkyd, Polyurethane, Acrylic (water-based), Nitrocellulose | Both |
 | P2 | Finish | recommended | single choice | Matte, Semi-matte, Glossy | Both |
@@ -104,6 +108,7 @@ Brushes & rollers · Кисти и валики · Мӯқаламҳо ва ға�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Brush, roller or tray | recommended | single choice | Paint brush, Paint roller, Paint tray | Both |
 | P2 | Material | recommended | single choice | Natural bristle, Nylon (polyamide), Polyester, Foam rubber | Both |
 | P5 | Width | recommended | number, mm | — | Both |
 
@@ -113,6 +118,7 @@ Masking & protection · Малярная лента и укрывные мате
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Tape or sheeting | recommended | single choice | Masking tape, Protective sheeting | Both |
 | P5 | Width | recommended | number, mm | — | Both |
 | P5 | Length in roll or coil | recommended | number, m | — | Listing |
 | P5 | Area per package | recommended | number, m² | — | Listing |

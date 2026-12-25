@@ -32,12 +32,122 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Chuck or shank | `chuck-type` | single choice | — | Keyless chuck, Keyed chuck, SDS-plus, SDS-max, Hex, Round (cylindrical) | no | 2 | 2 | How the bit is held: the tool's chuck, or the bit's shank. |
 | Rim type | `rim-type` | single choice | — | Segmented, Turbo, Continuous rim | no | 1 | 1 |  |
 | Beam colour | `beam-color` | single choice | — | Red, Green | no | 1 | 1 |  |
+| Kind of cement | `cement-kind` | single choice | — | Portland cement, White cement, Sulfate-resisting cement | no | 1 | 1 |  |
+| Lime or gypsum | `binder-kind` | single choice | — | Building lime, Building gypsum (ganch) | no | 1 | 1 |  |
+| Concrete or mortar | `ready-mix-kind` | single choice | — | Ready-mixed concrete, Ready-mixed mortar | no | 1 | 1 |  |
+| Kind of concrete product | `concrete-product-kind` | single choice | — | Paving slab, Kerb stone, Foundation block, Hollow-core floor slab, Concrete well ring | no | 1 | 1 |  |
+| Kind of admixture | `admixture-kind` | single choice | — | Plasticizer, Anti-freeze admixture, Hardening accelerator | no | 1 | 1 |  |
+| Kind of brick | `brick-kind` | single choice | — | Ceramic common brick, Ceramic facing brick, Sand-lime brick, Fire brick | no | 1 | 1 |  |
+| Kind of block | `block-kind` | single choice | — | Aerated concrete block, Expanded-clay concrete block, Concrete block (cinder block), Ceramic block, Gypsum partition block | no | 1 | 1 |  |
+| Kind of stone | `stone-kind` | single choice | — | Rubble stone, Facing stone | no | 1 | 1 |  |
+| Kind of rebar | `rebar-kind` | single choice | — | Deformed rebar, Smooth rebar, Composite (fibreglass) rebar | no | 1 | 1 |  |
+| Wire or mesh | `wire-mesh-kind` | single choice | — | Binding wire, Wire rod, Welded mesh, Chain-link mesh | no | 1 | 1 |  |
+| Kind of rolled steel | `rolled-steel-kind` | single choice | — | Steel angle, Steel channel, Steel I-beam, Steel profile tube, Steel sheet | no | 1 | 1 |  |
+| Kind of board | `building-board-kind` | single choice | — | Gypsum board, Cement board | no | 1 | 1 |  |
+| Profile or accessory | `drywall-item-kind` | single choice | — | Drywall metal profile, Joint tape, Direct hanger | no | 1 | 1 |  |
+| Plaster or filler | `plaster-kind` | single choice | — | Gypsum plaster, Cement plaster, Wall filler (putty) | no | 1 | 1 |  |
+| Kind of insulation | `insulation-kind` | single choice | — | Stone wool insulation, Glass wool insulation, Expanded polystyrene board, Extruded polystyrene board, Foil-faced foam insulation | no | 1 | 1 |  |
+| Kind of roofing sheet | `roof-sheet-kind` | single choice | — | Metal roof tile, Profiled steel sheet, Fibre-cement slate, Cellular polycarbonate, Solid polycarbonate, Bitumen corrugated sheet | no | 1 | 1 |  |
+| Kind of roof accessory | `roof-accessory-kind` | single choice | — | Gutters & downpipes, Roof underlay membrane | no | 1 | 1 |  |
+| Kind of cladding | `cladding-kind` | single choice | — | Vinyl siding, Metal siding, Aluminium composite panel, Facade panel | no | 1 | 1 |  |
+| Kind of waterproofing | `waterproofing-kind` | single choice | — | Bitumen roll membrane, Coating waterproofing, Penetrating waterproofing, Polyethylene film | no | 1 | 1 |  |
+| Kind of dry mix | `dry-mix-kind` | single choice | — | Tile adhesive, Block adhesive, Masonry mortar mix, Sand-concrete mix, Self-levelling floor compound, Floor screed mix, Tile grout | no | 1 | 1 |  |
+| Sealant or foam | `sealant-kind` | single choice | — | Silicone sealant, Acrylic sealant, Polyurethane foam | no | 1 | 1 |  |
+| Kind of adhesive | `adhesive-kind` | single choice | — | Assembly adhesive (liquid nails), PVA glue, Foam adhesive | no | 1 | 1 |  |
+| Kind of aggregate | `aggregate-kind` | single choice | — | Building sand, Crushed stone, Sand and gravel mix, Expanded clay | no | 1 | 1 |  |
+| Kind of sawn timber | `sawn-timber-kind` | single choice | — | Edged board, Unedged board, Timber beam, Batten | no | 1 | 1 |  |
+| Kind of planed timber | `planed-timber-kind` | single choice | — | Tongue-and-groove board, Wood lining (clapboard), Block house, Wooden mouldings | no | 1 | 1 |  |
+| Kind of panel | `wood-panel-kind` | single choice | — | Plywood, OSB board, Chipboard, Laminated chipboard, MDF board, Hardboard, Cement-bonded particle board | no | 1 | 1 |  |
+| Kind of decking | `decking-kind` | single choice | — | Composite decking (WPC), Wood decking | no | 1 | 1 |  |
+| Kind of drill or driver | `drill-driver-kind` | single choice | — | Drill driver, Impact drill, Rotary hammer, Demolition hammer, Impact driver, Impact wrench, Mixer drill | no | 1 | 1 |  |
+| Kind of grinder or sander | `grinder-kind` | single choice | — | Angle grinder, Random orbital sander, Belt sander, Bench grinder | no | 1 | 1 |  |
+| Kind of saw | `power-saw-kind` | single choice | — | Circular saw, Jigsaw, Reciprocating saw, Mitre saw, Cut-off saw, Wall chaser | no | 1 | 1 |  |
+| Kind of power tool | `power-tool-kind` | single choice | — | Heat gun, Electric planer, Router, Oscillating multi-tool, Nail gun | no | 1 | 1 |  |
+| Kind of striking tool | `striking-tool-kind` | single choice | — | Hammer, Sledgehammer, Mallet, Pry bar and crowbar | no | 1 | 1 |  |
+| Kind of hand tool | `hand-tool-kind` | single choice | — | Spanner, Adjustable wrench, Pipe wrench, Socket set, Screwdriver, Pliers and cutters, Hex keys | no | 1 | 1 |  |
+| Kind of cutting tool | `cutting-tool-kind` | single choice | — | Wood saw, Hacksaw, Utility knife, Tin snips, Bolt cutter, Pipe cutter | no | 1 | 1 |  |
+| Kind of masonry tool | `masonry-tool-kind` | single choice | — | Bricklaying trowel, Putty knife and notched trowel, Plastering float, Plaster straightedge, Tile cutter | no | 1 | 1 |  |
+| Kit or stapler | `tool-kit-kind` | single choice | — | Tool kit, Staple gun | no | 1 | 1 |  |
+| Kind of measuring tool | `measuring-tool-kind` | single choice | — | Tape measure, Spirit level, Laser level, Laser distance meter, Square, Chalk line | no | 1 | 1 |  |
+| Kind of disc or blade | `disc-blade-kind` | single choice | — | Abrasive cutting disc, Grinding disc, Flap disc, Diamond blade, Circular saw blade, Jigsaw and reciprocating saw blades | no | 1 | 1 |  |
+| Kind of bit | `bit-kind` | single choice | — | Drill bit, Hammer drill bit (SDS), Core bit, Hammer chisel and point, Screwdriver bits | no | 1 | 1 |  |
+| Battery or charger | `tool-battery-kind` | single choice | — | Tool battery, Tool battery charger | no | 1 | 1 |  |
+| Kind of machine | `site-machine-kind` | single choice | — | Concrete mixer, Plate compactor, Concrete vibrator, Air compressor | no | 1 | 1 |  |
+| Wheelbarrow or ladder | `site-equipment-kind` | single choice | — | Wheelbarrow, Stepladder, Extension and combination ladder | no | 1 | 1 |  |
+| Box or bag | `tool-storage-kind` | single choice | — | Toolbox and organiser, Tool bag and belt | no | 1 | 1 |  |
+| Kind of pipe | `pressure-pipe-kind` | single choice | — | PP-R pipe, Polyethylene water pipe, Metal-plastic pipe (PEX-AL-PEX), PEX pipe, Steel water and gas pipe | no | 1 | 1 |  |
+| Kind of drain pipe | `drain-pipe-kind` | single choice | — | Indoor drain pipe, Outdoor sewer pipe, Twin-wall corrugated sewer pipe | no | 1 | 1 |  |
+| Fitting system | `fitting-system` | single choice | — | PP-R fitting, Metal-plastic pipe fitting, Brass threaded fitting, Polyethylene compression fitting, Drain and sewer fitting | no | 1 | 1 |  |
+| Kind of pipe accessory | `pipe-accessory-kind` | single choice | — | Pipe clip, Pipe insulation, Thread sealing | no | 1 | 1 |  |
+| Kind of valve | `valve-kind` | single choice | — | Ball valve, Check valve, Gate valve, Pressure-reducing valve, Y-strainer, Thermostatic mixing valve, Radiator valve | no | 1 | 1 |  |
+| Kind of toilet item | `toilet-kind` | single choice | — | Toilet, Squat toilet, Concealed toilet frame, Toilet cistern, Toilet seat | no | 1 | 1 |  |
+| Kind of sink | `sink-kind` | single choice | — | Washbasin, Kitchen sink | no | 1 | 1 |  |
+| Bath or shower | `bath-shower-kind` | single choice | — | Bathtub, Shower enclosure, Shower tray, Shower set | no | 1 | 1 |  |
+| Kind of mixer | `mixer-kind` | single choice | — | Basin mixer, Kitchen mixer, Bath and shower mixer, Hygienic shower | no | 1 | 1 |  |
+| Kind of drain or connector | `drain-connector-kind` | single choice | — | Siphon (trap), Floor drain, Flexible connector hose, Toilet pan connector | no | 1 | 1 |  |
+| Kind of water heater | `water-heater-kind` | single choice | — | Electric storage water heater, Instant electric water heater, Gas water heater | no | 1 | 1 |  |
+| Kind of pump | `pump-kind` | single choice | — | Circulation pump, Surface pump, Submersible well pump, Pressure booster pump, Pumping station, Drainage pump | no | 1 | 1 |  |
+| Kind of tank | `tank-kind` | single choice | — | Water storage tank, Expansion vessel, Septic tank | no | 1 | 1 |  |
+| Kind of filter | `water-filter-kind` | single choice | — | Under-sink water filter, Reverse osmosis system, Mains water filter, Filter cartridge | no | 1 | 1 |  |
+| Kind of data cable | `data-cable-kind` | single choice | — | Twisted pair (UTP, FTP), Coaxial cable | no | 1 | 1 |  |
+| Kind of wiring device | `wiring-device-kind` | single choice | — | Power socket, Light switch, Dimmer, Data and TV socket, Cover frame | no | 1 | 1 |  |
+| Kind of protective device | `protective-device-kind` | single choice | — | Circuit breaker, Residual current device (RCD), RCBO (combined breaker and RCD), Surge protective device, Voltage monitoring relay | no | 1 | 1 |  |
+| Board or meter | `distribution-kind` | single choice | — | Distribution board, Electricity meter | no | 1 | 1 |  |
+| Kind of item | `cable-management-kind` | single choice | — | Cable trunking, Corrugated conduit, Rigid conduit, Flush box, Junction box, Cable ties, Wire connectors, Insulating tape | no | 1 | 1 |  |
+| Kind of lead or adapter | `extension-kind` | single choice | — | Extension lead, Cable reel, Surge-protected power strip, Plug adapter | no | 1 | 1 |  |
+| Stabilizer or UPS | `power-quality-kind` | single choice | — | Voltage stabilizer, Uninterruptible power supply (UPS) | no | 1 | 1 |  |
+| Interior or facade | `wall-paint-kind` | single choice | — | Interior paint, Exterior (facade) paint | no | 1 | 1 |  |
+| Kind of enamel | `enamel-kind` | single choice | — | Alkyd enamel (PF-115), Rust-converting enamel (3-in-1), Floor paint, Heat-resistant paint | no | 1 | 1 |  |
+| Primer or solvent | `primer-kind` | single choice | — | Deep-penetrating primer, Bonding primer (Betonkontakt), Metal primer (GF-021), Solvent & thinner | no | 1 | 1 |  |
+| Kind of wood finish | `wood-finish-kind` | single choice | — | Varnish, Wood stain, Wood preservative, Wood oil | no | 1 | 1 |  |
+| Brush, roller or tray | `painting-tool-kind` | single choice | — | Paint brush, Paint roller, Paint tray | no | 1 | 1 |  |
+| Tape or sheeting | `masking-kind` | single choice | — | Masking tape, Protective sheeting | no | 1 | 1 |  |
+| Kind of tile | `tile-kind` | single choice | — | Porcelain floor tile, Ceramic floor tile, Ceramic wall tile, Clinker tile, Décor & border tiles, Mosaic | no | 1 | 1 |  |
+| Spacers or trim | `tile-accessory-kind` | single choice | — | Tile spacers & levelling clips, Tile trim | no | 1 | 1 |  |
+| Kind of wood flooring | `wood-floor-kind` | single choice | — | Engineered wood flooring, Solid wood flooring, Parquet blocks | no | 1 | 1 |  |
+| Linoleum or vinyl | `resilient-floor-kind` | single choice | — | Linoleum, Vinyl plank and tile (LVT, SPC) | no | 1 | 1 |  |
+| Carpet, rug or mat | `carpet-kind` | single choice | — | Wall-to-wall carpet, Area rug, Door mat | no | 1 | 1 |  |
+| Kind of item | `floor-accessory-kind` | single choice | — | Underlay, Skirting board, Threshold strip | no | 1 | 1 |  |
+| Kind of scaffolding | `scaffolding-kind` | single choice | — | Frame scaffolding, Wedge-lock scaffolding, Mobile scaffold tower | no | 0 | 0 |  |
+| Kind of formwork item | `formwork-kind` | single choice | — | Panel formwork, Telescopic prop, Formwork ties & clamps | no | 0 | 0 |  |
+| Kind of moulding | `moulding-kind` | single choice | — | Ceiling coving, Wall moulding, Door casing, Decorative column, Ceiling rose | no | 0 | 0 |  |
+| Kind of wall panel | `wall-panel-kind` | single choice | — | PVC panels, MDF panels, 3D gypsum panels, Slatted panels (WPC) | no | 0 | 0 |  |
+| Kind of ceiling item | `ceiling-kind` | single choice | — | Mineral fibre tiles, Metal cassettes, Slat ceiling, Suspension grid | no | 0 | 0 |  |
+| Kind of fencing | `fence-kind` | single choice | — | Welded mesh panels (3D), Metal pickets, Fence posts | no | 0 | 0 |  |
+| Kind of gate | `gate-kind` | single choice | — | Swing gates, Sliding gates, Wicket gate, Gate opener | no | 0 | 0 |  |
+| Kind of sheet | `plastic-sheet-kind` | single choice | — | Acrylic sheet (plexiglass), Foamed PVC sheet, PET sheet | no | 0 | 0 |  |
+| Kind of engineered timber | `engineered-wood-kind` | single choice | — | Glulam beam, LVL beam, Timber I-joist | no | 0 | 0 |  |
+| Kind of stair part | `stair-part-kind` | single choice | — | Stair tread, Riser, Baluster, Handrail, Newel post | no | 0 | 0 |  |
+| Kind of flooring | `rubber-floor-kind` | single choice | — | Rubber tiles, Rubber rolls, Gym flooring mats, Interlocking garage tiles | no | 0 | 0 |  |
+| Kind of solar panel | `solar-panel-kind` | single choice | — | Monocrystalline, Polycrystalline, Flexible | no | 0 | 0 |  |
+| Kind of device | `solar-electronics-kind` | single choice | — | Hybrid inverter, Grid-tie inverter, Off-grid inverter, MPPT charge controller, PWM charge controller | no | 0 | 0 |  |
+| Kind of detector | `detector-kind` | single choice | — | Smoke detector, Heat detector, Gas leak detector, Carbon monoxide detector | no | 0 | 0 |  |
+| Kind of extinguisher | `extinguisher-kind` | single choice | — | Powder extinguisher, CO₂ extinguisher, Foam or water extinguisher, Fire blanket | no | 0 | 0 |  |
+| Kind of equipment | `cctv-kind` | single choice | — | IP camera, Analogue camera (AHD), Video recorder (NVR, DVR), CCTV kit | no | 0 | 0 |  |
+| Kind of device | `security-device-kind` | single choice | — | Alarm kit, Motion sensor, Audio intercom, Video intercom, Doorbell | no | 0 | 0 |  |
+| Kind of item | `battery-kind` | single choice | — | Batteries, Rechargeable batteries, Battery charger, Power bank, Storage battery (AGM, gel, LiFePO₄) | no | 0 | 0 |  |
+| Kind of item | `tv-accessory-kind` | single choice | — | TV wall mount, TV antenna, Satellite dish & receiver | no | 0 | 0 |  |
+| Kind of cable | `av-cable-kind` | single choice | — | HDMI cable, USB cable, Audio cable, Adapter | no | 0 | 0 |  |
+| Kind of tester | `tester-kind` | single choice | — | Multimeter, Voltage tester, Clamp meter, Insulation tester | no | 0 | 0 |  |
+| Kind of tool | `wire-tool-kind` | single choice | — | Wire stripper, Crimping tool, Cable cutter, Insulated screwdrivers | no | 0 | 0 |  |
+| Kind of item | `hose-kind` | single choice | — | Garden hose, Hose reel, Hose connector, Spray gun | no | 0 | 0 |  |
+| Kind of item | `drip-kind` | single choice | — | Drip tape, Drip hose, Drippers, Drip irrigation kit | no | 0 | 0 |  |
+| Kind of item | `sprinkler-kind` | single choice | — | Rotary sprinkler, Oscillating sprinkler, Pop-up sprinkler, Watering timer | no | 0 | 0 |  |
+| Kind of part | `repair-part-kind` | single choice | — | Tap cartridge, Cistern fill valve, Flush mechanism, Gaskets & O-rings, Shower hose & head | no | 0 | 0 |  |
+| Kind of item | `drain-tool-kind` | single choice | — | Plunger, Drain auger, Drain cleaner | no | 0 | 0 |  |
+| Kind of decorative plaster | `decorative-plaster-kind` | single choice | — | Venetian plaster, Bark beetle texture, Textured plaster, Microcement | no | 0 | 0 |  |
+| Kind of paint | `effect-paint-kind` | single choice | — | Metallic, Pearl, Chalk paint, Craft acrylic | no | 0 | 0 |  |
+| Kind of machine | `woodworking-machine-kind` | single choice | — | Table saw, Planer-thicknesser, Band saw, Wood lathe | no | 0 | 0 |  |
+| Kind of clamp | `clamp-kind` | single choice | — | F-clamp, Quick clamp, Bench vise, Corner clamp | no | 0 | 0 |  |
+| Kind of tool | `joinery-tool-kind` | single choice | — | Wood chisels, Hand plane, Rasps & files | no | 0 | 0 |  |
+| Kind of jack | `jack-kind` | single choice | — | Bottle jack, Trolley jack, Scissor jack, Axle stand | no | 0 | 0 |  |
+| Kind of device | `car-power-kind` | single choice | — | Jump starter, Car battery charger, Tyre inflator | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
 | Label | Key | Field type | Unit | Values | Suggestions | Subgroups | Filter in | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle | yes | 28 | 26 |  |
+| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC) | yes | 28 | 26 |  |
 | Steel grade | `material-grade` | single choice | — | St3, 25G2S, 35GS, AISI 201, AISI 304, AISI 430 | yes | 4 | 3 |  |
 | Composition | `composition` | single choice | — | Unreinforced, Reinforced, Fibreglass-reinforced, Aluminium-reinforced | no | 2 | 1 |  |
 | Mineral additives | `cement-additives` | single choice | — | None (D0), Up to 5% (D5), Up to 20% (D20) | no | 1 | 1 | Share of mineral additives as GOST 10178 marks it (D0 is none). |
@@ -45,8 +155,9 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Finish | `finish` | single choice | — | Matte, Semi-matte, Satin, Semi-gloss, Glossy, Polished, Lappato (semi-polished), Textured, Brushed | no | 9 | 9 |  |
 | Colour | `color` | single choice | — | White, Black, Grey, Beige, Brown, Red, Terracotta, Yellow, Orange, Green, Blue, Silver, Gold, Transparent, Natural, Multicolour | yes | 32 | 32 |  |
 | Wood species | `wood-species` | single choice | — | Pine, Spruce, Larch, Birch, Oak, Beech, Ash, Poplar, Walnut | yes | 6 | 6 |  |
-| Treatment | `wood-treatment` | single choice | — | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood) | no | 4 | 4 |  |
+| Treatment | `wood-treatment` | single choice | — | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood), Pressure-treated | no | 4 | 4 |  |
 | Base | `paint-base` | single choice | — | Acrylic (water-based), Latex (water-based), PVA (water-based), Alkyd, Oil, Epoxy, Polyurethane, Silicone, Silicate, Nitrocellulose | no | 5 | 5 |  |
+| Chemistry | `battery-chemistry` | single choice | — | Alkaline, Lithium, NiMH, Lithium-ion, AGM, Gel, LiFePO₄ | no | 0 | 0 |  |
 
 ## P3 Application & usage
 
@@ -158,6 +269,9 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Moisture content | `moisture-content` | number | % | — | no | 3 | 3 |  |
 | Packaging | `packaging-type` | single choice | — | Bag, Big bag, Bulk, Pallet, Bundle, Coil, Bucket, Can, Cartridge | no | 12 | 3 |  |
 | Lumber grade | `lumber-grade` | single choice | — | Select, Grade 1, Grade 2, Grade 3, Grade 4 | no | 3 | 2 | Grade as GOST 8486 names it. |
+| Working height | `working-height` | number | m | — | no | 0 | 0 |  |
+| Resolution | `camera-resolution` | single choice | — | 2 MP, 4 MP, 5 MP, 8 MP (4K) | no | 0 | 0 |  |
+| Battery size | `battery-size` | single choice | — | AA, AAA, C, D, 9V, CR2032, 18650 | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 

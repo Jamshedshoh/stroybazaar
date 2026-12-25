@@ -11,6 +11,7 @@ groups:
       - key: pressure-pipes
         n: [Water & heating pipes, Трубы для водоснабжения и отопления, Қубурҳо барои обтаъминкунӣ ва гармидиҳӣ]
         labels:
+          - { label: pressure-pipe-kind, req: recommended, filter: true }
           - { label: outside-diameter, req: recommended, filter: true }
           - { label: wall-thickness, req: recommended, filter: true }
           - { label: piece-length, req: recommended, filter: true }
@@ -26,6 +27,7 @@ groups:
       - key: drain-pipes
         n: [Drain & sewer pipes, Канализационные трубы, Қубурҳои канализатсия]
         labels:
+          - { label: drain-pipe-kind, req: recommended, filter: true }
           - { label: outside-diameter, req: required, filter: true }
           - { label: piece-length, req: recommended, filter: true }
           - { label: wall-thickness }
@@ -34,6 +36,7 @@ groups:
       - key: fittings
         n: [Pipe fittings, Фитинги, Фитингҳо]
         labels:
+          - { label: fitting-system, req: recommended, filter: true }
           - { label: fitting-type, req: required, filter: true }
           - { label: outside-diameter, req: recommended, filter: true }
           - { label: connection-type, req: recommended, filter: true, values: [socket-fusion, threaded, press-fit, compression, push-fit, socket-seal] }
@@ -44,6 +47,7 @@ groups:
       - key: pipe-accessories
         n: ["Pipe clips, insulation & thread sealing", "Крепёж и изоляция труб, уплотнение резьбы", "Маҳкамкунак ва изолятсияи қубур, зичкунандаи резба"]
         labels:
+          - { label: pipe-accessory-kind, req: recommended, filter: true }
           - { label: outside-diameter, req: recommended, filter: true }
           - { label: material, req: recommended, filter: true, values: [pp, steel, pe, mineral-wool, rubber] }
           - { label: thickness, req: recommended, filter: true }
@@ -59,6 +63,7 @@ groups:
         n: [Valves, Краны и запорная арматура, Кранҳо ва арматураи қулфкунанда]
         pass: true
         labels:
+          - { label: valve-kind, req: recommended, filter: true }
           - { label: connection-type, req: required, filter: true, values: [threaded, socket-fusion, press-fit, compression, flanged] }
           - { label: thread-size, req: conditional, when: { label: connection-type, value: threaded }, filter: true }
           - { label: nominal-diameter, filter: true }
@@ -74,6 +79,7 @@ groups:
       - key: toilets
         n: [Toilets, Унитазы и инсталляции, Унитазҳо ва инсталятсияҳо]
         labels:
+          - { label: toilet-kind, req: recommended, filter: true }
           - { label: mounting-type, req: recommended, filter: true, values: [floor, wall] }
           - { label: toilet-outlet, req: recommended, filter: true }
           - { label: material, req: recommended, values: [ceramic, stainless-steel, pp, polymer] }
@@ -86,6 +92,7 @@ groups:
       - key: sinks
         n: [Sinks & washbasins, Раковины и мойки, Дастшӯякҳо ва раковинаҳо]
         labels:
+          - { label: sink-kind, req: recommended, filter: true }
           - { label: length, req: recommended, filter: true }
           - { label: width, req: recommended, filter: true }
           - { label: color, filter: true }
@@ -96,6 +103,7 @@ groups:
       - key: bathtubs-showers
         n: [Bathtubs & showers, Ванны и душевые, Ваннаҳо ва душҳо]
         labels:
+          - { label: bath-shower-kind, req: recommended, filter: true }
           - { label: material, req: recommended, filter: true, values: [acrylic, cast-iron, steel, artificial-stone, ceramic, brass, stainless-steel, abs] }
           - { label: length, req: recommended, filter: true }
           - { label: width, req: recommended, filter: true }
@@ -105,6 +113,7 @@ groups:
       - key: taps-mixers
         n: [Taps & mixers, Смесители, Омехтакунакҳо]
         labels:
+          - { label: mixer-kind, req: recommended, filter: true }
           - { label: mixer-control, req: required, filter: true }
           - { label: material, req: recommended, filter: true, values: [brass, stainless-steel, zinc-alloy, abs] }
           - { label: coating, req: recommended, filter: true, values: [chrome-plated, nickel-plated, powder-coated] }
@@ -114,11 +123,30 @@ groups:
       - key: drains-connectors
         n: ["Siphons, drains & connectors", "Сифоны, трапы и подводка", "Сифонҳо, трапҳо ва шлангҳо"]
         labels:
+          - { label: drain-connector-kind, req: recommended, filter: true }
           - { label: outside-diameter, req: recommended, filter: true }
           - { label: material, req: recommended, filter: true, values: [pp, brass, stainless-steel, pvc, nylon, aluminium] }
           - { label: length, req: recommended, filter: true }
           - { label: thread-size, req: recommended, filter: true }
           - { label: fluid-compatibility, req: recommended, filter: true, values: [cold-water, hot-water, gas] }
+      - key: bidets
+        n: [Bidets, Биде, Биде]
+        batch: 2
+        labels:
+          - { label: mounting-type, req: recommended, filter: true, values: [floor, wall] }
+          - { label: material, req: recommended, values: [ceramic] }
+          - { label: color, filter: true, values: [white, black, beige, gray] }
+          - { label: length }
+          - { label: width }
+          - { label: height }
+      - key: plumbing-repair-parts
+        n: [Plumbing repair parts, Ремкомплекты и запчасти, Қисмҳои эҳтиётии сантехникӣ]
+        batch: 2
+        labels:
+          - { label: repair-part-kind, req: recommended, filter: true }
+          - { label: diameter, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: material, values: [brass, rubber, pp, ceramic, stainless-steel] }
 
   - key: water-heating-pumps
     n: ["Water heaters, pumps & tanks", "Водонагреватели, насосы и баки", "Обгармкунакҳо, насосҳо ва бакҳо"]
@@ -127,6 +155,7 @@ groups:
       - key: water-heaters
         n: [Water heaters, Водонагреватели, Обгармкунакҳо]
         labels:
+          - { label: water-heater-kind, req: recommended, filter: true }
           - { label: capacity, req: recommended, filter: true }
           - { label: power, req: recommended, filter: true }
           - { label: voltage }
@@ -137,6 +166,7 @@ groups:
       - key: pumps
         n: [Water pumps, Насосы для воды, Насосҳои об]
         labels:
+          - { label: pump-kind, req: recommended, filter: true }
           - { label: power, req: recommended, filter: true }
           - { label: head, req: recommended, filter: true }
           - { label: flow-rate, req: recommended, filter: true }
@@ -148,6 +178,7 @@ groups:
       - key: water-tanks
         n: [Tanks & septic tanks, Баки и септики, Бакҳо ва септикҳо]
         labels:
+          - { label: tank-kind, req: recommended, filter: true }
           - { label: capacity, req: required, filter: true }
           - { label: material, req: recommended, filter: true, values: [pe, stainless-steel, steel, concrete] }
           - { label: installation-location, filter: true, values: [indoor, outdoor, underground] }
@@ -162,8 +193,54 @@ groups:
         n: [Water filters, Фильтры для воды, Филтрҳои об]
         pass: true
         labels:
+          - { label: water-filter-kind, req: recommended, filter: true }
           - { label: thread-size, req: recommended, filter: true }
           - { label: flow-rate }
+
+  - key: irrigation
+    n: [Watering & irrigation, Полив и орошение, Обёрӣ]
+    icon: droplets
+    batch: 2
+    subgroups:
+      - key: garden-hoses
+        n: [Garden hoses & connectors, Поливочные шланги и соединители, Шлангҳои обёрӣ ва пайвасткунакҳо]
+        labels:
+          - { label: hose-kind, req: recommended, filter: true }
+          - { label: diameter, req: recommended, filter: true }
+          - { label: roll-length, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pvc, rubber, pe] }
+      - key: drip-irrigation
+        n: [Drip irrigation, Капельный полив, Обёрии қатрагӣ]
+        labels:
+          - { label: drip-kind, req: recommended, filter: true }
+          - { label: diameter, filter: true }
+          - { label: roll-length, filter: true }
+          - { label: flow-rate }
+      - key: sprinklers
+        n: [Sprinklers & timers, Дождеватели и таймеры, Боронпошакҳо ва таймерҳо]
+        labels:
+          - { label: sprinkler-kind, req: recommended, filter: true }
+          - { label: thread-size, filter: true }
+
+  - key: plumbing-tools
+    n: [Plumbing tools, Сантехнический инструмент, Асбобҳои сантехникӣ]
+    icon: wrench
+    batch: 2
+    subgroups:
+      - key: pipe-welders
+        n: [Pipe welders, Аппараты для сварки труб, Дастгоҳҳои кафшери қубур]
+        labels:
+          - { label: power, req: required, filter: true }
+          - { label: configuration, filter: true, values: [single, kit] }
+          - { label: max-temperature }
+          - { label: tool-class, filter: true }
+      - key: drain-cleaning
+        n: [Drain augers & plungers, Тросы и вантузы, Тросҳо ва вантузҳо]
+        labels:
+          - { label: drain-tool-kind, req: recommended, filter: true }
+          - { label: roll-length }
+          - { label: diameter }
+      - { shortcut: wrenches-pliers, key: plumbing-wrenches, n: [Pipe wrenches & keys, Трубные и разводные ключи, Калидҳои қубур ва танзимшаванда] }
 
   - key: plumbing-other
     n: [Other plumbing, Другая сантехника, Дигар сантехника]

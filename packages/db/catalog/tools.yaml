@@ -22,6 +22,7 @@ groups:
       - key: drills-drivers
         n: [Drills & drivers, Дрели и шуруповёрты, Пармаҳо ва шуруппечакҳо]
         labels:
+          - { label: drill-driver-kind, req: recommended, filter: true }
           - { label: speed }
           - { label: torque, req: recommended, filter: true }
           - { label: chuck-type, req: recommended, filter: true, values: [keyless, keyed, sds-plus, sds-max, hex] }
@@ -29,23 +30,32 @@ groups:
       - key: grinders-sanders
         n: [Grinders & sanders, Шлифовальные машины, Мошинҳои суфтакунӣ]
         labels:
+          - { label: grinder-kind, req: recommended, filter: true }
           - { label: speed }
           - { label: disc-diameter, req: recommended, filter: true }
           - { label: width, req: recommended, filter: true }
       - key: power-saws
         n: [Power saws, Электропилы, Арраҳои барқӣ]
         labels:
+          - { label: power-saw-kind, req: recommended, filter: true }
           - { label: power-source, req: required, filter: true, values: [corded, cordless, petrol] }
           - { label: cutting-depth, req: recommended, filter: true }
           - { label: disc-diameter, req: recommended, filter: true }
       - key: specialty-power-tools
         n: [Other power tools, Другой электроинструмент, Дигар асбобҳои барқӣ]
         labels:
+          - { label: power-tool-kind, req: recommended, filter: true }
           - { label: power-source, req: required, filter: true, values: [corded, cordless, pneumatic] }
           - { label: max-temperature, req: recommended, filter: true }
           - { label: width, req: recommended, filter: true }
           - { label: speed }
           - { label: length, req: recommended, filter: true }
+      - key: wet-dry-vacuums
+        n: [Wet/dry vacuums, Строительные пылесосы, Чангкашакҳои сохтмонӣ]
+        batch: 2
+        labels:
+          - { label: capacity, req: recommended, filter: true }
+          - { label: cord-length }
 
   - key: hand-tools
     n: [Hand tools, Ручной инструмент, Асбобҳои дастӣ]
@@ -54,28 +64,35 @@ groups:
       - key: striking-tools
         n: [Hammers & striking tools, Молотки и ударный инструмент, Болғаҳо ва асбобҳои зарбӣ]
         labels:
+          - { label: striking-tool-kind, req: recommended, filter: true }
           - { label: unit-weight, req: recommended, filter: true }
           - { label: length, req: recommended, filter: true }
           - { label: material, req: recommended, filter: true, values: [rubber, wood] }
       - key: wrenches-pliers
         n: ["Wrenches, screwdrivers & pliers", "Ключи, отвёртки и пассатижи", "Калидҳо, мурваттобҳо ва анбӯрҳо"]
         labels:
+          - { label: hand-tool-kind, req: recommended, filter: true }
           - { label: configuration, req: recommended, filter: true, values: [single, set] }
           - { label: jaw-size, req: recommended, filter: true }
           - { label: length, req: recommended, filter: true }
       - key: cutting-hand-tools
         n: [Hand saws & cutting tools, Ножовки и режущий инструмент, Арраҳои дастӣ ва асбобҳои буранда]
         labels:
+          - { label: cutting-tool-kind, req: recommended, filter: true }
           - { label: length, req: recommended, filter: true }
           - { label: outside-diameter, req: recommended, filter: true }
       - key: masonry-plastering-tools
         n: [Masonry & plastering tools, Инструмент для кладки и штукатурки, Асбобҳои девормонӣ ва андова]
         labels:
+          - { label: masonry-tool-kind, req: recommended, filter: true }
           - { label: width, req: recommended, filter: true }
           - { label: material, filter: true, values: [steel, stainless-steel, polymer] }
           - { label: length, req: recommended, filter: true }
           - { label: power-source, req: recommended, filter: true, values: [manual, corded] }
-      - { key: tool-kits, n: [Tool kits, Наборы инструментов, Маҷмӯаҳои асбобҳо] }
+      - key: tool-kits
+        n: [Tool kits & staplers, Наборы инструментов и степлеры, Маҷмӯаҳои асбобҳо ва степлерҳо]
+        labels:
+          - { label: tool-kit-kind, req: recommended, filter: true }
 
   - key: measuring-layout
     n: [Measuring & layout tools, Измерительный инструмент, Асбобҳои ченкунӣ]
@@ -85,6 +102,7 @@ groups:
         n: [Measuring & layout tools, Измерительный инструмент, Асбобҳои ченкунӣ]
         pass: true
         labels:
+          - { label: measuring-tool-kind, req: recommended, filter: true }
           - { label: measuring-range, req: recommended, filter: true }
           - { label: width }
           - { label: length, req: recommended, filter: true }
@@ -100,6 +118,7 @@ groups:
       - key: discs-blades
         n: [Discs & saw blades, Диски и пильные полотна, Дискҳо ва тиғҳои арра]
         labels:
+          - { label: disc-blade-kind, req: recommended, filter: true }
           - { label: disc-diameter, req: recommended, filter: true }
           - { label: thickness, filter: true }
           - { label: surface-compatibility, req: required, filter: true, values: [metal, concrete, brick, tile, wood, glass, plastic] }
@@ -110,6 +129,7 @@ groups:
       - key: drill-bits
         n: [Drill bits & chisels, "Свёрла, буры и зубила", "Пармаҳо, буруҳо ва исканаҳо"]
         labels:
+          - { label: bit-kind, req: recommended, filter: true }
           - { label: diameter, req: recommended, filter: true }
           - { label: length, req: recommended, filter: true }
           - { label: chuck-type, req: recommended, filter: true }
@@ -125,6 +145,7 @@ groups:
       - key: batteries-chargers
         n: [Batteries & chargers, Аккумуляторы и зарядные устройства, Аккумуляторҳо ва барқгиракҳо]
         labels:
+          - { label: tool-battery-kind, req: recommended, filter: true }
           - { label: voltage, req: required, filter: true }
           - { label: battery-platform, req: recommended }
           - { label: battery-capacity, req: recommended, filter: true }
@@ -136,6 +157,7 @@ groups:
       - key: site-machines
         n: ["Mixers, compactors & compressors", "Бетономешалки, виброплиты и компрессоры", "Бетономиксерҳо, виброплитаҳо ва компрессорҳо"]
         labels:
+          - { label: site-machine-kind, req: recommended, filter: true }
           - { label: power, req: recommended, filter: true }
           - { label: model }
           - { label: capacity, req: recommended, filter: true }
@@ -148,6 +170,7 @@ groups:
       - key: wheelbarrows-ladders
         n: [Wheelbarrows & ladders, Тачки и лестницы, Аробачаҳо ва нардбонҳо]
         labels:
+          - { label: site-equipment-kind, req: recommended, filter: true }
           - { label: load-capacity, req: recommended, filter: true }
           - { label: capacity, req: recommended, filter: true }
           - { label: steps, req: recommended, filter: true }
@@ -162,10 +185,56 @@ groups:
         n: [Tool storage, Хранение инструмента, Нигоҳдории асбобҳо]
         pass: true
         labels:
+          - { label: tool-storage-kind, req: recommended, filter: true }
           - { label: length, req: recommended, filter: true }
           - { label: width }
           - { label: height }
           - { label: material, req: recommended, filter: true, values: [pp, abs, steel, aluminium, polyester, nylon] }
+
+  - key: woodworking
+    n: [Woodworking tools, Столярный инструмент, Асбобҳои дуредгарӣ]
+    icon: axe
+    batch: 2
+    subgroups:
+      - key: woodworking-machines
+        n: [Woodworking machines, Деревообрабатывающие станки, Дастгоҳҳои коркарди чӯб]
+        labels:
+          - { label: woodworking-machine-kind, req: recommended, filter: true }
+          - { label: power, req: required, filter: true }
+          - { label: phase, filter: true }
+          - { label: disc-diameter }
+          - { label: cutting-depth }
+          - { label: unit-weight }
+      - key: clamps-vises
+        n: [Clamps & vises, Струбцины и тиски, Қисқичҳо ва гиребонҳо]
+        labels:
+          - { label: clamp-kind, req: recommended, filter: true }
+          - { label: length, filter: true }
+      - key: chisels-planes
+        n: [Chisels & planes, Стамески и рубанки, Исканаҳо ва рандаҳо]
+        labels:
+          - { label: joinery-tool-kind, req: recommended, filter: true }
+          - { label: width }
+          - { label: configuration, filter: true, values: [single, set] }
+
+  - key: automotive
+    n: [Automotive tools, Автоинструмент, Асбобҳои автомобилӣ]
+    icon: car
+    batch: 2
+    subgroups:
+      - key: jacks-stands
+        n: [Jacks & axle stands, Домкраты и подставки, Домкратҳо ва поягҳо]
+        labels:
+          - { label: jack-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: required, filter: true }
+          - { label: height }
+      - key: car-power
+        n: [Jump starters & chargers, Пуско-зарядные устройства, Дастгоҳҳои оғоз ва барқгиракҳо]
+        labels:
+          - { label: car-power-kind, req: recommended, filter: true }
+          - { label: voltage, filter: true }
+          - { label: current }
+          - { label: battery-capacity }
 
   - key: tools-other
     n: [Other tools, Другой инструмент, Дигар асбобҳо]

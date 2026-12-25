@@ -8,6 +8,7 @@ Cement · Цемент · Семент
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of cement | recommended | single choice | Portland cement, White cement, Sulfate-resisting cement | Both |
 | P1 | Cement grade | required | single choice | M300, M400, M500, M550, M600 | Both |
 | P1 | Cement type | recommended | single choice | CEM I Portland cement, CEM II Portland-composite cement, CEM III Blast-furnace cement, CEM IV Pozzolanic cement, CEM V Composite cement | Both |
 | P1 | Strength class | recommended | single choice | 32.5N, 32.5R, 42.5N, 42.5R, 52.5N, 52.5R | Both |
@@ -26,6 +27,7 @@ Lime & gypsum · Известь и гипс · Оҳак ва гаҷ
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Lime or gypsum | recommended | single choice | Building lime, Building gypsum (ganch) | Both |
 | P1 | Product form | recommended | single choice | Powder, Lump, Paste | Both |
 | P3 | Application | recommended | multiple choice | Plastering, Masonry, General construction | Listing |
 | P4 | Initial setting time | recommended | number, min | — | Listing |
@@ -39,6 +41,7 @@ Ready-mixed concrete & mortar · Товарный бетон и раствор �
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Concrete or mortar | recommended | single choice | Ready-mixed concrete, Ready-mixed mortar | Both |
 | P1 | Concrete or mortar grade | required | single choice | M100 (B7.5), M150 (B12.5), M200 (B15), M250 (B20), M300 (B22.5), M350 (B25), M400 (B30), M50, M75 | Both |
 | P3 | Application | recommended | multiple choice | Foundation, Concrete work, Load-bearing structures, Floor screed, Paving, Masonry, Plastering | Listing |
 | P4 | Workability (slump class) | recommended | single choice | P1, P2, P3, P4, P5 | Both |
@@ -51,6 +54,7 @@ Concrete products · Бетонные и железобетонные издел
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of concrete product | recommended | single choice | Paving slab, Kerb stone, Foundation block, Hollow-core floor slab, Concrete well ring | Both |
 | P1 | Concrete or mortar grade | recommended | single choice | M100 (B7.5), M150 (B12.5), M200 (B15), M250 (B20) | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
 | P3 | Application | recommended | multiple choice | Paving, Landscaping | Listing |
@@ -69,6 +73,7 @@ Concrete admixtures · Добавки для бетона · Иловаҳо ба
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of admixture | recommended | single choice | Plasticizer, Anti-freeze admixture, Hardening accelerator | Both |
 | P1 | Product form | recommended | single choice | Liquid, Powder | Both |
 | P4 | Lowest application temperature | recommended | number, °C | — | Both |
 | P5 | Volume | optional | number, L | — | Listing |
@@ -81,6 +86,7 @@ Bricks · Кирпич · Хишт
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of brick | recommended | single choice | Ceramic common brick, Ceramic facing brick, Sand-lime brick, Fire brick | Both |
 | P1 | Structure | recommended | single choice | Solid, Hollow | Both |
 | P2 | Colour | recommended | single choice | Red, Terracotta, Brown, Beige, Yellow, White, Grey, Black | Both |
 | P2 | Finish | optional | single choice | Matte, Glossy, Textured | Both |
@@ -101,6 +107,7 @@ Blocks · Блоки · Блокҳо
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of block | recommended | single choice | Aerated concrete block, Expanded-clay concrete block, Concrete block (cinder block), Ceramic block, Gypsum partition block | Both |
 | P1 | Structure | recommended | single choice | Solid, Hollow | Both |
 | P4 | Strength grade | recommended | single choice | M75, M100, M125, M150, M175, M200, M250, M300 | Both |
 | P4 | Frost resistance grade | optional | single choice | F25, F35, F50, F75, F100, F150, F200, F300 | Both |
@@ -120,6 +127,7 @@ Natural stone · Природный камень · Санги табиӣ
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of stone | recommended | single choice | Rubble stone, Facing stone | Both |
 | P2 | Material | recommended | single choice | Travertine, Marble, Granite, Limestone, Natural stone | Both |
 | P2 | Finish | recommended | single choice | Polished, Matte, Textured | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
@@ -137,6 +145,7 @@ Rebar · Арматура · Арматура
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of rebar | recommended | single choice | Deformed rebar, Smooth rebar, Composite (fibreglass) rebar | Both |
 | P1 | Rebar class | recommended | single choice | A300 (A-II), A400 (A-III), A500, A500C, A600, A240 (A-I) | Both |
 | P2 | Steel grade | optional | single choice | St3, 25G2S, 35GS | Both |
 | P2 | Material | recommended | single choice | Fibreglass | Listing |
@@ -151,6 +160,7 @@ Wire & mesh · Проволока и сетка · Сим ва тӯр
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Wire or mesh | recommended | single choice | Binding wire, Wire rod, Welded mesh, Chain-link mesh | Both |
 | P1 | Product form | recommended | single choice | Sheet, Roll | Both |
 | P2 | Coating | recommended | single choice | Uncoated, Galvanized, Polymer-coated | Both |
 | P2 | Steel grade | optional | single choice | St3 | Listing |
@@ -170,6 +180,7 @@ Rolled steel · Металлопрокат · Металлопрокат
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of rolled steel | recommended | single choice | Steel angle, Steel channel, Steel I-beam, Steel profile tube, Steel sheet | Both |
 | P2 | Steel grade | optional | single choice | St3 | Both |
 | P2 | Coating | optional | single choice | Uncoated, Galvanized, Painted | Both |
 | P5 | Piece length | recommended | number, m | — | Both |
@@ -186,6 +197,7 @@ Gypsum & cement boards · Гипсокартон и цементные плит�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of board | recommended | single choice | Gypsum board, Cement board | Both |
 | P1 | Board type | recommended | single choice | Standard (GKL), Moisture-resistant (GKLV), Fire-resistant (GKLO), Moisture- and fire-resistant (GKLVO) | Both |
 | P3 | Application | optional | multiple choice | Wall, Floor, Facade | Listing |
 | P5 | Thickness | required | number, mm | — | Both |
@@ -200,6 +212,7 @@ Drywall profiles & accessories · Профили и комплектующие �
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Profile or accessory | recommended | single choice | Drywall metal profile, Joint tape, Direct hanger | Both |
 | P1 | Profile type | recommended | single choice | CD (ceiling), UD (ceiling track), CW (wall stud), UW (wall track) | Both |
 | P2 | Coating | optional | single choice | Galvanized | Listing |
 | P2 | Material | recommended | single choice | Fibreglass, Paper | Both |
@@ -215,6 +228,7 @@ Plasters & fillers · Штукатурки и шпаклёвки · Андова
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Plaster or filler | recommended | single choice | Gypsum plaster, Cement plaster, Wall filler (putty) | Both |
 | P1 | Filler coat | recommended | single choice | Base coat, Finishing coat, Universal | Both |
 | P1 | Product form | recommended | single choice | Powder, Paste | Both |
 | P2 | Colour | optional | single choice | White, Grey | Both |
@@ -233,6 +247,7 @@ Insulation · Теплоизоляция · Гармигоҳдорӣ
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of insulation | recommended | single choice | Stone wool insulation, Glass wool insulation, Expanded polystyrene board, Extruded polystyrene board, Foil-faced foam insulation | Both |
 | P1 | Product form | recommended | single choice | Roll, Board | Both |
 | P3 | Application | recommended | multiple choice | Wall, Facade, Roofing, Floor, Ceiling, Insulation | Both |
 | P4 | Density | recommended | number, kg/m³ | — | Both |
@@ -250,6 +265,7 @@ Roofing sheets · Листовая кровля · Бомпӯшии варақӣ
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of roofing sheet | recommended | single choice | Metal roof tile, Profiled steel sheet, Fibre-cement slate, Cellular polycarbonate, Solid polycarbonate, Bitumen corrugated sheet | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
 | P2 | Coating | recommended | single choice | Polymer-coated, Galvanized | Both |
 | P3 | Installation method | optional | multiple choice | Mechanical fastening | Listing |
@@ -277,6 +293,7 @@ Gutters & roof accessories · Водостоки и комплектующие �
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of roof accessory | recommended | single choice | Gutters & downpipes, Roof underlay membrane | Both |
 | P2 | Material | recommended | single choice | PVC, Steel | Both |
 | P2 | Colour | optional | single choice | White, Brown, Grey, Red, Green, Black | Both |
 | P5 | Width | optional | number, mm | — | Listing |
@@ -289,6 +306,7 @@ Siding & facades · Сайдинг и фасады · Сайдинг ва нам
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of cladding | recommended | single choice | Vinyl siding, Metal siding, Aluminium composite panel, Facade panel | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
 | P2 | Coating | recommended | single choice | Polymer-coated, Galvanized | Listing |
 | P2 | Material | recommended | single choice | Fibre cement, PVC, Steel | Both |
@@ -303,6 +321,7 @@ Waterproofing · Гидроизоляция · Гидроизолятсия
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of waterproofing | recommended | single choice | Bitumen roll membrane, Coating waterproofing, Penetrating waterproofing, Polyethylene film | Both |
 | P2 | Composition | optional | single choice | Reinforced, Fibreglass-reinforced | Listing |
 | P2 | Material | recommended | single choice | Bitumen, Cement, Polyurethane, Polymer | Both |
 | P3 | Application | recommended | multiple choice | Waterproofing, Foundation, Roofing, Floor, Wall | Both |
@@ -322,6 +341,7 @@ Dry mixes · Сухие смеси · Омехтаҳои хушк
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of dry mix | recommended | single choice | Tile adhesive, Block adhesive, Masonry mortar mix, Sand-concrete mix, Self-levelling floor compound, Floor screed mix, Tile grout | Both |
 | P1 | Concrete or mortar grade | recommended | single choice | M75, M100 (B7.5), M150 (B12.5), M200 (B15), M300 (B22.5), M400 (B30) | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
 | P3 | Where it is used | optional | single choice | Indoor, Outdoor, Indoor and outdoor | Both |
@@ -340,6 +360,7 @@ Sealants & foams · Герметики и монтажная пена · Гер�
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Sealant or foam | recommended | single choice | Silicone sealant, Acrylic sealant, Polyurethane foam | Both |
 | P2 | Colour | recommended | single choice | Transparent, White, Grey, Black, Beige, Brown | Both |
 | P3 | Where it is used | optional | single choice | Indoor, Outdoor, Indoor and outdoor | Both |
 | P3 | Conditions of use | optional | multiple choice | General purpose, Wet and humid rooms | Both |
@@ -355,6 +376,7 @@ Construction adhesives · Монтажные клеи · Ширешҳои мон
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of adhesive | recommended | single choice | Assembly adhesive (liquid nails), PVA glue, Foam adhesive | Both |
 | P3 | Suitable surfaces | recommended | multiple choice | Concrete, Brick, Wood, Metal, Drywall, Tile, Glass, Plastic, Plaster | Both |
 | P3 | Application method | optional | multiple choice | Gun | Listing |
 | P3 | Application | optional | multiple choice | Insulation, Facade | Listing |
@@ -368,6 +390,7 @@ Sand, gravel & aggregates · Песок, щебень и сыпучие мате
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
+| P1 | Kind of aggregate | recommended | single choice | Building sand, Crushed stone, Sand and gravel mix, Expanded clay | Both |
 | P4 | Density | optional | number, kg/m³ | — | Listing |
 | P5 | Packaging | recommended | single choice | Bulk, Bag, Big bag | Both |
 | P5 | Package weight | conditional: when Packaging is Bag | number, kg | — | Listing |

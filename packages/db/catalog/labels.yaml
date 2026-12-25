@@ -251,6 +251,989 @@ labels:
       - { key: red, n: [Red, Красный, Сурх] }
       - { key: green, n: [Green, Зелёный, Сабз] }
 
+  # ---- P1 Kinds: what a product is within its subgroup (one label per subgroup that holds several kinds)
+  - key: cement-kind
+    family: P1
+    type: single
+    n: [Kind of cement, Вид цемента, Навъи семент]
+    values:
+      - { key: portland-cement, n: [Portland cement, Портландцемент, Сементи портланд] }
+      - { key: white-cement, n: [White cement, Белый цемент, Сементи сафед] }
+      - { key: sulfate-resisting-cement, n: [Sulfate-resisting cement, Сульфатостойкий цемент, Сементи ба сулфат тобовар] }
+  - key: binder-kind
+    family: P1
+    type: single
+    n: [Lime or gypsum, Известь или гипс, Оҳак ё гаҷ]
+    values:
+      - { key: building-lime, n: [Building lime, Известь строительная, Оҳаки сохтмонӣ] }
+      - { key: building-gypsum, n: [Building gypsum (ganch), Строительный гипс (ганч), Гаҷи сохтмонӣ] }
+  - key: ready-mix-kind
+    family: P1
+    type: single
+    n: [Concrete or mortar, Бетон или раствор, Бетон ё маҳлул]
+    values:
+      - { key: ready-mix-concrete, n: [Ready-mixed concrete, Товарный бетон, Бетони тайёр] }
+      - { key: ready-mix-mortar, n: [Ready-mixed mortar, Строительный раствор, Маҳлули сохтмонӣ] }
+  - key: concrete-product-kind
+    family: P1
+    type: single
+    n: [Kind of concrete product, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: paving-slab, n: [Paving slab, Тротуарная плитка, Сафоли пиёдагард] }
+      - { key: kerb-stone, n: [Kerb stone, Бордюрный камень, Санги ҳошия] }
+      - { key: foundation-block, n: [Foundation block, Фундаментный блок (ФБС), Блоки таҳкурсӣ (ФБС)] }
+      - { key: hollow-core-slab, n: [Hollow-core floor slab, Плита перекрытия пустотная, Плитаи болопӯши ковок] }
+      - { key: concrete-ring, n: [Concrete well ring, Колодезное бетонное кольцо, Ҳалқаи бетонии чоҳ] }
+  - key: admixture-kind
+    family: P1
+    type: single
+    n: [Kind of admixture, Вид добавки, Навъи илова]
+    values:
+      - { key: plasticizer, n: [Plasticizer, Пластификатор, Пластификатор] }
+      - { key: antifreeze-admixture, n: [Anti-freeze admixture, Противоморозная добавка, Иловаи зидди сармо] }
+      - { key: hardening-accelerator, n: [Hardening accelerator, Ускоритель твердения, Тезонандаи сахтшавӣ] }
+  - key: brick-kind
+    family: P1
+    type: single
+    n: [Kind of brick, Вид кирпича, Навъи хишт]
+    values:
+      - { key: ceramic-common-brick, n: [Ceramic common brick, Кирпич керамический рядовой, Хишти пухтаи оддӣ] }
+      - { key: ceramic-facing-brick, n: [Ceramic facing brick, Кирпич керамический облицовочный, Хишти пухтаи рӯйкаш] }
+      - { key: sand-lime-brick, n: [Sand-lime brick, Силикатный кирпич, Хишти силикатӣ] }
+      - { key: fire-brick, n: [Fire brick, Шамотный кирпич, Хишти шамотӣ] }
+  - key: block-kind
+    family: P1
+    type: single
+    n: [Kind of block, Вид блока, Навъи блок]
+    values:
+      - { key: aerated-concrete-block, n: [Aerated concrete block, Газобетонный блок, Блоки газобетонӣ] }
+      - { key: expanded-clay-block, n: [Expanded-clay concrete block, Керамзитобетонный блок, Блоки керамзитобетонӣ] }
+      - { key: concrete-block, n: [Concrete block (cinder block), Бетонный блок (шлакоблок), Блоки бетонӣ (шлакоблок)] }
+      - { key: ceramic-block, n: [Ceramic block, Керамический блок, Блоки сафолӣ] }
+      - { key: gypsum-partition-block, n: [Gypsum partition block, Пазогребневая гипсовая плита, Плитаи гаҷии паздор] }
+  - key: stone-kind
+    family: P1
+    type: single
+    n: [Kind of stone, Вид камня, Навъи санг]
+    values:
+      - { key: rubble-stone, n: [Rubble stone, Бутовый камень, Санги бут] }
+      - { key: facing-stone, n: [Facing stone, Облицовочный камень, Санги рӯйкаш] }
+  - key: rebar-kind
+    family: P1
+    type: single
+    n: [Kind of rebar, Вид арматуры, Навъи арматура]
+    values:
+      - { key: deformed-rebar, n: [Deformed rebar, Арматура рифлёная (периодического профиля), Арматураи рахдор] }
+      - { key: smooth-rebar, n: [Smooth rebar, Арматура гладкая, Арматураи ҳамвор] }
+      - { key: composite-rebar, n: [Composite (fibreglass) rebar, Композитная (стеклопластиковая) арматура, Арматураи композитӣ (шишапластикӣ)] }
+  - key: wire-mesh-kind
+    family: P1
+    type: single
+    n: [Wire or mesh, Проволока или сетка, Сим ё тӯр]
+    values:
+      - { key: binding-wire, n: [Binding wire, Вязальная проволока, Сими бастан] }
+      - { key: wire-rod, n: [Wire rod, Катанка, Катанка] }
+      - { key: welded-mesh, n: [Welded mesh, Сварная сетка, Тӯри кафшершуда] }
+      - { key: chain-link-mesh, n: [Chain-link mesh, Сетка-рабица, Тӯри рабитса] }
+  - key: rolled-steel-kind
+    family: P1
+    type: single
+    n: [Kind of rolled steel, Вид металлопроката, Навъи металлопрокат]
+    values:
+      - { key: steel-angle, n: [Steel angle, Уголок стальной, Кунҷаки пӯлодӣ] }
+      - { key: steel-channel, n: [Steel channel, Швеллер, Швеллер] }
+      - { key: steel-beam, n: [Steel I-beam, Двутавровая балка, Балкаи дутавра] }
+      - { key: profile-tube, n: [Steel profile tube, Профильная труба, Қубури профилӣ] }
+      - { key: steel-sheet, n: [Steel sheet, Стальной лист, Варақи пӯлодӣ] }
+  - key: building-board-kind
+    family: P1
+    type: single
+    n: [Kind of board, Вид листа, Навъи варақ]
+    values:
+      - { key: gypsum-board, n: [Gypsum board, Гипсокартонный лист (ГКЛ), Варақи гипсокартон (ГКЛ)] }
+      - { key: cement-board, n: [Cement board, Цементная плита (аквапанель), Плитаи сементӣ] }
+  - key: drywall-item-kind
+    family: P1
+    type: single
+    n: [Profile or accessory, Профиль или комплектующие, Профил ё лавозимот]
+    values:
+      - { key: drywall-profile, n: [Drywall metal profile, Профиль для гипсокартона, Профили металлӣ барои гипсокартон] }
+      - { key: joint-tape, n: [Joint tape, Лента для швов (серпянка), Лентаи дарзҳо (серпянка)] }
+      - { key: direct-hanger, n: [Direct hanger, Прямой подвес, Овезаки рост] }
+  - key: plaster-kind
+    family: P1
+    type: single
+    n: [Plaster or filler, Штукатурка или шпаклёвка, Андова ё шпаклёвка]
+    values:
+      - { key: gypsum-plaster, n: [Gypsum plaster, Гипсовая штукатурка, Андоваи гаҷӣ] }
+      - { key: cement-plaster, n: [Cement plaster, Цементная штукатурка, Андоваи сементӣ] }
+      - { key: wall-filler, n: [Wall filler (putty), Шпаклёвка, Шпаклёвка] }
+  - key: insulation-kind
+    family: P1
+    type: single
+    n: [Kind of insulation, Вид утеплителя, Навъи гармигоҳдорӣ]
+    values:
+      - { key: stone-wool, n: [Stone wool insulation, Минеральная (каменная) вата, Пахтаи минералӣ] }
+      - { key: glass-wool, n: [Glass wool insulation, Стекловата, Пахтаи шишагӣ] }
+      - { key: eps-board, n: [Expanded polystyrene board, Пенопласт (ППС), Пенопласт] }
+      - { key: xps-board, n: [Extruded polystyrene board, Экструдированный пенополистирол (XPS), Пенополистироли экструдӣ (XPS)] }
+      - { key: foil-foam-insulation, n: [Foil-faced foam insulation, Вспененная фольгированная изоляция, Изолятсияи кафкии фолгадор] }
+  - key: roof-sheet-kind
+    family: P1
+    type: single
+    n: [Kind of roofing sheet, Вид кровельного листа, Навъи варақи бом]
+    values:
+      - { key: metal-roof-tile, n: [Metal roof tile, Металлочерепица, Металлочерепитса] }
+      - { key: profiled-sheet, n: [Profiled steel sheet, Профнастил, Профнастил] }
+      - { key: fibre-cement-slate, n: [Fibre-cement slate, Шифер, Шифер] }
+      - { key: cellular-polycarbonate, n: [Cellular polycarbonate, Сотовый поликарбонат, Поликарбонати сотадор] }
+      - { key: solid-polycarbonate, n: [Solid polycarbonate, Монолитный поликарбонат, Поликарбонати яклухт] }
+      - { key: bitumen-corrugated-sheet, n: [Bitumen corrugated sheet, Битумный волнистый лист (ондулин), Варақи мавҷдори битумӣ (ондулин)] }
+  - key: roof-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of roof accessory, Вид комплектующих, Навъи лавозимот]
+    values:
+      - { key: gutter-system, n: ["Gutters & downpipes", Водосточная система, Новадон] }
+      - { key: roof-membrane, n: [Roof underlay membrane, Кровельная мембрана, Мембранаи зери бом] }
+  - key: cladding-kind
+    family: P1
+    type: single
+    n: [Kind of cladding, Вид облицовки, Навъи рӯйпӯши намо]
+    values:
+      - { key: vinyl-siding, n: [Vinyl siding, Виниловый сайдинг, Сайдинги винилӣ] }
+      - { key: metal-siding, n: [Metal siding, Металлический сайдинг, Сайдинги металлӣ] }
+      - { key: acp-panel, n: [Aluminium composite panel, Алюминиевая композитная панель, Панели композитии алюминӣ] }
+      - { key: facade-panel, n: [Facade panel, Фасадная панель, Панели намо] }
+  - key: waterproofing-kind
+    family: P1
+    type: single
+    n: [Kind of waterproofing, Вид гидроизоляции, Навъи гидроизолятсия]
+    values:
+      - { key: bitumen-roll, n: [Bitumen roll membrane, Рулонная битумная гидроизоляция, Гидроизолятсияи рулонии битумӣ] }
+      - { key: coating-waterproofing, n: [Coating waterproofing, Обмазочная гидроизоляция (мастика), Гидроизолятсияи молидашаванда] }
+      - { key: penetrating-waterproofing, n: [Penetrating waterproofing, Проникающая гидроизоляция, Гидроизолятсияи воридшаванда] }
+      - { key: polyethylene-film, n: [Polyethylene film, Плёнка полиэтиленовая, Плёнкаи полиэтиленӣ] }
+  - key: dry-mix-kind
+    family: P1
+    type: single
+    n: [Kind of dry mix, Вид смеси, Навъи омехта]
+    values:
+      - { key: tile-adhesive, n: [Tile adhesive, Плиточный клей, Ширеши сафол] }
+      - { key: block-adhesive, n: [Block adhesive, Клей для блоков, Ширеш барои блокҳо] }
+      - { key: masonry-mortar-mix, n: [Masonry mortar mix, Кладочная смесь, Омехтаи девор чидан] }
+      - { key: sand-concrete-mix, n: [Sand-concrete mix, Пескобетон, Қумбетон] }
+      - { key: self-levelling-floor, n: [Self-levelling floor compound, Наливной пол, Фарши худҳамворшаванда] }
+      - { key: floor-screed-mix, n: [Floor screed mix, Смесь для стяжки пола, Омехтаи стяжкаи фарш] }
+      - { key: tile-grout, n: [Tile grout, Затирка для швов, Пуркунандаи дарзҳо] }
+  - key: sealant-kind
+    family: P1
+    type: single
+    n: [Sealant or foam, Герметик или пена, Герметик ё кафк]
+    values:
+      - { key: silicone-sealant, n: [Silicone sealant, Силиконовый герметик, Герметики силиконӣ] }
+      - { key: acrylic-sealant, n: [Acrylic sealant, Акриловый герметик, Герметики акрилӣ] }
+      - { key: polyurethane-foam, n: [Polyurethane foam, Монтажная пена, Кафки монтажӣ] }
+  - key: adhesive-kind
+    family: P1
+    type: single
+    n: [Kind of adhesive, Вид клея, Навъи ширеш]
+    values:
+      - { key: assembly-adhesive, n: [Assembly adhesive (liquid nails), Монтажный клей (жидкие гвозди), Ширеши монтажӣ] }
+      - { key: pva-glue, n: [PVA glue, Клей ПВА, Ширеши ПВА] }
+      - { key: foam-adhesive, n: [Foam adhesive, Клей-пена, Ширеш-кафк] }
+  - key: aggregate-kind
+    family: P1
+    type: single
+    n: [Kind of aggregate, Вид материала, Навъи мавод]
+    values:
+      - { key: sand, n: [Building sand, Песок строительный, Қуми сохтмонӣ] }
+      - { key: crushed-stone, n: [Crushed stone, Щебень, Шағали майда (щебень)] }
+      - { key: gravel-sand-mix, n: [Sand and gravel mix, Песчано-гравийная смесь (ПГС), Омехтаи қуму шағал] }
+      - { key: expanded-clay, n: [Expanded clay, Керамзит, Керамзит] }
+  - key: sawn-timber-kind
+    family: P1
+    type: single
+    n: [Kind of sawn timber, Вид пиломатериала, Навъи тахта]
+    values:
+      - { key: edged-board, n: [Edged board, Доска обрезная, Тахтаи канордор] }
+      - { key: unedged-board, n: [Unedged board, Доска необрезная, Тахтаи беканор] }
+      - { key: timber-beam, n: [Timber beam, Брус, Брус (чӯби чорқирра)] }
+      - { key: batten, n: [Batten, Брусок, Брусок] }
+  - key: planed-timber-kind
+    family: P1
+    type: single
+    n: [Kind of planed timber, Вид строганого изделия, Навъи маҳсулоти рандашуда]
+    values:
+      - { key: tongue-groove-board, n: [Tongue-and-groove board, Доска шпунтованная, Тахтаи паздор] }
+      - { key: wood-lining, n: [Wood lining (clapboard), Вагонка, Вагонка] }
+      - { key: block-house, n: [Block house, Блок-хаус, Блок-хаус] }
+      - { key: wood-moulding, n: [Wooden mouldings, Погонаж (наличники и уголки), Погонаж] }
+  - key: wood-panel-kind
+    family: P1
+    type: single
+    n: [Kind of panel, Вид плиты, Навъи плита]
+    values:
+      - { key: plywood, n: [Plywood, Фанера, Фанер] }
+      - { key: osb, n: [OSB board, Плита OSB, Плитаи OSB] }
+      - { key: chipboard, n: [Chipboard, ДСП, ДСП] }
+      - { key: laminated-chipboard, n: [Laminated chipboard, ЛДСП, ЛДСП] }
+      - { key: mdf-board, n: [MDF board, Плита МДФ, Плитаи МДФ] }
+      - { key: hardboard, n: [Hardboard, ДВП (оргалит), ДВП (оргалит)] }
+      - { key: cement-particle-board, n: [Cement-bonded particle board, ЦСП, ЦСП] }
+  - key: decking-kind
+    family: P1
+    type: single
+    n: [Kind of decking, Вид настила, Навъи фарши террасӣ]
+    values:
+      - { key: composite-decking, n: [Composite decking (WPC), Террасная доска ДПК, Тахтаи террасии ДПК] }
+      - { key: wood-decking, n: [Wood decking, Террасная доска из дерева, Тахтаи террасии чӯбӣ] }
+  - key: drill-driver-kind
+    family: P1
+    type: single
+    n: [Kind of drill or driver, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: drill-driver, n: [Drill driver, Дрель-шуруповёрт, Парма-шуруппечак] }
+      - { key: impact-drill, n: [Impact drill, Ударная дрель, Пармаи зарбдор] }
+      - { key: rotary-hammer, n: [Rotary hammer, Перфоратор, Перфоратор] }
+      - { key: demolition-hammer, n: [Demolition hammer, Отбойный молоток, Болғаи шикананда] }
+      - { key: impact-driver, n: [Impact driver, Ударный шуруповёрт (импакт), Шуруппечаки зарбдор] }
+      - { key: impact-wrench, n: [Impact wrench, Гайковёрт, Гайкатобак] }
+      - { key: drill-mixer, n: [Mixer drill, Строительный миксер, Миксери сохтмонӣ] }
+  - key: grinder-kind
+    family: P1
+    type: single
+    n: [Kind of grinder or sander, Вид шлифмашины, Навъи мошини суфтакунӣ]
+    values:
+      - { key: angle-grinder, n: [Angle grinder, Угловая шлифмашина (болгарка), Мошини суфтакунии кунҷӣ (болгарка)] }
+      - { key: orbital-sander, n: [Random orbital sander, Эксцентриковая шлифмашина, Мошини суфтакунии эксцентрикӣ] }
+      - { key: belt-sander, n: [Belt sander, Ленточная шлифмашина, Мошини суфтакунии тасмагӣ] }
+      - { key: bench-grinder, n: [Bench grinder, Точильный станок, Дастгоҳи тезкунӣ] }
+  - key: power-saw-kind
+    family: P1
+    type: single
+    n: [Kind of saw, Вид пилы, Навъи арра]
+    values:
+      - { key: circular-saw, n: [Circular saw, Дисковая пила, Арраи даврӣ] }
+      - { key: jigsaw, n: [Jigsaw, Электролобзик, Лобзики барқӣ] }
+      - { key: reciprocating-saw, n: [Reciprocating saw, Сабельная пила, Арраи шамшерӣ] }
+      - { key: mitre-saw, n: [Mitre saw, Торцовочная пила, Арраи буриши кунҷӣ] }
+      - { key: cut-off-saw, n: [Cut-off saw, Монтажная пила и бензорез, Арраи монтажӣ ва бензобур] }
+      - { key: wall-chaser, n: [Wall chaser, Штроборез, Штроборез] }
+  - key: power-tool-kind
+    family: P1
+    type: single
+    n: [Kind of power tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: heat-gun, n: [Heat gun, Строительный фен, Фени сохтмонӣ] }
+      - { key: electric-planer, n: [Electric planer, Электрорубанок, Рандаи барқӣ] }
+      - { key: router, n: [Router, Фрезер, Фрезер] }
+      - { key: multi-tool, n: [Oscillating multi-tool, Реноватор, Асбоби бисёркора (реноватор)] }
+      - { key: nail-gun, n: [Nail gun, Гвоздезабивной пистолет, Таппончаи мехкӯбӣ] }
+  - key: striking-tool-kind
+    family: P1
+    type: single
+    n: [Kind of striking tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: hammer, n: [Hammer, Молоток, Болға] }
+      - { key: sledgehammer, n: [Sledgehammer, Кувалда, Пток] }
+      - { key: mallet, n: [Mallet, Киянка, Тӯқмоқ] }
+      - { key: pry-bar, n: [Pry bar and crowbar, Гвоздодёр и лом, Мехкашак ва лом] }
+  - key: hand-tool-kind
+    family: P1
+    type: single
+    n: [Kind of hand tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: wrench, n: [Spanner, Ключ гаечный, Калиди гайка] }
+      - { key: adjustable-wrench, n: [Adjustable wrench, Разводной ключ, Калиди танзимшаванда] }
+      - { key: pipe-wrench, n: [Pipe wrench, Трубный ключ, Калиди қубур] }
+      - { key: socket-set, n: [Socket set, Набор торцевых головок, Маҷмӯи калидҳои каллакдор] }
+      - { key: screwdriver, n: [Screwdriver, Отвёртка, Мурваттоб] }
+      - { key: pliers, n: [Pliers and cutters, Плоскогубцы и бокорезы, Анбӯр ва симбур] }
+      - { key: hex-key-set, n: [Hex keys, Шестигранные ключи, Калидҳои шашпаҳлу] }
+  - key: cutting-tool-kind
+    family: P1
+    type: single
+    n: [Kind of cutting tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: hand-saw, n: [Wood saw, Ножовка по дереву, Арраи чӯб] }
+      - { key: hacksaw, n: [Hacksaw, Ножовка по металлу, Арраи металл] }
+      - { key: utility-knife, n: [Utility knife, Нож строительный, Корди сохтмонӣ] }
+      - { key: tin-snips, n: [Tin snips, Ножницы по металлу, Қайчии металл] }
+      - { key: bolt-cutter, n: [Bolt cutter, Болторез, Болтбур] }
+      - { key: pipe-cutter, n: [Pipe cutter, Труборез, Қубурбур] }
+  - key: masonry-tool-kind
+    family: P1
+    type: single
+    n: [Kind of masonry tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: trowel, n: [Bricklaying trowel, Кельма (мастерок), Каландча (кельма)] }
+      - { key: putty-knife, n: [Putty knife and notched trowel, Шпатель и зубчатый шпатель, Шпател ва шпатели дандонадор] }
+      - { key: float, n: [Plastering float, Тёрка и тёрка-полутёрок, Тёркаи андова] }
+      - { key: plaster-rule, n: [Plaster straightedge, Правило штукатурное, Ҷадвали андова] }
+      - { key: tile-cutter, n: [Tile cutter, Плиткорез, Сафолбур] }
+  - key: tool-kit-kind
+    family: P1
+    type: single
+    n: [Kit or stapler, Набор или степлер, Маҷмӯъ ё степлер]
+    values:
+      - { key: tool-kit, n: [Tool kit, Набор инструментов, Маҷмӯи асбобҳо] }
+      - { key: staple-gun, n: [Staple gun, Степлер строительный, Степлери сохтмонӣ] }
+  - key: measuring-tool-kind
+    family: P1
+    type: single
+    n: [Kind of measuring tool, Вид измерительного инструмента, Навъи асбоби ченкунӣ]
+    values:
+      - { key: tape-measure, n: [Tape measure, Рулетка, Рулетка] }
+      - { key: spirit-level, n: [Spirit level, Строительный уровень, Сатҳсанҷ] }
+      - { key: laser-level, n: [Laser level, Лазерный уровень, Сатҳсанҷи лазерӣ] }
+      - { key: laser-distance-meter, n: [Laser distance meter, Лазерный дальномер, Масофасанҷи лазерӣ] }
+      - { key: try-square, n: [Square, Угольник строительный, Гуниё] }
+      - { key: chalk-line, n: [Chalk line, Отбивочный шнур, Ресмони хаткашӣ] }
+  - key: disc-blade-kind
+    family: P1
+    type: single
+    n: [Kind of disc or blade, Вид диска или полотна, Навъи диск ё тиғ]
+    values:
+      - { key: cutting-disc, n: [Abrasive cutting disc, Круг отрезной, Чархи буранда] }
+      - { key: grinding-disc, n: [Grinding disc, Круг зачистной, Чархи тозакунӣ] }
+      - { key: flap-disc, n: [Flap disc, Круг лепестковый, Чархи гулбаргӣ] }
+      - { key: diamond-blade, n: [Diamond blade, Алмазный диск, Диски алмосӣ] }
+      - { key: saw-blade, n: [Circular saw blade, Пильный диск, Диски арра] }
+      - { key: jigsaw-blade, n: [Jigsaw and reciprocating saw blades, Пилки для лобзика и сабельной пилы, Тиғҳои лобзик ва арраи шамшерӣ] }
+  - key: bit-kind
+    family: P1
+    type: single
+    n: [Kind of bit, Вид оснастки, Навъи парма]
+    values:
+      - { key: drill-bit, n: [Drill bit, Сверло, Парма] }
+      - { key: sds-drill-bit, n: [Hammer drill bit (SDS), Бур для перфоратора (SDS), Буруи перфоратор (SDS)] }
+      - { key: core-bit, n: [Core bit, Коронка, Коронка] }
+      - { key: chisel, n: [Hammer chisel and point, Зубило и пика для перфоратора, Искана ва пикаи перфоратор] }
+      - { key: screwdriver-bit, n: [Screwdriver bits, Биты, Битҳо] }
+  - key: tool-battery-kind
+    family: P1
+    type: single
+    n: [Battery or charger, Аккумулятор или зарядное, Аккумулятор ё барқгирак]
+    values:
+      - { key: tool-battery, n: [Tool battery, Аккумулятор для инструмента, Аккумулятори асбоб] }
+      - { key: tool-charger, n: [Tool battery charger, Зарядное устройство для аккумуляторов, Барқгираки аккумулятор] }
+  - key: site-machine-kind
+    family: P1
+    type: single
+    n: [Kind of machine, Вид техники, Навъи техника]
+    values:
+      - { key: concrete-mixer, n: [Concrete mixer, Бетономешалка, Бетономиксер] }
+      - { key: plate-compactor, n: [Plate compactor, Виброплита, Виброплита] }
+      - { key: concrete-vibrator, n: [Concrete vibrator, Глубинный вибратор для бетона, Вибратори бетон] }
+      - { key: air-compressor, n: [Air compressor, Воздушный компрессор, Компрессори ҳавоӣ] }
+  - key: site-equipment-kind
+    family: P1
+    type: single
+    n: [Wheelbarrow or ladder, Тачка или лестница, Аробача ё нардбон]
+    values:
+      - { key: wheelbarrow, n: [Wheelbarrow, Строительная тачка, Аробачаи сохтмонӣ] }
+      - { key: stepladder, n: [Stepladder, Стремянка, Нардбони дутарафа] }
+      - { key: ladder, n: [Extension and combination ladder, Лестница приставная и трансформер, Нардбони дарозшаванда ва трансформер] }
+  - key: tool-storage-kind
+    family: P1
+    type: single
+    n: [Box or bag, Ящик или сумка, Қуттӣ ё халта]
+    values:
+      - { key: toolbox, n: [Toolbox and organiser, Ящик и органайзер для инструмента, Қуттӣ ва органайзери асбобҳо] }
+      - { key: tool-bag, n: [Tool bag and belt, Сумка и пояс для инструмента, Ҷузвдон ва камарбанди асбобҳо] }
+  - key: pressure-pipe-kind
+    family: P1
+    type: single
+    n: [Kind of pipe, Вид трубы, Навъи қубур]
+    values:
+      - { key: ppr-pipe, n: [PP-R pipe, Полипропиленовая труба (PPR), Қубури полипропиленӣ (PPR)] }
+      - { key: pe-pipe, n: [Polyethylene water pipe, Полиэтиленовая труба (ПНД), Қубури полиэтиленӣ (ПНД)] }
+      - { key: metal-plastic-pipe, n: [Metal-plastic pipe (PEX-AL-PEX), Металлопластиковая труба, Қубури металлопластикӣ] }
+      - { key: pex-pipe, n: [PEX pipe, Труба из сшитого полиэтилена (PEX), Қубури PEX] }
+      - { key: steel-water-pipe, n: [Steel water and gas pipe, Труба стальная водогазопроводная (ВГП), Қубури пӯлодии обу газ] }
+  - key: drain-pipe-kind
+    family: P1
+    type: single
+    n: [Kind of drain pipe, Вид трубы, Навъи қубур]
+    values:
+      - { key: indoor-drain-pipe, n: [Indoor drain pipe, Труба канализационная внутренняя, Қубури канализатсияи дохилӣ] }
+      - { key: outdoor-sewer-pipe, n: [Outdoor sewer pipe, Труба канализационная наружная, Қубури канализатсияи берунӣ] }
+      - { key: corrugated-sewer-pipe, n: [Twin-wall corrugated sewer pipe, Труба гофрированная двухслойная, Қубури гофрадори дуқабата] }
+  - key: fitting-system
+    family: P1
+    type: single
+    n: [Fitting system, Система фитингов, Системаи фитинг]
+    values:
+      - { key: ppr-fitting, n: [PP-R fitting, Фитинг полипропиленовый, Фитинги полипропиленӣ] }
+      - { key: metal-plastic-fitting, n: [Metal-plastic pipe fitting, Фитинг для металлопластиковых труб, Фитинги қубурҳои металлопластикӣ] }
+      - { key: brass-fitting, n: [Brass threaded fitting, Фитинг латунный резьбовой, Фитинги биринҷии резбадор] }
+      - { key: pe-compression-fitting, n: [Polyethylene compression fitting, Компрессионный фитинг ПНД, Фитинги компрессионии ПНД] }
+      - { key: drain-fitting, n: [Drain and sewer fitting, Фитинг канализационный, Фитинги канализатсия] }
+  - key: pipe-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of pipe accessory, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: pipe-clip, n: [Pipe clip, Хомут (клипса) для труб, Хомут барои қубур] }
+      - { key: pipe-insulation, n: [Pipe insulation, Теплоизоляция для труб, Гармигоҳдории қубур] }
+      - { key: thread-sealant, n: [Thread sealing, "Уплотнение резьбы (ФУМ, лён, паста)", "Зичкунандаи резба (ФУМ, зағир, паста)"] }
+  - key: valve-kind
+    family: P1
+    type: single
+    n: [Kind of valve, Вид крана или клапана, Навъи кран ё клапан]
+    values:
+      - { key: ball-valve, n: [Ball valve, Кран шаровой, Крани шарӣ] }
+      - { key: check-valve, n: [Check valve, Обратный клапан, Клапани баргашт] }
+      - { key: gate-valve, n: [Gate valve, Задвижка, Задвижка] }
+      - { key: pressure-reducing-valve, n: [Pressure-reducing valve, Редуктор давления, Редуктори фишор] }
+      - { key: strainer, n: [Y-strainer, Фильтр сетчатый (грязевик), Филтри тӯрӣ] }
+      - { key: thermostatic-mixing-valve, n: [Thermostatic mixing valve, Термосмесительный клапан, Клапани омехтакунандаи термостатӣ] }
+      - { key: radiator-valve, n: [Radiator valve, Радиаторный кран, Крани радиатор] }
+  - key: toilet-kind
+    family: P1
+    type: single
+    n: [Kind of toilet item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: toilet, n: [Toilet, Унитаз, Унитаз] }
+      - { key: squat-toilet, n: [Squat toilet, Напольная чаша (Генуя), Ҳоҷатхонаи фаршӣ] }
+      - { key: toilet-frame, n: [Concealed toilet frame, Инсталляция для унитаза, Инсталятсия барои унитаз] }
+      - { key: toilet-cistern, n: [Toilet cistern, Бачок для унитаза, Бачоки унитаз] }
+      - { key: toilet-seat, n: [Toilet seat, Сиденье для унитаза, Нишастгоҳи унитаз] }
+  - key: sink-kind
+    family: P1
+    type: single
+    n: [Kind of sink, Вид раковины, Навъи дастшӯяк]
+    values:
+      - { key: washbasin, n: [Washbasin, Раковина (умывальник), Дастшӯяк] }
+      - { key: kitchen-sink, n: [Kitchen sink, Кухонная мойка, Раковинаи ошхона] }
+  - key: bath-shower-kind
+    family: P1
+    type: single
+    n: [Bath or shower, Ванна или душ, Ванна ё душ]
+    values:
+      - { key: bathtub, n: [Bathtub, Ванна, Ванна] }
+      - { key: shower-enclosure, n: [Shower enclosure, Душевая кабина, Кабинаи душ] }
+      - { key: shower-tray, n: [Shower tray, Душевой поддон, Поддони душ] }
+      - { key: shower-set, n: [Shower set, Душевой гарнитур, Маҷмӯи душ] }
+  - key: mixer-kind
+    family: P1
+    type: single
+    n: [Kind of mixer, Вид смесителя, Навъи омехтакунак]
+    values:
+      - { key: basin-mixer, n: [Basin mixer, Смеситель для раковины, Омехтакунаки дастшӯяк] }
+      - { key: kitchen-mixer, n: [Kitchen mixer, Смеситель для кухни, Омехтакунаки ошхона] }
+      - { key: bath-shower-mixer, n: [Bath and shower mixer, Смеситель для ванны и душа, Омехтакунаки ванна ва душ] }
+      - { key: hygienic-shower, n: [Hygienic shower, Гигиенический душ, Души гигиенӣ] }
+  - key: drain-connector-kind
+    family: P1
+    type: single
+    n: [Kind of drain or connector, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: siphon, n: [Siphon (trap), Сифон, Сифон] }
+      - { key: floor-drain, n: [Floor drain, Трап для душа, Трапи фарш] }
+      - { key: flexible-hose, n: [Flexible connector hose, Гибкая подводка, Шланги чандири пайвасткунанда] }
+      - { key: toilet-connector, n: [Toilet pan connector, Гофра для унитаза, Гофраи унитаз] }
+  - key: water-heater-kind
+    family: P1
+    type: single
+    n: [Kind of water heater, Вид водонагревателя, Навъи обгармкунак]
+    values:
+      - { key: storage-water-heater, n: [Electric storage water heater, Накопительный водонагреватель (бойлер), Обгармкунаки барқии захиравӣ] }
+      - { key: instant-water-heater, n: [Instant electric water heater, Проточный электрический водонагреватель, Обгармкунаки барқии ҷорӣ] }
+      - { key: gas-water-heater, n: [Gas water heater, Газовая колонка, Колонкаи газӣ] }
+  - key: pump-kind
+    family: P1
+    type: single
+    n: [Kind of pump, Вид насоса, Навъи насос]
+    values:
+      - { key: circulation-pump, n: [Circulation pump, Циркуляционный насос, Насоси гардишӣ] }
+      - { key: surface-pump, n: [Surface pump, Поверхностный насос, Насоси рӯизаминӣ] }
+      - { key: submersible-pump, n: [Submersible well pump, Погружной скважинный насос, Насоси ғӯтавари чоҳ] }
+      - { key: booster-pump, n: [Pressure booster pump, Насос для повышения давления, Насоси баландкунандаи фишор] }
+      - { key: pumping-station, n: [Pumping station, Насосная станция, Стансияи насос] }
+      - { key: drainage-pump, n: [Drainage pump, Дренажный насос, Насоси дренажӣ] }
+  - key: tank-kind
+    family: P1
+    type: single
+    n: [Kind of tank, Вид ёмкости, Навъи зарф]
+    values:
+      - { key: water-tank, n: [Water storage tank, Бак для воды, Бак барои об] }
+      - { key: expansion-vessel, n: [Expansion vessel, Расширительный бак (гидроаккумулятор), Баки васеъшавӣ (гидроаккумулятор)] }
+      - { key: septic-tank, n: [Septic tank, Септик, Септик] }
+  - key: water-filter-kind
+    family: P1
+    type: single
+    n: [Kind of filter, Вид фильтра, Навъи филтр]
+    values:
+      - { key: under-sink-filter, n: [Under-sink water filter, Фильтр под мойку, Филтри зери раковина] }
+      - { key: reverse-osmosis, n: [Reverse osmosis system, Система обратного осмоса, Системаи осмоси баръакс] }
+      - { key: mains-filter, n: [Mains water filter, Магистральный фильтр, Филтри асосии об] }
+      - { key: filter-cartridge, n: [Filter cartridge, Картридж для фильтра, Картриҷи филтр] }
+  - key: data-cable-kind
+    family: P1
+    type: single
+    n: [Kind of data cable, Вид кабеля, Навъи кабел]
+    values:
+      - { key: twisted-pair, n: ["Twisted pair (UTP, FTP)", "Витая пара (UTP, FTP)", "Ҷуфти тобдода (UTP, FTP)"] }
+      - { key: coaxial-cable, n: [Coaxial cable, Коаксиальный кабель, Кабели коаксиалӣ] }
+  - key: wiring-device-kind
+    family: P1
+    type: single
+    n: [Kind of wiring device, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: power-socket, n: [Power socket, Розетка, Розетка] }
+      - { key: light-switch, n: [Light switch, Выключатель, Калиди барқ] }
+      - { key: dimmer, n: [Dimmer, Диммер (светорегулятор), Диммер] }
+      - { key: data-socket, n: [Data and TV socket, Розетка компьютерная и ТВ, Розеткаи компютерӣ ва ТВ] }
+      - { key: cover-frame, n: [Cover frame, Рамка для розеток и выключателей, Чорчӯбаи розетка ва калид] }
+  - key: protective-device-kind
+    family: P1
+    type: single
+    n: [Kind of protective device, Вид аппарата защиты, Навъи дастгоҳи муҳофизатӣ]
+    values:
+      - { key: circuit-breaker, n: [Circuit breaker, Автоматический выключатель, Автомати барқӣ] }
+      - { key: rcd, n: [Residual current device (RCD), УЗО (выключатель дифференциального тока), УЗО] }
+      - { key: rcbo, n: [RCBO (combined breaker and RCD), Дифференциальный автомат, Автомати дифференсиалӣ] }
+      - { key: surge-protector, n: [Surge protective device, Ограничитель перенапряжения (УЗИП), Муҳофизаткунанда аз изофашиддат (УЗИП)] }
+      - { key: voltage-relay, n: [Voltage monitoring relay, Реле напряжения, Релеи шиддат] }
+  - key: distribution-kind
+    family: P1
+    type: single
+    n: [Board or meter, Щит или счётчик, Щит ё ҳисобкунак]
+    values:
+      - { key: distribution-board, n: [Distribution board, Щит распределительный (бокс), Щити тақсимотӣ] }
+      - { key: electricity-meter, n: [Electricity meter, Счётчик электроэнергии, Ҳисобкунаки барқ] }
+  - key: cable-management-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: cable-trunking, n: [Cable trunking, Кабель-канал, Канали кабел] }
+      - { key: corrugated-conduit, n: [Corrugated conduit, Гофротруба, Қубури гофрадор] }
+      - { key: rigid-conduit, n: [Rigid conduit, Труба жёсткая ПВХ, Қубури сахти ПВХ] }
+      - { key: flush-box, n: [Flush box, Подрозетник, Қуттии зери розетка] }
+      - { key: junction-box, n: [Junction box, Распределительная коробка, Қуттии пайвасткунӣ] }
+      - { key: cable-ties, n: [Cable ties, Хомуты (стяжки) кабельные, Хомутҳои кабелӣ] }
+      - { key: wire-connectors, n: [Wire connectors, Клеммы и соединители проводов, Клеммаҳо ва пайвасткунакҳо] }
+      - { key: insulating-tape, n: [Insulating tape, Изолента, Изолента] }
+  - key: extension-kind
+    family: P1
+    type: single
+    n: [Kind of lead or adapter, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: extension-lead, n: [Extension lead, Удлинитель, Дарозкунак] }
+      - { key: cable-reel, n: [Cable reel, Удлинитель на катушке, Дарозкунаки ғалтакдор] }
+      - { key: surge-strip, n: [Surge-protected power strip, Сетевой фильтр, Филтри шабака] }
+      - { key: plug-adapter, n: [Plug adapter, Переходник (адаптер), Адаптер] }
+  - key: power-quality-kind
+    family: P1
+    type: single
+    n: [Stabilizer or UPS, Стабилизатор или ИБП, Мӯътадилкунанда ё ИБП]
+    values:
+      - { key: voltage-stabilizer, n: [Voltage stabilizer, Стабилизатор напряжения, Мӯътадилкунандаи шиддат] }
+      - { key: ups, n: [Uninterruptible power supply (UPS), Источник бесперебойного питания (ИБП), Манбаи барқи беқатъ (ИБП)] }
+  - key: wall-paint-kind
+    family: P1
+    type: single
+    n: [Interior or facade, Интерьерная или фасадная, Дохилӣ ё барои намо]
+    values:
+      - { key: interior-paint, n: [Interior paint, Интерьерная краска, Ранги дохилӣ] }
+      - { key: facade-paint, n: [Exterior (facade) paint, Фасадная краска, Ранги намо] }
+  - key: enamel-kind
+    family: P1
+    type: single
+    n: [Kind of enamel, Вид эмали, Навъи эмал]
+    values:
+      - { key: alkyd-enamel, n: [Alkyd enamel (PF-115), Эмаль алкидная (ПФ-115), Эмали алкидӣ (ПФ-115)] }
+      - { key: rust-enamel, n: [Rust-converting enamel (3-in-1), Грунт-эмаль по ржавчине (3 в 1), Грунт-эмал барои занг (3 дар 1)] }
+      - { key: floor-paint, n: [Floor paint, Краска для пола, Ранги фарш] }
+      - { key: heat-resistant-paint, n: [Heat-resistant paint, Термостойкая краска, Ранги ба гармӣ тобовар] }
+  - key: primer-kind
+    family: P1
+    type: single
+    n: [Primer or solvent, Грунтовка или растворитель, Грунт ё ҳалкунанда]
+    values:
+      - { key: deep-penetrating-primer, n: [Deep-penetrating primer, Грунтовка глубокого проникновения, Грунти чуқур воридшаванда] }
+      - { key: bonding-primer, n: [Bonding primer (Betonkontakt), Бетоноконтакт, Грунти пайвасткунанда (бетоноконтакт)] }
+      - { key: metal-primer, n: [Metal primer (GF-021), Грунтовка по металлу (ГФ-021), Грунт барои металл (ГФ-021)] }
+      - { key: solvent, n: ["Solvent & thinner", Растворитель, Ҳалкунанда] }
+  - key: wood-finish-kind
+    family: P1
+    type: single
+    n: [Kind of wood finish, Вид покрытия, Навъи рӯйпӯш]
+    values:
+      - { key: varnish, n: [Varnish, Лак, Лак] }
+      - { key: wood-stain, n: [Wood stain, Морилка (тонирующая пропитка), Рангкунандаи чӯб] }
+      - { key: wood-preservative, n: [Wood preservative, Антисептик для дерева, Антисептик барои чӯб] }
+      - { key: wood-oil, n: [Wood oil, Масло для дерева, Равғани чӯб] }
+  - key: painting-tool-kind
+    family: P1
+    type: single
+    n: ["Brush, roller or tray", "Кисть, валик или кювета", "Мӯқалам, ғалтак ё табақча"]
+    values:
+      - { key: paint-brush, n: [Paint brush, Кисть малярная, Мӯқалами рангкунӣ] }
+      - { key: paint-roller, n: [Paint roller, Валик малярный, Ғалтаки рангкунӣ] }
+      - { key: paint-tray, n: [Paint tray, Кювета малярная, Табақчаи ранг] }
+  - key: masking-kind
+    family: P1
+    type: single
+    n: [Tape or sheeting, Лента или плёнка, Лента ё парда]
+    values:
+      - { key: masking-tape, n: [Masking tape, Малярная лента, Лентаи рангкунӣ] }
+      - { key: protective-sheeting, n: [Protective sheeting, Укрывная плёнка, Плёнкаи пӯшиш] }
+  - key: tile-kind
+    family: P1
+    type: single
+    n: [Kind of tile, Вид плитки, Навъи сафол]
+    values:
+      - { key: porcelain-floor-tile, n: [Porcelain floor tile, Керамогранит для пола, Керамогранит барои фарш] }
+      - { key: ceramic-floor-tile, n: [Ceramic floor tile, Керамическая напольная плитка, Сафоли сафолии фарш] }
+      - { key: ceramic-wall-tile, n: [Ceramic wall tile, Керамическая настенная плитка, Сафоли сафолии деворӣ] }
+      - { key: clinker-tile, n: [Clinker tile, Клинкерная плитка, Сафоли клинкерӣ] }
+      - { key: decorative-tile, n: ["Décor & border tiles", Декоры и бордюры, Декор ва ҳошияҳо] }
+      - { key: mosaic, n: [Mosaic, Мозаика, Мозаика] }
+  - key: tile-accessory-kind
+    family: P1
+    type: single
+    n: [Spacers or trim, Крестики или профиль, Салибча ё профил]
+    values:
+      - { key: tile-spacers, n: ["Tile spacers & levelling clips", Крестики и СВП для плитки, Салибчаҳо ва СВП барои сафол] }
+      - { key: tile-trim, n: [Tile trim, Раскладка для плитки, Кунҷаки сафол] }
+  - key: wood-floor-kind
+    family: P1
+    type: single
+    n: [Kind of wood flooring, Вид покрытия, Навъи фарш]
+    values:
+      - { key: engineered-wood-flooring, n: [Engineered wood flooring, Паркетная доска, Тахтаи паркет] }
+      - { key: solid-wood-flooring, n: [Solid wood flooring, Массивная доска, Тахтаи яклухти фарш] }
+      - { key: parquet-block, n: [Parquet blocks, Штучный паркет, Паркети донагӣ] }
+  - key: resilient-floor-kind
+    family: P1
+    type: single
+    n: [Linoleum or vinyl, Линолеум или винил, Линолеум ё винил]
+    values:
+      - { key: linoleum, n: [Linoleum, Линолеум, Линолеум] }
+      - { key: vinyl-plank, n: ["Vinyl plank and tile (LVT, SPC)", "Кварцвиниловая плитка (LVT, SPC)", "Сафоли кварсвинилӣ (LVT, SPC)"] }
+  - key: carpet-kind
+    family: P1
+    type: single
+    n: ["Carpet, rug or mat", "Ковролин, ковёр или коврик", "Гилем, қолин ё пойандоз"]
+    values:
+      - { key: carpet, n: [Wall-to-wall carpet, Ковролин, Қолини фаршӣ] }
+      - { key: area-rug, n: [Area rug, Ковёр, Қолин] }
+      - { key: door-mat, n: [Door mat, Придверный коврик, Пойандоз] }
+  - key: floor-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: underlay, n: [Underlay, Подложка под напольные покрытия, Зерфаршӣ] }
+      - { key: skirting-board, n: [Skirting board, Плинтус напольный, Плинтуси фарш] }
+      - { key: threshold-strip, n: [Threshold strip, Порог для пола, Остонаи фарш] }
+  - key: scaffolding-kind
+    family: P1
+    type: single
+    n: [Kind of scaffolding, Вид лесов, Навъи ҳавоза]
+    values:
+      - { key: frame-scaffolding, n: [Frame scaffolding, Рамные леса, Ҳавозаи чорчӯбагӣ] }
+      - { key: wedge-scaffolding, n: [Wedge-lock scaffolding, Клиновые леса, Ҳавозаи понагӣ] }
+      - { key: scaffold-tower, n: [Mobile scaffold tower, Вышка-тура, Бурҷи сайёр] }
+  - key: formwork-kind
+    family: P1
+    type: single
+    n: [Kind of formwork item, Вид опалубки, Навъи қолип]
+    values:
+      - { key: panel-formwork, n: [Panel formwork, Щитовая опалубка, Қолипи тахтагӣ] }
+      - { key: telescopic-prop, n: [Telescopic prop, Телескопическая стойка, Поячаи телескопӣ] }
+      - { key: formwork-accessory, n: ["Formwork ties & clamps", Стяжки и замки для опалубки, Пайвандакҳо ва қулфҳои қолип] }
+  - key: moulding-kind
+    family: P1
+    type: single
+    n: [Kind of moulding, Вид изделия, Навъи молдинг]
+    values:
+      - { key: ceiling-coving, n: [Ceiling coving, Потолочный плинтус, Плинтуси шифт] }
+      - { key: wall-moulding, n: [Wall moulding, Молдинг настенный, Молдинги деворӣ] }
+      - { key: door-casing, n: [Door casing, Наличник, Ҳошияи дар] }
+      - { key: decorative-column, n: [Decorative column, Декоративная колонна, Сутуни ороишӣ] }
+      - { key: ceiling-rose, n: [Ceiling rose, Потолочная розетка, Гули шифт] }
+  - key: wall-panel-kind
+    family: P1
+    type: single
+    n: [Kind of wall panel, Вид панелей, Навъи панел]
+    values:
+      - { key: pvc-panel, n: [PVC panels, Панели ПВХ, Панелҳои ПВХ] }
+      - { key: mdf-panel, n: [MDF panels, Панели МДФ, Панелҳои МДФ] }
+      - { key: gypsum-3d-panel, n: [3D gypsum panels, Гипсовые 3D-панели, Панелҳои гаҷии 3D] }
+      - { key: slatted-panel, n: [Slatted panels (WPC), Реечные панели (ДПК), Панелҳои рейкагӣ (ДПК)] }
+  - key: ceiling-kind
+    family: P1
+    type: single
+    n: [Kind of ceiling item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: mineral-tile, n: [Mineral fibre tiles, Минераловатные плиты (Армстронг), Плитаҳои минералӣ (Армстронг)] }
+      - { key: metal-cassette, n: [Metal cassettes, Металлические кассеты, Кассетаҳои металлӣ] }
+      - { key: slat-ceiling, n: [Slat ceiling, Реечный потолок, Шифти рейкагӣ] }
+      - { key: ceiling-grid, n: [Suspension grid, Подвесная система, Системаи овезон] }
+  - key: fence-kind
+    family: P1
+    type: single
+    n: [Kind of fencing, Вид ограждения, Навъи девор]
+    values:
+      - { key: welded-panel, n: [Welded mesh panels (3D), Сварные 3D-панели, Панелҳои тӯрии 3D] }
+      - { key: metal-picket, n: [Metal pickets, Евроштакетник, Штакетники металлӣ] }
+      - { key: fence-post, n: [Fence posts, Столбы для забора, Сутунҳои девор] }
+  - key: gate-kind
+    family: P1
+    type: single
+    n: [Kind of gate, Вид ворот, Навъи дарвоза]
+    values:
+      - { key: swing-gate, n: [Swing gates, Распашные ворота, Дарвозаи кушодашаванда] }
+      - { key: sliding-gate, n: [Sliding gates, Откатные ворота, Дарвозаи лағжанда] }
+      - { key: wicket-gate, n: [Wicket gate, Калитка, Дарича] }
+      - { key: gate-opener, n: [Gate opener, Привод для ворот, Гардонандаи дарвоза] }
+  - key: plastic-sheet-kind
+    family: P1
+    type: single
+    n: [Kind of sheet, Вид листа, Навъи варақ]
+    values:
+      - { key: acrylic-sheet, n: [Acrylic sheet (plexiglass), Оргстекло (акрил), Шишаи органикӣ (акрил)] }
+      - { key: foamed-pvc, n: [Foamed PVC sheet, Вспененный ПВХ, ПВХ-и кафкдор] }
+      - { key: pet-sheet, n: [PET sheet, Лист ПЭТ, Варақи ПЭТ] }
+  - key: engineered-wood-kind
+    family: P1
+    type: single
+    n: [Kind of engineered timber, Вид изделия, Навъи чӯби ширешӣ]
+    values:
+      - { key: glulam, n: [Glulam beam, Клееный брус, Чӯбчаи ширешӣ] }
+      - { key: lvl, n: [LVL beam, Брус LVL, Чӯбчаи LVL] }
+      - { key: i-joist, n: [Timber I-joist, Деревянная двутавровая балка, Болори дутаврии чӯбӣ] }
+  - key: stair-part-kind
+    family: P1
+    type: single
+    n: [Kind of stair part, Вид элемента, Навъи қисм]
+    values:
+      - { key: stair-tread, n: [Stair tread, Ступень, Зина] }
+      - { key: stair-riser, n: [Riser, Подступенок, Пешзина] }
+      - { key: baluster, n: [Baluster, Балясина, Балясина] }
+      - { key: handrail, n: [Handrail, Поручень, Дастгирак] }
+      - { key: newel-post, n: [Newel post, Опорный столб, Сутуни такягоҳ] }
+  - key: rubber-floor-kind
+    family: P1
+    type: single
+    n: [Kind of flooring, Вид покрытия, Навъи фарш]
+    values:
+      - { key: rubber-tile, n: [Rubber tiles, Резиновая плитка, Сафоли резинӣ] }
+      - { key: rubber-roll, n: [Rubber rolls, Рулонное резиновое покрытие, Фарши резинии рулонӣ] }
+      - { key: gym-mat, n: [Gym flooring mats, Маты для спортзала, Фаршҳои толори варзиш] }
+      - { key: garage-tile, n: [Interlocking garage tiles, Модульная плитка для гаража, Сафоли модулии гараж] }
+  - key: solar-panel-kind
+    family: P1
+    type: single
+    n: [Kind of solar panel, Тип панели, Навъи панел]
+    values:
+      - { key: monocrystalline, n: [Monocrystalline, Монокристаллическая, Монокристаллӣ] }
+      - { key: polycrystalline, n: [Polycrystalline, Поликристаллическая, Поликристаллӣ] }
+      - { key: flexible-panel, n: [Flexible, Гибкая, Чандир] }
+  - key: solar-electronics-kind
+    family: P1
+    type: single
+    n: [Kind of device, Вид устройства, Навъи дастгоҳ]
+    values:
+      - { key: hybrid-inverter, n: [Hybrid inverter, Гибридный инвертор, Инвертори гибридӣ] }
+      - { key: grid-tie-inverter, n: [Grid-tie inverter, Сетевой инвертор, Инвертори шабакавӣ] }
+      - { key: off-grid-inverter, n: [Off-grid inverter, Автономный инвертор, Инвертори мустақил] }
+      - { key: mppt-controller, n: [MPPT charge controller, Контроллер заряда MPPT, Назоратгари заряди MPPT] }
+      - { key: pwm-controller, n: [PWM charge controller, Контроллер заряда PWM, Назоратгари заряди PWM] }
+  - key: detector-kind
+    family: P1
+    type: single
+    n: [Kind of detector, Вид датчика, Навъи датчик]
+    values:
+      - { key: smoke-detector, n: [Smoke detector, Датчик дыма, Датчики дуд] }
+      - { key: heat-detector, n: [Heat detector, Тепловой датчик, Датчики гармӣ] }
+      - { key: gas-detector, n: [Gas leak detector, Датчик утечки газа, Датчики хуруҷи газ] }
+      - { key: co-detector, n: [Carbon monoxide detector, Датчик угарного газа, Датчики гази карбон (CO)] }
+  - key: extinguisher-kind
+    family: P1
+    type: single
+    n: [Kind of extinguisher, Вид огнетушителя, Навъи оташхомӯшкунак]
+    values:
+      - { key: powder-extinguisher, n: [Powder extinguisher, Порошковый огнетушитель, Оташхомӯшкунаки хокагӣ] }
+      - { key: co2-extinguisher, n: [CO₂ extinguisher, Углекислотный огнетушитель, Оташхомӯшкунаки CO₂] }
+      - { key: foam-extinguisher, n: [Foam or water extinguisher, Воздушно-пенный огнетушитель, Оташхомӯшкунаки кафкӣ] }
+      - { key: fire-blanket, n: [Fire blanket, Противопожарное полотно, Матои зидди сӯхтор] }
+  - key: cctv-kind
+    family: P1
+    type: single
+    n: [Kind of equipment, Вид оборудования, Навъи таҷҳизот]
+    values:
+      - { key: ip-camera, n: [IP camera, IP-камера, Камераи IP] }
+      - { key: analog-camera, n: [Analogue camera (AHD), Аналоговая камера (AHD), Камераи аналогӣ (AHD)] }
+      - { key: video-recorder, n: ["Video recorder (NVR, DVR)", "Видеорегистратор (NVR, DVR)", "Сабткунандаи видео (NVR, DVR)"] }
+      - { key: cctv-kit, n: [CCTV kit, Комплект видеонаблюдения, Маҷмӯи назорати видеоӣ] }
+  - key: security-device-kind
+    family: P1
+    type: single
+    n: [Kind of device, Вид устройства, Навъи дастгоҳ]
+    values:
+      - { key: alarm-kit, n: [Alarm kit, Комплект сигнализации, Маҷмӯи сигнализатсия] }
+      - { key: motion-sensor, n: [Motion sensor, Датчик движения, Датчики ҳаракат] }
+      - { key: door-intercom, n: [Audio intercom, Аудиодомофон, Аудиодомофон] }
+      - { key: video-intercom, n: [Video intercom, Видеодомофон, Видеодомофон] }
+      - { key: doorbell, n: [Doorbell, Дверной звонок, Занги дар] }
+  - key: battery-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: disposable-battery, n: [Batteries, Батарейки, Батареяҳо] }
+      - { key: rechargeable-battery, n: [Rechargeable batteries, Аккумуляторные батарейки, Батареяҳои барқгиранда] }
+      - { key: battery-charger, n: [Battery charger, Зарядное устройство, Барқгирак] }
+      - { key: power-bank, n: [Power bank, Внешний аккумулятор, Аккумулятори беруна] }
+      - { key: storage-battery, n: ["Storage battery (AGM, gel, LiFePO₄)", "Аккумулятор (AGM, гель, LiFePO₄)", "Аккумулятори захиравӣ (AGM, гел, LiFePO₄)"] }
+  - key: tv-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: tv-mount, n: [TV wall mount, Кронштейн для телевизора, Кронштейни телевизор] }
+      - { key: tv-antenna, n: [TV antenna, Телевизионная антенна, Антеннаи телевизионӣ] }
+      - { key: satellite-dish, n: ["Satellite dish & receiver", Спутниковая антенна и ресивер, Антеннаи моҳвораӣ ва ресивер] }
+  - key: av-cable-kind
+    family: P1
+    type: single
+    n: [Kind of cable, Вид кабеля, Навъи кабел]
+    values:
+      - { key: hdmi-cable, n: [HDMI cable, Кабель HDMI, Кабели HDMI] }
+      - { key: usb-cable, n: [USB cable, Кабель USB, Кабели USB] }
+      - { key: audio-cable, n: [Audio cable, Аудиокабель, Аудиокабел] }
+      - { key: av-adapter, n: [Adapter, Переходник, Мутобиқкунак] }
+  - key: tester-kind
+    family: P1
+    type: single
+    n: [Kind of tester, Вид прибора, Навъи асбоб]
+    values:
+      - { key: multimeter, n: [Multimeter, Мультиметр, Мултиметр] }
+      - { key: voltage-tester, n: [Voltage tester, Индикатор напряжения, Нишондиҳандаи шиддат] }
+      - { key: clamp-meter, n: [Clamp meter, Токоизмерительные клещи, Анбӯри ҷараёнсанҷ] }
+      - { key: insulation-tester, n: [Insulation tester, Мегаомметр, Мегаомметр] }
+  - key: wire-tool-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: wire-stripper, n: [Wire stripper, Стриппер, Стриппер] }
+      - { key: crimping-tool, n: [Crimping tool, Обжимные клещи, Анбӯри фишорӣ] }
+      - { key: cable-cutter, n: [Cable cutter, Кабелерез, Кабелбур] }
+      - { key: insulated-screwdriver, n: [Insulated screwdrivers, Диэлектрические отвёртки, Мурваттобҳои диэлектрикӣ] }
+  - key: hose-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: garden-hose, n: [Garden hose, Поливочный шланг, Шланги обёрӣ] }
+      - { key: hose-reel, n: [Hose reel, Катушка для шланга, Ғалтаки шланг] }
+      - { key: hose-connector, n: [Hose connector, Соединитель для шланга, Пайвасткунаки шланг] }
+      - { key: spray-gun, n: [Spray gun, Пистолет-распылитель, Таппончаи пошанда] }
+  - key: drip-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: drip-tape, n: [Drip tape, Капельная лента, Лентаи қатрагӣ] }
+      - { key: drip-hose, n: [Drip hose, Капельный шланг, Шланги қатрагӣ] }
+      - { key: dripper, n: [Drippers, Капельницы, Қатрачаконҳо] }
+      - { key: drip-kit, n: [Drip irrigation kit, Комплект капельного полива, Маҷмӯи обёрии қатрагӣ] }
+  - key: sprinkler-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: rotary-sprinkler, n: [Rotary sprinkler, Роторный дождеватель, Боронпошаки даврзананда] }
+      - { key: oscillating-sprinkler, n: [Oscillating sprinkler, Осциллирующий дождеватель, Боронпошаки лаппанда] }
+      - { key: pop-up-sprinkler, n: [Pop-up sprinkler, Выдвижной дождеватель, Боронпошаки баромадаистода] }
+      - { key: irrigation-timer, n: [Watering timer, Таймер полива, Таймери обёрӣ] }
+  - key: repair-part-kind
+    family: P1
+    type: single
+    n: [Kind of part, Вид запчасти, Навъи қисм]
+    values:
+      - { key: tap-cartridge, n: [Tap cartridge, Картридж для смесителя, Картриҷи омехтакунак] }
+      - { key: fill-valve, n: [Cistern fill valve, Заливной клапан для бачка, Клапани пуркунии бачок] }
+      - { key: flush-mechanism, n: [Flush mechanism, Сливная арматура, Механизми резиш] }
+      - { key: gaskets, n: ["Gaskets & O-rings", Прокладки и уплотнительные кольца, Прокладкаҳо ва ҳалқаҳои зичкунанда] }
+      - { key: shower-hose, n: ["Shower hose & head", Душевой шланг и лейка, Шланг ва сари душ] }
+  - key: drain-tool-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид средства, Навъи восита]
+    values:
+      - { key: plunger, n: [Plunger, Вантуз, Вантуз] }
+      - { key: drain-auger, n: [Drain auger, Сантехнический трос, Троси сантехникӣ] }
+      - { key: drain-cleaner, n: [Drain cleaner, Средство для прочистки труб, Воситаи тозакунии қубур] }
+  - key: decorative-plaster-kind
+    family: P1
+    type: single
+    n: [Kind of decorative plaster, Вид штукатурки, Навъи андова]
+    values:
+      - { key: venetian-plaster, n: [Venetian plaster, Венецианская штукатурка, Андоваи венетсиягӣ] }
+      - { key: bark-beetle-plaster, n: [Bark beetle texture, Короед, Короед] }
+      - { key: textured-plaster, n: [Textured plaster, Фактурная штукатурка, Андоваи фактурӣ] }
+      - { key: microcement, n: [Microcement, Микроцемент, Микросемент] }
+  - key: effect-paint-kind
+    family: P1
+    type: single
+    n: [Kind of paint, Вид краски, Навъи ранг]
+    values:
+      - { key: metallic-paint, n: [Metallic, С эффектом металлика, Металликӣ] }
+      - { key: pearl-paint, n: [Pearl, Перламутровая, Садафӣ] }
+      - { key: chalk-paint, n: [Chalk paint, Меловая краска, Ранги бӯрӣ] }
+      - { key: craft-paint, n: [Craft acrylic, Художественная акриловая, Акрили бадеӣ] }
+  - key: woodworking-machine-kind
+    family: P1
+    type: single
+    n: [Kind of machine, Вид станка, Навъи дастгоҳ]
+    values:
+      - { key: table-saw, n: [Table saw, Распиловочный станок, Дастгоҳи арракашӣ] }
+      - { key: planer-thicknesser, n: [Planer-thicknesser, Рейсмусово-фуговальный станок, Дастгоҳи рандакунӣ] }
+      - { key: band-saw, n: [Band saw, Ленточная пила, Арраи тасмагӣ] }
+      - { key: wood-lathe, n: [Wood lathe, Токарный станок по дереву, Дастгоҳи харротии чӯб] }
+  - key: clamp-kind
+    family: P1
+    type: single
+    n: [Kind of clamp, Вид зажима, Навъи қисқич]
+    values:
+      - { key: f-clamp, n: [F-clamp, F-образная струбцина, Қисқичи F-шакл] }
+      - { key: quick-clamp, n: [Quick clamp, Быстрозажимная струбцина, Қисқичи тезмаҳкам] }
+      - { key: bench-vise, n: [Bench vise, Тиски, Гиребон] }
+      - { key: corner-clamp, n: [Corner clamp, Угловая струбцина, Қисқичи кунҷӣ] }
+  - key: joinery-tool-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: wood-chisel, n: [Wood chisels, Стамески, Исканаҳо] }
+      - { key: hand-plane, n: [Hand plane, Рубанок, Ранда] }
+      - { key: rasp, n: ["Rasps & files", Рашпили и напильники, Сӯҳонҳо] }
+  - key: jack-kind
+    family: P1
+    type: single
+    n: [Kind of jack, Вид домкрата, Навъи домкрат]
+    values:
+      - { key: bottle-jack, n: [Bottle jack, Бутылочный домкрат, Домкрати шишагӣ] }
+      - { key: trolley-jack, n: [Trolley jack, Подкатной домкрат, Домкрати аробачадор] }
+      - { key: scissor-jack, n: [Scissor jack, Ромбический домкрат, Домкрати ромбӣ] }
+      - { key: axle-stand, n: [Axle stand, Подставка под автомобиль, Поягаи мошин] }
+  - key: car-power-kind
+    family: P1
+    type: single
+    n: [Kind of device, Вид устройства, Навъи дастгоҳ]
+    values:
+      - { key: jump-starter, n: [Jump starter, Пусковое устройство, Дастгоҳи оғозкунӣ] }
+      - { key: car-battery-charger, n: [Car battery charger, Зарядное устройство для АКБ, Барқгираки аккумулятори мошин] }
+      - { key: tyre-inflator, n: [Tyre inflator, Автомобильный компрессор, Компрессори мошин] }
+
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
     family: P2
@@ -300,6 +1283,8 @@ labels:
       - { key: cork, n: [Cork, Пробка, Пӯкак] }
       - { key: foam, n: [Foam rubber, Поролон, Поролон] }
       - { key: natural-bristle, n: [Natural bristle, Натуральная щетина, Мӯйи табиӣ] }
+      - { key: polystyrene, n: [Polystyrene, Полистирол, Полистирол] }
+      - { key: wpc, n: [Wood-plastic composite (WPC), ДПК, Композити чӯбу пластик (ДПК)] }
   - key: material-grade
     family: P2
     type: single
@@ -404,6 +1389,7 @@ labels:
       - { key: antiseptic, n: [Antiseptic-treated, Антисептированная, Бо антисептик коркардшуда] }
       - { key: fire-retardant, n: [Fire-retardant treated, Огнебиозащитная пропитка, Бо маҳлули зидди сӯхтор коркардшуда] }
       - { key: heat-treated, n: [Heat-treated (thermowood), Термодревесина, Бо гармӣ коркардшуда] }
+      - { key: pressure-treated, n: [Pressure-treated, Пропитка под давлением, Бо фишор коркардшуда] }
   - key: paint-base
     family: P2
     type: single
@@ -419,6 +1405,18 @@ labels:
       - { key: silicone, n: [Silicone, Силиконовая, Силиконӣ] }
       - { key: silicate, n: [Silicate, Силикатная, Силикатӣ] }
       - { key: nitro, n: [Nitrocellulose, Нитроцеллюлозная, Нитроселлюлозӣ] }
+  - key: battery-chemistry
+    family: P2
+    type: single
+    n: [Chemistry, Тип элемента, Навъи элемент]
+    values:
+      - { key: alkaline, n: [Alkaline, Щелочная, Ишқорӣ] }
+      - { key: lithium, n: [Lithium, Литиевая, Литийӣ] }
+      - { key: nimh, n: [NiMH, NiMH, NiMH] }
+      - { key: li-ion, n: [Lithium-ion, Литий-ионная, Литий-ионӣ] }
+      - { key: agm, n: [AGM, AGM, AGM] }
+      - { key: gel, n: [Gel, Гелевая, Гелӣ] }
+      - { key: lifepo4, n: [LiFePO₄, LiFePO₄, LiFePO₄] }
 
   # ---- P3 Application and usage ----------------------------------------------------------------
   - key: application
@@ -941,6 +1939,32 @@ labels:
       - { key: "2", n: [Grade 2, 2-й сорт, Навъи 2] }
       - { key: "3", n: [Grade 3, 3-й сорт, Навъи 3] }
       - { key: "4", n: [Grade 4, 4-й сорт, Навъи 4] }
+  - key: working-height
+    family: P5
+    type: number
+    unit: m
+    n: [Working height, Рабочая высота, Баландии корӣ]
+  - key: camera-resolution
+    family: P5
+    type: single
+    n: [Resolution, Разрешение, Ҳалнокӣ]
+    values:
+      - { key: 2mp, n: [2 MP, 2 Мп, 2 Мп] }
+      - { key: 4mp, n: [4 MP, 4 Мп, 4 Мп] }
+      - { key: 5mp, n: [5 MP, 5 Мп, 5 Мп] }
+      - { key: 8mp, n: [8 MP (4K), 8 Мп (4K), 8 Мп (4K)] }
+  - key: battery-size
+    family: P5
+    type: single
+    n: [Battery size, Типоразмер, Андоза]
+    values:
+      - { key: aa, n: [AA, AA, AA] }
+      - { key: aaa, n: [AAA, AAA, AAA] }
+      - { key: c, n: [C, C, C] }
+      - { key: d, n: [D, D, D] }
+      - { key: 9v, n: [9V, 9V (Крона), 9V (Крона)] }
+      - { key: cr2032, n: [CR2032, CR2032, CR2032] }
+      - { key: "18650", n: ["18650", "18650", "18650"] }
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard

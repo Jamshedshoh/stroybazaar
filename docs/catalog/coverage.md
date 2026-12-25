@@ -16,16 +16,16 @@ A category in both source lists is counted once per list it appears in.
 | Filtering | — | planned, batch 4 | 0 | planned |
 | Flow & Level Control | — | planned, batch 3 | 0 | planned |
 | Furniture & Storage | — | planned, batch 4 | 0 | planned |
-| Hand Tools | `tools` | 1 (merge); planned, batch 3 (industrial category) | 18 | in the catalog |
-| Hardware | — | planned, batch 3 | 0 | planned |
-| Heating & Cooling | — | planned, batch 3 | 0 | planned |
-| Lighting | — | planned, batch 3 | 0 | planned |
+| Hand Tools | `tools` | 1 (merge); planned, batch 3 (industrial groups) | 24 | in the catalog |
+| Hardware | — | planned, batch 3 (industrial groups) | 0 | planned |
+| Heating & Cooling | — | planned, batch 3 (industrial groups) | 0 | planned |
+| Lighting | — | planned, batch 3 (industrial groups) | 0 | planned |
 | Lubricating | — | planned, batch 3 | 0 | planned |
 | Material Handling | — | planned, batch 4 | 0 | planned |
 | Measuring & Inspecting | — | planned, batch 3 | 0 | planned |
 | Office Supplies & Signs | — | planned, batch 4 | 0 | planned |
 | Pipe, Tubing, Hose & Fittings | — | planned, batch 3 | 0 | planned |
-| Plumbing & Janitorial | `plumbing` | 1 (merge); planned, batch 4 (Janitorial) | 15 | in the catalog |
+| Plumbing & Janitorial | `plumbing` | 1 (plumbing); planned, batch 5 (janitorial, with Cleaning) | 22 | in the catalog |
 | Power Transmission | — | planned, batch 3 | 0 | planned |
 | Pressure & Temperature Control | — | planned, batch 3 | 0 | planned |
 | Pulling & Lifting | — | planned, batch 4 | 0 | planned |
@@ -43,27 +43,27 @@ A category in both source lists is counted once per list it appears in.
 | Appliances | — | planned, batch 5 | 0 | planned |
 | Bath | — | planned, batch 2 | 0 | planned |
 | Blinds & Window Coverings | — | planned, batch 5 | 0 | planned |
-| Building Materials | `building-materials` | 1 | 25 | in the catalog |
+| Building Materials | `building-materials` | 1 | 34 | in the catalog |
 | Christmas | — | planned, batch 5 | 0 | planned |
 | Cleaning | — | planned, batch 5 | 0 | planned |
 | Décor & Furniture | — | planned, batch 5 | 0 | planned |
 | Doors & Windows | — | planned, batch 2 | 0 | planned |
-| Electrical | `electrical` | 1 | 9 | in the catalog |
-| Floors & Area Rugs | `floors` | 1 | 8 | in the catalog |
+| Electrical | `electrical` | 1 | 20 | in the catalog |
+| Floors & Area Rugs | `floors` | 1 | 11 | in the catalog |
 | Hardware | — | planned, batch 2 | 0 | planned |
 | Heating & Cooling | — | planned, batch 2 | 0 | planned |
 | Kitchen | — | planned, batch 2 | 0 | planned |
 | Lawn & Garden Centre | — | planned, batch 5 | 0 | planned |
 | Lighting & Ceiling Fans | — | planned, batch 2 | 0 | planned |
-| Lumber & Composites | `timber` | 1 | 6 | in the catalog |
+| Lumber & Composites | `timber` | 1 | 8 | in the catalog |
 | Outdoor Living & Patio | — | planned, batch 5 | 0 | planned |
 | Outdoor Power Equipment | — | planned, batch 5 | 0 | planned |
-| Paint | `paint` | 1 | 9 | in the catalog |
-| Plumbing | `plumbing` | 1 | 15 | in the catalog |
+| Paint | `paint` | 1 | 11 | in the catalog |
+| Plumbing | `plumbing` | 1 | 22 | in the catalog |
 | Sheds & Outdoor Structures | — | planned, batch 5 | 0 | planned |
 | Storage & Organization | — | planned, batch 5 | 0 | planned |
 | Smart Home | — | planned, batch 5 | 0 | planned |
-| Tools | `tools` | 1 | 18 | in the catalog |
+| Tools | `tools` | 1 | 24 | in the catalog |
 | Snow & Ice Removal | — | planned, batch 5 | 0 | planned |
 
 ## The catalog's categories
