@@ -1,7 +1,7 @@
 # Coverage and gaps
 
-Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 0 written and
-awaiting approval, 43 planned for a later batch (the gaps). Batches and placement are in changelog.md.
+Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 3 written and
+awaiting approval, 40 planned for a later batch (the gaps). Batches and placement are in changelog.md.
 A category in both source lists is counted once per list it appears in.
 
 ## A. Industrial & MRO Supplies
@@ -50,11 +50,11 @@ A category in both source lists is counted once per list it appears in.
 | Doors & Windows | — | planned, batch 2 | 0 | planned |
 | Electrical | `electrical` | 1 | 20 | in the catalog |
 | Floors & Area Rugs | `floors` | 1 | 11 | in the catalog |
-| Hardware | — | planned, batch 2 | 0 | planned |
-| Heating & Cooling | — | planned, batch 2 | 0 | planned |
+| Hardware | `hardware` | 2 | 15 | written, awaiting approval |
+| Heating & Cooling | `heating-cooling` | 2 | 17 | written, awaiting approval |
 | Kitchen | — | planned, batch 2 | 0 | planned |
 | Lawn & Garden Centre | — | planned, batch 5 | 0 | planned |
-| Lighting & Ceiling Fans | — | planned, batch 2 | 0 | planned |
+| Lighting & Ceiling Fans | `lighting` | 2 | 13 | written, awaiting approval |
 | Lumber & Composites | `timber` | 1 | 8 | in the catalog |
 | Outdoor Living & Patio | — | planned, batch 5 | 0 | planned |
 | Outdoor Power Equipment | — | planned, batch 5 | 0 | planned |

@@ -178,6 +178,8 @@ groups:
           - { label: color, filter: true }
           - { label: installation-location, filter: true, values: [indoor, outdoor] }
 
+  - { shortcut: floor-heating, key: floors-underfloor-heating, n: [Underfloor heating, Тёплый пол, Фарши гарм], batch: 2 }
+
   - key: floors-other
     n: [Other flooring, Другие напольные покрытия, Дигар фаршҳо]
     icon: package

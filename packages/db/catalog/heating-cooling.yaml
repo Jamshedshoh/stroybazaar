@@ -1,0 +1,181 @@
+# Heating & Cooling (batch 2). Air conditioning, boilers and radiators, underfloor heating, heaters and fireplaces,
+# ventilation, air quality, fans. Water heaters and pumps are Plumbing's and ceiling fans Lighting's (shortcuts).
+batch: 2
+review: [tj]
+category: { key: heating-cooling, n: [Heating & Cooling, Отопление и кондиционирование, Гармидиҳӣ ва хунуккунӣ], icon: thermometer }
+groups:
+  - key: air-conditioning
+    n: [Air conditioning, Кондиционеры, Кондитсионерҳо]
+    icon: snowflake
+    subgroups:
+      - key: air-conditioners
+        n: [Air conditioners & heat pumps, Кондиционеры и тепловые насосы, Кондитсионерҳо ва насосҳои гармӣ]
+        labels:
+          - { label: ac-kind, req: recommended, filter: true }
+          - { label: cooling-capacity, req: recommended, filter: true }
+          - { label: room-area, req: recommended, filter: true }
+          - { label: inverter, filter: true }
+          - { label: energy-class, filter: true }
+          - { label: heat-output }
+          - { label: noise-level }
+          - { label: power }
+          - { label: phase, filter: true }
+      - key: ac-accessories
+        n: [Air conditioner accessories, Комплектующие для кондиционеров, Лавозимоти кондитсионер]
+        labels:
+          - { label: ac-accessory-kind, req: recommended, filter: true }
+          - { label: diameter, filter: true }
+          - { label: length }
+          - { label: load-capacity }
+
+  - key: heating
+    n: [Heating systems, Системы отопления, Системаҳои гармидиҳӣ]
+    icon: flame
+    subgroups:
+      - key: boilers
+        n: [Boilers, Котлы отопления, Дегҳои гармидиҳӣ]
+        labels:
+          - { label: boiler-kind, req: recommended, filter: true }
+          - { label: heat-output, req: required, filter: true }
+          - { label: circuits, req: recommended, filter: true }
+          - { label: room-area, filter: true }
+          - { label: voltage }
+          - { label: phase, filter: true }
+      - key: radiators
+        n: [Radiators, Радиаторы отопления, Радиаторҳои гармидиҳӣ]
+        labels:
+          - { label: radiator-kind, req: recommended, filter: true }
+          - { label: centre-distance, req: recommended, filter: true }
+          - { label: sections, filter: true }
+          - { label: heat-output, req: recommended }
+          - { label: height }
+          - { label: length }
+          - { label: pressure-rating }
+          - { label: color, filter: true }
+      - key: heating-accessories
+        n: [Radiator valves & accessories, Арматура для отопления, Арматураи гармидиҳӣ]
+        labels:
+          - { label: heating-accessory-kind, req: recommended, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: capacity, filter: true }
+          - { label: pressure-rating }
+          - { label: material, values: [brass, steel] }
+          - { label: coating, values: [chrome-plated, nickel-plated] }
+      - key: floor-heating
+        n: [Underfloor heating, Тёплый пол, Фарши гарм]
+        labels:
+          - { label: floor-heating-kind, req: recommended, filter: true }
+          - { label: coverage-per-package, req: recommended, filter: true }
+          - { label: power, req: recommended, filter: true }
+          - { label: roll-length }
+          - { label: voltage }
+      - key: thermostats
+        n: [Thermostats & controllers, Терморегуляторы и термостаты, Терморегуляторҳо ва термостатҳо]
+        labels:
+          - { label: thermostat-kind, req: recommended, filter: true }
+          - { label: mounting-type, filter: true, values: [flush, surface, din-rail] }
+          - { label: smart-protocol, filter: true }
+          - { label: current }
+          - { label: color, filter: true }
+      - { shortcut: water-heaters, key: heating-water-heaters, n: [Water heaters, Водонагреватели, Обгармкунакҳо] }
+      - { shortcut: pumps, key: heating-pumps, n: [Circulation pumps, Циркуляционные насосы, Насосҳои гардишӣ] }
+
+  - key: heaters-fireplaces
+    n: [Heaters & fireplaces, Обогреватели и камины, Гармкунакҳо ва оташдонҳо]
+    icon: heater
+    subgroups:
+      - key: indoor-heaters
+        n: [Heaters, Обогреватели, Гармкунакҳо]
+        labels:
+          - { label: heater-kind, req: recommended, filter: true }
+          - { label: power, req: required, filter: true }
+          - { label: room-area, filter: true }
+          - { label: fuel-type, filter: true, values: [electricity, natural-gas, lpg, diesel] }
+          - { label: mounting-type, filter: true, values: [wall, floor, ceiling] }
+          - { label: remote-control, filter: true }
+      - key: outdoor-heaters
+        n: [Patio & outdoor heaters, Уличные обогреватели, Гармкунакҳои берунӣ]
+        labels:
+          - { label: fuel-type, req: recommended, filter: true, values: [lpg, natural-gas, electricity] }
+          - { label: power, filter: true }
+          - { label: height }
+      - key: fireplaces-stoves
+        n: [Fireplaces & stoves, Камины и печи, Оташдонҳо ва печкаҳо]
+        labels:
+          - { label: fireplace-kind, req: recommended, filter: true }
+          - { label: heat-output, filter: true }
+          - { label: fuel-type, filter: true }
+          - { label: room-area }
+          - { label: diameter }
+          - { label: material, values: [steel, stainless-steel, cast-iron] }
+
+  - key: ventilation
+    n: [Ventilation, Вентиляция, Вентилятсия]
+    icon: air-vent
+    subgroups:
+      - key: exhaust-fans
+        n: [Exhaust fans, Вытяжные вентиляторы, Вентиляторҳои кашанда]
+        labels:
+          - { label: exhaust-fan-kind, req: recommended, filter: true }
+          - { label: diameter, req: recommended, filter: true }
+          - { label: airflow, req: recommended, filter: true }
+          - { label: noise-level, filter: true }
+          - { label: power }
+          - { label: ip-rating, filter: true, values: [ip20, ip44, ip54] }
+      - key: ducts-grilles
+        n: ["Ducts, grilles & vents", Воздуховоды и решётки, Ҳавогузарҳо ва панҷараҳо]
+        labels:
+          - { label: duct-kind, req: recommended, filter: true }
+          - { label: diameter, req: recommended, filter: true }
+          - { label: length }
+          - { label: material, filter: true, values: [pvc, steel, aluminium] }
+          - { label: coating, values: [galvanized] }
+      - key: heat-recovery
+        n: [Heat recovery & supply units, Рекуператоры и приточная вентиляция, Рекуператорҳо ва вентилятсияи воридотӣ]
+        labels:
+          - { label: air-supply-kind, req: recommended, filter: true }
+          - { label: airflow, req: recommended, filter: true }
+          - { label: room-area, filter: true }
+          - { label: power }
+          - { label: noise-level }
+
+  - key: air-quality
+    n: [Air quality, Климат и качество воздуха, Сифати ҳаво]
+    icon: wind
+    subgroups:
+      - key: air-purifiers
+        n: [Air purifiers & filters, Очистители воздуха и фильтры, Тозакунандаҳои ҳаво ва филтрҳо]
+        labels:
+          - { label: purifier-kind, req: recommended, filter: true }
+          - { label: room-area, req: recommended, filter: true }
+          - { label: airflow, filter: true }
+          - { label: noise-level }
+          - { label: power }
+      - key: humidifiers
+        n: [Humidifiers & dehumidifiers, Увлажнители и осушители, Намноккунакҳо ва хушккунакҳо]
+        labels:
+          - { label: humidity-kind, req: recommended, filter: true }
+          - { label: room-area, req: recommended, filter: true }
+          - { label: capacity }
+          - { label: power }
+          - { label: noise-level }
+
+  - key: fans
+    n: [Fans, Вентиляторы, Вентиляторҳо]
+    icon: fan
+    subgroups:
+      - key: portable-fans
+        n: [Portable fans, Бытовые вентиляторы, Вентиляторҳои маишӣ]
+        labels:
+          - { label: portable-fan-kind, req: recommended, filter: true }
+          - { label: power, req: recommended, filter: true }
+          - { label: diameter, filter: true }
+          - { label: remote-control, filter: true }
+          - { label: noise-level }
+      - { shortcut: ceiling-fans, key: heating-ceiling-fans, n: [Ceiling fans, Потолочные вентиляторы, Вентиляторҳои шифтӣ] }
+
+  - key: heating-cooling-other
+    n: [Other heating & cooling, Другое отопление и климат, Дигар гармидиҳӣ ва иқлим]
+    icon: package
+    subgroups:
+      - { key: heating-cooling-other-all, n: [Other heating & cooling, Другое отопление и климат, Дигар гармидиҳӣ ва иқлим], pass: true, fallback: true }

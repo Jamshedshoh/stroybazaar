@@ -1,0 +1,161 @@
+# Hardware (batch 2). Door, window, cabinet and gate hardware, brackets and connectors, hooks, padlocks and safes,
+# mailboxes. Fasteners are Fastening & Joining's (batch 3, with a shortcut then); industrial hardware joins in batch 3.
+batch: 2
+review: [tj]
+category: { key: hardware, n: [Hardware, Фурнитура и скобяные изделия, Фурнитура ва маснуоти оҳанӣ], icon: key }
+groups:
+  - key: door-hardware
+    n: [Door hardware, Дверная фурнитура, Фурнитураи дар]
+    icon: door
+    subgroups:
+      - key: door-handles
+        n: [Door handles, Дверные ручки, Дастакҳои дар]
+        labels:
+          - { label: door-handle-kind, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [zinc-alloy, aluminium, brass, stainless-steel, steel] }
+          - { label: coating, filter: true, values: [chrome-plated, nickel-plated, powder-coated, anodized] }
+          - { label: finish, filter: true, values: [matte, glossy, brushed, polished] }
+          - { label: color, filter: true }
+      - key: locks-cylinders
+        n: [Locks & cylinders, Замки и цилиндры, Қулфҳо ва силиндрҳо]
+        labels:
+          - { label: lock-kind, req: recommended, filter: true }
+          - { label: lock-class, filter: true }
+          - { label: cylinder-type, filter: true }
+          - { label: cylinder-length, req: conditional, when: { label: lock-kind, value: lock-cylinder } }
+          - { label: material, filter: true, values: [brass, steel, zinc-alloy] }
+          - { label: coating, values: [chrome-plated, nickel-plated] }
+      - key: door-hinges
+        n: [Door hinges, Дверные петли, Ошиқу маъшуқҳои дар]
+        labels:
+          - { label: hinge-kind, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: load-capacity, filter: true }
+          - { label: material, filter: true, values: [steel, stainless-steel, brass, zinc-alloy] }
+          - { label: coating, filter: true, values: [chrome-plated, nickel-plated, powder-coated] }
+      - key: door-closers
+        n: ["Closers, stops & viewers", "Доводчики, упоры и глазки", "Пӯшонандаҳо, боздорандаҳо ва чашмакҳо"]
+        labels:
+          - { label: door-control-kind, req: recommended, filter: true }
+          - { label: load-capacity, filter: true }
+          - { label: material, values: [steel, zinc-alloy, rubber, brass] }
+          - { label: color, filter: true }
+
+  - key: window-hardware
+    n: [Window hardware, Оконная фурнитура, Фурнитураи тиреза]
+    icon: frame
+    subgroups:
+      - key: window-hardware-all
+        n: [Window hardware, Оконная фурнитура, Фурнитураи тиреза]
+        pass: true
+        labels:
+          - { label: window-hardware-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [aluminium, zinc-alloy, polymer] }
+          - { label: color, filter: true }
+
+  - key: cabinet-hardware
+    n: [Cabinet & drawer hardware, Мебельная фурнитура, Фурнитураи мебел]
+    icon: boxes
+    subgroups:
+      - key: cabinet-handles
+        n: [Cabinet handles & knobs, Мебельные ручки, Дастакҳои мебел]
+        labels:
+          - { label: cabinet-handle-kind, req: recommended, filter: true }
+          - { label: handle-centres, req: recommended, filter: true }
+          - { label: material, filter: true, values: [zinc-alloy, aluminium, stainless-steel, brass] }
+          - { label: finish, filter: true, values: [matte, glossy, brushed] }
+          - { label: color, filter: true }
+      - key: furniture-hinges
+        n: [Furniture hinges, Мебельные петли, Ошиқу маъшуқҳои мебел]
+        labels:
+          - { label: furniture-hinge-kind, req: recommended, filter: true }
+          - { label: soft-close, filter: true }
+          - { label: material, values: [steel, zinc-alloy] }
+      - key: drawer-slides
+        n: [Drawer slides & systems, Направляющие и выдвижные ящики, Роҳнамоҳо ва қуттиҳои кашишӣ]
+        labels:
+          - { label: slide-kind, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: load-capacity, filter: true }
+          - { label: soft-close, filter: true }
+      - key: furniture-fittings
+        n: ["Legs, lifts & connectors", "Опоры, подъёмники и стяжки", "Пояҳо, бардорандаҳо ва пайвасткунакҳо"]
+        labels:
+          - { label: furniture-fitting-kind, req: recommended, filter: true }
+          - { label: height }
+          - { label: load-capacity }
+          - { label: material, filter: true, values: [steel, aluminium, zinc-alloy, polymer, wood] }
+          - { label: color, filter: true }
+
+  - key: gate-garage-hardware
+    n: [Gate & garage door hardware, Фурнитура для ворот, Фурнитураи дарвоза]
+    icon: fence
+    subgroups:
+      - key: gate-hardware-all
+        n: [Gate & garage door hardware, Фурнитура для ворот, Фурнитураи дарвоза]
+        pass: true
+        labels:
+          - { label: gate-hardware-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: recommended, filter: true }
+          - { label: material, filter: true, values: [steel, stainless-steel] }
+          - { label: coating, filter: true, values: [galvanized, powder-coated, painted] }
+
+  - key: brackets-connectors
+    n: [Brackets & timber connectors, "Уголки, пластины и опоры", "Кунҷакҳо, плитаҳо ва такягоҳҳо"]
+    icon: link
+    subgroups:
+      - key: brackets-connectors-all
+        n: [Brackets & timber connectors, "Уголки, пластины и опоры", "Кунҷакҳо, плитаҳо ва такягоҳҳо"]
+        pass: true
+        labels:
+          - { label: connector-kind, req: recommended, filter: true }
+          - { label: length, req: recommended }
+          - { label: width }
+          - { label: height }
+          - { label: thickness, filter: true }
+          - { label: coating, filter: true, values: [galvanized, powder-coated, painted] }
+          - { label: load-capacity }
+
+  - key: hooks-hangers
+    n: [Hooks & hangers, Крючки и вешалки, Қалмоқҳо ва овезакҳо]
+    icon: anchor
+    subgroups:
+      - key: hooks-hangers-all
+        n: [Hooks & hangers, Крючки и вешалки, Қалмоқҳо ва овезакҳо]
+        pass: true
+        labels:
+          - { label: hook-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: recommended, filter: true }
+          - { label: material, filter: true, values: [steel, stainless-steel, zinc-alloy, polymer, wood] }
+          - { label: color, filter: true }
+
+  - key: security-hardware
+    n: [Padlocks & safes, Навесные замки и сейфы, Қулфҳои овезон ва сейфҳо]
+    icon: lock
+    subgroups:
+      - key: security-hardware-all
+        n: [Padlocks & safes, Навесные замки и сейфы, Қулфҳои овезон ва сейфҳо]
+        pass: true
+        labels:
+          - { label: security-hardware-kind, req: recommended, filter: true }
+          - { label: lock-class, filter: true }
+          - { label: material, filter: true, values: [steel, brass, zinc-alloy] }
+          - { label: unit-weight }
+
+  - key: mailboxes-numbers
+    n: [Mailboxes & house numbers, Почтовые ящики и номера домов, Қуттиҳои почта ва рақамҳои хона]
+    icon: signpost
+    subgroups:
+      - key: mailboxes-numbers-all
+        n: [Mailboxes & house numbers, Почтовые ящики и номера домов, Қуттиҳои почта ва рақамҳои хона]
+        pass: true
+        labels:
+          - { label: mailbox-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [steel, stainless-steel, aluminium, polymer] }
+          - { label: color, filter: true }
+
+  - key: hardware-other
+    n: [Other hardware, Другая фурнитура, Дигар фурнитура]
+    icon: package
+    subgroups:
+      - { key: hardware-other-all, n: [Other hardware, Другая фурнитура, Дигар фурнитура], pass: true, fallback: true }

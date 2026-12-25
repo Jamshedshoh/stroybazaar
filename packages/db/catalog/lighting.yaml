@@ -1,0 +1,153 @@
+# Lighting & Ceiling Fans (batch 2). Bulbs, indoor and outdoor lights, LED strips, ceiling fans, lighting parts.
+# Switches and dimmers are Electrical's; industrial lighting joins in batch 3 (CHANGELOG.md).
+batch: 2
+review: [tj]
+category: { key: lighting, n: [Lighting & Ceiling Fans, Освещение и потолочные вентиляторы, Равшанидиҳӣ ва вентиляторҳои шифтӣ], icon: lightbulb }
+groups:
+  - key: bulbs
+    n: [Light bulbs, Лампы, Лампаҳо]
+    icon: lightbulb
+    subgroups:
+      - key: light-bulbs
+        n: [Light bulbs, Лампы, Лампаҳо]
+        labels:
+          - { label: bulb-kind, req: recommended, filter: true }
+          - { label: base-type, req: required, filter: true }
+          - { label: power, req: recommended, filter: true }
+          - { label: color-temperature, req: recommended, filter: true }
+          - { label: luminous-flux, filter: true }
+          - { label: dimmable, filter: true }
+          - { label: voltage }
+      - key: smart-lighting
+        n: [Smart lighting, Умное освещение, Равшанидиҳии ҳушманд]
+        labels:
+          - { label: smart-light-kind, req: recommended, filter: true }
+          - { label: smart-protocol, req: recommended, filter: true }
+          - { label: base-type, filter: true }
+          - { label: power }
+          - { label: color-temperature, filter: true }
+
+  - key: indoor-lighting
+    n: [Indoor lighting, Внутреннее освещение, Равшанидиҳии дохилӣ]
+    icon: lamp-ceiling
+    subgroups:
+      - key: ceiling-lights
+        n: [Ceiling lights & chandeliers, Люстры и потолочные светильники, Қандилҳо ва чароғҳои шифтӣ]
+        labels:
+          - { label: ceiling-light-kind, req: recommended, filter: true }
+          - { label: lamp-count, filter: true }
+          - { label: base-type, filter: true }
+          - { label: power }
+          - { label: color-temperature, filter: true }
+          - { label: diameter }
+          - { label: ip-rating, filter: true, values: [ip20, ip44, ip65] }
+          - { label: material, filter: true, values: [glass, steel, aluminium, wood, acrylic] }
+          - { label: color, filter: true }
+      - key: wall-lights
+        n: [Wall & vanity lights, Бра и настенные светильники, Бра ва чароғҳои деворӣ]
+        labels:
+          - { label: wall-light-kind, req: recommended, filter: true }
+          - { label: lamp-count }
+          - { label: base-type, filter: true }
+          - { label: power }
+          - { label: ip-rating, filter: true, values: [ip20, ip44, ip65] }
+          - { label: color, filter: true }
+      - key: lamps-shades
+        n: [Lamps & shades, Настольные лампы и торшеры, Чароғҳои мизӣ ва торшерҳо]
+        labels:
+          - { label: lamp-kind, req: recommended, filter: true }
+          - { label: base-type, filter: true }
+          - { label: power }
+          - { label: color-temperature, filter: true }
+          - { label: material, filter: true, values: [glass, wood, steel, polyester, paper, ceramic] }
+          - { label: color, filter: true }
+      - key: commercial-lighting
+        n: [Office & commercial lighting, Офисное и торговое освещение, Равшанидиҳии офисӣ ва тиҷоратӣ]
+        labels:
+          - { label: commercial-light-kind, req: recommended, filter: true }
+          - { label: power, req: recommended, filter: true }
+          - { label: color-temperature, filter: true }
+          - { label: luminous-flux, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: ip-rating, filter: true, values: [ip20, ip44, ip54, ip65] }
+
+  - key: led-strips
+    n: [LED strips & cabinet lights, Светодиодные ленты и подсветка, Лентаҳои LED ва равшанидиҳии мебел]
+    icon: lamp
+    subgroups:
+      - key: led-strip-items
+        n: [LED strips & profiles, Светодиодные ленты и профили, Лентаҳо ва профилҳои LED]
+        labels:
+          - { label: led-strip-kind, req: recommended, filter: true }
+          - { label: voltage, req: recommended, filter: true }
+          - { label: power }
+          - { label: led-density, filter: true }
+          - { label: color-temperature, filter: true }
+          - { label: ip-rating, filter: true, values: [ip20, ip65, ip67] }
+          - { label: roll-length }
+      - key: under-cabinet-lights
+        n: [Under-cabinet lights, Подсветка для кухни и мебели, Равшанидиҳии ошхона ва мебел]
+        labels:
+          - { label: length, req: recommended, filter: true }
+          - { label: power }
+          - { label: color-temperature, filter: true }
+          - { label: motion-sensor, filter: true }
+          - { label: power-source, filter: true, values: [corded, cordless] }
+
+  - key: outdoor-lighting
+    n: [Outdoor lighting, Уличное освещение, Равшанидиҳии берунӣ]
+    icon: sun
+    subgroups:
+      - key: floodlights
+        n: [Floodlights, Прожекторы, Прожекторҳо]
+        labels:
+          - { label: power, req: required, filter: true }
+          - { label: ip-rating, req: recommended, filter: true, values: [ip65, ip66, ip67] }
+          - { label: color-temperature, filter: true }
+          - { label: luminous-flux }
+          - { label: motion-sensor, filter: true }
+          - { label: power-source, filter: true, values: [corded, solar] }
+      - key: outdoor-lights
+        n: [Garden & wall lights, Садовые и фасадные светильники, Чароғҳои боғ ва намо]
+        labels:
+          - { label: outdoor-light-kind, req: recommended, filter: true }
+          - { label: ip-rating, req: recommended, filter: true, values: [ip44, ip54, ip65, ip66, ip67] }
+          - { label: power-source, filter: true, values: [corded, solar] }
+          - { label: power }
+          - { label: motion-sensor, filter: true }
+          - { label: color-temperature, filter: true }
+          - { label: height }
+
+  - key: ceiling-fans
+    n: [Ceiling fans, Потолочные вентиляторы, Вентиляторҳои шифтӣ]
+    icon: fan
+    subgroups:
+      - key: ceiling-fans-all
+        n: [Ceiling fans, Потолочные вентиляторы, Вентиляторҳои шифтӣ]
+        pass: true
+        labels:
+          - { label: ceiling-fan-kind, req: recommended, filter: true }
+          - { label: diameter, req: recommended, filter: true }
+          - { label: power }
+          - { label: remote-control, filter: true }
+          - { label: color, filter: true }
+
+  - key: lighting-parts
+    n: [Lighting parts & accessories, Комплектующие для светильников, Лавозимоти чароғҳо]
+    icon: plug
+    subgroups:
+      - key: lighting-parts-all
+        n: [Lighting parts & accessories, Комплектующие для светильников, Лавозимоти чароғҳо]
+        pass: true
+        labels:
+          - { label: lighting-part-kind, req: recommended, filter: true }
+          - { label: base-type, filter: true }
+          - { label: power }
+          - { label: voltage }
+
+  - key: lighting-other
+    n: [Other lighting, Другое освещение, Дигар равшанидиҳӣ]
+    icon: package
+    subgroups:
+      - { key: lighting-other-all, n: [Other lighting, Другое освещение, Дигар равшанидиҳӣ], pass: true, fallback: true }

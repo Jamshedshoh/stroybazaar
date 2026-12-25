@@ -17,7 +17,7 @@ Batch 1 is written and decided. Later batches are **planned**: the placement sho
 | Batch | Categories | Status |
 |---|---|---|
 | 1 | Building Materials, Floors & Area Rugs, Paint, Lumber & Composites, Plumbing, Electrical, Tools | Written; covers everything sold today |
-| 2 | Bath, Kitchen, Doors & Windows, Hardware, Heating & Cooling, Lighting & Ceiling Fans; and the live categories' missing subcategories (see *Additions to the live categories*) | Additions written; the six categories planned |
+| 2 | Bath, Kitchen, Doors & Windows, Hardware, Heating & Cooling, Lighting & Ceiling Fans; and the live categories' missing subcategories (see *Additions to the live categories*) | Additions, Hardware, Heating & Cooling and Lighting & Ceiling Fans written; Bath, Kitchen, Doors & Windows planned |
 | 3 | Industrial core: Fastening & Joining; Pipe, Tubing, Hose & Fittings; Electrical Power & Control; Flow & Level Control; Pressure & Temperature Control; Power Transmission; Raw Materials; Sealing; Lubricating; Abrading & Polishing; Sawing & Cutting; Measuring & Inspecting; Fabricating; and the industrial parts of Hand Tools, Hardware, Heating & Cooling and Lighting, as groups of Tools, Hardware, Heating & Cooling and Lighting & Ceiling Fans | Planned |
 | 4 | Industrial supplies: Safety Supplies, Material Handling, Pulling & Lifting, Suspending, Filtering, Shipping, Office Supplies & Signs, Furniture & Storage, Facility & Grounds | Planned |
 | 5 | Home and outdoor living: Appliances, Blinds & Window Coverings, Christmas, Cleaning (with the janitorial half of Plumbing & Janitorial), Décor & Furniture, Lawn & Garden Centre, Outdoor Living & Patio, Outdoor Power Equipment, Sheds & Outdoor Structures, Storage & Organization, Smart Home, Snow & Ice Removal | Planned |
@@ -72,11 +72,11 @@ The second source list. Its building-trade categories come first in the navigati
 | Doors & Windows | Category. Interior and entry doors, windows, frames, sills, garage doors. | planned, batch 2 | Door locks and handles live in home Hardware, with a shortcut. |
 | Electrical | Category `electrical`: wire and cable, wiring devices (sockets, switches), circuit protection and distribution boards, cable management, extension leads, electrical installation supplies. | 1 | The old Electrical category. Lamps and fixtures go to Lighting & Ceiling Fans (batch 2); industrial controls go to Electrical Power & Control (batch 3). |
 | Floors & Area Rugs | Category `floors`: tile (group `tiles`), laminate, vinyl and linoleum, wood flooring, carpet and rugs, underlay, flooring accessories. | 1 | The old Tiles category becomes the Tile group. |
-| Hardware | Category. Door, cabinet and furniture hardware, locks, hooks and hangers, shelf brackets, house numbers; the industrial hardware joins it in batch 3, with a shortcut group to Fastening & Joining. | planned, batch 2 | Same name in both lists, so one category. |
-| Heating & Cooling | Category. Air conditioners, heaters, boilers, radiators, underfloor heating, ventilation; the industrial heating and cooling joins it in batch 3. | planned, batch 2 | Same name in both lists, so one category. |
+| Hardware | Category `hardware`: door, window, cabinet and gate hardware, brackets and timber connectors, hooks, padlocks and safes, mailboxes. Fasteners are Fastening & Joining's (a shortcut group comes with batch 3); the industrial hardware joins it in batch 3. | 2 | Same name in both lists, so one category. |
+| Heating & Cooling | Category `heating-cooling`: air conditioning, heating systems (boilers, radiators, underfloor heating, thermostats), heaters and fireplaces, ventilation, air quality, fans; the industrial heating and cooling joins it in batch 3. | 2 | Same name in both lists, so one category. |
 | Kitchen | Category. Kitchen cabinets, countertops, kitchen storage. Shortcut group to the kitchen sinks and faucets in Plumbing. | planned, batch 2 | Same reason as Bath. |
 | Lawn & Garden Centre | Renamed **Lawn & Garden**. Category: garden tools, watering and irrigation, plants and seeds, fertilizers, fencing for gardens. | planned, batch 5 | "Centre" is a store-section word. |
-| Lighting & Ceiling Fans | Category. Lamps and bulbs, indoor fixtures, outdoor lights, ceiling fans; the industrial Lighting joins it in batch 3. | planned, batch 2 | Lighting is in both lists, so one category. |
+| Lighting & Ceiling Fans | Category `lighting`: light bulbs and smart lighting, indoor lights, LED strips, outdoor lights, ceiling fans, lighting parts; the industrial Lighting joins it in batch 3. | 2 | Lighting is in both lists, so one category. |
 | Lumber & Composites | Category `timber`: lumber and boards, beams, sheet goods (plywood, OSB, MDF, chipboard), mouldings, composite decking. | 1 | The old Timber category; its id is kept so old links work. |
 | Outdoor Living & Patio | Category. Patio furniture, grills, shade, outdoor heating. | planned, batch 5 | No overlap. |
 | Outdoor Power Equipment | Category. Generators, lawn mowers, trimmers, chainsaws, pressure washers. | planned, batch 5 | Tools gets a shortcut group to generators once batch 5 is approved. |
@@ -84,7 +84,7 @@ The second source list. Its building-trade categories come first in the navigati
 | Plumbing | Category `plumbing`: pipes and fittings, valves, plumbing fixtures (toilets, sinks, bathtubs, showers, faucets), water heaters, pumps, water treatment, drainage and sewerage. | 1 | The old Plumbing category, plus the plumbing half of Plumbing & Janitorial. Fixtures are here for the reason given under Bath. |
 | Sheds & Outdoor Structures | Category. Sheds, gazebos, greenhouses, carports. | planned, batch 5 | No overlap. |
 | Storage & Organization | Category. Household and garage storage, closet systems. Shortcut group to the shelving in Furniture & Storage. | planned, batch 5 | Heavy shelving lives in the industrial category. |
-| Smart Home | Category. Smart devices, security cameras, video doorbells, smart switches. | planned, batch 5 | Ordinary switches and sockets live in Electrical. |
+| Smart Home | Category. Smart devices and smart switches, with shortcut groups to the security systems in Electrical and the smart lighting in Lighting & Ceiling Fans. | planned, batch 5 | Ordinary switches and sockets, cameras and alarms are Electrical's; smart bulbs are Lighting's. |
 | Tools | Category `tools`: power tools, hand tools, measuring and layout tools, power-tool accessories (blades, discs, bits), building-site equipment (concrete mixers, plate compactors, air compressors, wheelbarrows, ladders), tool storage. | 1 | The old Tools category, plus the general hand tools of Hand Tools. |
 | Snow & Ice Removal | Category. Snow shovels and pushers, snow blowers, de-icers. | planned, batch 5 | Winters in the mountain regions make it a real need; kept as its own category. |
 
@@ -101,7 +101,7 @@ The owner's store list (2026-12-25) names subcategories the batch 1 files did no
 | Building Materials › Fencing & Gates | Group Fencing & gates (fencing, gates), with a shortcut to chain-link and wire mesh. | 2 | Lumber & Composites gets a shortcut to it. |
 | Building Materials › Plexiglass & Acrylic Sheets | Group Acrylic & plastic sheets. | 2 | Polycarbonate stays with the roofing sheets. |
 | Building Materials › Decking | Shortcut group to Lumber & Composites › Decking & composites. | 2 | Lumber & Composites owns decking. |
-| Building Materials › Ventilation & Ductwork | Shortcut group to the ventilation in Heating & Cooling. | planned, batch 2 | Added with Heating & Cooling, which owns it. |
+| Building Materials › Ventilation & Ductwork | Shortcut group to the ventilation in Heating & Cooling. | 2 | Heating & Cooling owns it. |
 | Building Materials › Concrete, Cement & Masonry, Drywall, Insulation, Siding, Roofing & Gutters | Groups of Building Materials. | 1 | — |
 | Lumber & Composites › Engineered Wood Products | Group Engineered timber (glulam, LVL, I-joists). | 2 | — |
 | Lumber & Composites › Shims | Group Shims & wedges. | 2 | — |
@@ -111,7 +111,7 @@ The owner's store list (2026-12-25) names subcategories the batch 1 files did no
 | Floors & Area Rugs › Stair Parts | Group Stair parts (treads, risers, balusters, handrails, newel posts). | 2 | — |
 | Floors & Area Rugs › Garage Flooring, Exercise & Gym Flooring | Group Rubber & garage flooring. | 2 | The same rubber and PVC tiles serve both. |
 | Floors & Area Rugs › Hybrid Resilient Flooring | Subgroup Hybrid & SPC flooring under Laminate & wood flooring. | 2 | Sold and laid like laminate (click-lock). |
-| Floors & Area Rugs › Underfloor Heating | Shortcut group to the underfloor heating in Heating & Cooling. | planned, batch 2 | Added with Heating & Cooling, which owns it. |
+| Floors & Area Rugs › Underfloor Heating | Shortcut group to the underfloor heating in Heating & Cooling. | 2 | Heating & Cooling owns it. |
 | Floors & Area Rugs › Area Rugs & Mats, Carpet & Carpet Tile, Flooring Tools & Accessories, Laminate Flooring, Tile, Vinyl Flooring, Wood Flooring | Groups of Floors & Area Rugs. | 1 | — |
 | Electrical › Solar Power | Group Solar power (panels; inverters and charge controllers), with a shortcut to storage batteries. | 2 | — |
 | Electrical › Fire Safety | Group Fire safety (smoke and gas detectors; extinguishers and fire blankets). | 2 | — |
@@ -119,7 +119,7 @@ The owner's store list (2026-12-25) names subcategories the batch 1 files did no
 | Electrical › Batteries & Chargers | Group Batteries & chargers (household and storage batteries, chargers, power banks). | 2 | Power-tool batteries stay in Tools. |
 | Electrical › Home Electronics | Group Home electronics (TV mounts and antennas; HDMI, USB and audio cables). | 2 | — |
 | Electrical › Electrical Tools & Accessories | Group Electrical tools & testers (testers and multimeters; strippers and crimpers). | 2 | — |
-| Electrical › Light Bulbs | Lighting & Ceiling Fans. | planned, batch 2 | Lighting owns lamps; Electrical gets a shortcut group when Lighting is written. |
+| Electrical › Light Bulbs | Shortcut group to the light bulbs in Lighting & Ceiling Fans. | 2 | Lighting owns lamps. |
 | Electrical › Generators | Outdoor Power Equipment. | planned, batch 5 | A shortcut from Electrical comes with batch 5. |
 | Electrical › Holiday Power Essentials | Extension leads & adapters. | 1 | A store promotion, not a section. |
 | Electrical › Dimmers, Switches & Outlets, Wall Plates, Electrical Boxes, Conduit & Fittings, Extension Cords & Surge Protectors, Power Distribution, Wire | Groups of Electrical. | 1 | — |
@@ -141,6 +141,49 @@ The owner's store list (2026-12-25) names subcategories the batch 1 files did no
 | Tools › Generators | Outdoor Power Equipment. | planned, batch 5 | — |
 | Tools › Power Tools, Power Tool Accessories, Hand Tools, Tool Storage | Groups of Tools. | 1 | — |
 | Shop All, Gift Cards, Holiday Tool Deals, Tools Savings, Paint Selector, Need Help building your Deck & Fence? | Not catalog sections. | — | Store links, not products. |
+
+## The batch 2 categories
+
+Where the store list's sections of the batch 2 categories went. Every category also lists Shop All, promotions, gift cards or services: store links, not products, so they are not catalog sections.
+
+| Source name | Becomes | Batch | Reason |
+|---|---|---|---|
+| Hardware › Door Hardware | Group Door hardware (handles; locks and cylinders; hinges; closers, stops and viewers). | 2 | Doors & Windows gets a shortcut to it. |
+| Hardware › Window Hardware | Group Window hardware. | 2 | Doors & Windows gets a shortcut to it. |
+| Hardware › Cabinet & Drawer Hardware | Group Cabinet & drawer hardware (handles and knobs; furniture hinges; drawer slides; legs, lifts and connectors). | 2 | Kitchen gets a shortcut to it. |
+| Hardware › Gate Hardware, Garage Door Hardware | Group Gate & garage door hardware. | 2 | The gates and garage doors themselves are in Building Materials and Doors & Windows. |
+| Hardware › Angles, Clips & Straps, Joist Hangers, Post Bases & Caps, Braces & Mending Plates | Group Brackets & timber connectors. | 2 | One group: the same perforated steel connectors, told apart by a kind field. |
+| Hardware › Hooks | Group Hooks & hangers. | 2 | — |
+| Hardware › Safety & Security | Group Padlocks & safes. | 2 | Alarms and cameras are Electrical's security systems. |
+| Hardware › Mailbox, Posts & Address | Group Mailboxes & house numbers. | 2 | — |
+| Hardware › Weather Stripping | Shortcut group to the seals in Doors & Windows. | planned, batch 2 | Added with Doors & Windows, which owns them. |
+| Hardware › Bathroom Accessories & Hardware | Shortcut group to the bathroom accessories in Bath. | planned, batch 2 | Added with Bath, which owns them. |
+| Hardware › Fasteners | Fastening & Joining, with a shortcut group. | planned, batch 3 | A shortcut needs its target. |
+| Hardware › Specialty Hardware | The industrial hardware groups (casters, latches, gas springs, magnets). | planned, batch 3 | — |
+| Hardware › Metal Sheets & Rods | Raw Materials. | planned, batch 3 | — |
+| Hardware › Chains & Ropes | Suspending. | planned, batch 4 | — |
+| Hardware › Curtain Rods & Hardware | Blinds & Window Coverings. | planned, batch 5 | — |
+| Hardware › Boat Docks & Hardware | Not carried. | — | Not sold here; an odd item goes to the catch-all. |
+| Heating & Cooling › Air Conditioners, Mini Split Air Conditioners & Heat Pumps | Subgroup Air conditioners & heat pumps, with a kind field (wall split, multi-split, floor-ceiling, cassette, ducted, portable, window, heat pump). | 2 | One subgroup: buyers compare them by size and room area. |
+| Heating & Cooling › Air Conditioner Accessories | Subgroup Air conditioner accessories. | 2 | — |
+| Heating systems (not a store section) | Group Heating systems: boilers, radiators, valves and accessories, underfloor heating, thermostats, with shortcuts to the water heaters and circulation pumps in Plumbing. | 2 | Homes here are heated by boilers and radiators; the change log's plan for the category names them. |
+| Heating & Cooling › Thermostats | Subgroup Thermostats & controllers. | 2 | — |
+| Heating & Cooling › Indoor Heaters, Outdoor Heaters | Subgroups Heaters and Patio & outdoor heaters. | 2 | — |
+| Heating & Cooling › Fireplaces & Stoves | Subgroup Fireplaces & stoves, chimney pipes included. | 2 | Décor & Furniture lists it too; it has one place, here. |
+| Heating & Cooling › Ventilation & Ductwork, Bathroom Fans, Heat Recovery Ventilators | Group Ventilation (exhaust fans; ducts and grilles; heat recovery and supply units). | 2 | Building Materials and Bath get shortcuts to it. |
+| Heating & Cooling › Air Purifiers & Filters, Humidifiers, Dehumidifiers | Group Air quality (air purifiers and filters; humidifiers and dehumidifiers). | 2 | — |
+| Heating & Cooling › Portable Fans | Subgroup Portable fans. | 2 | — |
+| Heating & Cooling › Ceiling Fans | Shortcut to the ceiling fans in Lighting & Ceiling Fans. | 2 | Lighting & Ceiling Fans owns them, by its name. |
+| Heating & Cooling › Air & Furnace Filters | Filtering. | planned, batch 4 | HVAC filters are the industrial Filtering category's. |
+| Lighting & Ceiling Fans › Light Bulbs | Subgroup Light bulbs, with a kind field (LED, filament, LED tube, halogen, fluorescent, incandescent). | 2 | Electrical gets a shortcut to it. |
+| Lighting & Ceiling Fans › Smart Lighting & Ceiling Fans | Subgroup Smart lighting; smart ceiling fans are ceiling fans. | 2 | Smart Home (batch 5) gets a shortcut to it. |
+| Lighting & Ceiling Fans › Ceiling Lights, Wall & Vanity Lights, Lamps & Shades | Subgroups of Indoor lighting. | 2 | — |
+| Lighting & Ceiling Fans › Commercial Lighting | Subgroup Office & commercial lighting (LED panels, linear and damp-proof lights). | 2 | High-bay, flood and explosion-proof lights come with the industrial Lighting groups (batch 3). |
+| Lighting & Ceiling Fans › Under Cabinet Lighting | Group LED strips & cabinet lights. | 2 | Cabinets here are lit with LED strips. |
+| Lighting & Ceiling Fans › Outdoor Lighting | Group Outdoor lighting (floodlights; garden and wall lights). | 2 | Outdoor Living & Patio (batch 5) gets a shortcut to it. |
+| Lighting & Ceiling Fans › Ceiling Fans | Group Ceiling fans. | 2 | — |
+| Lighting & Ceiling Fans › Lighting Parts & Accessories | Group Lighting parts & accessories. | 2 | — |
+| Lighting & Ceiling Fans › Lighting by Room | Not a catalog section. | — | Store navigation. |
 
 ## The categories sold before the catalog
 

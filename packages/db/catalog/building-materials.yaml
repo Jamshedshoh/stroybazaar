@@ -475,6 +475,8 @@ groups:
 
   - { shortcut: decking-composites, key: building-decking, n: [Decking, Террасная доска, Тахтаи террасӣ], batch: 2 }
 
+  - { shortcut: ventilation, key: building-ventilation, n: [Ventilation & ductwork, Вентиляция и воздуховоды, Вентилятсия ва ҳавогузарҳо], batch: 2 }
+
   - key: building-materials-other
     n: [Other building materials, Другие стройматериалы, Дигар масолеҳи сохтмонӣ]
     icon: package

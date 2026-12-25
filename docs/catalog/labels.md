@@ -27,7 +27,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Stabilizer type | `stabilizer-type` | single choice | — | Relay, Electronic (thyristor), Servo (electromechanical), Inverter (double conversion) | no | 1 | 1 |  |
 | Tile shape | `tile-shape` | single choice | — | Square, Rectangle, Hexagon | yes | 1 | 1 |  |
 | Cable type | `cable-type` | single choice | — | VVG, VVGng, VVGng-LS, NYM, AVVG, PVS, ShVVP, KG, PuGV, SIP | yes | 1 | 1 |  |
-| Power source | `power-source` | single choice | — | Corded (mains), Cordless (battery), Petrol, Pneumatic, Manual | no | 6 | 6 |  |
+| Power source | `power-source` | single choice | — | Corded (mains), Cordless (battery), Petrol, Pneumatic, Manual, Solar | no | 6 | 6 |  |
 | Tool class | `tool-class` | single choice | — | Household, Professional | no | 4 | 4 |  |
 | Chuck or shank | `chuck-type` | single choice | — | Keyless chuck, Keyed chuck, SDS-plus, SDS-max, Hex, Round (cylindrical) | no | 2 | 2 | How the bit is held: the tool's chuck, or the bit's shank. |
 | Rim type | `rim-type` | single choice | — | Segmented, Turbo, Continuous rim | no | 1 | 1 |  |
@@ -78,6 +78,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of pipe | `pressure-pipe-kind` | single choice | — | PP-R pipe, Polyethylene water pipe, Metal-plastic pipe (PEX-AL-PEX), PEX pipe, Steel water and gas pipe | no | 1 | 1 |  |
 | Kind of drain pipe | `drain-pipe-kind` | single choice | — | Indoor drain pipe, Outdoor sewer pipe, Twin-wall corrugated sewer pipe | no | 1 | 1 |  |
 | Fitting system | `fitting-system` | single choice | — | PP-R fitting, Metal-plastic pipe fitting, Brass threaded fitting, Polyethylene compression fitting, Drain and sewer fitting | no | 1 | 1 |  |
+| Cylinder type | `cylinder-type` | single choice | — | Key / key, Key / thumbturn | no | 0 | 0 |  |
 | Kind of pipe accessory | `pipe-accessory-kind` | single choice | — | Pipe clip, Pipe insulation, Thread sealing | no | 1 | 1 |  |
 | Kind of valve | `valve-kind` | single choice | — | Ball valve, Check valve, Gate valve, Pressure-reducing valve, Y-strainer, Thermostatic mixing valve, Radiator valve | no | 1 | 1 |  |
 | Kind of toilet item | `toilet-kind` | single choice | — | Toilet, Squat toilet, Concealed toilet frame, Toilet cistern, Toilet seat | no | 1 | 1 |  |
@@ -142,6 +143,45 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of tool | `joinery-tool-kind` | single choice | — | Wood chisels, Hand plane, Rasps & files | no | 0 | 0 |  |
 | Kind of jack | `jack-kind` | single choice | — | Bottle jack, Trolley jack, Scissor jack, Axle stand | no | 0 | 0 |  |
 | Kind of device | `car-power-kind` | single choice | — | Jump starter, Car battery charger, Tyre inflator | no | 0 | 0 |  |
+| Kind of handle | `door-handle-kind` | single choice | — | Lever on rose, Lever on plate, Knob, Pull handle, Sliding door handle | no | 0 | 0 |  |
+| Kind of lock | `lock-kind` | single choice | — | Mortise lock, Rim lock, Cylinder, Latch, Smart lock | no | 0 | 0 |  |
+| Kind of hinge | `hinge-kind` | single choice | — | Butterfly hinge, Butt hinge, Concealed hinge, Lift-off hinge | no | 0 | 0 |  |
+| Kind of item | `door-control-kind` | single choice | — | Door closer, Door stop, Door viewer, Door chain | no | 0 | 0 |  |
+| Kind of item | `window-hardware-kind` | single choice | — | Window handle, Tilt-and-turn fittings, Child lock, Opening limiter | no | 0 | 0 |  |
+| Kind of handle | `cabinet-handle-kind` | single choice | — | Bar handle, Bow handle, Knob, Profile handle | no | 0 | 0 |  |
+| Kind of hinge | `furniture-hinge-kind` | single choice | — | Full overlay, Half overlay, Inset, Angle hinge | no | 0 | 0 |  |
+| Kind of slide | `slide-kind` | single choice | — | Ball-bearing slide, Roller slide, Concealed (undermount) slide, Drawer system | no | 0 | 0 |  |
+| Kind of item | `furniture-fitting-kind` | single choice | — | Furniture leg, Lift mechanism (gas strut), Shelf support, Cabinet connector | no | 0 | 0 |  |
+| Kind of item | `gate-hardware-kind` | single choice | — | Gate hinge, Latch & bolt, Sliding gate kit (rollers, rail), Garage door springs & rollers | no | 0 | 0 |  |
+| Kind of connector | `connector-kind` | single choice | — | Angle bracket, Mending plate & strap, Joist hanger, Post base & cap, Shelf bracket | no | 0 | 0 |  |
+| Kind of hook | `hook-kind` | single choice | — | Wall hook, Adhesive hook, Hook rail, Garage & utility hook, Picture hanger | no | 0 | 0 |  |
+| Kind of item | `security-hardware-kind` | single choice | — | Padlock, Safe, Key box, Hasp & staple | no | 0 | 0 |  |
+| Mailbox or number | `mailbox-kind` | single choice | — | Mailbox, House number & sign | no | 0 | 0 |  |
+| Kind of unit | `ac-kind` | single choice | — | Wall split system, Multi-split system, Floor-ceiling unit, Cassette unit, Ducted unit, Portable air conditioner, Window air conditioner, Air-to-water heat pump | no | 0 | 0 |  |
+| Kind of item | `ac-accessory-kind` | single choice | — | Copper pipe kit, Outdoor unit bracket, Condensate pump, Remote control, Pipe insulation & tape | no | 0 | 0 |  |
+| Kind of boiler | `boiler-kind` | single choice | — | Wall-hung gas boiler, Floor-standing gas boiler, Electric boiler, Solid fuel boiler, Diesel boiler | no | 0 | 0 |  |
+| Kind of radiator | `radiator-kind` | single choice | — | Bimetal, Aluminium, Steel panel, Cast iron, Tubular & designer | no | 0 | 0 |  |
+| Kind of item | `heating-accessory-kind` | single choice | — | Radiator valve, Thermostatic head, Expansion tank, Manifold, Air vent, Radiator bracket | no | 0 | 0 |  |
+| Kind of system | `floor-heating-kind` | single choice | — | Heating cable, Heating mat, Infrared film, Water underfloor heating kit | no | 0 | 0 |  |
+| Kind of thermostat | `thermostat-kind` | single choice | — | Room thermostat, Programmable thermostat, Underfloor heating thermostat, Wi-Fi thermostat | no | 0 | 0 |  |
+| Kind of heater | `heater-kind` | single choice | — | Oil-filled radiator, Convector, Fan heater, Infrared heater, Heat cannon | no | 0 | 0 |  |
+| Kind of item | `fireplace-kind` | single choice | — | Electric fireplace, Wood-burning stove, Sauna stove, Fireplace insert, Chimney pipe | no | 0 | 0 |  |
+| Kind of fan | `exhaust-fan-kind` | single choice | — | Bathroom fan, Kitchen & window fan, Inline duct fan, Roof fan | no | 0 | 0 |  |
+| Kind of item | `duct-kind` | single choice | — | Round duct, Flat duct, Flexible duct, Grille & diffuser, Back-draught valve | no | 0 | 0 |  |
+| Kind of unit | `air-supply-kind` | single choice | — | Wall-mounted recuperator, Ducted air handling unit, Supply air valve | no | 0 | 0 |  |
+| Purifier or filter | `purifier-kind` | single choice | — | Air purifier, Replacement filter | no | 0 | 0 |  |
+| Kind of unit | `humidity-kind` | single choice | — | Humidifier, Dehumidifier, Air washer | no | 0 | 0 |  |
+| Kind of fan | `portable-fan-kind` | single choice | — | Pedestal fan, Desk fan, Tower fan, Wall fan | no | 0 | 0 |  |
+| Kind of bulb | `bulb-kind` | single choice | — | LED bulb, LED filament bulb, LED tube, Halogen bulb, Fluorescent & energy-saving lamp, Incandescent bulb | no | 0 | 0 |  |
+| Kind of item | `smart-light-kind` | single choice | — | Smart bulb, Smart LED strip, Smart ceiling light | no | 0 | 0 |  |
+| Kind of light | `ceiling-light-kind` | single choice | — | Chandelier, Ceiling light, Pendant, Downlight & spotlight, Track light | no | 0 | 0 |  |
+| Kind of light | `wall-light-kind` | single choice | — | Sconce, Mirror & vanity light, Picture light, Step light | no | 0 | 0 |  |
+| Kind of lamp | `lamp-kind` | single choice | — | Table lamp, Desk lamp, Floor lamp, Night light, Lampshade | no | 0 | 0 |  |
+| Kind of light | `commercial-light-kind` | single choice | — | LED panel (600×600), Linear & batten light, Damp-proof light | no | 0 | 0 |  |
+| Kind of item | `led-strip-kind` | single choice | — | LED strip, Power supply (driver), Aluminium profile, Controller & dimmer | no | 0 | 0 |  |
+| Kind of light | `outdoor-light-kind` | single choice | — | Outdoor wall light, Garden & path light, Bollard, Street light, String lights | no | 0 | 0 |  |
+| With or without light | `ceiling-fan-kind` | single choice | — | With light, Without light | no | 0 | 0 |  |
+| Kind of part | `lighting-part-kind` | single choice | — | Lampholder, Transformer & driver, Motion & light sensor, Ceiling hook & canopy | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
@@ -158,6 +198,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Treatment | `wood-treatment` | single choice | — | Untreated, Antiseptic-treated, Fire-retardant treated, Heat-treated (thermowood), Pressure-treated | no | 4 | 4 |  |
 | Base | `paint-base` | single choice | — | Acrylic (water-based), Latex (water-based), PVA (water-based), Alkyd, Oil, Epoxy, Polyurethane, Silicone, Silicate, Nitrocellulose | no | 5 | 5 |  |
 | Chemistry | `battery-chemistry` | single choice | — | Alkaline, Lithium, NiMH, Lithium-ion, AGM, Gel, LiFePO₄ | no | 0 | 0 |  |
+| Fuel | `fuel-type` | single choice | — | Natural gas, Bottled gas (LPG), Electricity, Solid fuel (wood, coal), Diesel | no | 0 | 0 |  |
 
 ## P3 Application & usage
 
@@ -172,6 +213,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Medium | `fluid-compatibility` | multiple choice | — | Cold water, Hot water, Drinking water, Heating systems, Waste water, Gas, Compressed air | no | 6 | 4 |  |
 | Application method | `application-method` | multiple choice | — | Brush, Roller, Spray, Gun, Straw applicator | no | 4 | 1 |  |
 | Battery platform | `battery-platform` | text | — | — | no | 5 | 0 | The maker's battery system the tool works with. |
+| Connection | `smart-protocol` | single choice | — | Wi-Fi, Zigbee, Bluetooth | no | 0 | 0 |  |
 
 ## P4 Performance & properties
 
@@ -210,6 +252,14 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Maximum head | `head` | number | m | — | no | 1 | 1 |  |
 | Accuracy (±) | `accuracy` | number | mm | — | no | 1 | 0 | The error at 10 m for a laser, or across the whole range for a distance meter. |
 | Grit | `grit` | single choice | — | P40, P60, P80, P100, P120, P180, P240 | no | 2 | 2 |  |
+| Burglary resistance class | `lock-class` | single choice | — | Class 1, Class 2, Class 3, Class 4 | no | 0 | 0 |  |
+| Inverter | `inverter` | yes/no | — | — | no | 0 | 0 |  |
+| Energy class | `energy-class` | single choice | — | A+++, A++, A+, A, B | no | 0 | 0 |  |
+| Noise level | `noise-level` | number | dB | — | no | 0 | 0 |  |
+| Dimmable | `dimmable` | yes/no | — | — | no | 0 | 0 |  |
+| Remote control | `remote-control` | yes/no | — | — | no | 0 | 0 |  |
+| Soft close | `soft-close` | yes/no | — | — | no | 0 | 0 |  |
+| Motion sensor | `motion-sensor` | yes/no | — | — | no | 0 | 0 |  |
 
 ## P5 Technical classification & specifications
 
@@ -248,7 +298,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | RCD type | `rcd-type` | single choice | — | AC, A, B | no | 1 | 1 |  |
 | Number of gangs | `gangs` | single choice | — | 1, 2, 3, 4, 5, 6 | no | 2 | 2 |  |
 | Earth contact | `grounding` | yes/no | — | — | no | 2 | 2 |  |
-| Mounting | `mounting-type` | single choice | — | Flush (concealed), Surface, DIN rail, Wall-mounted, Floor-standing | no | 9 | 8 |  |
+| Mounting | `mounting-type` | single choice | — | Flush (concealed), Surface, DIN rail, Wall-mounted, Floor-standing, Ceiling | no | 9 | 8 |  |
 | Outlet | `toilet-outlet` | single choice | — | Horizontal, Oblique, Vertical | no | 1 | 1 |  |
 | Number of bowls | `bowls` | single choice | — | 1, 1.5, 2 | no | 1 | 1 |  |
 | Cable category | `cable-category` | single choice | — | Cat 5e, Cat 6, Cat 6A | no | 1 | 1 |  |
@@ -272,6 +322,20 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Working height | `working-height` | number | m | — | no | 0 | 0 |  |
 | Resolution | `camera-resolution` | single choice | — | 2 MP, 4 MP, 5 MP, 8 MP (4K) | no | 0 | 0 |  |
 | Battery size | `battery-size` | single choice | — | AA, AAA, C, D, 9V, CR2032, 18650 | no | 0 | 0 |  |
+| Hole centres | `handle-centres` | single choice | — | 64 mm, 96 mm, 128 mm, 160 mm, 192 mm, 224 mm, 256 mm, 320 mm | no | 0 | 0 |  |
+| Cylinder length | `cylinder-length` | number | mm | — | no | 0 | 0 |  |
+| Heat output | `heat-output` | number | kW | — | no | 0 | 0 |  |
+| Size (BTU) | `cooling-capacity` | single choice | — | 7000 BTU, 9000 BTU, 12000 BTU, 18000 BTU, 24000 BTU, 30000 BTU, 36000 BTU | no | 0 | 0 |  |
+| Room area up to | `room-area` | number | m² | — | no | 0 | 0 |  |
+| Airflow | `airflow` | number | m³/h | — | no | 0 | 0 |  |
+| Circuits | `circuits` | single choice | — | Single (heating only), Combi (heating and hot water) | no | 0 | 0 |  |
+| Sections | `sections` | single choice | — | 4 sections, 6 sections, 8 sections, 10 sections, 12 sections, 14 sections | no | 0 | 0 |  |
+| Centre distance | `centre-distance` | single choice | — | 200 mm, 300 mm, 350 mm, 500 mm | no | 0 | 0 |  |
+| Lamp base | `base-type` | single choice | — | E27, E14, GU10, GU5.3, G9, G4, G13, R7s | no | 0 | 0 |  |
+| Light colour | `color-temperature` | single choice | — | Warm white (2700–3000 K), Neutral white (4000 K), Cool white (6000–6500 K), Colour (RGB), Adjustable | no | 0 | 0 |  |
+| Luminous flux | `luminous-flux` | number | lm | — | no | 0 | 0 |  |
+| Number of lamps | `lamp-count` | single choice | — | 1, 2, 3, 4, 5, 6, 8 | no | 0 | 0 |  |
+| LEDs per metre | `led-density` | single choice | — | 60 LEDs/m, 120 LEDs/m, 240 LEDs/m | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 

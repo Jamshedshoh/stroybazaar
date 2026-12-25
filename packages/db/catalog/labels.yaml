@@ -216,6 +216,7 @@ labels:
       - { key: petrol, n: [Petrol, Бензиновый, Бензинӣ] }
       - { key: pneumatic, n: [Pneumatic, Пневматический, Пневматикӣ] }
       - { key: manual, n: [Manual, Ручной, Дастӣ] }
+      - { key: solar, n: [Solar, Солнечная батарея, Офтобӣ] }
   - key: tool-class
     family: P1
     type: single
@@ -670,6 +671,13 @@ labels:
       - { key: brass-fitting, n: [Brass threaded fitting, Фитинг латунный резьбовой, Фитинги биринҷии резбадор] }
       - { key: pe-compression-fitting, n: [Polyethylene compression fitting, Компрессионный фитинг ПНД, Фитинги компрессионии ПНД] }
       - { key: drain-fitting, n: [Drain and sewer fitting, Фитинг канализационный, Фитинги канализатсия] }
+  - key: cylinder-type
+    family: P1
+    type: single
+    n: [Cylinder type, Тип цилиндра, Навъи силиндр]
+    values:
+      - { key: key-key, n: [Key / key, Ключ / ключ, Калид / калид] }
+      - { key: key-thumbturn, n: [Key / thumbturn, Ключ / вертушка, Калид / гардонак] }
   - key: pipe-accessory-kind
     family: P1
     type: single
@@ -1233,6 +1241,368 @@ labels:
       - { key: jump-starter, n: [Jump starter, Пусковое устройство, Дастгоҳи оғозкунӣ] }
       - { key: car-battery-charger, n: [Car battery charger, Зарядное устройство для АКБ, Барқгираки аккумулятори мошин] }
       - { key: tyre-inflator, n: [Tyre inflator, Автомобильный компрессор, Компрессори мошин] }
+  - key: door-handle-kind
+    family: P1
+    type: single
+    n: [Kind of handle, Вид ручки, Навъи дастак]
+    values:
+      - { key: lever-handle, n: [Lever on rose, Ручка на розетке, Дастаки розеткадор] }
+      - { key: plate-handle, n: [Lever on plate, Ручка на планке, Дастаки планкадор] }
+      - { key: door-knob, n: [Knob, Ручка-кноб, Дастаки гирд] }
+      - { key: pull-handle, n: [Pull handle, Ручка-скоба, Дастаки скобагӣ] }
+      - { key: sliding-door-handle, n: [Sliding door handle, Ручка для раздвижной двери, Дастаки дари лағжанда] }
+  - key: lock-kind
+    family: P1
+    type: single
+    n: [Kind of lock, Вид замка, Навъи қулф]
+    values:
+      - { key: mortise-lock, n: [Mortise lock, Врезной замок, Қулфи даруназ] }
+      - { key: rim-lock, n: [Rim lock, Накладной замок, Қулфи болоӣ] }
+      - { key: lock-cylinder, n: [Cylinder, Цилиндровый механизм (личинка), Силиндр (личинка)] }
+      - { key: latch, n: [Latch, Защёлка, Зулфин] }
+      - { key: smart-lock, n: [Smart lock, Умный замок, Қулфи ҳушманд] }
+  - key: hinge-kind
+    family: P1
+    type: single
+    n: [Kind of hinge, Вид петли, Навъи ошиқу маъшуқ]
+    values:
+      - { key: butterfly-hinge, n: [Butterfly hinge, Петля-бабочка, Ошиқу маъшуқи шапалакӣ] }
+      - { key: butt-hinge, n: [Butt hinge, Карточная петля, Ошиқу маъшуқи кортагӣ] }
+      - { key: concealed-hinge, n: [Concealed hinge, Скрытая петля, Ошиқу маъшуқи пинҳон] }
+      - { key: lift-off-hinge, n: [Lift-off hinge, Съёмная петля, Ошиқу маъшуқи бардоштанӣ] }
+  - key: door-control-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: door-closer, n: [Door closer, Дверной доводчик, Пӯшонандаи дар] }
+      - { key: door-stop, n: [Door stop, Дверной упор, Боздорандаи дар] }
+      - { key: door-viewer, n: [Door viewer, Дверной глазок, Чашмаки дар] }
+      - { key: door-chain, n: [Door chain, Дверная цепочка, Занҷирчаи дар] }
+  - key: window-hardware-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: window-handle, n: [Window handle, Оконная ручка, Дастаки тиреза] }
+      - { key: tilt-turn-kit, n: [Tilt-and-turn fittings, Поворотно-откидная фурнитура, Фурнитураи гардишӣ-кушодашаванда] }
+      - { key: child-lock, n: [Child lock, Детский замок, Қулфи кӯдакона] }
+      - { key: window-limiter, n: [Opening limiter, Ограничитель открывания, Маҳдудкунандаи кушодашавӣ] }
+  - key: cabinet-handle-kind
+    family: P1
+    type: single
+    n: [Kind of handle, Вид ручки, Навъи дастак]
+    values:
+      - { key: bar-handle, n: [Bar handle, Ручка-рейлинг, Дастаки рейлингӣ] }
+      - { key: bow-handle, n: [Bow handle, Ручка-скоба, Дастаки скобагӣ] }
+      - { key: cabinet-knob, n: [Knob, Ручка-кнопка, Тугмадастак] }
+      - { key: profile-handle, n: [Profile handle, Профильная ручка, Дастаки профилӣ] }
+  - key: furniture-hinge-kind
+    family: P1
+    type: single
+    n: [Kind of hinge, Вид петли, Навъи ошиқу маъшуқ]
+    values:
+      - { key: full-overlay, n: [Full overlay, Накладная, Болоӣ] }
+      - { key: half-overlay, n: [Half overlay, Полунакладная, Нимболоӣ] }
+      - { key: inset, n: [Inset, Вкладная, Даруна] }
+      - { key: angle-hinge, n: [Angle hinge, Угловая, Кунҷӣ] }
+  - key: slide-kind
+    family: P1
+    type: single
+    n: [Kind of slide, Вид направляющих, Навъи роҳнамо]
+    values:
+      - { key: ball-slide, n: [Ball-bearing slide, Шариковые направляющие, Роҳнамои соқмадор] }
+      - { key: roller-slide, n: [Roller slide, Роликовые направляющие, Роҳнамои ғалтакдор] }
+      - { key: undermount-slide, n: [Concealed (undermount) slide, Скрытые направляющие, Роҳнамои пинҳон] }
+      - { key: drawer-system, n: [Drawer system, Система выдвижных ящиков, Системаи қуттиҳои кашишӣ] }
+  - key: furniture-fitting-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: furniture-leg, n: [Furniture leg, Мебельная опора, Пояи мебел] }
+      - { key: gas-lift, n: [Lift mechanism (gas strut), Газлифт, Газлифт] }
+      - { key: shelf-support, n: [Shelf support, Полкодержатель, Нигоҳдорандаи раф] }
+      - { key: furniture-connector, n: [Cabinet connector, Мебельная стяжка, Пайвасткунаки мебел] }
+  - key: gate-hardware-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: gate-hinge, n: [Gate hinge, Петля для ворот, Ошиқу маъшуқи дарвоза] }
+      - { key: gate-latch, n: [Latch & bolt, Задвижка и шпингалет, Зулфин ва шпингалет] }
+      - { key: sliding-gate-kit, n: ["Sliding gate kit (rollers, rail)", Комплект для откатных ворот, Маҷмӯи дарвозаи лағжанда] }
+      - { key: garage-door-spring, n: [Garage door springs & rollers, Пружины и ролики для гаражных ворот, Пружинаҳо ва ғалтакҳои дарвозаи гараж] }
+  - key: connector-kind
+    family: P1
+    type: single
+    n: [Kind of connector, Вид крепежа, Навъи маҳкамкунак]
+    values:
+      - { key: angle-bracket, n: [Angle bracket, Крепёжный уголок, Кунҷаки маҳкамкунӣ] }
+      - { key: mending-plate, n: [Mending plate & strap, Пластина и перфолента, Плита ва лентаи сӯрохдор] }
+      - { key: joist-hanger, n: [Joist hanger, Опора бруса, Такягоҳи чӯбча] }
+      - { key: post-base, n: [Post base & cap, Опора столба, Такягоҳи сутун] }
+      - { key: shelf-bracket, n: [Shelf bracket, Кронштейн для полки, Кронштейни раф] }
+  - key: hook-kind
+    family: P1
+    type: single
+    n: [Kind of hook, Вид крючка, Навъи қалмоқ]
+    values:
+      - { key: wall-hook, n: [Wall hook, Настенный крючок, Қалмоқи деворӣ] }
+      - { key: adhesive-hook, n: [Adhesive hook, Самоклеящийся крючок, Қалмоқи худчаспак] }
+      - { key: hook-rail, n: [Hook rail, Вешалка-планка, Овезаки планкагӣ] }
+      - { key: utility-hook, n: [Garage & utility hook, Хозяйственный крючок, Қалмоқи хоҷагӣ] }
+      - { key: picture-hanger, n: [Picture hanger, Крепление для картин, Овезаки сурат] }
+  - key: security-hardware-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: padlock, n: [Padlock, Навесной замок, Қулфи овезон] }
+      - { key: safe, n: [Safe, Сейф, Сейф] }
+      - { key: key-box, n: [Key box, Ключница, Қуттии калид] }
+      - { key: hasp, n: [Hasp & staple, Проушина, Гӯшак] }
+  - key: mailbox-kind
+    family: P1
+    type: single
+    n: [Mailbox or number, Ящик или номер, Қуттӣ ё рақам]
+    values:
+      - { key: mailbox, n: [Mailbox, Почтовый ящик, Қуттии почта] }
+      - { key: house-number, n: [House number & sign, Номер дома и табличка, Рақами хона ва лавҳа] }
+  - key: ac-kind
+    family: P1
+    type: single
+    n: [Kind of unit, Вид кондиционера, Навъи кондитсионер]
+    values:
+      - { key: wall-split, n: [Wall split system, Настенная сплит-система, Сплит-системаи деворӣ] }
+      - { key: multi-split, n: [Multi-split system, Мульти-сплит-система, Мулти-сплит-система] }
+      - { key: floor-ceiling-ac, n: [Floor-ceiling unit, Напольно-потолочный, Фаршӣ ва шифтӣ] }
+      - { key: cassette-ac, n: [Cassette unit, Кассетный, Кассетагӣ] }
+      - { key: ducted-ac, n: [Ducted unit, Канальный, Каналӣ] }
+      - { key: portable-ac, n: [Portable air conditioner, Мобильный кондиционер, Кондитсионери сайёр] }
+      - { key: window-ac, n: [Window air conditioner, Оконный кондиционер, Кондитсионери тирезагӣ] }
+      - { key: heat-pump, n: [Air-to-water heat pump, Тепловой насос воздух–вода, Насоси гармии ҳаво–об] }
+  - key: ac-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: ac-pipe-kit, n: [Copper pipe kit, Медная трасса, Қубурҳои мисӣ] }
+      - { key: ac-bracket, n: [Outdoor unit bracket, Кронштейн для наружного блока, Кронштейни блоки берунӣ] }
+      - { key: condensate-pump, n: [Condensate pump, Дренажный насос, Насоси дренажӣ] }
+      - { key: ac-remote, n: [Remote control, Пульт для кондиционера, Пулти кондитсионер] }
+      - { key: ac-insulation, n: [Pipe insulation & tape, Теплоизоляция и лента, Гармиҷудокунак ва лента] }
+  - key: boiler-kind
+    family: P1
+    type: single
+    n: [Kind of boiler, Вид котла, Навъи дег]
+    values:
+      - { key: gas-wall-boiler, n: [Wall-hung gas boiler, Настенный газовый котёл, Деги газии деворӣ] }
+      - { key: gas-floor-boiler, n: [Floor-standing gas boiler, Напольный газовый котёл, Деги газии фаршӣ] }
+      - { key: electric-boiler, n: [Electric boiler, Электрический котёл, Деги барқӣ] }
+      - { key: solid-fuel-boiler, n: [Solid fuel boiler, Твердотопливный котёл, Деги сӯзишвории сахт] }
+      - { key: diesel-boiler, n: [Diesel boiler, Дизельный котёл, Деги дизелӣ] }
+  - key: radiator-kind
+    family: P1
+    type: single
+    n: [Kind of radiator, Вид радиатора, Навъи радиатор]
+    values:
+      - { key: bimetal-radiator, n: [Bimetal, Биметаллический, Биметаллӣ] }
+      - { key: aluminium-radiator, n: [Aluminium, Алюминиевый, Алюминӣ] }
+      - { key: panel-radiator, n: [Steel panel, Стальной панельный, Панелии пӯлодӣ] }
+      - { key: cast-iron-radiator, n: [Cast iron, Чугунный, Чӯянӣ] }
+      - { key: tubular-radiator, n: [Tubular & designer, Трубчатый и дизайнерский, Қубурӣ ва ороишӣ] }
+  - key: heating-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: radiator-valve, n: [Radiator valve, Радиаторный кран, Крани радиатор] }
+      - { key: thermostatic-head, n: [Thermostatic head, Термоголовка, Сари термостатӣ] }
+      - { key: expansion-tank, n: [Expansion tank, Расширительный бак, Зарфи васеъшавӣ] }
+      - { key: heating-manifold, n: [Manifold, Коллектор, Коллектор] }
+      - { key: air-vent, n: [Air vent, Воздухоотводчик (кран Маевского), Ҳавобарор (крани Маевский)] }
+      - { key: radiator-bracket, n: [Radiator bracket, Кронштейн для радиатора, Кронштейни радиатор] }
+  - key: floor-heating-kind
+    family: P1
+    type: single
+    n: [Kind of system, Вид системы, Навъи система]
+    values:
+      - { key: heating-cable, n: [Heating cable, Нагревательный кабель, Кабели гармкунанда] }
+      - { key: heating-mat, n: [Heating mat, Нагревательный мат, Мати гармкунанда] }
+      - { key: infrared-film, n: [Infrared film, Инфракрасная плёнка, Пардаи инфрасурх] }
+      - { key: water-floor-kit, n: [Water underfloor heating kit, Комплект водяного тёплого пола, Маҷмӯи фарши гарми обӣ] }
+  - key: thermostat-kind
+    family: P1
+    type: single
+    n: [Kind of thermostat, Вид терморегулятора, Навъи терморегулятор]
+    values:
+      - { key: room-thermostat, n: [Room thermostat, Комнатный термостат, Термостати ҳуҷра] }
+      - { key: programmable-thermostat, n: [Programmable thermostat, Программируемый термостат, Термостати барномавӣ] }
+      - { key: floor-thermostat, n: [Underfloor heating thermostat, Терморегулятор для тёплого пола, Терморегулятори фарши гарм] }
+      - { key: smart-thermostat, n: [Wi-Fi thermostat, Wi-Fi термостат, Термостати Wi-Fi] }
+  - key: heater-kind
+    family: P1
+    type: single
+    n: [Kind of heater, Вид обогревателя, Навъи гармкунак]
+    values:
+      - { key: oil-heater, n: [Oil-filled radiator, Масляный радиатор, Радиатори равғанӣ] }
+      - { key: convector, n: [Convector, Конвектор, Конвектор] }
+      - { key: fan-heater, n: [Fan heater, Тепловентилятор, Гармкунаки бодӣ] }
+      - { key: infrared-heater, n: [Infrared heater, Инфракрасный обогреватель, Гармкунаки инфрасурх] }
+      - { key: heat-cannon, n: [Heat cannon, Тепловая пушка, Тӯпи гармӣ] }
+  - key: fireplace-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: electric-fireplace, n: [Electric fireplace, Электрокамин, Оташдони барқӣ] }
+      - { key: wood-stove, n: [Wood-burning stove, Печь-камин на дровах, Печкаи ҳезумӣ] }
+      - { key: sauna-stove, n: [Sauna stove, Печь для бани, Печкаи ҳаммоми буғӣ] }
+      - { key: fireplace-insert, n: [Fireplace insert, Каминная топка, Оташдони даруна] }
+      - { key: chimney-pipe, n: [Chimney pipe, Дымоход, Дудкаш] }
+  - key: exhaust-fan-kind
+    family: P1
+    type: single
+    n: [Kind of fan, Вид вентилятора, Навъи вентилятор]
+    values:
+      - { key: bathroom-fan, n: [Bathroom fan, Вентилятор для ванной, Вентилятори ҳаммом] }
+      - { key: window-fan, n: [Kitchen & window fan, Кухонный и оконный вентилятор, Вентилятори ошхона ва тиреза] }
+      - { key: duct-fan, n: [Inline duct fan, Канальный вентилятор, Вентилятори каналӣ] }
+      - { key: roof-fan, n: [Roof fan, Крышный вентилятор, Вентилятори бомӣ] }
+  - key: duct-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: round-duct, n: [Round duct, Круглый воздуховод, Ҳавогузари гирд] }
+      - { key: flat-duct, n: [Flat duct, Плоский воздуховод, Ҳавогузари ҳамвор] }
+      - { key: flexible-duct, n: [Flexible duct, Гибкий воздуховод, Ҳавогузари чандир] }
+      - { key: vent-grille, n: [Grille & diffuser, Решётка и диффузор, Панҷара ва диффузор] }
+      - { key: check-valve, n: [Back-draught valve, Обратный клапан, Клапани баргашт] }
+  - key: air-supply-kind
+    family: P1
+    type: single
+    n: [Kind of unit, Вид установки, Навъи дастгоҳ]
+    values:
+      - { key: wall-recuperator, n: [Wall-mounted recuperator, Настенный рекуператор, Рекуператори деворӣ] }
+      - { key: air-handling-unit, n: [Ducted air handling unit, Приточно-вытяжная установка, Дастгоҳи воридоту хориҷкунӣ] }
+      - { key: supply-valve, n: [Supply air valve, Приточный клапан, Клапани воридотӣ] }
+  - key: purifier-kind
+    family: P1
+    type: single
+    n: [Purifier or filter, Очиститель или фильтр, Тозакунанда ё филтр]
+    values:
+      - { key: air-purifier, n: [Air purifier, Очиститель воздуха, Тозакунандаи ҳаво] }
+      - { key: purifier-filter, n: [Replacement filter, Сменный фильтр, Филтри ивазшаванда] }
+  - key: humidity-kind
+    family: P1
+    type: single
+    n: [Kind of unit, Вид прибора, Навъи дастгоҳ]
+    values:
+      - { key: humidifier, n: [Humidifier, Увлажнитель, Намноккунак] }
+      - { key: dehumidifier, n: [Dehumidifier, Осушитель, Хушккунак] }
+      - { key: air-washer, n: [Air washer, Мойка воздуха, Шӯяндаи ҳаво] }
+  - key: portable-fan-kind
+    family: P1
+    type: single
+    n: [Kind of fan, Вид вентилятора, Навъи вентилятор]
+    values:
+      - { key: pedestal-fan, n: [Pedestal fan, Напольный вентилятор, Вентилятори фаршӣ] }
+      - { key: desk-fan, n: [Desk fan, Настольный вентилятор, Вентилятори мизӣ] }
+      - { key: tower-fan, n: [Tower fan, Колонный вентилятор, Вентилятори сутунӣ] }
+      - { key: wall-fan, n: [Wall fan, Настенный вентилятор, Вентилятори деворӣ] }
+  - key: bulb-kind
+    family: P1
+    type: single
+    n: [Kind of bulb, Вид лампы, Навъи лампа]
+    values:
+      - { key: led-bulb, n: [LED bulb, Светодиодная лампа, Лампаи LED] }
+      - { key: filament-bulb, n: [LED filament bulb, Филаментная лампа, Лампаи филаментӣ] }
+      - { key: led-tube, n: [LED tube, Светодиодная трубка, Найчаи LED] }
+      - { key: halogen-bulb, n: [Halogen bulb, Галогенная лампа, Лампаи галогенӣ] }
+      - { key: fluorescent-bulb, n: [Fluorescent & energy-saving lamp, Люминесцентная лампа, Лампаи люминессентӣ] }
+      - { key: incandescent-bulb, n: [Incandescent bulb, Лампа накаливания, Лампаи тафсон] }
+  - key: smart-light-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: smart-bulb, n: [Smart bulb, Умная лампа, Лампаи ҳушманд] }
+      - { key: smart-strip, n: [Smart LED strip, Умная светодиодная лента, Лентаи ҳушманди LED] }
+      - { key: smart-fixture, n: [Smart ceiling light, Умный светильник, Чароғи ҳушманд] }
+  - key: ceiling-light-kind
+    family: P1
+    type: single
+    n: [Kind of light, Вид светильника, Навъи чароғ]
+    values:
+      - { key: chandelier, n: [Chandelier, Люстра, Қандил] }
+      - { key: ceiling-light, n: [Ceiling light, Потолочный светильник, Чароғи шифтӣ] }
+      - { key: pendant-light, n: [Pendant, Подвесной светильник, Чароғи овезон] }
+      - { key: downlight, n: [Downlight & spotlight, Точечный светильник, Чароғи нуқтагӣ] }
+      - { key: track-light, n: [Track light, Трековый светильник, Чароғи трекӣ] }
+  - key: wall-light-kind
+    family: P1
+    type: single
+    n: [Kind of light, Вид светильника, Навъи чароғ]
+    values:
+      - { key: sconce, n: [Sconce, Бра, Бра] }
+      - { key: mirror-light, n: [Mirror & vanity light, Подсветка для зеркала, Чароғи оина] }
+      - { key: picture-light, n: [Picture light, Подсветка для картин, Чароғи сурат] }
+      - { key: step-light, n: [Step light, Светильник для ступеней, Чароғи зина] }
+  - key: lamp-kind
+    family: P1
+    type: single
+    n: [Kind of lamp, Вид лампы, Навъи чароғ]
+    values:
+      - { key: table-lamp, n: [Table lamp, Настольная лампа, Чароғи мизӣ] }
+      - { key: desk-lamp, n: [Desk lamp, Рабочая лампа, Чароғи корӣ] }
+      - { key: floor-lamp, n: [Floor lamp, Торшер, Торшер] }
+      - { key: night-light, n: [Night light, Ночник, Чароғи шаб] }
+      - { key: lampshade, n: [Lampshade, Абажур, Абажур] }
+  - key: commercial-light-kind
+    family: P1
+    type: single
+    n: [Kind of light, Вид светильника, Навъи чароғ]
+    values:
+      - { key: led-panel, n: [LED panel (600×600), Светодиодная панель (Армстронг), Панели LED (Армстронг)] }
+      - { key: linear-light, n: [Linear & batten light, Линейный светильник, Чароғи хаттӣ] }
+      - { key: damp-proof-light, n: [Damp-proof light, Пылевлагозащищённый светильник, Чароғи намнокӣ-гардгузар] }
+  - key: led-strip-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: led-strip, n: [LED strip, Светодиодная лента, Лентаи LED] }
+      - { key: led-driver, n: [Power supply (driver), Блок питания, Блоки барқ] }
+      - { key: led-profile, n: [Aluminium profile, Алюминиевый профиль, Профили алюминӣ] }
+      - { key: led-controller, n: [Controller & dimmer, Контроллер и диммер, Контроллер ва диммер] }
+  - key: outdoor-light-kind
+    family: P1
+    type: single
+    n: [Kind of light, Вид светильника, Навъи чароғ]
+    values:
+      - { key: outdoor-wall-light, n: [Outdoor wall light, Фасадный светильник, Чароғи намо] }
+      - { key: garden-light, n: [Garden & path light, Садовый светильник, Чароғи боғ] }
+      - { key: bollard-light, n: [Bollard, Светильник-столбик, Чароғи сутунча] }
+      - { key: street-light, n: [Street light, Уличный консольный светильник, Чароғи кӯча] }
+      - { key: string-lights, n: [String lights, Гирлянда, Гирлянда] }
+  - key: ceiling-fan-kind
+    family: P1
+    type: single
+    n: [With or without light, Со светильником или без, Бо чароғ ё бе он]
+    values:
+      - { key: fan-with-light, n: [With light, Со светильником, Бо чароғ] }
+      - { key: fan-without-light, n: [Without light, Без светильника, Бе чароғ] }
+  - key: lighting-part-kind
+    family: P1
+    type: single
+    n: [Kind of part, Вид комплектующих, Навъи қисм]
+    values:
+      - { key: lampholder, n: [Lampholder, Патрон, Патрон] }
+      - { key: lighting-driver, n: [Transformer & driver, Трансформатор и драйвер, Трансформатор ва драйвер] }
+      - { key: light-sensor, n: [Motion & light sensor, Датчик движения и освещённости, Датчики ҳаракат ва равшанӣ] }
+      - { key: ceiling-hook, n: [Ceiling hook & canopy, Крюк и чашка для люстры, Қалмоқ ва косачаи қандил] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -1417,6 +1787,16 @@ labels:
       - { key: agm, n: [AGM, AGM, AGM] }
       - { key: gel, n: [Gel, Гелевая, Гелӣ] }
       - { key: lifepo4, n: [LiFePO₄, LiFePO₄, LiFePO₄] }
+  - key: fuel-type
+    family: P2
+    type: single
+    n: [Fuel, Вид топлива, Навъи сӯзишворӣ]
+    values:
+      - { key: natural-gas, n: [Natural gas, Природный газ, Гази табиӣ] }
+      - { key: lpg, n: [Bottled gas (LPG), Сжиженный газ, Гази моеъ] }
+      - { key: electricity, n: [Electricity, Электричество, Барқ] }
+      - { key: solid-fuel, n: ["Solid fuel (wood, coal)", "Твёрдое топливо (дрова, уголь)", "Сӯзишвории сахт (ҳезум, ангишт)"] }
+      - { key: diesel, n: [Diesel, Дизельное топливо, Сӯзишвории дизелӣ] }
 
   # ---- P3 Application and usage ----------------------------------------------------------------
   - key: application
@@ -1518,6 +1898,14 @@ labels:
       - { key: gun, n: [Gun, Пистолет, Таппонча] }
       - { key: straw, n: [Straw applicator, Трубка-аппликатор, Найчаи молидан] }
   - { key: battery-platform, family: P3, type: text, n: [Battery platform, Аккумуляторная платформа, Платформаи аккумулятор], description: ["The maker's battery system the tool works with.", "Аккумуляторная система производителя.", "Системаи аккумулятории истеҳсолкунанда."] }
+  - key: smart-protocol
+    family: P3
+    type: single
+    n: [Connection, Подключение, Пайвастшавӣ]
+    values:
+      - { key: wifi, n: [Wi-Fi, Wi-Fi, Wi-Fi] }
+      - { key: zigbee, n: [Zigbee, Zigbee, Zigbee] }
+      - { key: bluetooth, n: [Bluetooth, Bluetooth, Bluetooth] }
 
   # ---- P4 Performance and properties -----------------------------------------------------------
   - { key: compressive-strength, family: P4, type: number, unit: MPa, n: [Compressive strength, Прочность на сжатие, Мустаҳкамӣ ба фишор] }
@@ -1693,6 +2081,50 @@ labels:
       - { key: p120, n: [P120, P120, P120] }
       - { key: p180, n: [P180, P180, P180] }
       - { key: p240, n: [P240, P240, P240] }
+  - key: lock-class
+    family: P4
+    type: single
+    n: [Burglary resistance class, Класс взломостойкости, Синфи муқовимат ба шикастан]
+    values:
+      - { key: class-1, n: [Class 1, Класс 1, Синфи 1] }
+      - { key: class-2, n: [Class 2, Класс 2, Синфи 2] }
+      - { key: class-3, n: [Class 3, Класс 3, Синфи 3] }
+      - { key: class-4, n: [Class 4, Класс 4, Синфи 4] }
+  - key: inverter
+    family: P4
+    type: boolean
+    n: [Inverter, Инверторный, Инвертерӣ]
+  - key: energy-class
+    family: P4
+    type: single
+    n: [Energy class, Класс энергоэффективности, Синфи каммасрафӣ]
+    values:
+      - { key: a-plus-plus-plus, n: [A+++, A+++, A+++] }
+      - { key: a-plus-plus, n: [A++, A++, A++] }
+      - { key: a-plus, n: [A+, A+, A+] }
+      - { key: a, n: [A, A, A] }
+      - { key: b, n: [B, B, B] }
+  - key: noise-level
+    family: P4
+    type: number
+    unit: dB
+    n: [Noise level, Уровень шума, Сатҳи садо]
+  - key: dimmable
+    family: P4
+    type: boolean
+    n: [Dimmable, С регулировкой яркости, Бо танзими равшанӣ]
+  - key: remote-control
+    family: P4
+    type: boolean
+    n: [Remote control, Пульт управления, Пулти идоракунӣ]
+  - key: soft-close
+    family: P4
+    type: boolean
+    n: [Soft close, С доводчиком, Бо пӯшонандаи нарм]
+  - key: motion-sensor
+    family: P4
+    type: boolean
+    n: [Motion sensor, Датчик движения, Датчики ҳаракат]
 
   # ---- P5 Technical specifications -------------------------------------------------------------
   - { key: length, family: P5, type: number, unit: mm, n: [Length, Длина, Дарозӣ] }
@@ -1851,6 +2283,7 @@ labels:
       - { key: din-rail, n: [DIN rail, На DIN-рейку, Ба DIN-рейка] }
       - { key: wall, n: [Wall-mounted, Настенный, Деворӣ] }
       - { key: floor, n: [Floor-standing, Напольный, Фаршӣ] }
+      - { key: ceiling, n: [Ceiling, Потолочный, Шифтӣ] }
   - key: toilet-outlet
     family: P5
     type: single
@@ -1965,6 +2398,126 @@ labels:
       - { key: 9v, n: [9V, 9V (Крона), 9V (Крона)] }
       - { key: cr2032, n: [CR2032, CR2032, CR2032] }
       - { key: "18650", n: ["18650", "18650", "18650"] }
+  - key: handle-centres
+    family: P5
+    type: single
+    n: [Hole centres, Межосевое расстояние, Масофаи байни сӯрохиҳо]
+    values:
+      - { key: "64", n: [64 mm, 64 мм, 64 мм] }
+      - { key: "96", n: [96 mm, 96 мм, 96 мм] }
+      - { key: "128", n: [128 mm, 128 мм, 128 мм] }
+      - { key: "160", n: [160 mm, 160 мм, 160 мм] }
+      - { key: "192", n: [192 mm, 192 мм, 192 мм] }
+      - { key: "224", n: [224 mm, 224 мм, 224 мм] }
+      - { key: "256", n: [256 mm, 256 мм, 256 мм] }
+      - { key: "320", n: [320 mm, 320 мм, 320 мм] }
+  - key: cylinder-length
+    family: P5
+    type: number
+    unit: mm
+    n: [Cylinder length, Длина цилиндра, Дарозии силиндр]
+  - key: heat-output
+    family: P5
+    type: number
+    unit: kW
+    n: [Heat output, Тепловая мощность, Иқтидори гармидиҳӣ]
+  - key: cooling-capacity
+    family: P5
+    type: single
+    n: [Size (BTU), Типоразмер (BTU), Андоза (BTU)]
+    values:
+      - { key: btu-7000, n: [7000 BTU, 7000 BTU, 7000 BTU] }
+      - { key: btu-9000, n: [9000 BTU, 9000 BTU, 9000 BTU] }
+      - { key: btu-12000, n: [12000 BTU, 12000 BTU, 12000 BTU] }
+      - { key: btu-18000, n: [18000 BTU, 18000 BTU, 18000 BTU] }
+      - { key: btu-24000, n: [24000 BTU, 24000 BTU, 24000 BTU] }
+      - { key: btu-30000, n: [30000 BTU, 30000 BTU, 30000 BTU] }
+      - { key: btu-36000, n: [36000 BTU, 36000 BTU, 36000 BTU] }
+  - key: room-area
+    family: P5
+    type: number
+    unit: m²
+    n: [Room area up to, Площадь помещения до, Масоҳати ҳуҷра то]
+  - key: airflow
+    family: P5
+    type: number
+    unit: m³/h
+    n: [Airflow, Производительность по воздуху, Ҳаҷми ҷараёни ҳаво]
+  - key: circuits
+    family: P5
+    type: single
+    n: [Circuits, Количество контуров, Шумораи контурҳо]
+    values:
+      - { key: single-circuit, n: [Single (heating only), Одноконтурный, Яккантурӣ] }
+      - { key: double-circuit, n: [Combi (heating and hot water), Двухконтурный, Дуконтурӣ] }
+  - key: sections
+    family: P5
+    type: single
+    n: [Sections, Количество секций, Шумораи қисмҳо]
+    values:
+      - { key: "4", n: [4 sections, 4 секций, 4 қисм] }
+      - { key: "6", n: [6 sections, 6 секций, 6 қисм] }
+      - { key: "8", n: [8 sections, 8 секций, 8 қисм] }
+      - { key: "10", n: [10 sections, 10 секций, 10 қисм] }
+      - { key: "12", n: [12 sections, 12 секций, 12 қисм] }
+      - { key: "14", n: [14 sections, 14 секций, 14 қисм] }
+  - key: centre-distance
+    family: P5
+    type: single
+    n: [Centre distance, Межосевое расстояние, Масофаи байни меҳварҳо]
+    values:
+      - { key: "200", n: [200 mm, 200 мм, 200 мм] }
+      - { key: "300", n: [300 mm, 300 мм, 300 мм] }
+      - { key: "350", n: [350 mm, 350 мм, 350 мм] }
+      - { key: "500", n: [500 mm, 500 мм, 500 мм] }
+  - key: base-type
+    family: P5
+    type: single
+    n: [Lamp base, Цоколь, Сокол]
+    values:
+      - { key: e27, n: [E27, E27, E27] }
+      - { key: e14, n: [E14, E14, E14] }
+      - { key: gu10, n: [GU10, GU10, GU10] }
+      - { key: gu5-3, n: [GU5.3, GU5.3, GU5.3] }
+      - { key: g9, n: [G9, G9, G9] }
+      - { key: g4, n: [G4, G4, G4] }
+      - { key: g13, n: [G13, G13, G13] }
+      - { key: r7s, n: [R7s, R7s, R7s] }
+  - key: color-temperature
+    family: P5
+    type: single
+    n: [Light colour, Цветовая температура, Ранги рӯшноӣ]
+    values:
+      - { key: warm-white, n: [Warm white (2700–3000 K), Тёплый белый (2700–3000 K), Сафеди гарм (2700–3000 K)] }
+      - { key: neutral-white, n: [Neutral white (4000 K), Нейтральный белый (4000 K), Сафеди миёна (4000 K)] }
+      - { key: cool-white, n: [Cool white (6000–6500 K), Холодный белый (6000–6500 K), Сафеди хунук (6000–6500 K)] }
+      - { key: rgb, n: [Colour (RGB), Цветной (RGB), Рангин (RGB)] }
+      - { key: tunable-white, n: [Adjustable, Регулируемая, Танзимшаванда] }
+  - key: luminous-flux
+    family: P5
+    type: number
+    unit: lm
+    n: [Luminous flux, Световой поток, Ҷараёни рӯшноӣ]
+  - key: lamp-count
+    family: P5
+    type: single
+    n: [Number of lamps, Количество ламп, Шумораи лампаҳо]
+    values:
+      - { key: "1", n: ["1", "1", "1"] }
+      - { key: "2", n: ["2", "2", "2"] }
+      - { key: "3", n: ["3", "3", "3"] }
+      - { key: "4", n: ["4", "4", "4"] }
+      - { key: "5", n: ["5", "5", "5"] }
+      - { key: "6", n: ["6", "6", "6"] }
+      - { key: "8", n: ["8", "8", "8"] }
+  - key: led-density
+    family: P5
+    type: single
+    n: [LEDs per metre, Светодиодов на метр, Диодҳо дар як метр]
+    values:
+      - { key: "60", n: [60 LEDs/m, 60 диодов/м, 60 диод/м] }
+      - { key: "120", n: [120 LEDs/m, 120 диодов/м, 120 диод/м] }
+      - { key: "240", n: [240 LEDs/m, 240 диодов/м, 240 диод/м] }
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard
