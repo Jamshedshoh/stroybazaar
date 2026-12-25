@@ -8,7 +8,11 @@
 //   groups:
 //     - key, n, icon?, pass?, labels?, subgroups: [ { key, n, pass?, labels?, types: [ { key, n, fallback?, labels? } ] } ]
 //     - { shortcut: <node key>, key, n }                           # allowed among groups, subgroups and types
+//   batch: N on any group, subgroup, type or shortcut              # it joins its category in that later batch:
+//                                                                  # left out, with everything under it, until approved
 //
+// A shortcut points at the same batch or an earlier one; if its target's batch is not approved, the
+// read fails rather than leave a dead link.
 // plus units.yaml, labels.yaml (the label library) and departments.yaml. Everything is checked
 // before anything is written; problems are reported together.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -38,15 +42,23 @@ const LabelRef = z
   .refine((ref) => (ref.req === "conditional") === Boolean(ref.when), "a conditional label needs `when`, and only it");
 type LabelRef = z.infer<typeof LabelRef>;
 
-const Shortcut = z.object({ shortcut: Key, key: Key, n: Name, review: Review.optional() }).strict();
-const Common = { key: Key, n: Name, icon: z.string().min(1).optional(), review: Review.optional(), labels: z.array(LabelRef).optional() };
+const Batch = z.number().int().min(1);
+const Shortcut = z.object({ shortcut: Key, key: Key, n: Name, review: Review.optional(), batch: Batch.optional() }).strict();
+const Common = {
+  key: Key,
+  n: Name,
+  icon: z.string().min(1).optional(),
+  review: Review.optional(),
+  labels: z.array(LabelRef).optional(),
+  batch: Batch.optional(),
+};
 const TypeEntry = z.object({ ...Common, fallback: z.boolean().optional() }).strict();
 const SubgroupEntry = z.object({ ...Common, pass: z.boolean().optional(), types: z.array(z.record(z.string(), z.unknown())) }).strict();
 const GroupEntry = z.object({ ...Common, pass: z.boolean().optional(), subgroups: z.array(z.record(z.string(), z.unknown())) }).strict();
 
 const CategoryFile = z
   .object({
-    batch: z.number().int().min(1),
+    batch: Batch,
     department: Key,
     review: Review.optional(),
     category: z.object({ key: Key, n: Name, icon: z.string().min(1).optional(), review: Review.optional() }).strict(),
@@ -104,6 +116,8 @@ export type NodeRow = {
   fallback: boolean;
   linkToId: string | null;
   needsReview: string[];
+  /** The content batch the node comes in: its file's, or its own when it joined the category later. */
+  batch: number;
 };
 export type LabelRow = {
   id: string;
@@ -140,7 +154,10 @@ export class CatalogFileError extends Error {
 
 const localized = ([en, ru, tj]: [string, string, string]): Localized => ({ en, ru, tj });
 
-/** Reads the catalog in `dir`: the batches approved in its manifest, the ones given, or "all". */
+/**
+ * Reads the catalog in `dir`: the batches approved in its manifest, the ones given, or "all". Every
+ * file is checked, approved or not; only the approved entries are returned.
+ */
 export function readCatalog(dir: string, batches?: number[] | "all"): CatalogRows {
   const problems: string[] = [];
 
@@ -245,6 +262,7 @@ export function readCatalog(dir: string, batches?: number[] | "all"): CatalogRow
         fallback: false,
         linkToId: null,
         needsReview: d.review ?? departments!.review ?? [],
+        batch: 1,
       },
       "departments.yaml",
     ),
@@ -299,9 +317,14 @@ export function readCatalog(dir: string, batches?: number[] | "all"): CatalogRow
     entries: Record<string, unknown>[],
     level: Level,
     parentId: string,
-    inherited: { review: string[]; labels: (LabelRef[] | undefined)[] },
+    inherited: { review: string[]; labels: (LabelRef[] | undefined)[]; batch: number },
     where: string,
   ) {
+    /** The entry's own batch, which may be later than its parent's and never earlier. */
+    const batchOf = (key: string, own: number | undefined, at: string) => {
+      if (own !== undefined && own < inherited.batch) problems.push(`${at}: "${key}" is in batch ${own}, earlier than its parent's batch ${inherited.batch}`);
+      return own ?? inherited.batch;
+    };
     entries.forEach((raw, i) => {
       const at = `${where}[${i}]`;
       if ("shortcut" in raw) {
@@ -318,6 +341,7 @@ export function readCatalog(dir: string, batches?: number[] | "all"): CatalogRow
           fallback: false,
           linkToId: entry.shortcut,
           needsReview: entry.review ?? inherited.review,
+          batch: batchOf(entry.key, entry.batch, at),
         };
         addNode(node, at);
         shortcuts.push({ node, target: entry.shortcut, where: at });
@@ -327,6 +351,7 @@ export function readCatalog(dir: string, batches?: number[] | "all"): CatalogRow
       const entry = check(schema, raw, at) as z.infer<typeof GroupEntry> & z.infer<typeof SubgroupEntry> & z.infer<typeof TypeEntry>;
       if (!entry) return;
       const review = entry.review ?? inherited.review;
+      const batch = batchOf(entry.key, entry.batch, at);
       addNode(
         {
           id: entry.key,
@@ -339,6 +364,7 @@ export function readCatalog(dir: string, batches?: number[] | "all"): CatalogRow
           fallback: entry.fallback ?? false,
           linkToId: null,
           needsReview: review,
+          batch,
         },
         at,
       );
@@ -347,13 +373,14 @@ export function readCatalog(dir: string, batches?: number[] | "all"): CatalogRow
         addTypeLabels(entry.key, mergeLabels(labels), at);
       } else {
         const list = childList[level]!;
-        walk((entry as Record<string, unknown>)[list] as Record<string, unknown>[], childLevel[level], entry.key, { review: inherited.review, labels }, `${at}.${list}`);
+        walk((entry as Record<string, unknown>)[list] as Record<string, unknown>[], childLevel[level], entry.key, { review: inherited.review, labels, batch }, `${at}.${list}`);
       }
     });
   }
 
+  // Every file is walked, so a category keeps its place among all the files whichever batches are approved.
   for (const { file, data } of categoryFiles) {
-    if (!data || (approved && !approved.has(data.batch))) continue;
+    if (!data) continue;
     if (!departmentIds.has(data.department)) problems.push(`${file}: unknown department "${data.department}"`);
     const review = data.review ?? [];
     addNode(
@@ -368,22 +395,35 @@ export function readCatalog(dir: string, batches?: number[] | "all"): CatalogRow
         fallback: false,
         linkToId: null,
         needsReview: data.category.review ?? review,
+        batch: data.batch,
       },
       file,
     );
-    walk(data.groups, "group", data.category.key, { review, labels: [data.labels] }, `${file}: groups`);
+    walk(data.groups, "group", data.category.key, { review, labels: [data.labels], batch: data.batch }, `${file}: groups`);
   }
 
-  // A shortcut points at a real node, never at another shortcut.
+  // Only approved entries are returned: an entry is kept when its batch is approved and its parent is kept.
+  const kept = new Set<string>();
+  for (const node of rows.nodes) {
+    if (node.level === "department" || ((!approved || approved.has(node.batch)) && node.parentId !== null && kept.has(node.parentId))) kept.add(node.id);
+  }
+
+  // A shortcut points at a real node, never at another shortcut, in its own batch or an earlier one.
   const byId = new Map(rows.nodes.map((n) => [n.id, n]));
   for (const { node, target, where } of shortcuts) {
     const to = byId.get(target);
     if (!to) problems.push(`${where}: shortcut "${node.id}" points at unknown node "${target}"`);
     else if (to.linkToId) problems.push(`${where}: shortcut "${node.id}" points at another shortcut "${target}"`);
     else if (to.level === "department") problems.push(`${where}: shortcut "${node.id}" points at a department`);
+    else if (to.batch > node.batch) problems.push(`${where}: shortcut "${node.id}" (batch ${node.batch}) points at "${target}" in batch ${to.batch}, a later batch`);
+    else if (kept.has(node.id) && !kept.has(target)) {
+      problems.push(`${where}: shortcut "${node.id}" points at "${target}" in batch ${to.batch}, which is not approved`);
+    }
   }
 
   if (problems.length) fail();
+  rows.nodes = rows.nodes.filter((n) => kept.has(n.id));
+  rows.typeLabels = rows.typeLabels.filter((t) => kept.has(t.productTypeId));
   // Parents first, whatever order the files came in.
   const depth: Record<CatalogLevelName, number> = { department: 0, category: 1, group: 2, subgroup: 3, productType: 4 };
   rows.nodes.sort((a, b) => depth[a.level] - depth[b.level]);

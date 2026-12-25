@@ -3,7 +3,7 @@
 Department → Category → Group → Subgroup → Product Type. Each line: English · Русский · Тоҷикӣ [id].
 `pass-through`: a level buyers skip because it adds nothing. `fallback`: the category's catch-all type; a supplier
 who picks it says what the product is, and it goes to the catalog team. `→ [id]`: a shortcut to a node elsewhere.
-`⚑ check`: a name to check in that language.
+`⚑ check`: a name to check in that language. `batch N`: comes in that batch, later than the level above it.
 
 | Departments | Categories | Groups | Subgroups | Product types | Shortcuts | Tajik names to review |
 | --- | --- | --- | --- | --- | --- | --- |

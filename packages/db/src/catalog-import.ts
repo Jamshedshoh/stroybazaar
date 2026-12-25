@@ -50,7 +50,7 @@ export async function importCatalog(
       for (const level of levels) {
         const batch = newNodes.filter((n) => n.level === level);
         if (!batch.length) continue;
-        const data = batch.map(({ linkToId: _shortcut, ...node }) => {
+        const data = batch.map(({ linkToId: _shortcut, batch: _batch, ...node }) => {
           const ancestorIds = node.parentId ? [...(ancestors.get(node.parentId) ?? []), node.parentId] : [];
           ancestors.set(node.id, ancestorIds);
           return { ...node, ancestorIds, imported: true } satisfies Prisma.CatalogNodeCreateManyInput;

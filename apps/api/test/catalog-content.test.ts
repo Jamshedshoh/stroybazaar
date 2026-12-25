@@ -19,6 +19,10 @@ describe("the catalog content", () => {
     expect(() => catalog()).not.toThrow();
   });
 
+  it("loads the approved batches on their own (a shortcut into an unapproved batch would fail here)", () => {
+    expect(readCatalog(DIR).nodes.length).toBeGreaterThan(0);
+  });
+
   it("has both departments, the selling units and a label library", () => {
     const { nodes, units, labels } = catalog();
     expect(nodes.filter((n) => n.level === "department").map((n) => n.id).sort()).toEqual(["home-improvement", "industrial-mro"]);

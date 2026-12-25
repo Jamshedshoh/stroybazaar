@@ -206,7 +206,11 @@ categories were placed and the batch plan. Admins change names, icons and labels
 afterwards; the files are where new content comes from.
 
 - **Batches.** Each category file names its content batch (`batch: N`). `manifest.yaml` lists the batches the
-  owner has approved (`approved: [1]`); only those are imported, here and on deploy.
+  owner has approved (`approved: [1]`); only those are imported, here and on deploy. An entry added
+  to a category in a later batch carries its own `batch: N` (a group, subgroup, type or shortcut;
+  never earlier than the level above it) and stays out, with everything under it, until that batch
+  is approved. A shortcut may point at its own batch or an earlier one; approving a batch whose
+  shortcuts lead into an unapproved one fails the import, so approve them together.
 - **Add-only imports.** `pnpm db:catalog` adds what is new and changes nothing already in the
   database, so admin edits are never overwritten: editing a name in a file does not change an
   existing node, and a removed entry is not deleted. Each import also gives products from before

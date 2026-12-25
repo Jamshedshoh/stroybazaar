@@ -1,7 +1,7 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { importCatalog, prisma } from "@stroybazaar/db";
+import { importCatalog, prisma, readCatalog } from "@stroybazaar/db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "./helpers";
 
@@ -140,5 +140,94 @@ describe("importCatalog", () => {
     );
     // shortcut-back → shortcut-cement → cement: a shortcut may not point at another shortcut.
     await expect(importCatalog(prisma, { dir })).rejects.toThrow(/shortcut/);
+  });
+});
+
+describe("entries that join a category in a later batch", () => {
+  const ids = (dir: string, batches?: number[] | "all") => new Set(readCatalog(dir, batches).nodes.map((n) => n.id));
+  /** Floors (batch 1) gains a batch-2 group with a type, and a batch-2 type in an existing subgroup. */
+  const withAdditions = () =>
+    brokenCopy((d) => {
+      patch(
+        d,
+        "floors.yaml",
+        "  - key: floors-other\n",
+        [
+          "  - key: stair-parts",
+          "    n: [Stair parts, Ступени и перила, Зинаҳо ва панҷараҳо]",
+          "    batch: 2",
+          "    subgroups:",
+          "      - key: stair-parts-all",
+          "        n: [Stair parts, Ступени и перила, Зинаҳо ва панҷараҳо]",
+          "        pass: true",
+          "        types:",
+          "          - { key: stair-tread, n: [Stair tread, Ступень, Пояи зина] }",
+          "  - key: floors-other",
+          "",
+        ].join("\n"),
+      );
+      patch(
+        d,
+        "floors.yaml",
+        "          - { key: ceramic-wall-tile,",
+        "          - { key: mosaic-tile, n: [Mosaic tile, Мозаика, Мозаика], batch: 2 }\n          - { key: ceramic-wall-tile,",
+      );
+    });
+
+  it("holds back an entry from a later batch until that batch is approved", async () => {
+    const dir = withAdditions();
+    for (const id of ["stair-parts", "stair-parts-all", "stair-tread", "mosaic-tile"]) {
+      expect(ids(dir).has(id), `${id} with the manifest's [1]`).toBe(false);
+      expect(ids(dir, [1, 2]).has(id), `${id} with [1, 2]`).toBe(true);
+      expect(ids(dir, "all").has(id), `${id} with all`).toBe(true);
+    }
+    // A held-back type brings no labels; an approved one inherits its category's.
+    expect(readCatalog(dir).typeLabels.some((t) => t.productTypeId === "stair-tread")).toBe(false);
+    expect(readCatalog(dir, [1, 2]).typeLabels.filter((t) => t.productTypeId === "stair-tread").map((t) => t.labelId)).toEqual(["material"]);
+    // The import follows the manifest too.
+    await importCatalog(prisma, { dir });
+    expect(await prisma.catalogNode.count({ where: { id: { in: ["stair-parts", "stair-tread", "mosaic-tile"] } } })).toBe(0);
+    await importCatalog(prisma, { dir, batches: [1, 2] });
+    expect(await prisma.catalogNode.findUniqueOrThrow({ where: { id: "stair-tread" } })).toMatchObject({
+      ancestorIds: ["home", "floors", "stair-parts", "stair-parts-all"],
+    });
+  });
+
+  it("refuses an entry whose batch is earlier than its parent's", () => {
+    const dir = brokenCopy((d) => patch(d, "paint.yaml", "  - key: paint-all\n", "  - key: paint-all\n    batch: 1\n"));
+    expect(() => readCatalog(dir, "all")).toThrow(/"paint-all" is in batch 1, earlier than its parent's batch 2/);
+  });
+
+  it("refuses a shortcut into a later batch, in every read", () => {
+    const dir = brokenCopy((d) =>
+      patch(d, "hardware.yaml", "  - key: bolts\n", "  - { shortcut: wall-paint, key: shortcut-paint, n: [Paint, Краска, Ранг] }\n  - key: bolts\n"),
+    );
+    for (const batches of [undefined, [1, 2], "all"] as const) {
+      expect(() => readCatalog(dir, batches as number[] | "all" | undefined)).toThrow(/"shortcut-paint" \(batch 1\) points at "wall-paint" in batch 2, a later batch/);
+    }
+  });
+
+  it("refuses a shortcut whose target's batch is not approved", () => {
+    const dir = brokenCopy((d) =>
+      patch(
+        d,
+        "hardware.yaml",
+        "  - key: bolts\n",
+        "  - { shortcut: wall-paint, key: shortcut-paint, n: [Paint, Краска, Ранг], batch: 3 }\n  - key: bolts\n",
+      ),
+    );
+    expect(() => readCatalog(dir, [1, 3])).toThrow(/"shortcut-paint" points at "wall-paint" in batch 2, which is not approved/);
+    expect(ids(dir, [1, 2, 3]).has("shortcut-paint")).toBe(true);
+    expect(ids(dir, [1, 2]).has("shortcut-paint")).toBe(false);
+  });
+
+  it("orders categories by their place among all the files, whichever batches are approved", () => {
+    // Paint (batch 2) renamed to sort first: files a-paint, building, floors, hardware.
+    const dir = brokenCopy((d) => renameSync(join(d, "paint.yaml"), join(d, "a-paint.yaml")));
+    const order = (batches?: number[] | "all") =>
+      Object.fromEntries(readCatalog(dir, batches).nodes.filter((n) => n.level === "category").map((n) => [n.id, n.sortOrder]));
+    // Department home holds paint, building and floors; industrial holds hardware.
+    expect(order([1])).toEqual({ building: 1, floors: 2, hardware: 0 });
+    expect(order([1, 2])).toEqual({ paint: 0, building: 1, floors: 2, hardware: 0 });
   });
 });
