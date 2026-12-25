@@ -29,6 +29,95 @@ export const Category = z
   })
   .openapi("Category");
 
+// ---- Product catalog -------------------------------------------------------------------------
+
+export const CatalogLevel = z.enum(["department", "category", "group", "subgroup", "productType"]).openapi("CatalogLevel");
+export const LabelFamily = z
+  .enum(["P1", "P2", "P3", "P4", "P5", "P6"])
+  .openapi("LabelFamily", { description: "P1 identity, P2 material, P3 use, P4 performance, P5 dimensions, P6 packaging and logistics." });
+export const LabelFieldType = z.enum(["single", "multi", "number", "boolean", "text"]).openapi("LabelFieldType");
+
+export const CatalogIcon = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal("builtin"), name: z.string().openapi({ example: "layers", description: "A name from the built-in icon set." }) }),
+    z.object({ kind: z.literal("image"), url: z.string().openapi({ format: "uri" }) }),
+  ])
+  .openapi("CatalogIcon");
+
+export const CatalogNodeRef = z.object({ id: Id("portland-cement"), name: LocalizedText }).openapi("CatalogNodeRef");
+
+export const CatalogNodeCard = z
+  .object({
+    id: Id("cement"),
+    level: CatalogLevel,
+    name: LocalizedText,
+    icon: CatalogIcon.nullable().openapi({ description: "The node's icon, or its nearest ancestor's." }),
+    count: z.number().int().openapi({ description: "Listed products under this node (in the requested city)." }),
+    linkToId: z
+      .string()
+      .nullable()
+      .openapi({ description: "Set for a shortcut: open this node instead. Its count is the target's." }),
+  })
+  .openapi("CatalogNodeCard");
+
+export const CatalogNodePage = z
+  .object({
+    node: CatalogNodeCard,
+    path: z.array(CatalogNodeRef).openapi({ description: "Root first, ending with this node; pass-through levels are left out." }),
+    children: z.array(CatalogNodeCard).openapi({ description: "Non-empty children in sort order; pass-through levels show their children." }),
+  })
+  .openapi("CatalogNodePage");
+
+export const ProductTypeMatch = z
+  .object({
+    id: Id("portland-cement"),
+    name: LocalizedText,
+    path: z.array(CatalogNodeRef),
+    fallback: z.boolean().openapi({ description: "The category's catch-all type (\"Other …\")." }),
+  })
+  .openapi("ProductTypeMatch");
+
+const FacetBase = { label: Id("finish"), name: LocalizedText, family: LabelFamily };
+export const Facet = z
+  .discriminatedUnion("kind", [
+    z.object({
+      ...FacetBase,
+      kind: z.literal("values"),
+      options: z.array(z.object({ value: Id("matte"), name: LocalizedText, count: z.number().int() })),
+    }),
+    z.object({ ...FacetBase, kind: z.literal("range"), min: z.number(), max: z.number(), unit: z.string().nullable().openapi({ example: "mm" }) }),
+    z.object({ ...FacetBase, kind: z.literal("boolean"), count: z.number().int() }),
+  ])
+  .openapi("Facet");
+
+export const CatalogFacets = z
+  .object({
+    facets: z.array(Facet).openapi({ description: "The filters that matter most here; each is counted without its own selection." }),
+    more: z.array(Facet),
+    price: z
+      .object({ min: Money, max: Money, unit: LocalizedText })
+      .nullable()
+      .openapi({ description: "null when the matched products are sold in different units." }),
+  })
+  .openapi("CatalogFacets");
+
+export const SpecDisplay = z
+  .object({
+    label: Id("finish"),
+    name: LocalizedText,
+    family: LabelFamily,
+    fieldType: LabelFieldType,
+    unit: z.string().nullable().openapi({ example: "mm" }),
+    values: z.array(z.object({ key: z.string(), name: LocalizedText })).optional(),
+    number: z.number().optional(),
+    boolean: z.boolean().optional(),
+    text: z.string().optional(),
+  })
+  .openapi("SpecDisplay");
+
+export const CatalogNodeParams = z.object({ nodeId: Id("cement") });
+export const CityQuery = z.object({ city: City.optional().openapi({ description: "Count only products of suppliers serving this city." }) });
+
 export const Supplier = z
   .object({
     id: Id("sup-1"),
@@ -58,7 +147,11 @@ export const Product = z
     categoryId: z.string().nullable().openapi({ example: "cement", description: "Deprecated: the old flat category; products now have a product type." }),
     supplierId: Id("sup-1"),
     price: Money.openapi({ example: 78, description: "Retail price per unit." }),
-    unit: LocalizedText,
+    unit: LocalizedText.openapi({ description: "The selling unit's name (the product's own text for older products)." }),
+    productTypeId: z.string().nullable().openapi({ example: "portland-cement" }),
+    unitId: z.string().nullable().openapi({ example: "bag" }),
+    productTypePath: z.array(CatalogNodeRef).openapi({ description: "Where the product's type sits in the catalog; empty without a type." }),
+    specs: z.array(SpecDisplay).openapi({ description: "The specs its page shows, by family." }),
     image: z
       .string()
       .nullable()

@@ -1,6 +1,7 @@
-import type { Prisma } from "@stroybazaar/db";
+import type { CatalogNode, Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
-import type { z } from "@stroybazaar/server";
+import { catalogDisplay, type CatalogDisplay, type NodeCard, type z } from "@stroybazaar/server";
+import { parseIcon } from "@stroybazaar/shared";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -34,16 +35,52 @@ export async function withMediaOne<T extends { mediaId: string | null }>(product
 }
 
 
-export function serializeProduct(
-  product: Prisma.ProductGetPayload<{ include: typeof productInclude }> & { media: MediaDoc | null },
-): Out<typeof S.Product> {
+type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+
+/** Products with what their pages show: the image (`media`), and the place in the catalog with specs (`catalog`). */
+export async function forDisplay<T extends ProductRow>(products: T[]): Promise<(T & { media: MediaDoc | null; catalog: CatalogDisplay })[]> {
+  const [withImages, catalog] = await Promise.all([withMedia(products), catalogDisplay(products)]);
+  return withImages.map((p, i) => ({ ...p, catalog: catalog[i]! }));
+}
+
+export async function forDisplayOne<T extends ProductRow>(product: T) {
+  const [shown] = await forDisplay([product]);
+  return shown!;
+}
+
+/** A stored icon (a built-in name or media:<id>) as clients draw it. */
+export function serializeIcon(icon: string | null): Out<typeof S.CatalogIcon> | null {
+  const parsed = parseIcon(icon);
+  if (!parsed) return null;
+  return parsed.kind === "builtin" ? { kind: "builtin", name: parsed.name } : { kind: "image", url: mediaFileUrl(parsed.id) };
+}
+
+export const serializeNodeRef = (node: Pick<CatalogNode, "id" | "name">): Out<typeof S.CatalogNodeRef> => ({
+  id: node.id,
+  name: text(node.name),
+});
+
+export function serializeNodeCard({ node, count, icon }: NodeCard): Out<typeof S.CatalogNodeCard> {
+  return { id: node.id, level: node.level, name: text(node.name), icon: serializeIcon(icon), count, linkToId: node.linkToId };
+}
+
+export function serializeProduct(product: ProductRow & { media: MediaDoc | null; catalog: CatalogDisplay }): Out<typeof S.Product> {
   return {
     id: product.id,
     name: text(product.name),
     categoryId: product.categoryId,
     supplierId: product.supplierId,
     price: num(product.price),
-    unit: text(product.unit),
+    unit: text(product.catalog.unitName ?? product.unit),
+    productTypeId: product.productTypeId,
+    unitId: product.unitId,
+    productTypePath: product.catalog.path.map(serializeNodeRef),
+    specs: product.catalog.specs.map((spec) => ({
+      ...spec,
+      name: text(spec.name),
+      family: spec.family as Out<typeof S.LabelFamily>,
+      values: spec.values?.map((v) => ({ key: v.key, name: text(v.name) })),
+    })),
     // A media-api image wins over a link; its caption shows once a moderator approved it.
     image: product.media ? mediaFileUrl(product.media._id) : product.imageUrl,
     imageCaption: product.media?.textStatus === "approved" ? product.media.caption : null,

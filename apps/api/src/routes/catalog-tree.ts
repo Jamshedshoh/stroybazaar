@@ -1,0 +1,134 @@
+import { prisma } from "@stroybazaar/db";
+import {
+  catalogFacets,
+  catalogProductWhere,
+  childrenOf,
+  cleanFilters,
+  getNodeWithPath,
+  isVisible,
+  listedCounts,
+  loadTree,
+  notFound,
+  priceRange,
+  resolveIcon,
+  searchProductTypes,
+  specsOf,
+  treeOrder,
+  z,
+  type ApiRouter,
+} from "@stroybazaar/server";
+import { matchesFilters } from "@stroybazaar/shared";
+import * as S from "../schemas";
+import { serializeNodeCard, serializeNodeRef } from "../serializers";
+import { CatalogFilters, CatalogSearch } from "./catalog";
+
+const text = (value: unknown) => value as z.input<typeof S.LocalizedText>;
+
+/** The catalog tree for buyers: hidden branches, and branches with nothing listed, never show. */
+export function registerCatalogTreeRoutes(api: ApiRouter) {
+  api.route({
+    method: "get",
+    path: "/catalog/nodes",
+    tags: ["Catalog"],
+    summary: "List the catalog's departments",
+    access: "public",
+    query: S.CityQuery,
+    response: { status: 200, description: "OK, in sort order.", schema: z.array(S.CatalogNodeCard) },
+    handler: async ({ query }) => (await childrenOf(null, { buyer: true, city: query.city })).map(serializeNodeCard),
+  });
+
+  api.route({
+    method: "get",
+    path: "/catalog/nodes/{nodeId}",
+    tags: ["Catalog"],
+    summary: "Get a catalog node with its path and children",
+    description: "A shortcut answers with the node it points at.",
+    access: "public",
+    params: S.CatalogNodeParams,
+    query: S.CityQuery,
+    response: { status: 200, description: "OK.", schema: S.CatalogNodePage },
+    errors: [404],
+    handler: async ({ params, query }) => {
+      const tree = await loadTree();
+      const asked = tree.byId.get(params.nodeId);
+      const found = asked && (await getNodeWithPath(asked.linkToId ?? asked.id, tree));
+      if (!found || found.hidden) throw notFound("Catalog node");
+      const counts = await listedCounts(query.city, { tree });
+      const children = await childrenOf(found.node.id, { buyer: true, city: query.city, tree, counts });
+      return {
+        node: serializeNodeCard({ node: found.node, count: counts.get(found.node.id) ?? 0, icon: resolveIcon(tree, found.node) }),
+        path: found.path.map(serializeNodeRef),
+        children: children.map(serializeNodeCard),
+      };
+    },
+  });
+
+  api.route({
+    method: "get",
+    path: "/catalog/home",
+    tags: ["Catalog"],
+    summary: "List the catalog nodes chosen for the home screen",
+    access: "public",
+    query: S.CityQuery,
+    response: { status: 200, description: "OK, in catalog order; nodes with nothing listed are left out.", schema: z.array(S.CatalogNodeCard) },
+    handler: async ({ query }) => {
+      const tree = await loadTree();
+      const counts = await listedCounts(query.city, { tree });
+      return [...tree.byId.values()]
+        .filter((node) => node.showOnHome && isVisible(tree, node) && (counts.get(node.id) ?? 0) > 0)
+        .sort(treeOrder(tree))
+        .map((node) => serializeNodeCard({ node, count: counts.get(node.id)!, icon: resolveIcon(tree, node) }));
+    },
+  });
+
+  api.route({
+    method: "get",
+    path: "/catalog/types",
+    tags: ["Catalog"],
+    summary: "Find product types by name",
+    description: "Matches any language in any letter case.",
+    access: "public",
+    query: z.object({ search: z.string().trim().min(1).max(100) }),
+    response: { status: 200, description: "OK, at most 20.", schema: z.array(S.ProductTypeMatch) },
+    handler: async ({ query }) =>
+      (await searchProductTypes(query.search)).map(({ node, path }) => ({
+        id: node.id,
+        name: text(node.name),
+        path: path.map(serializeNodeRef),
+        fallback: node.fallback,
+      })),
+  });
+
+  api.route({
+    method: "get",
+    path: "/catalog/facets",
+    tags: ["Catalog"],
+    summary: "Get the filters for the products under a node",
+    description: "Takes the same nodeId, filters, city and search as `GET /products`.",
+    access: "public",
+    query: z.object({
+      nodeId: z.string().optional().openapi({ example: "tiles" }),
+      filters: CatalogFilters,
+      city: S.City.optional(),
+      search: CatalogSearch,
+    }),
+    response: { status: 200, description: "OK.", schema: S.CatalogFacets },
+    handler: async ({ query }) => {
+      const { filters, ...rest } = query;
+      const where = await catalogProductWhere(rest);
+      if (!where) return { facets: [], more: [], price: null };
+      const [products, { selection, labels }] = await Promise.all([
+        prisma.product.findMany({ where, select: { productTypeId: true, specs: true, price: true, unitId: true } }),
+        cleanFilters(filters),
+      ]);
+      const { facets, more } = await catalogFacets(products, selection);
+      const range = priceRange(products.filter((p) => matchesFilters(specsOf(p.specs), selection, labels)));
+      const unit = range && (await prisma.sellUnit.findUnique({ where: { id: range.unitId } }));
+      return {
+        facets: facets as z.input<typeof S.Facet>[],
+        more: more as z.input<typeof S.Facet>[],
+        price: range && unit ? { min: range.min, max: range.max, unit: text(unit.name) } : null,
+      };
+    },
+  });
+}

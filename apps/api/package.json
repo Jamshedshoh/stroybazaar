@@ -17,6 +17,7 @@
     "@stroybazaar/db": "workspace:*",
     "@stroybazaar/media-store": "workspace:*",
     "@stroybazaar/server": "workspace:*",
+    "@stroybazaar/shared": "workspace:*",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "helmet": "^8.1.0",

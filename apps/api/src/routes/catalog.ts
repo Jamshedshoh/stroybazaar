@@ -1,36 +1,49 @@
-import { prisma, type Prisma } from "@stroybazaar/db";
-import { forbidden, notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
+import { prisma } from "@stroybazaar/db";
+import {
+  catalogProductWhere,
+  cleanFilters,
+  forbidden,
+  listedProductWhere,
+  notFound,
+  specsOf,
+  unprocessable,
+  z,
+  type ApiRouter,
+  type AuthUser,
+} from "@stroybazaar/server";
+import { matchesFilters } from "@stroybazaar/shared";
 import * as S from "../schemas";
 import { isStaffOf, requireStaff, requireSupplierId } from "../supplier";
-import { productInclude, serializeCategory, serializeProduct, withMedia, withMediaOne } from "../serializers";
+import { forDisplay, forDisplayOne, productInclude, serializeCategory, serializeProduct } from "../serializers";
 
-/** Products from suspended suppliers and hidden products never reach the public catalog. */
-const listedProduct = {
-  active: true,
-  supplier: { status: { not: "suspended" } },
-} satisfies Prisma.ProductWhereInput;
+export const CatalogSearch = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .optional()
+  .openapi({ description: "Case-insensitive search across names, attributes, product type names and spec value names." });
+
+export const CatalogFilters = z
+  .string()
+  .max(2000)
+  .optional()
+  .openapi({
+    description:
+      "Spec filters: `label:value1,value2` (any of), `label:min..max` (either end may be left out) or `label:true`, joined by `;`. Unknown labels and values are ignored.",
+    example: "finish:matte;thickness:8..12",
+  });
 
 const ProductsQuery = z.object({
-  categoryId: z.string().optional().openapi({ example: "cement" }),
+  nodeId: z.string().optional().openapi({ description: "Only products under this catalog node.", example: "cement" }),
+  filters: CatalogFilters,
+  priceMin: z.coerce.number().min(0).optional(),
+  priceMax: z.coerce.number().min(0).optional(),
+  categoryId: z.string().optional().openapi({ example: "cement", description: "Deprecated: use nodeId." }),
   supplierId: z.string().optional().openapi({ example: "sup-1" }),
   city: S.City.optional().openapi({ description: "Only products of suppliers serving this city." }),
-  search: z
-    .string()
-    .trim()
-    .min(1)
-    .max(100)
-    .optional()
-    .openapi({ description: "Case-insensitive search across all localized names and attributes." }),
+  search: CatalogSearch,
 });
-
-async function searchProductIds(search: string) {
-  const pattern = `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  const rows = await prisma.$queryRaw<{ id: string }[]>`
-    SELECT id FROM "Product"
-    WHERE name->>'en' ILIKE ${pattern} OR name->>'ru' ILIKE ${pattern} OR name->>'tj' ILIKE ${pattern}
-       OR attributes->>'en' ILIKE ${pattern} OR attributes->>'ru' ILIKE ${pattern} OR attributes->>'tj' ILIKE ${pattern}`;
-  return rows.map((row) => row.id);
-}
 
 async function assertCategory(categoryId: string) {
   const category = await prisma.category.findUnique({ where: { id: categoryId } });
@@ -64,25 +77,21 @@ export function registerCatalogRoutes(api: ApiRouter) {
     method: "get",
     path: "/products",
     tags: ["Catalog"],
-    summary: "List products, optionally filtered by category",
+    summary: "List products, optionally under a catalog node and filtered by specs",
     access: "public",
     query: ProductsQuery,
     headers: S.LanguageHeader,
     response: { status: 200, description: "OK, newest first.", schema: z.array(S.Product) },
     handler: async ({ query }) => {
-      const ids = query.search ? await searchProductIds(query.search) : undefined;
-      const products = await prisma.product.findMany({
-        where: {
-          ...listedProduct,
-          ...(query.city && { supplier: { ...listedProduct.supplier, cities: { has: query.city } } }),
-          categoryId: query.categoryId,
-          supplierId: query.supplierId,
-          id: ids && { in: ids },
-        },
-        include: productInclude,
-        orderBy: { createdAt: "desc" },
-      });
-      return (await withMedia(products)).map(serializeProduct);
+      const { filters, ...rest } = query;
+      const where = await catalogProductWhere(rest);
+      if (!where) return [];
+      const [products, { selection, labels }] = await Promise.all([
+        prisma.product.findMany({ where, include: productInclude, orderBy: { createdAt: "desc" } }),
+        cleanFilters(filters),
+      ]);
+      const matched = products.filter((p) => matchesFilters(specsOf(p.specs), selection, labels));
+      return (await forDisplay(matched)).map(serializeProduct);
     },
   });
 
@@ -97,11 +106,11 @@ export function registerCatalogRoutes(api: ApiRouter) {
     errors: [404],
     handler: async ({ params }) => {
       const product = await prisma.product.findFirst({
-        where: { ...listedProduct, id: params.productId },
+        where: { ...listedProductWhere(), id: params.productId },
         include: productInclude,
       });
       if (!product) throw notFound("Product");
-      return serializeProduct(await withMediaOne(product));
+      return serializeProduct(await forDisplayOne(product));
     },
   });
 
@@ -121,7 +130,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
         include: productInclude,
         orderBy: { createdAt: "desc" },
       });
-      return (await withMedia(products)).map((product) => ({ ...serializeProduct(product), active: product.active }));
+      return (await forDisplay(products)).map((product) => ({ ...serializeProduct(product), active: product.active }));
     },
   });
 
@@ -148,7 +157,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
         },
         include: productInclude,
       });
-      return serializeProduct(await withMediaOne(product));
+      return serializeProduct(await forDisplayOne(product));
     },
   });
 
@@ -176,7 +185,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
         },
         include: productInclude,
       });
-      return serializeProduct(await withMediaOne(product));
+      return serializeProduct(await forDisplayOne(product));
     },
   });
 }

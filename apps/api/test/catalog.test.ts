@@ -1,0 +1,195 @@
+import { prisma } from "@stroybazaar/db";
+import { beforeEach, describe, expect, it } from "vitest";
+import { seedCatalogProducts } from "./catalog-helpers";
+import { http, resetDatabase } from "./helpers";
+
+let seeded: Awaited<ReturnType<typeof seedCatalogProducts>>;
+beforeEach(async () => {
+  await resetDatabase();
+  seeded = await seedCatalogProducts();
+});
+
+const ids = (list: { id: string }[]) => list.map((item) => item.id);
+const names = (list: { name: { en: string } }[]) => list.map((item) => item.name.en);
+
+describe("catalog tree", () => {
+  it("GET /catalog/nodes lists departments; GET /catalog/nodes/{id} returns path without pass-through levels and children with counts", async () => {
+    const roots = await http().get("/v1/catalog/nodes").expect(200);
+    expect(ids(roots.body)).toEqual(["home", "industrial"]);
+    expect(roots.body[0]).toMatchObject({ level: "department", icon: { kind: "builtin", name: "house" }, count: 5, linkToId: null });
+
+    const cement = await http().get("/v1/catalog/nodes/cement").expect(200);
+    expect(ids(cement.body.path)).toEqual(["home", "building", "cement"]);
+    // cement-all is a pass-through level: its product types show directly.
+    expect(cement.body.children).toEqual([
+      { id: "portland-cement", level: "productType", name: expect.objectContaining({ en: "Portland cement" }), icon: { kind: "builtin", name: "layers" }, count: 2, linkToId: null },
+    ]);
+
+    const type = await http().get("/v1/catalog/nodes/portland-cement").expect(200);
+    expect(ids(type.body.path)).toEqual(["home", "building", "cement", "portland-cement"]);
+    expect(type.body.node).toMatchObject({ id: "portland-cement", count: 2 });
+
+    await http().get("/v1/catalog/nodes/nowhere").expect(404);
+  });
+
+  it("buyers don't see hidden or empty branches, and counts follow ?city", async () => {
+    // floors-other (only a fallback type, no products) is empty.
+    expect(ids((await http().get("/v1/catalog/nodes/floors").expect(200)).body.children)).toEqual(["tiles"]);
+    const khujand = await http().get("/v1/catalog/nodes/home?city=khujand").expect(200);
+    expect(khujand.body.children.map((c: { id: string; count: number }) => [c.id, c.count])).toEqual([
+      ["building", 1],
+      ["floors", 1],
+    ]);
+
+    await prisma.catalogNode.update({ where: { id: "tiles" }, data: { hidden: true } });
+    expect(ids((await http().get("/v1/catalog/nodes/home").expect(200)).body.children)).toEqual(["building"]);
+    await http().get("/v1/catalog/nodes/tiles").expect(404);
+    // A node under a hidden one is hidden too.
+    await http().get("/v1/catalog/nodes/porcelain-floor-tile").expect(404);
+  });
+
+  it("a shortcut child takes its target's count", async () => {
+    const hardware = await http().get("/v1/catalog/nodes/hardware").expect(200);
+    expect(hardware.body.children.map((c: { id: string; count: number; linkToId: string | null }) => [c.id, c.count, c.linkToId])).toEqual([
+      ["shortcut-cement", 2, "cement"],
+      ["bolts", 2, null],
+    ]);
+    // In Khujand there are no bolts, but the shortcut keeps Hardware reachable.
+    const khujand = await http().get("/v1/catalog/nodes/industrial?city=khujand").expect(200);
+    expect(khujand.body.children.map((c: { id: string; count: number }) => [c.id, c.count])).toEqual([["hardware", 1]]);
+  });
+
+  it("a node without an icon inherits the nearest ancestor's; a media icon serializes as an image url", async () => {
+    await prisma.catalogNode.update({ where: { id: "tiles" }, data: { icon: "media:65a1b2c3d4e5f60718293a4b" } });
+    const floors = await http().get("/v1/catalog/nodes/floors").expect(200);
+    expect(floors.body.children[0].icon).toEqual({ kind: "image", url: expect.stringMatching(/\/files\/65a1b2c3d4e5f60718293a4b$/) });
+    const tiles = await http().get("/v1/catalog/nodes/ceramic-porcelain").expect(200);
+    expect(tiles.body.children[0].icon).toEqual({ kind: "image", url: expect.stringMatching(/65a1b2c3d4e5f60718293a4b$/) });
+    // An unknown stored icon falls back too.
+    await prisma.catalogNode.update({ where: { id: "cement" }, data: { icon: "no-such-icon" } });
+    expect((await http().get("/v1/catalog/nodes/building").expect(200)).body.children[0].icon).toEqual({ kind: "builtin", name: "brick-wall" });
+  });
+
+  it("GET /catalog/home returns only non-empty showOnHome nodes", async () => {
+    await prisma.catalogNode.updateMany({ where: { id: { in: ["floors", "building", "floors-other", "bolts"] } }, data: { showOnHome: true } });
+    const home = await http().get("/v1/catalog/home").expect(200);
+    expect(ids(home.body)).toEqual(["building", "floors", "bolts"]);
+    expect(ids((await http().get("/v1/catalog/home?city=khujand").expect(200)).body)).toEqual(["building", "floors"]);
+  });
+});
+
+describe("product type search", () => {
+  it('finds a type by "ПОРТЛАНД", by Tajik text with ӣ ӯ ҳ қ ғ ҷ, and by lower-case English', async () => {
+    const ru = await http().get("/v1/catalog/types").query({ search: "ПОРТЛАНД" }).expect(200);
+    expect(ids(ru.body)).toEqual(["portland-cement"]);
+    expect(ru.body[0]).toMatchObject({ fallback: false });
+    expect(names(ru.body[0].path)).toEqual(["Home Improvement & Building Supplies", "Building Materials", "Cement", "Portland cement"]);
+
+    expect(ids((await http().get("/v1/catalog/types").query({ search: "КУНҶА" }).expect(200)).body)).toEqual(["hex-bolt"]);
+    expect(ids((await http().get("/v1/catalog/types").query({ search: "САНГИИ" }).expect(200)).body)).toEqual(["porcelain-floor-tile"]);
+    expect(ids((await http().get("/v1/catalog/types").query({ search: "ДЕВОРӢ" }).expect(200)).body)).toEqual(["ceramic-wall-tile"]);
+    expect(ids((await http().get("/v1/catalog/types").query({ search: "portland" }).expect(200)).body)).toEqual(["portland-cement"]);
+    // Wildcards are literal.
+    expect((await http().get("/v1/catalog/types").query({ search: "%" }).expect(200)).body).toEqual([]);
+  });
+
+  it("does not offer hidden types or types under a hidden branch", async () => {
+    await prisma.catalogNode.update({ where: { id: "bolts" }, data: { hidden: true } });
+    expect((await http().get("/v1/catalog/types").query({ search: "bolt" }).expect(200)).body).toEqual([]);
+  });
+});
+
+describe("products by node and filters", () => {
+  const productNames = (body: { name: { en: string } }[]) => names(body).sort();
+
+  it("GET /products?nodeId&filters narrows by choice, range and boolean filters", async () => {
+    const list = (query: Record<string, string>) => http().get("/v1/products").query(query).expect(200);
+    expect(productNames((await list({ nodeId: "tiles" })).body)).toEqual(["Tile A", "Tile B", "Tile C"]);
+    expect(productNames((await list({ nodeId: "tiles", filters: "finish:matte" })).body)).toEqual(["Tile A", "Tile C"]);
+    expect(productNames((await list({ nodeId: "tiles", filters: "thickness:9..12" })).body)).toEqual(["Tile B", "Tile C"]);
+    expect(productNames((await list({ nodeId: "tiles", filters: "frost:true" })).body)).toEqual(["Tile A"]);
+    expect(productNames((await list({ nodeId: "tiles", filters: "finish:matte;application:wall" })).body)).toEqual(["Tile C"]);
+    expect(productNames((await list({ nodeId: "tiles", priceMin: "100", priceMax: "130" })).body)).toEqual(["Tile B"]);
+    // A shortcut lists its target's products; the suspended supplier's bolt never shows.
+    expect(productNames((await list({ nodeId: "shortcut-cement" })).body)).toEqual(["Cement bag", "Cement ton"]);
+    expect(productNames((await list({ nodeId: "hex-bolts" })).body)).toEqual(["Bolt grey", "Bolt steel"]);
+    expect(productNames((await list({ nodeId: "home", city: "khujand" })).body)).toEqual(["Cement ton", "Tile C"]);
+  });
+
+  it("GET /products ignores unknown labels, unknown or retired values and malformed filters", async () => {
+    const list = (filters: string) => http().get("/v1/products").query({ nodeId: "tiles", filters }).expect(200);
+    for (const filters of ["colour:red", "finish:satin", "%%%;;:", "thickness:abc..", "finish:matte,satin"]) {
+      expect((await list(filters)).body.length, filters).toBe(filters === "finish:matte,satin" ? 2 : 3);
+    }
+    await prisma.labelValue.update({ where: { labelId_key: { labelId: "finish", key: "polished" } }, data: { status: "retired" } });
+    expect((await list("finish:polished")).body).toHaveLength(3);
+    await http().get("/v1/products").query({ nodeId: "nowhere" }).expect(200, []);
+  });
+
+  it("GET /catalog/facets counts each option without its own selection and hides pending values", async () => {
+    const tiles = await http().get("/v1/catalog/facets").query({ nodeId: "tiles", filters: "finish:matte" }).expect(200);
+    type FacetBody = { label: string; options: { value: string; count: number }[] };
+    const byLabel = Object.fromEntries([...tiles.body.facets, ...tiles.body.more].map((f: FacetBody) => [f.label, f]));
+    expect(byLabel.finish).toEqual({
+      label: "finish",
+      name: expect.objectContaining({ en: "Finish" }),
+      family: "P2",
+      kind: "values",
+      options: [
+        { value: "matte", name: expect.objectContaining({ en: "Matte" }), count: 2 },
+        { value: "polished", name: expect.objectContaining({ en: "Polished" }), count: 1 },
+      ],
+    });
+    expect(byLabel.application!.options.map((o: { value: string; count: number }) => [o.value, o.count])).toEqual([
+      ["floor", 2],
+      ["wall", 1],
+    ]);
+    expect(byLabel.thickness).toMatchObject({ kind: "range", min: 8, max: 12, unit: "mm" });
+    expect(byLabel.frost).toMatchObject({ kind: "boolean", count: 1 });
+
+    const bolts = await http().get("/v1/catalog/facets").query({ nodeId: "hex-bolts" }).expect(200);
+    const material = bolts.body.facets.find((f: { label: string }) => f.label === "material");
+    expect(material.options.map((o: { value: string; count: number }) => [o.value, o.count])).toEqual([["steel", 1]]);
+  });
+
+  it("GET /catalog/facets omits the price range when matched products use different units", async () => {
+    expect((await http().get("/v1/catalog/facets").query({ nodeId: "cement" }).expect(200)).body.price).toBeNull();
+    expect((await http().get("/v1/catalog/facets").query({ nodeId: "tiles" }).expect(200)).body.price).toEqual({
+      min: 90,
+      max: 150,
+      unit: expect.objectContaining({ en: "Square metre" }),
+    });
+  });
+
+  it("GET /products/{id} returns productTypePath and shown-on-page specs with value names", async () => {
+    await prisma.productTypeLabel.update({
+      where: { productTypeId_labelId: { productTypeId: "porcelain-floor-tile", labelId: "frost" } },
+      data: { shownOnPage: false },
+    });
+    const res = await http().get(`/v1/products/${seeded.tileMatteFloor.id}`).expect(200);
+    expect(res.body).toMatchObject({ productTypeId: "porcelain-floor-tile", unitId: "m2", unit: expect.objectContaining({ en: "Square metre" }) });
+    expect(ids(res.body.productTypePath)).toEqual(["home", "floors", "tiles", "ceramic-porcelain", "porcelain-floor-tile"]);
+    expect(res.body.specs.map((s: { label: string }) => s.label)).toEqual(["finish", "application", "slip", "thickness"]);
+    expect(res.body.specs[0]).toEqual({
+      label: "finish",
+      name: expect.objectContaining({ en: "Finish" }),
+      family: "P2",
+      fieldType: "single",
+      unit: null,
+      values: [{ key: "matte", name: expect.objectContaining({ en: "Matte" }) }],
+    });
+    expect(res.body.specs[3]).toMatchObject({ label: "thickness", fieldType: "number", unit: "mm", number: 8 });
+
+    // A pending suggestion shows as the supplier wrote it.
+    const bolt = await http().get(`/v1/products/${seeded.boltBasalt.id}`).expect(200);
+    expect(bolt.body.specs[0]).toMatchObject({ label: "material", values: [{ key: "s-basalt1", name: { en: "Basalt", ru: "Basalt", tj: "Basalt" } }] });
+  });
+
+  it("GET /products?search matches a product type name and an approved value name", async () => {
+    const search = async (q: string) => productNames((await http().get("/v1/products").query({ search: q }).expect(200)).body);
+    expect(await search("керамогранит для")).toEqual(["Tile A", "Tile B", "Tile C"]);
+    expect(await search("Сталь")).toEqual(["Bolt steel"]);
+    // Pending values are not searchable.
+    expect(await search("Basalt")).toEqual([]);
+  });
+});

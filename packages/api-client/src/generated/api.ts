@@ -111,15 +111,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List products, optionally filtered by category */
+        /** List products, optionally under a catalog node and filtered by specs */
         get: {
             parameters: {
                 query?: {
+                    /** @description Only products under this catalog node. */
+                    nodeId?: string;
+                    /** @description Spec filters: `label:value1,value2` (any of), `label:min..max` (either end may be left out) or `label:true`, joined by `;`. Unknown labels and values are ignored. */
+                    filters?: string;
+                    priceMin?: number | null;
+                    priceMax?: number | null;
+                    /** @description Deprecated: use nodeId. */
                     categoryId?: string;
                     supplierId?: string;
                     /** @description Only products of suppliers serving this city. */
                     city?: components["schemas"]["City"];
-                    /** @description Case-insensitive search across all localized names and attributes. */
+                    /** @description Case-insensitive search across names, attributes, product type names and spec value names. */
                     search?: string;
                 };
                 header?: {
@@ -294,6 +301,226 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the catalog's departments */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Count only products of suppliers serving this city. */
+                    city?: components["schemas"]["City"] & unknown;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, in sort order. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogNodeCard"][];
+                    };
+                };
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/nodes/{nodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a catalog node with its path and children
+         * @description A shortcut answers with the node it points at.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Count only products of suppliers serving this city. */
+                    city?: components["schemas"]["City"] & unknown;
+                };
+                header?: never;
+                path: {
+                    nodeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogNodePage"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the catalog nodes chosen for the home screen */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Count only products of suppliers serving this city. */
+                    city?: components["schemas"]["City"] & unknown;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, in catalog order; nodes with nothing listed are left out. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogNodeCard"][];
+                    };
+                };
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find product types by name
+         * @description Matches any language in any letter case.
+         */
+        get: {
+            parameters: {
+                query: {
+                    search: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, at most 20. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductTypeMatch"][];
+                    };
+                };
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the filters for the products under a node
+         * @description Takes the same nodeId, filters, city and search as `GET /products`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    nodeId?: string;
+                    /** @description Spec filters: `label:value1,value2` (any of), `label:min..max` (either end may be left out) or `label:true`, joined by `;`. Unknown labels and values are ignored. */
+                    filters?: string;
+                    city?: components["schemas"]["City"];
+                    /** @description Case-insensitive search across names, attributes, product type names and spec value names. */
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogFacets"];
+                    };
+                };
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -1042,7 +1269,15 @@ export interface components {
              * @example 78
              */
             price: number;
-            unit: components["schemas"]["LocalizedText"];
+            unit: components["schemas"]["LocalizedText"] & unknown;
+            /** @example portland-cement */
+            productTypeId: string | null;
+            /** @example bag */
+            unitId: string | null;
+            /** @description Where the product's type sits in the catalog; empty without a type. */
+            productTypePath: components["schemas"]["CatalogNodeRef"][];
+            /** @description The specs its page shows, by family. */
+            specs: components["schemas"]["SpecDisplay"][];
             /**
              * Format: uri
              * @description The supplier's chosen image (served by media-api) or image link; null shows a placeholder icon.
@@ -1054,6 +1289,34 @@ export interface components {
             attributes: components["schemas"]["LocalizedText"];
             wholesaleTiers: components["schemas"]["WholesaleTier"][];
         };
+        CatalogNodeRef: {
+            /** @example portland-cement */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+        };
+        SpecDisplay: {
+            /** @example finish */
+            label: string;
+            name: components["schemas"]["LocalizedText"];
+            family: components["schemas"]["LabelFamily"];
+            fieldType: components["schemas"]["LabelFieldType"];
+            /** @example mm */
+            unit: string | null;
+            values?: {
+                key: string;
+                name: components["schemas"]["LocalizedText"];
+            }[];
+            number?: number;
+            boolean?: boolean;
+            text?: string;
+        };
+        /**
+         * @description P1 identity, P2 material, P3 use, P4 performance, P5 dimensions, P6 packaging and logistics.
+         * @enum {string}
+         */
+        LabelFamily: "P1" | "P2" | "P3" | "P4" | "P5" | "P6";
+        /** @enum {string} */
+        LabelFieldType: "single" | "multi" | "number" | "boolean" | "text";
         WholesaleTier: {
             /**
              * @description Minimum quantity to unlock this tier.
@@ -1121,6 +1384,101 @@ export interface components {
             wholesaleTiers: components["schemas"]["WholesaleTier"][];
             /** @description Hide the product from the catalog. */
             active?: boolean;
+        };
+        CatalogNodeCard: {
+            /** @example cement */
+            id: string;
+            level: components["schemas"]["CatalogLevel"];
+            name: components["schemas"]["LocalizedText"];
+            icon: components["schemas"]["CatalogIcon"];
+            /** @description Listed products under this node (in the requested city). */
+            count: number;
+            /** @description Set for a shortcut: open this node instead. Its count is the target's. */
+            linkToId: string | null;
+        };
+        /** @enum {string} */
+        CatalogLevel: "department" | "category" | "group" | "subgroup" | "productType";
+        /** @description The node's icon, or its nearest ancestor's. */
+        CatalogIcon: {
+            /** @enum {string} */
+            kind: "builtin";
+            /**
+             * @description A name from the built-in icon set.
+             * @example layers
+             */
+            name: string;
+        } | {
+            /** @enum {string} */
+            kind: "image";
+            /** Format: uri */
+            url: string;
+        } | unknown;
+        CatalogNodePage: {
+            node: components["schemas"]["CatalogNodeCard"];
+            /** @description Root first, ending with this node; pass-through levels are left out. */
+            path: components["schemas"]["CatalogNodeRef"][];
+            /** @description Non-empty children in sort order; pass-through levels show their children. */
+            children: components["schemas"]["CatalogNodeCard"][];
+        };
+        ProductTypeMatch: {
+            /** @example portland-cement */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            path: components["schemas"]["CatalogNodeRef"][];
+            /** @description The category's catch-all type ("Other …"). */
+            fallback: boolean;
+        };
+        CatalogFacets: {
+            /** @description The filters that matter most here; each is counted without its own selection. */
+            facets: components["schemas"]["Facet"][];
+            more: components["schemas"]["Facet"][];
+            /** @description null when the matched products are sold in different units. */
+            price: {
+                /**
+                 * Format: float
+                 * @description Amount in TJS (Somoni).
+                 */
+                min: number;
+                /**
+                 * Format: float
+                 * @description Amount in TJS (Somoni).
+                 */
+                max: number;
+                unit: components["schemas"]["LocalizedText"];
+            } | null;
+        };
+        Facet: {
+            /** @example finish */
+            label: string;
+            name: components["schemas"]["LocalizedText"];
+            family: components["schemas"]["LabelFamily"];
+            /** @enum {string} */
+            kind: "values";
+            options: {
+                /** @example matte */
+                value: string;
+                name: components["schemas"]["LocalizedText"];
+                count: number;
+            }[];
+        } | {
+            /** @example finish */
+            label: string;
+            name: components["schemas"]["LocalizedText"];
+            family: components["schemas"]["LabelFamily"];
+            /** @enum {string} */
+            kind: "range";
+            min: number;
+            max: number;
+            /** @example mm */
+            unit: string | null;
+        } | {
+            /** @example finish */
+            label: string;
+            name: components["schemas"]["LocalizedText"];
+            family: components["schemas"]["LabelFamily"];
+            /** @enum {string} */
+            kind: "boolean";
+            count: number;
         };
         Supplier: {
             /** @example sup-1 */

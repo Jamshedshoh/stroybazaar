@@ -1,0 +1,140 @@
+// The catalog tree as buyers and admins see it: paths, children with product counts, icons.
+// The whole tree is read in one query; it is a few thousand small rows at most.
+import { prisma, type CatalogNode, type City, type Prisma } from "@stroybazaar/db";
+import { parseIcon } from "@stroybazaar/shared";
+
+/** Products buyers can see: switched on, from a supplier that isn't suspended, optionally serving a city. */
+export function listedProductWhere(city?: City): Prisma.ProductWhereInput {
+  return { active: true, supplier: { status: { not: "suspended" }, ...(city && { cities: { has: city } }) } };
+}
+
+export type CatalogTree = {
+  byId: Map<string, CatalogNode>;
+  /** Children by parent id (null for departments), in sort order. */
+  children: Map<string | null, CatalogNode[]>;
+};
+
+export async function loadTree(): Promise<CatalogTree> {
+  const nodes = await prisma.catalogNode.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+  const children = new Map<string | null, CatalogNode[]>();
+  for (const node of nodes) children.set(node.parentId, [...(children.get(node.parentId) ?? []), node]);
+  return { byId: new Map(nodes.map((n) => [n.id, n])), children };
+}
+
+/** Buyers see a node when neither it nor any ancestor is hidden. */
+export function isVisible(tree: CatalogTree, node: CatalogNode): boolean {
+  return !node.hidden && node.ancestorIds.every((id) => !tree.byId.get(id)?.hidden);
+}
+
+/** Root first, without pass-through levels, ending with the node itself. */
+export function pathOf(tree: CatalogTree, node: CatalogNode): CatalogNode[] {
+  const ancestors = node.ancestorIds.map((id) => tree.byId.get(id)).filter((n): n is CatalogNode => !!n && !n.passThrough);
+  return [...ancestors, node];
+}
+
+export async function getNodeWithPath(
+  id: string,
+  tree?: CatalogTree,
+): Promise<{ node: CatalogNode; path: CatalogNode[]; hidden: boolean } | null> {
+  const t = tree ?? (await loadTree());
+  const node = t.byId.get(id);
+  if (!node) return null;
+  return { node, path: pathOf(t, node), hidden: !isVisible(t, node) };
+}
+
+/** A node's icon, or else its nearest ancestor's; a shortcut without its own uses its target's. Unknown icons are skipped. */
+export function resolveIcon(tree: CatalogTree, node: CatalogNode): string | null {
+  const target = (node.linkToId && tree.byId.get(node.linkToId)) || node;
+  const chain = [node, target, ...[...target.ancestorIds].reverse().map((id) => tree.byId.get(id))];
+  return chain.find((n) => n && parseIcon(n.icon))?.icon ?? null;
+}
+
+const shortcutsOf = (tree: CatalogTree, includeHidden: boolean) =>
+  [...tree.byId.values()].filter((n) => n.linkToId && (includeHidden || isVisible(tree, n)));
+
+/** The nodes a product of this type can be reached from: its ancestors, and shortcuts to any of them (and theirs). */
+function reachOf(type: CatalogNode, shortcuts: CatalogNode[]): Set<string> {
+  const reach = new Set([type.id, ...type.ancestorIds]);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const s of shortcuts) {
+      if (!reach.has(s.id) && reach.has(s.linkToId!)) {
+        for (const id of [s.id, ...s.ancestorIds]) reach.add(id);
+        changed = true;
+      }
+    }
+  }
+  return reach;
+}
+
+/**
+ * Listed products per node: each product counts once at its type and every node it can be reached
+ * from, shortcuts included. Types under a hidden node don't count unless `includeHidden`.
+ */
+export async function listedCounts(city?: City, opts: { includeHidden?: boolean; tree?: CatalogTree } = {}): Promise<Map<string, number>> {
+  const tree = opts.tree ?? (await loadTree());
+  const groups = await prisma.product.groupBy({
+    by: ["productTypeId"],
+    where: { ...listedProductWhere(city), productTypeId: { not: null } },
+    _count: { _all: true },
+  });
+  const shortcuts = shortcutsOf(tree, !!opts.includeHidden);
+  const counts = new Map<string, number>();
+  for (const group of groups) {
+    const type = tree.byId.get(group.productTypeId!);
+    if (!type || (!opts.includeHidden && !isVisible(tree, type))) continue;
+    for (const id of reachOf(type, shortcuts)) counts.set(id, (counts.get(id) ?? 0) + group._count._all);
+  }
+  return counts;
+}
+
+export type NodeCard = { node: CatalogNode; count: number; icon: string | null };
+
+/**
+ * A node's children with counts and icons; pass-through children are replaced by their own
+ * children. Buyers don't get hidden or empty ones; admins get everything.
+ */
+export async function childrenOf(
+  parentId: string | null,
+  opts: { buyer: boolean; city?: City; tree?: CatalogTree; counts?: Map<string, number> },
+): Promise<NodeCard[]> {
+  const tree = opts.tree ?? (await loadTree());
+  const counts = opts.counts ?? (await listedCounts(opts.city, { includeHidden: !opts.buyer, tree }));
+  const expand = (id: string | null): CatalogNode[] =>
+    (tree.children.get(id) ?? [])
+      .filter((child) => !opts.buyer || !child.hidden)
+      .flatMap((child) => (child.passThrough ? expand(child.id) : [child]));
+  return expand(parentId)
+    .map((node) => ({ node, count: counts.get(node.id) ?? 0, icon: resolveIcon(tree, node) }))
+    .filter((card) => !opts.buyer || card.count > 0);
+}
+
+/** Nodes in the order a walk of the tree meets them. */
+export function treeOrder(tree: CatalogTree): (a: CatalogNode, b: CatalogNode) => number {
+  const key = (n: CatalogNode) => [...n.ancestorIds.map((id) => tree.byId.get(id)?.sortOrder ?? 0), n.sortOrder];
+  return (a, b) => {
+    const [ka, kb] = [key(a), key(b)];
+    for (let i = 0; i < Math.min(ka.length, kb.length); i++) if (ka[i] !== kb[i]) return ka[i]! - kb[i]!;
+    return ka.length - kb.length || a.id.localeCompare(b.id);
+  };
+}
+
+/** The product types whose products a node lists: types under it and under shortcuts inside it. */
+export async function productTypeIdsUnder(nodeId: string, opts: { visibleOnly?: boolean; tree?: CatalogTree } = {}): Promise<string[]> {
+  const tree = opts.tree ?? (await loadTree());
+  const start = tree.byId.get(nodeId);
+  if (!start) return [];
+  const visible = (n: CatalogNode) => !opts.visibleOnly || isVisible(tree, n);
+  const nodes = [...tree.byId.values()];
+  const roots = new Set<string>();
+  const add = (id: string) => {
+    const node = tree.byId.get(id);
+    if (!node || roots.has(id) || !visible(node)) return;
+    roots.add(id);
+    for (const s of nodes) if (s.linkToId && (s.id === id || s.ancestorIds.includes(id)) && visible(s)) add(s.linkToId);
+  };
+  add(start.linkToId ?? start.id);
+  return nodes
+    .filter((n) => n.level === "productType" && !n.linkToId && visible(n) && (roots.has(n.id) || n.ancestorIds.some((a) => roots.has(a))))
+    .map((n) => n.id);
+}
