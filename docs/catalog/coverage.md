@@ -1,28 +1,28 @@
 # Coverage and gaps
 
-Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 15 written and
-awaiting approval, 28 planned for a later batch (the gaps). Batches and placement are in changelog.md.
+Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 19 written and
+awaiting approval, 24 planned for a later batch (the gaps). Batches and placement are in changelog.md.
 A category in both source lists is counted once per list it appears in.
 
 ## A. Industrial & MRO Supplies
 
 | Source category | Catalog id | Batch | Subgroups | Status |
 | --- | --- | --- | --- | --- |
-| Abrading & Polishing | — | planned, batch 3 | 0 | planned |
+| Abrading & Polishing | `abrading-polishing` | 3 | 4 | written, awaiting approval |
 | Electrical Power & Control | `electrical-power-control` | 3 | 8 | written, awaiting approval |
-| Fabricating | — | planned, batch 3 | 0 | planned |
+| Fabricating | `fabricating` | 3 | 7 | written, awaiting approval |
 | Facility & Grounds | — | planned, batch 4 | 0 | planned |
 | Fastening & Joining | `fastening-joining` | 3 | 11 | written, awaiting approval |
 | Filtering | — | planned, batch 4 | 0 | planned |
 | Flow & Level Control | `flow-level-control` | 3 | 6 | written, awaiting approval |
 | Furniture & Storage | — | planned, batch 4 | 0 | planned |
-| Hand Tools | `tools` | 1 (merge); planned, batch 3 (industrial groups) | 24 | in the catalog |
+| Hand Tools | `tools` | 1 (merge); 3 (industrial groups) | 27 | in the catalog |
 | Hardware | — | 3 (industrial groups) | 0 | planned |
 | Heating & Cooling | — | 3 (industrial groups) | 0 | planned |
 | Lighting | — | 3 (industrial groups) | 0 | planned |
 | Lubricating | `lubricating` | 3 | 5 | written, awaiting approval |
 | Material Handling | — | planned, batch 4 | 0 | planned |
-| Measuring & Inspecting | — | planned, batch 3 | 0 | planned |
+| Measuring & Inspecting | `measuring-inspecting` | 3 | 4 | written, awaiting approval |
 | Office Supplies & Signs | — | planned, batch 4 | 0 | planned |
 | Pipe, Tubing, Hose & Fittings | `pipe-tubing-hose` | 3 | 5 | written, awaiting approval |
 | Plumbing & Janitorial | `plumbing` | 1 (plumbing); planned, batch 5 (janitorial, with Cleaning) | 22 | in the catalog |
@@ -31,7 +31,7 @@ A category in both source lists is counted once per list it appears in.
 | Pulling & Lifting | — | planned, batch 4 | 0 | planned |
 | Raw Materials | `raw-materials` | 3 | 7 | written, awaiting approval |
 | Safety Supplies | — | planned, batch 4 | 0 | planned |
-| Sawing & Cutting | — | planned, batch 3 | 0 | planned |
+| Sawing & Cutting | `sawing-cutting` | 3 | 6 | written, awaiting approval |
 | Sealing | `sealing` | 3 | 5 | written, awaiting approval |
 | Shipping | — | planned, batch 4 | 0 | planned |
 | Suspending | — | planned, batch 4 | 0 | planned |
@@ -63,7 +63,7 @@ A category in both source lists is counted once per list it appears in.
 | Sheds & Outdoor Structures | — | planned, batch 5 | 0 | planned |
 | Storage & Organization | — | planned, batch 5 | 0 | planned |
 | Smart Home | — | planned, batch 5 | 0 | planned |
-| Tools | `tools` | 1 | 24 | in the catalog |
+| Tools | `tools` | 1 | 27 | in the catalog |
 | Snow & Ice Removal | — | planned, batch 5 | 0 | planned |
 
 ## The catalog's categories

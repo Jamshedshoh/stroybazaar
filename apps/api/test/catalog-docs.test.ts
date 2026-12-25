@@ -72,7 +72,8 @@ describe("the generated catalog documents", () => {
       expect(names.filter((name) => !coverage.includes(`| ${name} |`))).toEqual([]);
     }
     expect(coverage).toMatch(/\| Paint \| `paint` \| 1 \| \d+ \| in the catalog \|/);
-    expect(coverage).toMatch(/\| Abrading & Polishing \| — \| planned, batch 3 \| 0 \| planned \|/);
+    expect(coverage).toMatch(/\| Abrading & Polishing \| `abrading-polishing` \| 3 \| \d+ \| written, awaiting approval \|/);
+    expect(coverage).toMatch(/\| Safety Supplies \| — \| planned, batch 4 \| 0 \| planned \|/);
   });
 
   it("matches the committed docs/catalog (run pnpm catalog:docs after changing the catalog)", () => {

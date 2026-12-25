@@ -236,6 +236,34 @@ groups:
           - { label: current }
           - { label: battery-capacity }
 
+  - key: industrial-hand-tools
+    n: [Industrial hand tools, Промышленный ручной инструмент, Асбобҳои дастии саноатӣ]
+    icon: wrench
+    batch: 3
+    subgroups:
+      - key: torque-tools
+        n: [Torque tools, Динамометрический инструмент, Асбобҳои динамометрӣ]
+        labels:
+          - { label: torque-tool-kind, req: recommended, filter: true }
+          - { label: torque, req: recommended, filter: true }
+          - { label: square-drive, filter: true }
+          - { label: accuracy }
+      - key: non-sparking-tools
+        n: [Non-sparking tools, Искробезопасный инструмент, Асбобҳои беучқун]
+        labels:
+          - { label: non-sparking-tool-kind, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [bronze, brass] }
+          - { label: jaw-size, filter: true }
+      - key: pullers-extractors
+        n: [Pullers & extractors, Съёмники и экстракторы, Кашандаҳо ва экстракторҳо]
+        labels:
+          - { label: puller-kind, req: recommended, filter: true }
+          - { label: load-capacity, filter: true }
+          - { label: diameter, filter: true }
+      - { shortcut: wire-tools, key: industrial-insulated-tools, n: [Insulated tools, Диэлектрический инструмент, Асбобҳои диэлектрикӣ] }
+
+  - { shortcut: fabricating, key: tools-welding, n: [Welding & soldering, Сварка и пайка, Кафшеркунӣ ва лаҳимкунӣ], batch: 3 }
+
   - key: tools-other
     n: [Other tools, Другой инструмент, Дигар асбобҳо]
     icon: package

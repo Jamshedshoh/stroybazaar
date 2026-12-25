@@ -255,12 +255,30 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Refrigerant | `refrigerant-kind` | single choice | — | R410A, R32, R22, R134a, R404A, R600a | no | 0 | 0 |  |
 | Kind of part | `hvac-part-kind` | single choice | — | Compressor, Run capacitor, Fan motor, Expansion valve, Filter drier | no | 0 | 0 |  |
 | Kind of light | `emergency-light-kind` | single choice | — | Exit sign, Emergency luminaire, Emergency module | no | 0 | 0 |  |
+| Kind of item | `abrasive-belt-kind` | single choice | — | Sanding belt, Abrasive roll, Sponge & non-woven pad | no | 0 | 0 |  |
+| Kind of item | `grinding-wheel-kind` | single choice | — | Bench grinder wheel, Mounted point, Flap wheel, Wire brush & wheel | no | 0 | 0 |  |
+| Kind of item | `polishing-kind` | single choice | — | Polishing paste & compound, Polishing pad, Felt & buffing wheel | no | 0 | 0 |  |
+| Kind of item | `tap-die-kind` | single choice | — | Tap, Die, Tap & die set | no | 0 | 0 |  |
+| Kind of cutter | `cutter-kind` | single choice | — | Countersink, Step drill, End mill, Router bit, Annular cutter | no | 0 | 0 |  |
+| Kind of blade | `blade-kind` | single choice | — | Snap-off blades, Trapezoid blades, Scraper & blade, Industrial knife | no | 0 | 0 |  |
+| Kind of instrument | `precision-tool-kind` | single choice | — | Caliper, Micrometer, Dial indicator, Feeler & thread gauge, Depth & height gauge | no | 0 | 0 |  |
+| Kind of instrument | `test-instrument-kind` | single choice | — | Infrared thermometer, Probe thermometer, Moisture meter, Thermal camera, Sound level meter, Light meter, Anemometer | no | 0 | 0 |  |
+| Kind of tool | `inspection-tool-kind` | single choice | — | Inspection camera, Magnifier, Ultrasonic thickness gauge, Hardness tester | no | 0 | 0 |  |
+| Kind of machine | `welder-kind` | single choice | — | Stick (MMA) inverter, MIG/MAG welder, TIG welder, Plasma cutter, Spot welder, Multi-process welder | no | 0 | 0 |  |
+| Kind of electrode | `electrode-kind` | single choice | — | Rutile (E6013), Basic (E7018), For stainless steel, For cast iron | no | 0 | 0 |  |
+| Kind of wire | `welding-wire-kind` | single choice | — | Copper-coated steel wire, Flux-cored wire, Stainless wire, Aluminium wire, TIG filler rod, Tungsten electrode | no | 0 | 0 |  |
+| Kind of torch | `gas-torch-kind` | single choice | — | Cutting torch, Welding torch, Roofing & gas burner, Flashback arrestor | no | 0 | 0 |  |
+| Kind of item | `soldering-kind` | single choice | — | Soldering iron, Soldering station, Solder wire, Flux | no | 0 | 0 |  |
+| Kind of item | `welding-accessory-kind` | single choice | — | Welding helmet, Welding gloves (gauntlets), Welding apron & jacket, Welding curtain & blanket, Electrode holder & earth clamp, Welding magnet | no | 0 | 0 |  |
+| Kind of tool | `torque-tool-kind` | single choice | — | Click torque wrench, Digital torque wrench, Torque screwdriver, Torque multiplier | no | 0 | 0 |  |
+| Kind of tool | `non-sparking-tool-kind` | single choice | — | Wrench, Hammer, Chisel & scraper | no | 0 | 0 |  |
+| Kind of tool | `puller-kind` | single choice | — | Gear & bearing puller, Bolt & stud extractor, Slide hammer | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
 | Label | Key | Field type | Unit | Values | Suggestions | Subgroups | Filter in | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone), Copper | yes | 28 | 26 |  |
+| Material | `material` | single choice | — | Steel, Stainless steel, Cast iron, Aluminium, Brass, Bronze, PP-R polypropylene, Polypropylene (PP), Polyethylene (PE), PVC, ABS plastic, Rubber, Concrete, Natural stone, Marble, Granite, Travertine, Limestone, Gypsum, Cement, Fibre cement, Ceramic, Porcelain stoneware, Glass, Solid wood, MDF, Stone (mineral) wool, Extruded polystyrene (XPS), Polyurethane, Bitumen, Fibreglass, Polymer, Acrylic, Artificial stone (composite), Zinc alloy (silumin), Paper, Wool, Nylon (polyamide), Polyester, Cork, Foam rubber, Natural bristle, Polystyrene, Wood-plastic composite (WPC), Chipboard (laminated), Quartz (engineered stone), Copper, High-speed steel (HSS), Carbide, Bimetal | yes | 28 | 26 |  |
 | Steel grade | `material-grade` | single choice | — | St3, 25G2S, 35GS, AISI 201, AISI 304, AISI 430 | yes | 4 | 3 |  |
 | Composition | `composition` | single choice | — | Unreinforced, Reinforced, Fibreglass-reinforced, Aluminium-reinforced | no | 2 | 1 |  |
 | Mineral additives | `cement-additives` | single choice | — | None (D0), Up to 5% (D5), Up to 20% (D20) | no | 1 | 1 | Share of mineral additives as GOST 10178 marks it (D0 is none). |
@@ -342,6 +360,8 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Oil-resistant | `oil-resistant` | yes/no | — | — | no | 0 | 0 |  |
 | NLGI grade | `nlgi-grade` | single choice | — | NLGI 0, NLGI 1, NLGI 2, NLGI 3 | no | 0 | 0 |  |
 | Viscosity grade | `viscosity-grade` | single choice | — | ISO VG 32, ISO VG 46, ISO VG 68, ISO VG 100, ISO VG 150, ISO VG 220, SAE 5W-30, SAE 10W-40, SAE 15W-40, SAE 80W-90 | no | 0 | 0 |  |
+| Duty cycle | `duty-cycle` | number | % | — | no | 0 | 0 |  |
+| Auto-darkening | `auto-darkening` | yes/no | — | — | no | 0 | 0 |  |
 
 ## P5 Technical classification & specifications
 
@@ -430,6 +450,10 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Scale | `scale-range` | single choice | — | 0–1 bar, 0–4 bar, 0–6 bar, 0–10 bar, 0–16 bar, 0–25 bar | no | 0 | 0 |  |
 | At rest | `valve-state` | single choice | — | Normally closed (NC), Normally open (NO) | no | 0 | 0 |  |
 | Backup time | `backup-time` | number | h | — | no | 0 | 0 |  |
+| Teeth per inch | `tooth-pitch` | single choice | — | 2/3 TPI, 3/4 TPI, 4/6 TPI, 5/8 TPI, 6/10 TPI, 8/12 TPI, 10/14 TPI | no | 0 | 0 |  |
+| Measuring range | `precision-range` | number | mm | — | no | 0 | 0 |  |
+| Readout | `readout` | single choice | — | Vernier, Dial, Digital | no | 0 | 0 |  |
+| Square drive | `square-drive` | single choice | — | 1/4″, 3/8″, 1/2″, 3/4″, 1″ | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 

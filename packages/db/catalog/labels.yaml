@@ -2271,6 +2271,174 @@ labels:
       - { key: exit-sign, n: [Exit sign, Указатель выхода, Нишондиҳандаи баромад] }
       - { key: emergency-luminaire, n: [Emergency luminaire, Аварийный светильник, Чароғи садамавӣ] }
       - { key: emergency-module, n: [Emergency module, Блок аварийного питания, Блоки барқи садамавӣ] }
+  - key: abrasive-belt-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: sanding-belt, n: [Sanding belt, Шлифовальная лента, Тасмаи суфтакунӣ] }
+      - { key: abrasive-roll, n: [Abrasive roll, Шлифшкурка в рулоне, Сунбодаи рулонӣ] }
+      - { key: abrasive-sponge, n: [Sponge & non-woven pad, Губка и абразивный войлок, Исфанҷ ва намади абразивӣ] }
+  - key: grinding-wheel-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: bench-wheel, n: [Bench grinder wheel, Круг для точила, Доираи чархи тезкунӣ] }
+      - { key: mounted-point, n: [Mounted point, Шлифовальная головка, Сари суфтакунӣ] }
+      - { key: flap-wheel, n: [Flap wheel, Лепестковый круг на оправке, Доираи гулбаргдор] }
+      - { key: wire-brush, n: [Wire brush & wheel, Щётка металлическая, Чӯткаи металлӣ] }
+  - key: polishing-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: polishing-paste, n: [Polishing paste & compound, Полировальная паста, Пастаи сайқал] }
+      - { key: polishing-pad, n: [Polishing pad, Полировальный круг (поролон), Доираи сайқал (поролон)] }
+      - { key: felt-wheel, n: [Felt & buffing wheel, Войлочный и муслиновый круг, Доираи намадӣ] }
+  - key: tap-die-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: tap, n: [Tap, Метчик, Метчик] }
+      - { key: die, n: [Die, Плашка, Плашка] }
+      - { key: tap-die-set, n: [Tap & die set, Набор метчиков и плашек, Маҷмӯи метчик ва плашка] }
+  - key: cutter-kind
+    family: P1
+    type: single
+    n: [Kind of cutter, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: countersink, n: [Countersink, Зенкер, Зенкер] }
+      - { key: step-drill, n: [Step drill, Ступенчатое сверло, Пармаи зинагӣ] }
+      - { key: end-mill, n: [End mill, Концевая фреза, Фрезаи охирин] }
+      - { key: router-bit, n: [Router bit, Фреза по дереву, Фрезаи чӯб] }
+      - { key: annular-cutter, n: [Annular cutter, Корончатое сверло, Пармаи коронкагӣ] }
+  - key: blade-kind
+    family: P1
+    type: single
+    n: [Kind of blade, Вид лезвия, Навъи тиғ]
+    values:
+      - { key: snap-off-blade, n: [Snap-off blades, Сменные сегментированные лезвия, Тиғҳои сегментӣ] }
+      - { key: trapezoid-blade, n: [Trapezoid blades, Трапециевидные лезвия, Тиғҳои трапетсиягӣ] }
+      - { key: scraper, n: [Scraper & blade, Скребок, Харошак] }
+      - { key: industrial-knife, n: [Industrial knife, Технический нож, Корди техникӣ] }
+  - key: precision-tool-kind
+    family: P1
+    type: single
+    n: [Kind of instrument, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: caliper, n: [Caliper, Штангенциркуль, Штангенсиркул] }
+      - { key: micrometer, n: [Micrometer, Микрометр, Микрометр] }
+      - { key: dial-indicator, n: [Dial indicator, Индикатор часового типа, Индикатори соатӣ] }
+      - { key: feeler-gauge, n: [Feeler & thread gauge, Щупы и резьбомеры, Щупҳо ва резбасанҷҳо] }
+      - { key: depth-gauge, n: [Depth & height gauge, Глубиномер и высотомер, Чуқурисанҷ ва баландисанҷ] }
+  - key: test-instrument-kind
+    family: P1
+    type: single
+    n: [Kind of instrument, Вид прибора, Навъи асбоб]
+    values:
+      - { key: ir-thermometer, n: [Infrared thermometer, Пирометр, Пирометр] }
+      - { key: probe-thermometer, n: [Probe thermometer, Контактный термометр, Ҳароратсанҷи тамосӣ] }
+      - { key: moisture-meter, n: [Moisture meter, Влагомер, Намисанҷ] }
+      - { key: thermal-camera, n: [Thermal camera, Тепловизор, Тепловизор] }
+      - { key: sound-meter, n: [Sound level meter, Шумомер, Садосанҷ] }
+      - { key: lux-meter, n: [Light meter, Люксметр, Люксметр] }
+      - { key: anemometer, n: [Anemometer, Анемометр, Анемометр] }
+  - key: inspection-tool-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: borescope, n: [Inspection camera, Эндоскоп, Эндоскоп] }
+      - { key: magnifier, n: [Magnifier, Лупа, Заррабин] }
+      - { key: thickness-gauge, n: [Ultrasonic thickness gauge, Ультразвуковой толщиномер, Ғафсисанҷи ултрасадоӣ] }
+      - { key: hardness-tester, n: [Hardness tester, Твердомер, Сахтисанҷ] }
+  - key: welder-kind
+    family: P1
+    type: single
+    n: [Kind of machine, Вид аппарата, Навъи дастгоҳ]
+    values:
+      - { key: mma-welder, n: [Stick (MMA) inverter, Сварочный инвертор (MMA), Инвертори кафшеркунӣ (MMA)] }
+      - { key: mig-welder, n: [MIG/MAG welder, Полуавтомат (MIG/MAG), Нимавтомат (MIG/MAG)] }
+      - { key: tig-welder, n: [TIG welder, Аппарат аргонодуговой сварки (TIG), Дастгоҳи кафшери аргонӣ (TIG)] }
+      - { key: plasma-cutter, n: [Plasma cutter, Плазморез, Плазмабур] }
+      - { key: spot-welder, n: [Spot welder, Аппарат точечной сварки, Дастгоҳи кафшери нуқтагӣ] }
+      - { key: multi-process-welder, n: [Multi-process welder, Многофункциональный аппарат, Дастгоҳи бисёрфунксионалӣ] }
+  - key: electrode-kind
+    family: P1
+    type: single
+    n: [Kind of electrode, Вид электродов, Навъи электрод]
+    values:
+      - { key: rutile-electrode, n: [Rutile (E6013), "Рутиловые (E6013, МР-3, ОЗС-12)", "Рутилӣ (E6013, МР-3, ОЗС-12)"] }
+      - { key: basic-electrode, n: [Basic (E7018), "Основные (E7018, УОНИ-13/55)", "Асосӣ (E7018, УОНИ-13/55)"] }
+      - { key: stainless-electrode, n: [For stainless steel, Для нержавеющей стали, Барои пӯлоди зангногир] }
+      - { key: cast-iron-electrode, n: [For cast iron, Для чугуна, Барои чӯян] }
+  - key: welding-wire-kind
+    family: P1
+    type: single
+    n: [Kind of wire, Вид проволоки, Навъи сим]
+    values:
+      - { key: solid-wire, n: [Copper-coated steel wire, Омеднённая проволока, Сими мисандуд] }
+      - { key: flux-cored-wire, n: [Flux-cored wire, Порошковая проволока, Сими хокадор] }
+      - { key: stainless-wire, n: [Stainless wire, Нержавеющая проволока, Сими зангногир] }
+      - { key: aluminium-wire, n: [Aluminium wire, Алюминиевая проволока, Сими алюминӣ] }
+      - { key: tig-rod, n: [TIG filler rod, Присадочный пруток, Чӯбчаи иловагӣ] }
+      - { key: tungsten-electrode, n: [Tungsten electrode, Вольфрамовый электрод, Электроди волфрамӣ] }
+  - key: gas-torch-kind
+    family: P1
+    type: single
+    n: [Kind of torch, Вид горелки, Навъи горелка]
+    values:
+      - { key: cutting-torch, n: [Cutting torch, Резак, Бурранда] }
+      - { key: welding-torch, n: [Welding torch, Сварочная горелка, Горелкаи кафшер] }
+      - { key: roofing-torch, n: [Roofing & gas burner, Газовая горелка (кровельная), Горелкаи газӣ (бомӣ)] }
+      - { key: flashback-arrestor, n: [Flashback arrestor, Обратный клапан (огнепреградитель), Клапани зидди алов] }
+  - key: soldering-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: soldering-iron, n: [Soldering iron, Паяльник, Лаҳимкунак] }
+      - { key: soldering-station, n: [Soldering station, Паяльная станция, Истгоҳи лаҳимкунӣ] }
+      - { key: solder, n: [Solder wire, Припой, Лаҳим] }
+      - { key: flux, n: [Flux, Флюс, Флюс] }
+  - key: welding-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: welding-helmet, n: [Welding helmet, Сварочная маска, Ниқоби кафшеркунӣ] }
+      - { key: welding-gloves, n: [Welding gloves (gauntlets), Краги сварщика, Дастпӯшакҳои кафшеркунӣ] }
+      - { key: welding-apron, n: [Welding apron & jacket, Фартук и куртка сварщика, Пешдоман ва куртаи кафшеркунӣ] }
+      - { key: welding-curtain, n: [Welding curtain & blanket, Сварочная штора и покрывало, Парда ва рӯйпӯши кафшеркунӣ] }
+      - { key: electrode-holder, n: [Electrode holder & earth clamp, Электрододержатель и клемма массы, Электродгир ва клеммаи масса] }
+      - { key: welding-magnet, n: [Welding magnet, Магнитный угольник, Кунҷаки магнитӣ] }
+  - key: torque-tool-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: click-torque-wrench, n: [Click torque wrench, Щелчковый динамометрический ключ, Калиди динамометрии тиқкӣ] }
+      - { key: digital-torque-wrench, n: [Digital torque wrench, Электронный динамометрический ключ, Калиди динамометрии электронӣ] }
+      - { key: torque-screwdriver, n: [Torque screwdriver, Динамометрическая отвёртка, Мурваттоби динамометрӣ] }
+      - { key: torque-multiplier, n: [Torque multiplier, Мультипликатор, Мултипликатор] }
+  - key: non-sparking-tool-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: non-sparking-wrench, n: [Wrench, Ключ, Калид] }
+      - { key: non-sparking-hammer, n: [Hammer, Молоток, Болға] }
+      - { key: non-sparking-chisel, n: [Chisel & scraper, Зубило и скребок, Искана ва харошак] }
+  - key: puller-kind
+    family: P1
+    type: single
+    n: [Kind of tool, Вид инструмента, Навъи асбоб]
+    values:
+      - { key: gear-puller, n: [Gear & bearing puller, Съёмник подшипников, Кашандаи подшипник] }
+      - { key: bolt-extractor, n: [Bolt & stud extractor, Экстрактор для болтов, Экстрактори болт] }
+      - { key: slide-hammer, n: [Slide hammer, Обратный молоток, Болғаи баръакс] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -2326,6 +2494,9 @@ labels:
       - { key: chipboard, n: [Chipboard (laminated), ЛДСП, ДСП-и ламинатӣ] }
       - { key: quartz, n: [Quartz (engineered stone), Кварцевый агломерат, Агломерати кварсӣ] }
       - { key: copper, n: [Copper, Медь, Мис] }
+      - { key: hss, n: [High-speed steel (HSS), Быстрорежущая сталь (HSS), Пӯлоди тезбур (HSS)] }
+      - { key: carbide, n: [Carbide, Твёрдый сплав, Хӯлаи сахт] }
+      - { key: bimetal, n: [Bimetal, Биметалл, Биметалл] }
   - key: material-grade
     family: P2
     type: single
@@ -2879,6 +3050,15 @@ labels:
       - { key: sae-10w-40, n: [SAE 10W-40, SAE 10W-40, SAE 10W-40] }
       - { key: sae-15w-40, n: [SAE 15W-40, SAE 15W-40, SAE 15W-40] }
       - { key: sae-80w-90, n: [SAE 80W-90, SAE 80W-90, SAE 80W-90] }
+  - key: duty-cycle
+    family: P4
+    type: number
+    unit: "%"
+    n: [Duty cycle, Продолжительность включения (ПВ), Давомнокии корӣ (ПВ)]
+  - key: auto-darkening
+    family: P4
+    type: boolean
+    n: [Auto-darkening, Автозатемнение (хамелеон), Худторикшавӣ (хамелеон)]
 
   # ---- P5 Technical specifications -------------------------------------------------------------
   - { key: length, family: P5, type: number, unit: mm, n: [Length, Длина, Дарозӣ] }
@@ -3390,6 +3570,41 @@ labels:
     type: number
     unit: h
     n: [Backup time, Время автономной работы, Вақти кори мустақил]
+  - key: tooth-pitch
+    family: P5
+    type: single
+    n: [Teeth per inch, Шаг зуба (TPI), Қадами дандона (TPI)]
+    values:
+      - { key: 2-3, n: [2/3 TPI, 2/3 TPI, 2/3 TPI] }
+      - { key: 3-4, n: [3/4 TPI, 3/4 TPI, 3/4 TPI] }
+      - { key: 4-6, n: [4/6 TPI, 4/6 TPI, 4/6 TPI] }
+      - { key: 5-8, n: [5/8 TPI, 5/8 TPI, 5/8 TPI] }
+      - { key: 6-10, n: [6/10 TPI, 6/10 TPI, 6/10 TPI] }
+      - { key: 8-12, n: [8/12 TPI, 8/12 TPI, 8/12 TPI] }
+      - { key: 10-14, n: [10/14 TPI, 10/14 TPI, 10/14 TPI] }
+  - key: precision-range
+    family: P5
+    type: number
+    unit: mm
+    n: [Measuring range, Диапазон измерения, Доираи ченкунӣ]
+  - key: readout
+    family: P5
+    type: single
+    n: [Readout, Отсчёт, Нишондиҳӣ]
+    values:
+      - { key: vernier, n: [Vernier, Нониусный, Нониусӣ] }
+      - { key: dial, n: [Dial, Стрелочный, Ақрабакдор] }
+      - { key: digital, n: [Digital, Цифровой, Рақамӣ] }
+  - key: square-drive
+    family: P5
+    type: single
+    n: [Square drive, Посадочный квадрат, Квадрати насб]
+    values:
+      - { key: 1-4, n: [1/4″, 1/4″, 1/4″] }
+      - { key: 3-8, n: [3/8″, 3/8″, 3/8″] }
+      - { key: 1-2, n: [1/2″, 1/2″, 1/2″] }
+      - { key: 3-4, n: [3/4″, 3/4″, 3/4″] }
+      - { key: 1-in, n: [1″, 1″, 1″] }
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard

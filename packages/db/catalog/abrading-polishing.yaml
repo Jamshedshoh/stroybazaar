@@ -1,0 +1,59 @@
+# Abrading & Polishing (batch 3). Sanding belts and rolls, grinding wheels and points, polishing compounds and pads. The
+# discs and sheets for hand-held power tools are Tools' (shortcuts): they are bought with the tools.
+batch: 3
+review: [tj]
+category: { key: abrading-polishing, n: [Abrading & Polishing, Абразивы и полировка, Абразивҳо ва сайқалдиҳӣ], icon: sparkles }
+groups:
+  - key: abrasive-belts-rolls
+    n: [Belts & rolls, Ленты и рулоны, Тасмаҳо ва рулонҳо]
+    icon: layers
+    subgroups:
+      - key: abrasive-belts-rolls-all
+        n: [Belts & rolls, Ленты и рулоны, Тасмаҳо ва рулонҳо]
+        pass: true
+        labels:
+          - { label: abrasive-belt-kind, req: recommended, filter: true }
+          - { label: grit, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: length }
+          - { label: surface-compatibility, filter: true, values: [wood, metal, plaster, plastic] }
+
+  - key: grinding-wheels
+    n: [Grinding wheels & points, Шлифовальные круги и головки, Доираҳо ва сарҳои суфтакунӣ]
+    icon: cog
+    subgroups:
+      - key: grinding-wheels-all
+        n: [Grinding wheels & points, Шлифовальные круги и головки, Доираҳо ва сарҳои суфтакунӣ]
+        pass: true
+        labels:
+          - { label: grinding-wheel-kind, req: recommended, filter: true }
+          - { label: disc-diameter, req: recommended, filter: true }
+          - { label: thickness }
+          - { label: inside-diameter }
+          - { label: grit, filter: true }
+          - { label: surface-compatibility, filter: true, values: [metal, wood, concrete] }
+
+  - key: polishing
+    n: [Polishing, Полировка, Сайқалдиҳӣ]
+    icon: sparkles
+    subgroups:
+      - key: polishing-all
+        n: [Polishing, Полировка, Сайқалдиҳӣ]
+        pass: true
+        labels:
+          - { label: polishing-kind, req: recommended, filter: true }
+          - { label: disc-diameter, filter: true }
+          - { label: surface-compatibility, filter: true, values: [metal, plastic, glass, wood] }
+
+  - key: tool-abrasive-links
+    n: [Discs & sanding sheets, Диски и шлифшкурка, Дискҳо ва сунбода]
+    icon: hexagon
+    subgroups:
+      - { shortcut: discs-blades, key: industrial-discs, n: [Cutting & grinding discs, Отрезные и зачистные диски, Дискҳои буранда ва суфтакунанда] }
+      - { shortcut: abrasives, key: industrial-sanding-sheets, n: [Sanding sheets & discs, Шлифовальные листы и круги, Варақаҳо ва доираҳои суфтакунӣ] }
+
+  - key: abrading-polishing-other
+    n: [Other abrasives, Другие абразивы, Дигар абразивҳо]
+    icon: package
+    subgroups:
+      - { key: abrading-polishing-other-all, n: [Other abrasives, Другие абразивы, Дигар абразивҳо], pass: true, fallback: true }
