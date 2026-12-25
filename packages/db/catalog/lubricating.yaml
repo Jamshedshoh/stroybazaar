@@ -1,0 +1,46 @@
+# Lubricating (batch 3). Oils, greases, sprays and lubrication equipment.
+batch: 3
+review: [tj]
+category: { key: lubricating, n: [Lubricating, Смазочные материалы, Равғанҳои молиданӣ], icon: fuel }
+groups:
+  - key: oils-greases
+    n: [Oils & greases, Масла и смазки, Равғанҳо ва молидаҳо]
+    icon: droplet
+    subgroups:
+      - key: oils
+        n: [Oils, Масла, Равғанҳо]
+        labels:
+          - { label: oil-kind, req: recommended, filter: true }
+          - { label: volume, req: required, filter: true }
+          - { label: viscosity-grade, req: recommended, filter: true }
+      - key: greases
+        n: [Greases & pastes, Смазки и пасты, Молидаҳо ва пастаҳо]
+        labels:
+          - { label: grease-kind, req: recommended, filter: true }
+          - { label: package-weight, req: required, filter: true }
+          - { label: nlgi-grade, filter: true }
+          - { label: max-temperature, filter: true }
+      - key: lubricant-sprays
+        n: [Lubricant sprays, Смазки-спреи, Молидаҳои пошанда]
+        labels:
+          - { label: lubricant-spray-kind, req: recommended, filter: true }
+          - { label: volume, req: required, filter: true }
+
+  - key: lubrication-equipment
+    n: [Lubrication equipment, Оборудование для смазки, Таҷҳизоти молидан]
+    icon: pipette
+    subgroups:
+      - key: lubrication-equipment-all
+        n: [Lubrication equipment, Оборудование для смазки, Таҷҳизоти молидан]
+        pass: true
+        labels:
+          - { label: lubrication-tool-kind, req: recommended, filter: true }
+          - { label: volume, filter: true }
+          - { label: pressure-rating }
+          - { label: thread-size }
+
+  - key: lubricating-other
+    n: [Other lubricants, Другие смазочные материалы, Дигар равғанҳо]
+    icon: package
+    subgroups:
+      - { key: lubricating-other-all, n: [Other lubricants, Другие смазочные материалы, Дигар равғанҳо], pass: true, fallback: true }

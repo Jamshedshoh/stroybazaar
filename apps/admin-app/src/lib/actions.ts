@@ -15,6 +15,10 @@ import { clearToken, getToken, setToken } from "./session";
 export interface ActionState {
   ok?: boolean;
   error?: string;
+  /** Shown instead of "Saved" on success. */
+  message?: string;
+  /** Asks before going on: shown with a button that sends the form again with confirm=true. */
+  confirm?: string;
 }
 
 /** Where a sign-in (or adding an email) has got to; shared with the form in @stroybazaar/ui. */
@@ -147,35 +151,6 @@ export async function removeStaff(_prev: ActionState, form: FormData): Promise<A
   );
 }
 
-// Admin: categories
-
-export async function createCategory(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutate(["/admin/categories"], async () =>
-    unwrap(
-      (await admin()).POST("/categories", {
-        body: {
-          id: text(form, "id"),
-          name: localized(form, "name"),
-          icon: text(form, "icon") || "box",
-          sortOrder: Number(text(form, "sortOrder") || 0),
-        },
-      }),
-    ),
-  );
-}
-
-export async function updateCategory(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const categoryId = text(form, "categoryId");
-  return mutate(["/admin/categories"], async () =>
-    unwrap(
-      (await admin()).PATCH("/categories/{categoryId}", {
-        params: { path: { categoryId } },
-        body: { name: localized(form, "name"), icon: text(form, "icon"), sortOrder: Number(text(form, "sortOrder") || 0) },
-      }),
-    ),
-  );
-}
-
 // Admin: media library and caption moderation
 
 const MEDIA_PATHS = ["/admin/library", "/admin/moderation"];
@@ -242,4 +217,302 @@ export async function setModerator(_prev: ActionState, form: FormData): Promise<
 export async function saveAuthSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
   const body = { signUpCode: form.get("signUpCode") === "on", signInCode: form.get("signInCode") === "on" };
   return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/auth", { body })));
+}
+
+/** Unchecked, the box sends nothing: empty branches hidden. */
+export async function saveCatalogSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const body = { showEmptyBranches: form.get("showEmptyBranches") === "on" };
+  return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/catalog", { body })));
+}
+
+// Admin: catalog tree, icons, units and review
+
+const LANGUAGES = ["en", "ru", "tj"] as const;
+type Language = (typeof LANGUAGES)[number];
+/** The flagged languages whose "Checked" box is ticked. */
+const reviewed = (form: FormData) => form.getAll("reviewed").filter((l): l is Language => LANGUAGES.includes(l as Language));
+/** A checkbox the form showed (marked by a hidden `<name>.shown`): true or false; undefined when not shown. */
+const shownFlag = (form: FormData, name: string) => (form.has(`${name}.shown`) ? form.get(name) === "on" : undefined);
+const aliases = (form: FormData) => text(form, "aliases").split(/[,\n]/).map((a) => a.trim()).filter(Boolean);
+
+const CATALOG_PAGES = ["units", "review", "labels", "suggestions", "incomplete"].map((page) => `/admin/catalog/${page}`);
+const CATALOG_PATTERNS = ["/admin/catalog/[nodeId]", "/admin/catalog/[nodeId]/labels", "/admin/catalog/labels/[labelId]"];
+
+/** Every catalog page shows counts or names another one changes, so all of them refresh. */
+function revalidateCatalog() {
+  for (const path of ["/admin/catalog", ...CATALOG_PAGES]) revalidatePath(path);
+  for (const pattern of CATALOG_PATTERNS) revalidatePath(pattern, "page");
+}
+
+/** Runs a catalog change, then refreshes every catalog page. */
+async function mutateCatalog(run: () => Promise<unknown>): Promise<ActionState> {
+  const state = await mutate([], run);
+  if (state.ok) revalidateCatalog();
+  return state;
+}
+
+/**
+ * The icon the picker chose: an uploaded image is added to the media library and used; "" means
+ * the parent's. undefined when the form had no choice (leave the icon as it is).
+ */
+async function chosenIcon(form: FormData): Promise<string | null | undefined> {
+  const file = form.get("iconFile");
+  if (file instanceof File && file.size > 0) {
+    const body = new FormData();
+    body.set("file", file, file.name);
+    const uploaded = await unwrap((await media()).POST("/library", { body: body as never, bodySerializer: () => body }));
+    return `media:${uploaded.id}`;
+  }
+  return form.has("icon") ? text(form, "icon") || null : undefined;
+}
+
+export async function createNode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const linkToId = text(form, "linkToId");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).POST("/catalog/nodes", {
+        body: {
+          id: text(form, "id"),
+          parentId: text(form, "parentId") || null,
+          level: text(form, "level") as Admin["CatalogLevel"],
+          name: localized(form, "name"),
+          ...(linkToId && { linkToId }),
+        },
+      }),
+    ),
+  );
+}
+
+/** Saves a node's names, icon, order and flags; ticked "Checked" boxes clear those languages' review flags. */
+export async function saveNode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const nodeId = text(form, "nodeId");
+  return mutateCatalog(async () => {
+    const icon = await chosenIcon(form);
+    return unwrap(
+      (await admin()).PATCH("/catalog/nodes/{nodeId}", {
+        params: { path: { nodeId } },
+        body: {
+          name: localized(form, "name"),
+          ...(icon !== undefined && { icon }),
+          sortOrder: Number(text(form, "sortOrder") || 0),
+          reviewed: reviewed(form),
+          hidden: shownFlag(form, "hidden"),
+          showOnHome: shownFlag(form, "showOnHome"),
+          passThrough: shownFlag(form, "passThrough"),
+          fallback: shownFlag(form, "fallback"),
+        },
+      }),
+    );
+  });
+}
+
+/** Moves a node under another parent, one level up; it goes last there. */
+export async function moveNode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const nodeId = text(form, "nodeId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).PATCH("/catalog/nodes/{nodeId}", { params: { path: { nodeId } }, body: { parentId: text(form, "parentId") } })),
+  );
+}
+
+/** Deletes a node an admin made (no children, products or shortcuts), then shows its parent. */
+export async function deleteNode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const nodeId = text(form, "nodeId");
+  const parentId = text(form, "parentId");
+  const state = await mutateCatalog(async () =>
+    unwrap((await admin()).DELETE("/catalog/nodes/{nodeId}", { params: { path: { nodeId } } })),
+  );
+  if (state.ok) redirect(parentId ? `/admin/catalog/${parentId}` : "/admin/catalog");
+  return state;
+}
+
+export async function createUnit(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/units", { body: { id: text(form, "id"), name: localized(form, "name"), aliases: aliases(form) } })),
+  );
+}
+
+export async function saveUnit(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const unitId = text(form, "unitId");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).PATCH("/catalog/units/{unitId}", {
+        params: { path: { unitId } },
+        body: {
+          name: localized(form, "name"),
+          aliases: aliases(form),
+          sortOrder: Number(text(form, "sortOrder") || 0),
+          hidden: form.get("hidden") === "on",
+          reviewed: reviewed(form),
+        },
+      }),
+    ),
+  );
+}
+
+/** Saves the text of any review-queue item (node, label, value or unit) and clears the ticked languages. */
+export async function saveReviewText(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const id = text(form, "id");
+  const body = { name: localized(form, "name"), reviewed: reviewed(form) };
+  return mutateCatalog(async () => {
+    const client = await admin();
+    switch (text(form, "kind") as Admin["ReviewKind"]) {
+      case "node":
+        return unwrap(client.PATCH("/catalog/nodes/{nodeId}", { params: { path: { nodeId: id } }, body }));
+      case "unit":
+        return unwrap(client.PATCH("/catalog/units/{unitId}", { params: { path: { unitId: id } }, body }));
+      case "label":
+        return unwrap(client.PATCH("/catalog/labels/{labelId}", { params: { path: { labelId: id } }, body }));
+      case "value":
+        return unwrap(
+          client.PATCH("/catalog/labels/{labelId}/values/{valueKey}", { params: { path: { labelId: text(form, "labelId"), valueKey: id } }, body }),
+        );
+    }
+  });
+}
+
+// Admin: labels, values, type labels and suggestions
+
+const labelFields = (form: FormData) => ({
+  family: text(form, "family") as Admin["LabelFamily"],
+  fieldType: text(form, "fieldType") as Admin["LabelFieldType"],
+  unit: text(form, "unit") || null,
+  allowSuggestions: form.get("allowSuggestions") === "on",
+});
+
+export async function createLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/labels", { body: { id: text(form, "id"), name: localized(form, "name"), ...labelFields(form) } })),
+  );
+}
+
+/** Saves a label; its field type only changes while no product has a value for it (the API answers 409). */
+export async function saveLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const labelId = text(form, "labelId");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).PATCH("/catalog/labels/{labelId}", {
+        params: { path: { labelId } },
+        body: { name: localized(form, "name"), description: localizedOrNull(form, "description"), ...labelFields(form), reviewed: reviewed(form) },
+      }),
+    ),
+  );
+}
+
+export async function createValue(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const labelId = text(form, "labelId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/labels/{labelId}/values", { params: { path: { labelId } }, body: { key: text(form, "key"), name: localized(form, "name") } })),
+  );
+}
+
+/** Renames, reorders, retires or brings back a value. A retired value stays on products but is no longer offered. */
+export async function saveValue(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const labelId = text(form, "labelId");
+  const valueKey = text(form, "valueKey");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).PATCH("/catalog/labels/{labelId}/values/{valueKey}", {
+        params: { path: { labelId, valueKey } },
+        body: {
+          name: localized(form, "name"),
+          sortOrder: Number(text(form, "sortOrder") || 0),
+          status: text(form, "status") === "retired" ? "retired" : "approved",
+          reviewed: reviewed(form),
+        },
+      }),
+    ),
+  );
+}
+
+/** Merges a value into another: products and product types move to it, and this one is retired. */
+export async function mergeValue(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const labelId = text(form, "labelId");
+  const valueKey = text(form, "valueKey");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/labels/{labelId}/values/{valueKey}/merge", { params: { path: { labelId, valueKey } }, body: { into: text(form, "into") } })),
+  );
+}
+
+/**
+ * Adds a label to a product type or changes its rule. When products become incomplete (they stay
+ * listed), the message says how many.
+ */
+export async function saveSubgroupLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const subgroupId = text(form, "subgroupId");
+  const labelId = text(form, "labelId");
+  const requirement = text(form, "requirement") as Admin["Requirement"];
+  const [conditionLabel, conditionValue] = text(form, "condition").split("=");
+  const body = {
+    requirement,
+    // A condition only counts for a conditional label, so a leftover choice is dropped.
+    condition: requirement === "conditional" && conditionLabel && conditionValue ? { label: conditionLabel, value: conditionValue } : null,
+    values: form.getAll("values").map(String),
+    filter: form.get("filter") === "on",
+    shownOnPage: form.get("shownOnPage") === "on",
+    sortOrder: Number(text(form, "sortOrder") || 0),
+  };
+  let newlyIncomplete = 0;
+  const state = await mutateCatalog(async () => {
+    ({ newlyIncomplete } = await unwrap((await admin()).PUT("/catalog/subgroups/{subgroupId}/labels/{labelId}", { params: { path: { subgroupId, labelId } }, body })));
+  });
+  if (!state.ok || newlyIncomplete === 0) return state;
+  return { ok: true, message: (await getI18n()).t("subgroupLabels.newlyIncomplete", { n: newlyIncomplete }) };
+}
+
+/** Takes a label off a subgroup. If products have a value for it, asks first; confirming removes those values. */
+export async function removeSubgroupLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const subgroupId = text(form, "subgroupId");
+  const labelId = text(form, "labelId");
+  const confirm = form.get("confirm") === "true";
+  try {
+    await unwrap(
+      (await admin()).DELETE("/catalog/subgroups/{subgroupId}/labels/{labelId}", {
+        params: { path: { subgroupId, labelId }, query: confirm ? { confirm: "true" } : {} },
+      }),
+    );
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.code === "LABEL_IN_USE") {
+      return { confirm: (await getI18n()).t("subgroupLabels.inUse", { n: Number(error.details?.products ?? 0) }) };
+    }
+    return { error: await errorMessage(error) };
+  }
+  revalidateCatalog();
+  return { ok: true };
+}
+
+/** Approves a supplier's value, optionally with a real key and checked names; everyone is offered it from now on. */
+export async function approveSuggestion(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const valueId = text(form, "valueId");
+  const key = text(form, "key");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).POST("/catalog/suggestions/{valueId}/approve", {
+        params: { path: { valueId } },
+        body: { ...(key && { key }), name: localized(form, "name") },
+      }),
+    ),
+  );
+}
+
+export async function mergeSuggestion(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const valueId = text(form, "valueId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/suggestions/{valueId}/merge", { params: { path: { valueId } }, body: { into: text(form, "into") } })),
+  );
+}
+
+/** Rejects a suggested value: it leaves the products that used it, and their supplier sees the reason. */
+export async function rejectSuggestion(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const valueId = text(form, "valueId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/suggestions/{valueId}/reject", { params: { path: { valueId } }, body: { reason: text(form, "reason") } })),
+  );
+}
+
+/** Moves a product to another subgroup, such as out of a category's "Other" subgroup. */
+export async function moveProduct(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const productId = text(form, "productId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/products/{productId}/move", { params: { path: { productId } }, body: { subgroupId: text(form, "subgroupId") } })),
+  );
 }

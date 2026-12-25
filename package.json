@@ -13,7 +13,10 @@
     "validate:api": "pnpm test --filter=@stroybazaar/api -- openapi",
     "db:seed": "pnpm --filter @stroybazaar/db db:seed",
     "db:reset": "pnpm --filter @stroybazaar/db db:reset",
-    "api:types": "pnpm --filter @stroybazaar/api-client generate"
+    "api:types": "pnpm --filter @stroybazaar/api-client generate",
+    "db:catalog": "pnpm --filter @stroybazaar/db db:catalog",
+    "db:demo": "pnpm --filter @stroybazaar/db db:demo",
+    "catalog:docs": "pnpm --filter @stroybazaar/db exec tsx prisma/catalog-docs.ts"
   },
   "devDependencies": {
     "turbo": "^2.5.8",

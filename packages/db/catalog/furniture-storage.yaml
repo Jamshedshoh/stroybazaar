@@ -1,0 +1,51 @@
+# Furniture & Storage (batch 4). Shelving and racking, workbenches, tool and storage cabinets, lockers. Home Storage &
+# Organization (batch 5) leads here for heavy shelving.
+batch: 4
+review: [tj]
+category: { key: furniture-storage, n: [Furniture & Storage, Стеллажи и металлическая мебель, Рафҳо ва мебели металлӣ], icon: warehouse }
+groups:
+  - key: shelving-racking
+    n: [Shelving & racking, Стеллажи, Рафҳо]
+    icon: warehouse
+    subgroups:
+      - key: shelving-racking-all
+        n: [Shelving & racking, Стеллажи, Рафҳо]
+        pass: true
+        labels:
+          - { label: shelving-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: recommended, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: width }
+          - { label: length }
+          - { label: shelf-count, filter: true }
+
+  - key: workbenches-cabinets
+    n: ["Workbenches, cabinets & lockers", "Верстаки, шкафы и шкафчики", "Дастгоҳҳои корӣ, ҷевонҳо ва ҷевончаҳо"]
+    icon: boxes
+    subgroups:
+      - key: workbenches
+        n: [Workbenches, Верстаки, Дастгоҳҳои корӣ]
+        labels:
+          - { label: workbench-kind, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: width }
+          - { label: load-capacity, filter: true }
+      - key: storage-cabinets
+        n: [Tool & storage cabinets, Инструментальные и металлические шкафы, Ҷевонҳои асбоб ва металлӣ]
+        labels:
+          - { label: cabinet-kind, req: recommended, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: width }
+          - { label: load-capacity }
+      - key: lockers
+        n: [Lockers, Шкафы для одежды, Ҷевонҳои либос]
+        labels:
+          - { label: height }
+          - { label: width }
+          - { label: material, filter: true, values: [steel, chipboard] }
+
+  - key: furniture-storage-other
+    n: [Other storage furniture, Другая мебель для хранения, Дигар мебели нигоҳдорӣ]
+    icon: package
+    subgroups:
+      - { key: furniture-storage-other-all, n: [Other storage furniture, Другая мебель для хранения, Дигар мебели нигоҳдорӣ], pass: true, fallback: true }

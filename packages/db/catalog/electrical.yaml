@@ -1,0 +1,245 @@
+# Electrical (batch 1). The old Electrical category (`electrical`). Lamps and fixtures go to
+# Lighting & Ceiling Fans (batch 2); motor control goes to Electrical Power & Control (batch 3).
+batch: 1
+review: [tj]
+category: { key: electrical, n: [Electrical, Электрика, Барқ], icon: zap }
+groups:
+  - key: wire-cable
+    n: [Wire & cable, Кабель и провод, Кабел ва сим]
+    icon: cable
+    subgroups:
+      - key: power-cable
+        n: [Power cable & wire, Силовой кабель и провод, Кабел ва сими қувва]
+        labels:
+          - { label: cable-type, req: recommended, filter: true, values: [vvg, vvgng, vvgng-ls, nym, avvg, pvs, shvvp, kg, pugv, sip] }
+          - { label: conductors, req: required, filter: true }
+          - { label: cross-section, req: required, filter: true }
+          - { label: conductor-material, req: required, filter: true, values: [copper, aluminium] }
+          - { label: conductor-type, req: recommended, filter: true }
+          - { label: insulation-type, filter: true }
+          - { label: voltage }
+          - { label: roll-length, req: recommended, filter: true }
+          - { label: packaging-type, values: [coil] }
+          - { label: installation-location, filter: true, values: [indoor, outdoor, underground, both] }
+          - { label: standard, req: recommended, values: [gost-31996, iec-60227] }
+      - key: data-cable
+        n: [Data & signal cable, Кабели связи, Кабелҳои алоқа]
+        labels:
+          - { label: data-cable-kind, req: recommended, filter: true }
+          - { label: roll-length, req: recommended, filter: true }
+          - { label: conductor-material, req: recommended, filter: true, values: [copper, cca] }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
+          - { label: cable-category, req: recommended, filter: true }
+
+  - key: wiring-devices
+    n: [Sockets & switches, Розетки и выключатели, Розеткаҳо ва калидҳо]
+    icon: plug
+    subgroups:
+      - key: wiring-devices-all
+        n: [Sockets & switches, Розетки и выключатели, Розеткаҳо ва калидҳо]
+        pass: true
+        labels:
+          - { label: wiring-device-kind, req: recommended, filter: true }
+          - { label: mounting-type, req: required, filter: true, values: [flush, surface] }
+          - { label: color, req: recommended, filter: true, values: [white, black, gray, beige, silver, gold, brown] }
+          - { label: series, req: recommended }
+          - { label: ip-rating, filter: true }
+          - { label: gangs, req: recommended, filter: true }
+          - { label: grounding, req: recommended, filter: true }
+          - { label: current }
+          - { label: standard, req: recommended, values: [iec-60884-1, iec-60669-1] }
+          - { label: power }
+
+  - key: circuit-protection
+    n: [Circuit protection & distribution, Защита и распределение, Муҳофизат ва тақсимот]
+    icon: shield
+    subgroups:
+      - key: protective-devices
+        n: ["Breakers, RCDs & relays", "Автоматы, УЗО и реле", "Автоматҳо, УЗО ва релеҳо"]
+        labels:
+          - { label: protective-device-kind, req: recommended, filter: true }
+          - { label: current, req: recommended, filter: true }
+          - { label: poles, req: recommended, filter: true }
+          - { label: mounting-type, values: [din-rail] }
+          - { label: breaking-capacity, req: recommended, filter: true }
+          - { label: series }
+          - { label: trip-curve, req: recommended, filter: true }
+          - { label: standard, req: recommended, values: [iec-60898-1, iec-61008-1, iec-61009-1, iec-61643-11] }
+          - { label: residual-current, req: recommended, filter: true }
+          - { label: rcd-type, req: recommended, filter: true }
+      - key: distribution
+        n: [Boards & meters, Щиты и счётчики, Щитҳо ва ҳисобкунакҳо]
+        labels:
+          - { label: distribution-kind, req: recommended, filter: true }
+          - { label: din-modules, req: recommended, filter: true }
+          - { label: mounting-type, req: recommended, filter: true, values: [flush, surface, din-rail] }
+          - { label: material, req: recommended, filter: true, values: [steel, abs, pvc] }
+          - { label: ip-rating, filter: true }
+          - { label: phase, req: recommended, filter: true }
+          - { label: current }
+
+  - key: cable-management
+    n: [Cable management & installation, Кабель-каналы и электромонтаж, Каналҳои кабел ва насби барқ]
+    icon: cog
+    subgroups:
+      - key: cable-management-all
+        n: [Cable management & installation, Кабель-каналы и электромонтаж, Каналҳои кабел ва насби барқ]
+        pass: true
+        labels:
+          - { label: cable-management-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: piece-length }
+          - { label: color, filter: true, values: [white, gray, brown, black, orange, blue, red, yellow, green] }
+          - { label: outside-diameter, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pvc, pe, pp] }
+          - { label: roll-length }
+          - { label: diameter, req: recommended, filter: true }
+          - { label: surface-compatibility, req: recommended, filter: true, values: [concrete, brick, drywall] }
+          - { label: mounting-type, req: recommended, filter: true, values: [flush, surface] }
+          - { label: ip-rating, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: cross-section, req: recommended, filter: true }
+          - { label: current }
+
+  - key: extension-power
+    n: [Extension leads & power supply, Удлинители и электропитание, Дарозкунакҳо ва таъминоти барқ]
+    icon: battery-charging
+    subgroups:
+      - key: extension-leads
+        n: [Extension leads & adapters, Удлинители и переходники, Дарозкунакҳо ва адаптерҳо]
+        labels:
+          - { label: extension-kind, req: recommended, filter: true }
+          - { label: grounding, filter: true }
+          - { label: current }
+          - { label: gangs, req: recommended, filter: true }
+          - { label: cord-length, req: recommended, filter: true }
+          - { label: cross-section, req: recommended }
+      - key: power-quality
+        n: [Voltage stabilizers & UPS, Стабилизаторы напряжения и ИБП, Мӯътадилкунандаҳои шиддат ва ИБП]
+        labels:
+          - { label: power-quality-kind, req: recommended, filter: true }
+          - { label: power, req: required, filter: true }
+          - { label: phase, req: recommended, filter: true }
+          - { label: stabilizer-type, req: recommended, filter: true }
+          - { label: mounting-type, filter: true, values: [wall, floor] }
+          - { label: battery-capacity }
+
+  - key: solar-power
+    n: [Solar power, Солнечная энергетика, Энергияи офтобӣ]
+    icon: sun
+    batch: 2
+    subgroups:
+      - key: solar-panels
+        n: [Solar panels, Солнечные панели, Панелҳои офтобӣ]
+        labels:
+          - { label: solar-panel-kind, req: recommended, filter: true }
+          - { label: power, req: required, filter: true }
+          - { label: voltage, req: recommended, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: unit-weight }
+      - key: solar-inverters
+        n: [Inverters & charge controllers, Инверторы и контроллеры заряда, Инверторҳо ва назоратгарҳои заряд]
+        labels:
+          - { label: solar-electronics-kind, req: recommended, filter: true }
+          - { label: power, req: required, filter: true }
+          - { label: voltage, req: recommended, filter: true }
+          - { label: current }
+          - { label: phase, filter: true }
+      - { shortcut: batteries, key: solar-batteries, n: [Storage batteries, Аккумуляторы, Аккумуляторҳо] }
+
+  - key: fire-safety
+    n: [Fire safety, Пожарная безопасность, Бехатарии сӯхтор]
+    icon: fire-extinguisher
+    batch: 2
+    subgroups:
+      - key: detectors
+        n: [Smoke & gas detectors, Датчики дыма и газа, Датчикҳои дуд ва газ]
+        labels:
+          - { label: detector-kind, req: recommended, filter: true }
+          - { label: power-source, req: recommended, filter: true, values: [corded, cordless] }
+          - { label: voltage }
+      - key: fire-extinguishers
+        n: [Fire extinguishers & blankets, Огнетушители и противопожарные полотна, Оташхомӯшкунакҳо ва матоъҳои зидди сӯхтор]
+        labels:
+          - { label: extinguisher-kind, req: recommended, filter: true }
+          - { label: unit-weight, req: recommended, filter: true }
+
+  - key: security-systems
+    n: [Security systems, Системы безопасности, Системаҳои амниятӣ]
+    icon: cctv
+    batch: 2
+    subgroups:
+      - key: cctv
+        n: [Video surveillance, Видеонаблюдение, Назорати видеоӣ]
+        labels:
+          - { label: cctv-kind, req: recommended, filter: true }
+          - { label: camera-resolution, req: recommended, filter: true }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
+          - { label: ip-rating, filter: true, values: [ip44, ip65, ip66, ip67] }
+      - key: alarms-intercoms
+        n: ["Alarms, intercoms & doorbells", "Сигнализации, домофоны и звонки", "Сигнализатсия, домофонҳо ва зангҳо"]
+        labels:
+          - { label: security-device-kind, req: recommended, filter: true }
+          - { label: power-source, filter: true, values: [corded, cordless] }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
+
+  - key: batteries
+    n: [Batteries & chargers, Батарейки и аккумуляторы, Батареяҳо ва аккумуляторҳо]
+    icon: battery
+    batch: 2
+    subgroups:
+      - key: batteries-all
+        n: [Batteries & chargers, Батарейки и аккумуляторы, Батареяҳо ва аккумуляторҳо]
+        pass: true
+        labels:
+          - { label: battery-kind, req: recommended, filter: true }
+          - { label: battery-size, filter: true }
+          - { label: battery-chemistry, filter: true }
+          - { label: voltage, filter: true }
+          - { label: battery-capacity }
+
+  - key: home-electronics
+    n: [Home electronics, Бытовая электроника, Электроникаи маишӣ]
+    icon: tv
+    batch: 2
+    subgroups:
+      - key: tv-mounts-antennas
+        n: [TV mounts & antennas, Кронштейны и антенны, Кронштейнҳо ва антеннаҳо]
+        labels:
+          - { label: tv-accessory-kind, req: recommended, filter: true }
+          - { label: load-capacity, filter: true }
+      - key: av-cables
+        n: [Video & audio cables, Кабели HDMI и USB, Кабелҳои HDMI ва USB]
+        labels:
+          - { label: av-cable-kind, req: recommended, filter: true }
+          - { label: cord-length, req: recommended, filter: true }
+
+  - key: electrical-tools
+    n: [Electrical tools & testers, Электромонтажный инструмент и тестеры, Асбобҳои электромонтажӣ ва тестерҳо]
+    icon: gauge
+    batch: 2
+    subgroups:
+      - key: testers-meters
+        n: [Testers & multimeters, Тестеры и мультиметры, Тестерҳо ва мултиметрҳо]
+        labels:
+          - { label: tester-kind, req: recommended, filter: true }
+          - { label: voltage, filter: true }
+          - { label: tool-class, filter: true }
+      - key: wire-tools
+        n: [Strippers & crimpers, Стрипперы и обжимные клещи, Стрипперҳо ва анбӯрҳои фишорӣ]
+        labels:
+          - { label: wire-tool-kind, req: recommended, filter: true }
+          - { label: tool-class, filter: true }
+          - { label: length }
+
+  - { shortcut: light-bulbs, key: electrical-light-bulbs, n: [Light bulbs, Лампы, Лампаҳо], batch: 2 }
+
+  - { shortcut: generators, key: electrical-generators, n: [Generators, Генераторы, Генераторҳо], batch: 5 }
+
+  - key: electrical-other
+    n: [Other electrical, Другая электрика, Дигар маҳсулоти барқӣ]
+    icon: package
+    subgroups:
+      - { key: electrical-other-all, n: [Other electrical, Другая электрика, Дигар маҳсулоти барқӣ], pass: true, fallback: true }

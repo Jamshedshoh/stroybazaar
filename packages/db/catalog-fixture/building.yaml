@@ -1,0 +1,19 @@
+batch: 1
+review: [tj]
+category: { key: building, n: [Building Materials, Стройматериалы, Масолеҳи сохтмон], icon: brick-wall }
+groups:
+  - key: cement
+    n: [Cement, Цемент, Семент]
+    icon: layers
+    subgroups:
+      - key: cements
+        n: [Cements, Цементы, Сементҳо]
+        pass: true
+        labels:
+          - { label: cement-type, req: recommended, filter: true }
+          - { label: grade, req: required, filter: true }
+          - { label: series, req: optional }
+  - key: building-other
+    n: [Other building materials, Другие стройматериалы, Дигар масолеҳ]
+    subgroups:
+      - { key: other-building, n: [Other building material, Другой стройматериал, Дигар масолеҳи сохтмон], pass: true, fallback: true }

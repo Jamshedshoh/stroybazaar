@@ -1,0 +1,78 @@
+# Flow & Level Control (batch 3). Industrial valves, solenoid valves, process pumps, flow meters and level switches.
+# Household valves and water pumps are Plumbing's (shortcuts).
+batch: 3
+review: [tj]
+category: { key: flow-level-control, n: [Flow & Level Control, Трубопроводная арматура и насосы, Арматураи қубурӣ ва насосҳо], icon: waves }
+groups:
+  - key: industrial-valves
+    n: [Industrial valves, Промышленная арматура, Арматураи саноатӣ]
+    icon: gauge
+    subgroups:
+      - key: process-valves
+        n: [Industrial valves, "Промышленные краны, задвижки и затворы", "Кранҳо, задвижкаҳо ва затворҳои саноатӣ"]
+        labels:
+          - { label: process-valve-kind, req: recommended, filter: true }
+          - { label: nominal-diameter, req: required, filter: true }
+          - { label: pressure-rating, req: recommended, filter: true }
+          - { label: connection-type, filter: true, values: [flanged, threaded, socket-fusion] }
+          - { label: material, filter: true, values: [cast-iron, steel, stainless-steel, brass] }
+          - { label: max-temperature }
+          - { label: fluid-compatibility, filter: true }
+      - key: solenoid-valves
+        n: [Solenoid & actuated valves, Электромагнитные клапаны и приводы, Клапанҳои электромагнитӣ ва гардонандаҳо]
+        labels:
+          - { label: actuated-valve-kind, req: recommended, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: nominal-diameter, filter: true }
+          - { label: voltage, req: recommended, filter: true }
+          - { label: valve-state, filter: true }
+          - { label: fluid-compatibility, filter: true, values: [cold-water, hot-water, compressed-air, gas, oil-fuel] }
+
+  - key: process-pumps
+    n: [Process pumps, Промышленные насосы, Насосҳои саноатӣ]
+    icon: droplets
+    subgroups:
+      - key: process-pumps-all
+        n: [Process pumps, Промышленные насосы, Насосҳои саноатӣ]
+        pass: true
+        labels:
+          - { label: process-pump-kind, req: recommended, filter: true }
+          - { label: power, req: required, filter: true }
+          - { label: flow-rate, req: recommended, filter: true }
+          - { label: head, filter: true }
+          - { label: phase, filter: true }
+          - { label: nominal-diameter }
+          - { label: fluid-compatibility, filter: true }
+
+  - key: flow-level-sensing
+    n: [Meters & level control, Счётчики и контроль уровня, Ҳисобкунакҳо ва назорати сатҳ]
+    icon: gauge
+    subgroups:
+      - key: flow-meters
+        n: [Water & flow meters, Счётчики воды и расходомеры, Ҳисобкунакҳои об ва ҷараён]
+        labels:
+          - { label: flow-meter-kind, req: recommended, filter: true }
+          - { label: nominal-diameter, req: required, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: fluid-compatibility, filter: true, values: [cold-water, hot-water] }
+          - { label: max-temperature }
+      - key: level-switches
+        n: [Level switches & sensors, Датчики и реле уровня, Датчикҳо ва релеҳои сатҳ]
+        labels:
+          - { label: level-sensor-kind, req: recommended, filter: true }
+          - { label: voltage, filter: true }
+          - { label: current }
+          - { label: cord-length }
+
+  - key: plumbing-flow-links
+    n: [Household valves & pumps, Бытовые краны и насосы, Кранҳо ва насосҳои маишӣ]
+    icon: wrench
+    subgroups:
+      - { shortcut: valves-all, key: industrial-household-valves, n: [Valves, Краны и клапаны, Кранҳо ва клапанҳо] }
+      - { shortcut: pumps, key: industrial-water-pumps, n: [Water pumps, Насосы для воды, Насосҳои об] }
+
+  - key: flow-level-control-other
+    n: [Other flow control, Другая арматура, Дигар арматура]
+    icon: package
+    subgroups:
+      - { key: flow-level-control-other-all, n: [Other flow control, Другая арматура, Дигар арматура], pass: true, fallback: true }

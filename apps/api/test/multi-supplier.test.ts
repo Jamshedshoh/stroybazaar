@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { seedCatalog } from "./catalog-helpers";
 import { bearer, http, nextWeek, resetDatabase, seedMarketplace } from "./helpers";
 
 let world: Awaited<ReturnType<typeof seedMarketplace>>;
@@ -6,13 +7,15 @@ let world: Awaited<ReturnType<typeof seedMarketplace>>;
 beforeEach(async () => {
   await resetDatabase();
   world = await seedMarketplace();
+  await seedCatalog();
 });
 
 const t = (en: string) => ({ en, ru: en, tj: en });
 const product = {
-  categoryId: "rebar",
+  subgroupId: "hex-bolts",
+  unitId: "piece",
+  specs: { material: "steel", thickness: 10 },
   name: t("Rebar 10 mm"),
-  unit: t("ton"),
   attributes: t("10 mm"),
   price: 9900,
   stock: 12,
@@ -82,5 +85,25 @@ describe("staff of several suppliers in the api", () => {
       const res = await http().post("/v1/reviews").set(ab()).send({ supplierId, rating: 5, comment: "Great" }).expect(403);
       expect(res.body.code).toBe("OWN_SUPPLIER");
     }
+  });
+});
+
+describe("the legacy api product writes", () => {
+  it("the legacy api POST /products applies the same checks", async () => {
+    const b = () => bearer(world.tokens.supplierB);
+    const missing = await http().post("/v1/products").set(b()).send({ ...product, subgroupId: undefined }).expect(422);
+    expect(missing.body.code).toBe("SUBGROUP_REQUIRED");
+    const invalid = await http().post("/v1/products").set(b()).send({ ...product, specs: { material: "gold" } }).expect(422);
+    expect(invalid.body).toMatchObject({ code: "INVALID_SPECS", details: { problems: [{ label: "material", code: "UNKNOWN_VALUE" }] } });
+
+    const draft = await http().post("/v1/products").set(b()).send({ ...product, specs: { material: "steel" } }).expect(201);
+    expect(draft.body).toMatchObject({ subgroupId: "hex-bolts", unitId: "piece", unit: expect.objectContaining({ en: "Piece" }) });
+    const refused = await http().patch(`/v1/products/${draft.body.id}`).set(b()).send({ active: true }).expect(422);
+    expect(refused.body).toMatchObject({ code: "INCOMPLETE", details: { missing: ["thickness"] } });
+    const mine = await http().get(`/v1/me/products`).set(b()).expect(200);
+    expect(mine.body.find((p: { id: string }) => p.id === draft.body.id)).toMatchObject({ active: false, incomplete: true });
+
+    // The old rebar product has no type: a price change still saves.
+    await http().patch(`/v1/products/${world.rebar.id}`).set(b()).send({ price: 9500, active: true }).expect(200);
   });
 });

@@ -131,8 +131,11 @@ Public endpoints (catalog, suppliers, reviews) need no token. Everything under
 
 | `src/api/client.ts` function | Method & path | Auth | Notes |
 |---|---|---|---|
-| `fetchCategories` | `GET /categories` | public | |
-| `fetchProducts(categoryId?)` | `GET /products?categoryId=...` | public | Optional `search`, `Accept-Language` |
+| `fetchRootNodes(city?)` | `GET /catalog/nodes` | public | The departments |
+| `fetchHomeNodes(city?)` | `GET /catalog/home` | public | The nodes chosen for the home screen |
+| `fetchNode(id, city?)` | `GET /catalog/nodes/{nodeId}` | public | Its path and children |
+| `fetchFacets(filter)` | `GET /catalog/facets` | public | The filters for a list (section 3a) |
+| `fetchProducts(filter)` | `GET /products?nodeId=...&filters=...` | public | Optional `search`, `priceMin`, `priceMax`, `supplierId`, `city`, `Accept-Language` |
 | `fetchProduct(id)` | `GET /products/{productId}` | public | |
 | `fetchSuppliers` | `GET /suppliers` | public | |
 | `fetchSupplier(id)` | `GET /suppliers/{supplierId}` | public | |
@@ -164,6 +167,76 @@ to act for: it is required for staff of two or more suppliers
 (`422 SUPPLIER_REQUIRED`) and must be one of theirs
 (`403 NOT_STAFF_OF_SUPPLIER`). Editing a product or an order's status uses
 that record's own supplier.
+
+### 3a. The product catalog
+
+Products are classified in a five-level catalog: Department → Category → Group → Subgroup →
+Product Type. Each product type has its own labels (grouped P1–P6: identity, material,
+application, performance, technical specifications, standards), and a product's values for them
+are its specs. The catalog's content and how it was built are in [docs/catalog](catalog/README.md).
+
+**Browsing (public, on `api`).** Every route takes an optional `city` and then leaves out
+branches with nothing listed by suppliers serving that city.
+
+| Method & path | Returns |
+|---|---|
+| `GET /catalog/nodes` | The departments |
+| `GET /catalog/home` | The nodes an admin chose for the home screen |
+| `GET /catalog/nodes/{nodeId}` | A node, its path from the department and its children. A shortcut answers with the node it points at |
+| `GET /catalog/types?search=...` | Product types whose name matches in any language (at most 20) |
+| `GET /catalog/facets` | The filters for a list: same `nodeId`, `filters`, `city` and `search` as `GET /products`, each value counted with the other filters applied |
+| `GET /products` | Products under `nodeId` (any level), filtered |
+
+**The filter string.** `filters` holds spec filters joined by `;`, each one `label:...`:
+
+| Form | Meaning | Example |
+|---|---|---|
+| `label:v1,v2` | any of these values (single and multiple choice labels) | `finish:matte,polished` |
+| `label:min..max` | a range for a number label, in the label's unit; either end may be left out | `thickness:8..12`, `power:..900` |
+| `label:true` | a yes/no label that is yes | `frost-resistant:true` |
+
+For example `GET /products?nodeId=tiles&filters=finish:matte;thickness:8..12&priceMax=120`.
+Unknown labels and values are ignored, so an old link keeps working after the catalog changes.
+Price has its own `priceMin` and `priceMax`. The facets name each filter's label, kind
+(`values`, `range` with its `unit`, or `boolean`) and counts. Show only those: they are the
+filters that make sense for that list.
+
+**New product fields.** `productTypeId`, `unitId` (the selling unit, from `GET /units` on
+`supplier-api`), `productTypePath` (where the type sits, for breadcrumbs) and `specs` (what its
+page shows, by family). `unit` is now the selling unit's name in each language. A supplier's own
+products (`GET /me/products`, and every product on `supplier-api`) also carry `incomplete`
+(required specs are missing, so it can't be listed), `typeNote` (what the product is, when it is
+filed under a category's catch-all "Other ..." type) and `catalogNotice` (a note from the catalog
+team).
+
+**Writing products** (`POST /products`, `PATCH /products/{productId}` on `api` and
+`supplier-api`) takes `productTypeId`, `unitId`, `specs` (an object of label key to value:
+a value key, a list of value keys, a number, `true`/`false` or text, as the label's field type
+says; on `PATCH` it replaces all the specs), optional `suggestions` (a value missing from a label's list, for labels that allow
+suggestions; it waits for the catalog team) and `typeNote`. `supplier-api` has the form's data:
+`GET /catalog/types?search=...`, `GET /catalog/types/{typeId}` (its labels, values and
+requirements) and `GET /units`. Errors, all `422` with `error.code`:
+
+| Code | When |
+|---|---|
+| `PRODUCT_TYPE_REQUIRED`, `UNIT_REQUIRED` | Creating a product without a type or a unit |
+| `UNKNOWN_PRODUCT_TYPE`, `UNKNOWN_UNIT` | The type or unit does not exist (a shortcut is not a type) |
+| `TYPE_NOTE_REQUIRED` | The type is a catch-all ("Other ...") and `typeNote` is empty |
+| `INVALID_SPECS` | Some specs are wrong. `error.details.problems` lists `{ label, code }`, `code` one of `UNKNOWN_LABEL`, `UNKNOWN_VALUE`, `WRONG_TYPE`, `TOO_LONG` |
+| `INCOMPLETE` | Switching an unlisted product on (`PATCH` with `active: true`) while required specs are missing. `error.details.missing` lists the labels. A new product with specs missing is saved unlisted instead, with `incomplete: true` |
+
+**Removed.** `GET /categories` (on `api` and `supplier-api`) and admin-api's
+`/categories` routes are gone, with the flat categories they served. Products no longer
+have `categoryId`, and requests no longer take `categoryId` or a free-text `unit`: a client that
+still sends them has them ignored. Use `nodeId` to list products under a catalog node: the old
+category ids are catalog nodes now (`cement`, `rebar`, `bricks`, `tiles`, `paint`, `plumbing`,
+`electrical`, `timber`, `tools`), so `?categoryId=cement` becomes `?nodeId=cement`.
+
+**Managing the catalog** is on `admin-api`, under `/catalog`: nodes (`/catalog/nodes`), labels
+and their values (`/catalog/labels`), each type's labels (`/catalog/types/{typeId}/labels`),
+units (`/catalog/units`), supplier suggestions (`/catalog/suggestions`), products missing specs
+(`/catalog/incomplete`), moving a product to another type
+(`/catalog/products/{productId}/move`) and the names waiting for review (`/catalog/review`).
 
 ---
 
@@ -221,8 +294,8 @@ signatures — no screen needs to change:
 import { api } from './http';
 import type { Product, RFQ, RFQItem, Order, Review } from '@/types';
 
-export const fetchProducts = (categoryId?: string) =>
-  api<Product[]>(`/products${categoryId ? `?categoryId=${categoryId}` : ''}`);
+export const fetchProducts = (nodeId?: string, filters?: string) =>
+  api<Product[]>(`/products?${new URLSearchParams({ ...(nodeId && { nodeId }), ...(filters && { filters }) })}`);
 
 export const fetchProduct = (id: string) => api<Product>(`/products/${id}`);
 
@@ -278,8 +351,8 @@ These come straight from the business model and must not be client-side only:
    buyer can confirm receipt; nobody reads other buyers' RFQs/orders.
 5. **Supplier verification** — `verified` is set by the platform after license
    check / shop visit / sample orders (§8).
-6. **Localization** — store supplier-written text verbatim; platform-owned
-   categories, units and attributes are translated in all three languages (§7).
+6. **Localization** — store supplier-written text verbatim; the platform-owned
+   catalog (nodes, labels, values and units) is translated in all three languages (§7).
 7. **Rate limit OTP** requests and log auth attempts.
 
 ---
@@ -329,8 +402,8 @@ curl -X POST http://localhost:4004/v1/auth/password/login \
   -H 'Content-Type: application/json' \
   -d '{"phone":"+992925550101","password":"<password>","app":"buyer"}'
 
-# List products (Russian labels)
-curl http://localhost:4000/v1/products?categoryId=cement \
+# List matte tiles 8-12 mm thick (Russian labels)
+curl 'http://localhost:4000/v1/products?nodeId=tiles&filters=finish:matte;thickness:8..12' \
   -H 'Accept-Language: ru'
 
 # Confirm receipt (requires token)

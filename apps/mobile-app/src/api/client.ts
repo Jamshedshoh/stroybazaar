@@ -2,7 +2,9 @@ import { onHost, parseOnHost } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
 import type {
-  Category,
+  CatalogFacets,
+  CatalogNodeCard,
+  CatalogNodePage,
   City,
   Order,
   PaymentMethod,
@@ -65,10 +67,10 @@ async function request<T>(method: string, path: string, body?: unknown, root = A
 
 // Built by hand: React Native's URLSearchParams ignores an array of pairs, which silently
 // dropped the city filter on phones (web was fine).
-const query = (params: Record<string, string | undefined>) => {
+const query = (params: Record<string, string | number | undefined>) => {
   const parts = Object.entries(params)
-    .filter((entry): entry is [string, string] => Boolean(entry[1]))
-    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+    .filter((entry): entry is [string, string | number] => entry[1] !== undefined && entry[1] !== '')
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
   return parts.length ? `?${parts.join('&')}` : '';
 };
 
@@ -202,12 +204,33 @@ export async function fetchMe(): Promise<User> {
 
 // Catalog (public)
 
-export async function fetchCategories(): Promise<Category[]> {
-  return request('GET', '/categories');
+/** The categories; with `city`, only those with something listed by suppliers delivering there. */
+export async function fetchRootNodes(city?: City): Promise<CatalogNodeCard[]> {
+  return request('GET', `/catalog/nodes${query({ city })}`);
 }
 
-/** Products, only those of suppliers delivering to `city` when given. */
-export async function fetchProducts(filter: { categoryId?: string; supplierId?: string; city?: City } = {}): Promise<Product[]> {
+/** The catalog nodes moderators chose for the home screen, leaving out those with nothing listed in `city`. */
+export async function fetchHomeNodes(city?: City): Promise<CatalogNodeCard[]> {
+  return request('GET', `/catalog/home${query({ city })}`);
+}
+
+/** A catalog node with its path and the levels under it (a shortcut answers with its target). */
+export async function fetchNode(nodeId: string, city?: City): Promise<CatalogNodePage> {
+  return request('GET', `/catalog/nodes/${encodeURIComponent(nodeId)}${query({ city })}`);
+}
+
+/** The filters for the products under a node, counted with the other filters applied. */
+export async function fetchFacets(filter: { nodeId?: string; filters?: string; priceMin?: number; priceMax?: number; city?: City }): Promise<CatalogFacets> {
+  return request('GET', `/catalog/facets${query(filter)}`);
+}
+
+/**
+ * Products: under a catalog node, matching spec filters (`label:value,…;label:min..max`) and a price
+ * range, of one supplier, only those of suppliers delivering to `city` when given.
+ */
+export async function fetchProducts(
+  filter: { nodeId?: string; filters?: string; priceMin?: number; priceMax?: number; supplierId?: string; city?: City } = {},
+): Promise<Product[]> {
   return request('GET', `/products${query(filter)}`);
 }
 

@@ -1,0 +1,79 @@
+# Fabricating (batch 3). Welding machines and consumables, gas welding and cutting, soldering, welding protection and
+# accessories. Welding is its own trade; Tools leads here with a shortcut.
+batch: 3
+review: [tj]
+category: { key: fabricating, n: [Fabricating, Сварка и пайка, Кафшеркунӣ ва лаҳимкунӣ], icon: flame }
+groups:
+  - key: welding-machines
+    n: [Welding machines, Сварочное оборудование, Таҷҳизоти кафшеркунӣ]
+    icon: zap
+    subgroups:
+      - key: welding-machines-all
+        n: [Welding machines, Сварочное оборудование, Таҷҳизоти кафшеркунӣ]
+        pass: true
+        labels:
+          - { label: welder-kind, req: recommended, filter: true }
+          - { label: current, req: required, filter: true }
+          - { label: voltage, filter: true }
+          - { label: phase, filter: true }
+          - { label: duty-cycle, filter: true }
+          - { label: unit-weight }
+
+  - key: welding-consumables
+    n: [Welding consumables, Сварочные материалы, Маводҳои кафшеркунӣ]
+    icon: package
+    subgroups:
+      - key: electrodes
+        n: [Electrodes, Электроды, Электродҳо]
+        labels:
+          - { label: electrode-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: package-weight, req: recommended, filter: true }
+      - key: welding-wire
+        n: [Welding wire & rods, Сварочная проволока и прутки, Сими кафшер ва чӯбчаҳо]
+        labels:
+          - { label: welding-wire-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: package-weight, filter: true }
+
+  - key: gas-welding
+    n: [Gas welding & cutting, Газосварка и резка, Кафшери газӣ ва буриш]
+    icon: flame
+    subgroups:
+      - key: gas-welding-all
+        n: [Gas welding & cutting, Газосварка и резка, Кафшери газӣ ва буриш]
+        pass: true
+        labels:
+          - { label: gas-torch-kind, req: recommended, filter: true }
+          - { label: fuel-type, filter: true, values: [lpg, natural-gas] }
+          - { label: length }
+
+  - key: soldering
+    n: [Soldering, Пайка, Лаҳимкунӣ]
+    icon: plug
+    subgroups:
+      - key: soldering-all
+        n: [Soldering, Пайка, Лаҳимкунӣ]
+        pass: true
+        labels:
+          - { label: soldering-kind, req: recommended, filter: true }
+          - { label: power, filter: true }
+          - { label: diameter }
+
+  - key: welding-protection
+    n: [Welding protection & accessories, Защита и аксессуары для сварки, Муҳофизат ва лавозимоти кафшеркунӣ]
+    icon: shield
+    subgroups:
+      - key: welding-protection-all
+        n: [Welding protection & accessories, Защита и аксессуары для сварки, Муҳофизат ва лавозимоти кафшеркунӣ]
+        pass: true
+        labels:
+          - { label: welding-accessory-kind, req: recommended, filter: true }
+          - { label: auto-darkening, filter: true }
+          - { label: current }
+
+  - key: fabricating-other
+    n: [Other welding goods, Другие товары для сварки, Дигар молҳо барои кафшеркунӣ]
+    icon: package
+    subgroups:
+      - { key: fabricating-other-all, n: [Other welding goods, Другие товары для сварки, Дигар молҳо барои кафшеркунӣ], pass: true, fallback: true }

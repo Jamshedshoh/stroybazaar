@@ -30,7 +30,20 @@ ssh root@187.77.6.137 'cd /opt/stroybazaar && docker build -t stroybazaar:latest
 ```
 
 The upload keeps `deploy/.env`, because the `find` skips the `deploy` folder. The `migrate` service applies
-Prisma migrations before the apps start.
+Prisma migrations and then imports the product catalog, before the apps start. The import is add-only: it
+adds the nodes, labels, values and units of the batches approved in `packages/db/catalog/manifest.yaml` that
+the database lacks, never changes what admins edited, and gives products from before the catalog a type and
+a selling unit. Its result is in the service's log:
+
+```sh
+ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.prod.yaml logs migrate | tail -5'
+```
+
+To approve a new content batch, add its number to `manifest.yaml` and redeploy.
+
+After the first deploy with the catalog, an admin picks the home screen's cards in admin-app (**Catalog**,
+tick **On the home page** on a node): the catalog files can't mark them, and until then the home screen shows the
+departments.
 
 ## Seed (once)
 

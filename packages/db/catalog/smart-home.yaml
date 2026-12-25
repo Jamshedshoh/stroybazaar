@@ -1,0 +1,52 @@
+# Smart Home (batch 5). Smart switches and plugs, hubs and speakers, sensors, controllers. Cameras and alarms are
+# Electrical's, smart bulbs Lighting's, smart locks Hardware's and Wi-Fi thermostats Heating & Cooling's (shortcuts).
+batch: 5
+review: [tj]
+category: { key: smart-home, n: [Smart Home, Умный дом, Хонаи ҳушманд], icon: wifi }
+groups:
+  - key: smart-switches-plugs
+    n: [Smart switches & plugs, Умные выключатели и розетки, Калидҳо ва розеткаҳои ҳушманд]
+    icon: plug
+    subgroups:
+      - key: smart-switches-plugs-all
+        n: [Smart switches & plugs, Умные выключатели и розетки, Калидҳо ва розеткаҳои ҳушманд]
+        pass: true
+        labels:
+          - { label: smart-switch-kind, req: recommended, filter: true }
+          - { label: smart-protocol, req: recommended, filter: true }
+          - { label: works-with, filter: true }
+          - { label: gangs, filter: true }
+          - { label: current }
+          - { label: color, filter: true, values: [white, black, gray, gold] }
+
+  - key: smart-hubs-sensors
+    n: ["Hubs, speakers & sensors", "Хабы, колонки и датчики", "Хабҳо, колонкаҳо ва датчикҳо"]
+    icon: router
+    subgroups:
+      - key: smart-hubs-speakers
+        n: [Hubs & smart speakers, Хабы и умные колонки, Хабҳо ва колонкаҳои ҳушманд]
+        labels:
+          - { label: smart-hub-kind, req: recommended, filter: true }
+          - { label: smart-protocol, req: recommended, filter: true }
+          - { label: works-with, filter: true }
+      - key: smart-sensors
+        n: [Smart sensors, Умные датчики, Датчикҳои ҳушманд]
+        labels:
+          - { label: smart-sensor-kind, req: recommended, filter: true }
+          - { label: smart-protocol, req: recommended, filter: true }
+          - { label: works-with, filter: true }
+
+  - key: smart-home-links
+    n: ["Security, lighting, locks & climate", "Безопасность, свет, замки и климат", "Амният, рӯшноӣ, қулфҳо ва иқлим"]
+    icon: shield-check
+    subgroups:
+      - { shortcut: security-systems, key: smart-security, n: ["Cameras, alarms & doorbells", "Камеры, сигнализации и звонки", "Камераҳо, сигнализатсия ва зангҳо"] }
+      - { shortcut: smart-lighting, key: smart-home-lighting, n: [Smart lighting, Умное освещение, Рӯшноии ҳушманд] }
+      - { shortcut: locks-cylinders, key: smart-home-locks, n: [Smart locks, Умные замки, Қулфҳои ҳушманд] }
+      - { shortcut: thermostats, key: smart-home-thermostats, n: [Wi-Fi thermostats, Wi-Fi термостаты, Термостатҳои Wi-Fi] }
+
+  - key: smart-home-other
+    n: [Other smart devices, Другие умные устройства, Дигар дастгоҳҳои ҳушманд]
+    icon: package
+    subgroups:
+      - { key: smart-home-other-all, n: [Other smart devices, Другие умные устройства, Дигар дастгоҳҳои ҳушманд], pass: true, fallback: true }

@@ -13,10 +13,9 @@ export default async function NewRfqPage({ searchParams }: { searchParams: Promi
   const { product } = await searchParams;
   await requireViewer("/rfqs/new");
   const [client, { city, label: cityLabel }] = await Promise.all([api(), getCityLabel()]);
-  const [{ t }, products, categories, supplierNames] = await Promise.all([
+  const [{ t }, products, supplierNames] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/products", { params: { query: { city } } })),
-    unwrap(client.GET("/categories")),
     getSupplierNames(),
   ]);
 
@@ -25,7 +24,6 @@ export default async function NewRfqPage({ searchParams }: { searchParams: Promi
       <PageHeader title={t("rfq.form.title")} subtitle={t("rfq.subtitle")} />
       <RfqBuilder
         products={products}
-        categories={categories}
         supplierNames={Object.fromEntries(supplierNames)}
         initialProductId={product}
         cityLabel={cityLabel}

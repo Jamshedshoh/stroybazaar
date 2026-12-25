@@ -28,10 +28,11 @@ beforeEach(async () => {
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);
   await (await mediaStore()).db.dropDatabase();
 
-  await prisma.category.createMany({
+  await prisma.catalogNode.createMany({
     data: [
-      { id: "cement", name: t("Cement"), icon: "layers" },
-      { id: "tiles", name: t("Tiles"), icon: "square" },
+      { id: "building", level: "category", name: t("Building"), ancestorIds: [] },
+      { id: "cement", level: "group", parentId: "building", name: t("Cement"), ancestorIds: ["building"] },
+      { id: "tiles", level: "group", parentId: "building", name: t("Tiles"), ancestorIds: ["building"] },
     ],
   });
   const supplier = { location: t("Khujand"), phones: [], languages: ["ru" as const], status: "verified" as const };
@@ -99,6 +100,20 @@ describe("media-api", () => {
         const list = await http().get("/v1/library").set(bearer(token)).expect(200);
         expect(list.body).toMatchObject({ total: 1, items: [{ id: added.body.id }] });
       }
+    });
+
+    it("takes a catalog node at any level as its suggested category", async () => {
+      await prisma.catalogNode.createMany({
+        data: [
+          { id: "home", level: "category", name: t("Home"), ancestorIds: [] },
+          { id: "floors", level: "group", parentId: "home", name: t("Floors"), ancestorIds: ["home"] },
+        ],
+      });
+      const added = await addToLibrary({ categoryId: "floors" }).expect(201);
+      expect(added.body.categoryId).toBe("floors");
+      await http().patch(`/v1/media/${added.body.id}`).set(bearer(tokens.admin)).send({ categoryId: "home" }).expect(200);
+      const refused = await addToLibrary({ categoryId: "nowhere" }).expect(422);
+      expect(refused.body.code).toBe("UNKNOWN_CATEGORY");
     });
 
     it("is closed to buyers, and only moderators add to it", async () => {
@@ -226,11 +241,35 @@ describe("media-api", () => {
     it("deletes an image, its file and its use on products", async () => {
       const res = await upload(tokens.staffA).expect(201);
       const product = await prisma.product.create({
-        data: { supplierId: supplierA, categoryId: "cement", name: t("Cement"), unit: t("bag"), attributes: t(""), price: 70, mediaId: res.body.id },
+        data: { supplierId: supplierA, name: t("Cement"), attributes: t(""), price: 70, mediaId: res.body.id },
       });
       await http().delete(`/v1/media/${res.body.id}`).set(bearer(tokens.admin)).expect(204);
       expect((await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).mediaId).toBeNull();
       await http().get(filePath(res.body.url)).expect(404);
+    });
+
+    it("deleting a library image clears node icons using it", async () => {
+      const image = await addToLibrary().expect(201);
+      const other = await addToLibrary().expect(201);
+      const icon = (id: string) => `media:${id}`;
+      await prisma.catalogNode.createMany({
+        data: [
+          { id: "home", level: "category", name: t("Home"), ancestorIds: [], icon: icon(image.body.id) },
+          { id: "floors", level: "group", parentId: "home", name: t("Floors"), ancestorIds: ["home"], icon: icon(image.body.id) },
+          { id: "walls", level: "group", parentId: "home", name: t("Walls"), ancestorIds: ["home"], icon: icon(other.body.id) },
+        ],
+      });
+      await http().delete(`/v1/media/${image.body.id}`).set(bearer(tokens.admin)).expect(204);
+      const icons = await prisma.catalogNode.findMany({
+        where: { id: { in: ["home", "floors", "walls"] } },
+        orderBy: { id: "asc" },
+        select: { id: true, icon: true },
+      });
+      expect(icons).toEqual([
+        { id: "floors", icon: null },
+        { id: "home", icon: null },
+        { id: "walls", icon: icon(other.body.id) },
+      ]);
     });
   });
 });

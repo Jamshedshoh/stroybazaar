@@ -1,0 +1,63 @@
+# Sheds & Outdoor Structures (batch 5). Sheds and garden buildings, gazebos and pergolas, greenhouses, carports and awnings.
+# Doors & Windows leads here for awnings.
+batch: 5
+review: [tj]
+category: { key: sheds-outdoor-structures, n: [Sheds & Outdoor Structures, Садовые постройки, Иморатҳои боғӣ], icon: house }
+groups:
+  - key: sheds-buildings
+    n: [Sheds & garden buildings, Хозблоки и садовые домики, Анборхонаҳо ва хонаҳои боғӣ]
+    icon: house
+    subgroups:
+      - key: sheds
+        n: [Sheds & garden buildings, Хозблоки и садовые домики, Анборхонаҳо ва хонаҳои боғӣ]
+        pass: true
+        labels:
+          - { label: shed-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: height }
+          - { label: material, filter: true, values: [wood, steel, polymer] }
+
+  - key: gazebos-greenhouses
+    n: ["Gazebos, pergolas & greenhouses", "Беседки, перголы и теплицы", "Айвончаҳо, перголаҳо ва гармхонаҳо"]
+    icon: trees
+    subgroups:
+      - key: gazebos
+        n: [Gazebos & pergolas, Беседки и перголы, Айвончаҳо ва перголаҳо]
+        labels:
+          - { label: gazebo-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: material, filter: true, values: [wood, steel, aluminium] }
+      - key: greenhouses
+        n: [Greenhouses, Теплицы и парники, Гармхонаҳо ва парникҳо]
+        labels:
+          - { label: greenhouse-kind, req: recommended, filter: true }
+          - { label: length, req: required, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: height }
+          - { label: material, filter: true, values: [polycarbonate, glass, pe] }
+
+  - key: carports-awnings
+    n: [Carports & awnings, Навесы и козырьки, Соябонҳо ва айвонҳо]
+    icon: car
+    subgroups:
+      - key: carports
+        n: [Carports & canopies, Навесы для авто и террас, Соябонҳои мошин ва айвон]
+        labels:
+          - { label: width, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: material, filter: true, values: [steel, aluminium, polycarbonate, wood] }
+      - key: awnings
+        n: [Awnings & door canopies, Маркизы и козырьки, Маркизаҳо ва соябонҳои дар]
+        labels:
+          - { label: awning-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: operation-type, filter: true, values: [cord, motorised] }
+          - { label: material, filter: true, values: [polyester, polycarbonate, steel, aluminium] }
+
+  - key: sheds-outdoor-structures-other
+    n: [Other outdoor structures, Другие садовые постройки, Дигар иморатҳои боғӣ]
+    icon: package
+    subgroups:
+      - { key: sheds-outdoor-structures-other-all, n: [Other outdoor structures, Другие садовые постройки, Дигар иморатҳои боғӣ], pass: true, fallback: true }

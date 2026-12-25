@@ -54,7 +54,8 @@ services:
     pull_policy: never
     networks: [internal]
     working_dir: /repo/packages/db
-    command: ["npx", "prisma", "migrate", "deploy"]
+    # Migrations, then the add-only catalog import (approved batches in packages/db/catalog).
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/catalog.ts"]
     environment: *api-env
     depends_on:
       postgres:

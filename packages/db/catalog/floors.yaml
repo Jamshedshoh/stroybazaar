@@ -1,0 +1,188 @@
+# Floors & Area Rugs (batch 1). The old Tiles category (`tiles`) is the Tile group. Tile adhesive,
+# grout, natural stone and paving slabs live in Building Materials and are reached by shortcuts.
+batch: 1
+review: [tj]
+category: { key: floors, n: [Floors & Area Rugs, Напольные покрытия и ковры, Фаршҳо ва қолинҳо], icon: square }
+groups:
+  - key: tiles
+    n: [Tile, Плитка, Сафол]
+    icon: hexagon
+    subgroups:
+      - key: ceramic-porcelain
+        n: [Ceramic & porcelain tile, Керамическая плитка и керамогранит, Сафоли сафолӣ ва керамогранит]
+        labels:
+          - { label: tile-kind, req: recommended, filter: true }
+          - { label: length, req: required, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: thickness, req: recommended, filter: true }
+          - { label: tile-shape, req: recommended, filter: true }
+          - { label: finish, req: required, filter: true, values: [matte, polished, lappato, glossy, textured, satin] }
+          - { label: color, req: recommended, filter: true }
+          - { label: application, req: required, filter: true, values: [floor, wall, facade] }
+          - { label: installation-location, req: recommended, filter: true, values: [indoor, outdoor, both] }
+          - { label: coverage-per-package, req: recommended }
+          - { label: water-absorption, req: recommended }
+          - { label: slip-resistance, req: conditional, when: { label: application, value: floor }, filter: true }
+          - { label: frost-resistant, filter: true }
+          - { label: use-environment, filter: true, values: [high-humidity, high-traffic] }
+          - { label: series }
+          - { label: standard, req: recommended, values: [iso-13006, en-14411] }
+          - { label: pei-class, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [ceramic, porcelain, glass, natural-stone] }
+      - { shortcut: stone, key: tiles-natural-stone, n: [Natural stone tile, Плитка из натурального камня, Сафоли санги табиӣ] }
+      - { shortcut: concrete-products, key: tiles-paving, n: [Paving slabs, Тротуарная плитка, Сафоли пиёдагард] }
+      - { shortcut: dry-mixes, key: tiles-adhesive-grout, n: ["Tile adhesive, grout & dry mixes", "Плиточный клей, затирка и сухие смеси", "Ширеши сафол, пуркунандаи дарзҳо ва омехтаҳои хушк"] }
+      - key: tile-installation
+        n: [Tile installation, Монтаж плитки, Насби сафол]
+        labels:
+          - { label: tile-accessory-kind, req: recommended, filter: true }
+          - { label: thickness, req: recommended, filter: true }
+          - { label: configuration, filter: true, values: [single, kit, set] }
+          - { label: material, req: recommended, filter: true, values: [pvc, aluminium, stainless-steel] }
+          - { label: height, req: recommended, filter: true }
+          - { label: length }
+          - { label: color, filter: true }
+
+  - key: laminate-wood
+    n: [Laminate & wood flooring, Ламинат и паркет, Ламинат ва паркет]
+    icon: tree-pine
+    subgroups:
+      - key: laminate
+        n: [Laminate, Ламинат, Ламинат]
+        labels:
+          - { label: use-class, req: required, filter: true }
+          - { label: wear-class, req: recommended, filter: true }
+          - { label: thickness, req: required, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: coverage-per-package, req: required }
+          - { label: color, req: recommended, filter: true }
+          - { label: moisture-resistant, filter: true }
+          - { label: bevelled-edge, filter: true }
+          - { label: underfloor-heating, filter: true }
+          - { label: installation-method, values: [click-lock] }
+          - { label: emission-class, filter: true }
+          - { label: series }
+          - { label: standard, req: recommended, values: [en-13329] }
+      - key: wood-flooring
+        n: [Wood flooring, Паркет и массивная доска, Паркет ва тахтаи яклухт]
+        labels:
+          - { label: wood-floor-kind, req: recommended, filter: true }
+          - { label: wood-species, req: required, filter: true }
+          - { label: thickness, req: required, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: coverage-per-package, req: recommended }
+          - { label: finish, req: recommended, filter: true, values: [matte, semi-matte, glossy, brushed] }
+          - { label: color, filter: true }
+          - { label: underfloor-heating, filter: true }
+          - { label: installation-method, filter: true, values: [click-lock, adhesive, nail-down, floating] }
+      - key: hybrid-flooring
+        n: [Hybrid & SPC flooring, Кварцвиниловый ламинат (SPC), Ламинати кварсу винилӣ (SPC)]
+        batch: 2
+        labels:
+          - { label: use-class, req: required, filter: true }
+          - { label: thickness, req: required, filter: true }
+          - { label: wear-layer, req: recommended, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: coverage-per-package, req: required }
+          - { label: color, req: recommended, filter: true }
+          - { label: bevelled-edge, filter: true }
+          - { label: underfloor-heating, filter: true }
+          - { label: installation-method, values: [click-lock] }
+
+  - key: vinyl-linoleum
+    n: [Vinyl & linoleum, Линолеум и виниловые покрытия, Линолеум ва фаршҳои винилӣ]
+    icon: layers
+    subgroups:
+      - key: vinyl-linoleum-all
+        n: [Vinyl & linoleum, Линолеум и виниловые покрытия, Линолеум ва фаршҳои винилӣ]
+        pass: true
+        labels:
+          - { label: resilient-floor-kind, req: recommended, filter: true }
+          - { label: thickness, req: required, filter: true }
+          - { label: wear-layer, req: recommended, filter: true }
+          - { label: use-class, req: recommended, filter: true }
+          - { label: color, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: roll-length }
+          - { label: installation-method, req: recommended, filter: true, values: [click-lock, adhesive] }
+          - { label: coverage-per-package, req: recommended }
+          - { label: length }
+          - { label: underfloor-heating, filter: true }
+
+  - key: carpet-rugs
+    n: [Carpet & rugs, Ковры и ковролин, Қолинҳо ва гилемҳо]
+    icon: footprints
+    subgroups:
+      - key: carpet-rugs-all
+        n: [Carpet & rugs, Ковры и ковролин, Қолинҳо ва гилемҳо]
+        pass: true
+        labels:
+          - { label: carpet-kind, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [wool, pp, polyester, nylon, rubber] }
+          - { label: color, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: thickness, filter: true }
+          - { label: use-class, filter: true }
+          - { label: length, req: recommended, filter: true }
+
+  - key: underlay-accessories
+    n: [Underlay & flooring accessories, Подложка и комплектующие для пола, Зерфаршӣ ва лавозимоти фарш]
+    icon: ruler
+    subgroups:
+      - key: underlay-accessories-all
+        n: [Underlay & flooring accessories, Подложка и комплектующие для пола, Зерфаршӣ ва лавозимоти фарш]
+        pass: true
+        labels:
+          - { label: floor-accessory-kind, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [pe, xps, cork, pvc, mdf, wood, aluminium, brass] }
+          - { label: thickness, req: recommended, filter: true }
+          - { label: coverage-per-package, req: recommended }
+          - { label: height, req: recommended, filter: true }
+          - { label: length }
+          - { label: color, req: recommended, filter: true }
+          - { label: coating, filter: true, values: [anodized, powder-coated, uncoated] }
+          - { label: width }
+
+  - key: stair-parts
+    n: [Stair parts, Комплектующие для лестниц, Қисмҳои зинапоя]
+    icon: layers
+    batch: 2
+    subgroups:
+      - key: stair-parts-all
+        n: [Stair parts, Комплектующие для лестниц, Қисмҳои зинапоя]
+        pass: true
+        labels:
+          - { label: stair-part-kind, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [wood, mdf, steel, stainless-steel, glass, natural-stone] }
+          - { label: wood-species, filter: true, values: [pine, oak, beech, ash, birch] }
+          - { label: length, req: recommended }
+          - { label: width }
+          - { label: thickness }
+
+  - key: rubber-garage-flooring
+    n: [Rubber & garage flooring, Резиновые и гаражные покрытия, Фаршҳои резинӣ ва гаражӣ]
+    icon: grid
+    batch: 2
+    subgroups:
+      - key: rubber-garage-flooring-all
+        n: [Rubber & garage flooring, Резиновые и гаражные покрытия, Фаршҳои резинӣ ва гаражӣ]
+        pass: true
+        labels:
+          - { label: rubber-floor-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [rubber, pvc] }
+          - { label: thickness, req: required, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: color, filter: true }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
+
+  - { shortcut: floor-heating, key: floors-underfloor-heating, n: [Underfloor heating, Тёплый пол, Фарши гарм], batch: 2 }
+
+  - key: floors-other
+    n: [Other flooring, Другие напольные покрытия, Дигар фаршҳо]
+    icon: package
+    subgroups:
+      - { key: floors-other-all, n: [Other flooring, Другие напольные покрытия, Дигар фаршҳо], pass: true, fallback: true }

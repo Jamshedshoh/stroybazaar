@@ -1,0 +1,79 @@
+# Power Transmission (batch 3). Bearings, belts and pulleys, chains and sprockets, couplings, motors and gearboxes.
+batch: 3
+review: [tj]
+category: { key: power-transmission, n: [Power Transmission, Приводная техника, Техникаи интиқоли қувва], icon: cog }
+groups:
+  - key: bearings
+    n: [Bearings, Подшипники, Подшипникҳо]
+    icon: cog
+    subgroups:
+      - key: bearings-all
+        n: [Bearings, Подшипники, Подшипникҳо]
+        labels:
+          - { label: bearing-kind, req: recommended, filter: true }
+          - { label: inside-diameter, req: required, filter: true }
+          - { label: outside-diameter, req: required, filter: true }
+          - { label: width, req: recommended }
+          - { label: bearing-seal, filter: true }
+          - { label: model }
+      - key: bearing-units
+        n: [Bearing units & housings, Подшипниковые узлы и корпуса, Гиреҳҳо ва корпусҳои подшипник]
+        labels:
+          - { label: inside-diameter, req: required, filter: true }
+          - { label: model }
+          - { label: material, filter: true, values: [cast-iron, steel, stainless-steel] }
+
+  - key: belts-chains
+    n: ["Belts, chains & sprockets", "Ремни, цепи и звёздочки", "Тасмаҳо, занҷирҳо ва ситорачаҳо"]
+    icon: link
+    subgroups:
+      - key: belts-pulleys
+        n: [Belts & pulleys, Ремни и шкивы, Тасмаҳо ва шкивҳо]
+        labels:
+          - { label: belt-kind, req: recommended, filter: true }
+          - { label: belt-profile, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: diameter }
+          - { label: inside-diameter }
+      - key: chains-sprockets
+        n: [Chains & sprockets, Цепи и звёздочки, Занҷирҳо ва ситорачаҳо]
+        labels:
+          - { label: chain-drive-kind, req: recommended, filter: true }
+          - { label: chain-pitch, req: required, filter: true }
+          - { label: length }
+          - { label: inside-diameter }
+
+  - key: motors-drives
+    n: ["Motors, gearboxes & couplings", "Двигатели, редукторы и муфты", "Муҳаррикҳо, редукторҳо ва муфтаҳо"]
+    icon: settings
+    subgroups:
+      - key: electric-motors
+        n: [Electric motors, Электродвигатели, Муҳаррикҳои барқӣ]
+        labels:
+          - { label: motor-kind, req: recommended, filter: true }
+          - { label: power, req: required, filter: true }
+          - { label: speed, req: recommended, filter: true }
+          - { label: motor-mounting, filter: true }
+          - { label: phase, filter: true }
+          - { label: voltage }
+      - key: gearboxes
+        n: [Gearboxes & geared motors, Редукторы и мотор-редукторы, Редукторҳо ва мотор-редукторҳо]
+        labels:
+          - { label: gearbox-kind, req: recommended, filter: true }
+          - { label: gear-ratio, req: recommended, filter: true }
+          - { label: power, filter: true }
+          - { label: speed }
+          - { label: torque }
+      - key: shaft-couplings
+        n: [Shaft couplings, Муфты, Муфтаҳо]
+        labels:
+          - { label: coupling-kind, req: recommended, filter: true }
+          - { label: inside-diameter, req: recommended, filter: true }
+          - { label: outside-diameter }
+          - { label: torque }
+
+  - key: power-transmission-other
+    n: [Other power transmission, Другая приводная техника, Дигар техникаи интиқоли қувва]
+    icon: package
+    subgroups:
+      - { key: power-transmission-other-all, n: [Other power transmission, Другая приводная техника, Дигар техникаи интиқоли қувва], pass: true, fallback: true }

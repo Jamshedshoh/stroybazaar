@@ -1,14 +1,19 @@
 import { prisma } from "@stroybazaar/db";
 import { findUsableMedia } from "@stroybazaar/media-store";
-import { notFound, unprocessable, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
+import {
+  catalogFieldsForCreate,
+  catalogFieldsForUpdate,
+  missingFor,
+  nextActive,
+  notFound,
+  unprocessable,
+  z,
+  type ApiRouter,
+  type AuthUser,
+} from "@stroybazaar/server";
 import * as S from "../schemas";
 import { productInclude, serializeProduct, withMedia, withMediaOne } from "../serializers";
 import { SupplierHeader, type SupplierHeaders, supplierIdOf } from "../supplier";
-
-async function assertCategory(categoryId: string) {
-  const category = await prisma.category.findUnique({ where: { id: categoryId } });
-  if (!category) throw unprocessable("UNKNOWN_CATEGORY", `Category "${categoryId}" does not exist.`);
-}
 
 /** A library image, or an upload of this supplier; anything else is unknown to it. */
 async function assertMedia(mediaId: string | null | undefined, supplierId: string) {
@@ -81,12 +86,22 @@ export function registerProductRoutes(api: ApiRouter) {
     errors: [403, 409],
     handler: async ({ user, headers, body }) => {
       const supplierId = supplierIdOf(user, headers);
-      await assertCategory(body.categoryId);
       await assertMedia(body.mediaId, supplierId);
-      const { wholesaleTiers, image, ...data } = body;
-      const product = await prisma.product.create({
-        data: { ...data, imageUrl: image ?? null, supplierId, wholesaleTiers: { create: wholesaleTiers } },
-        include: productInclude,
+      const { wholesaleTiers, image, active, subgroupId, unitId, specs, suggestions, classNote, ...data } = body;
+      const product = await prisma.$transaction(async (tx) => {
+        const { missing: _missing, ...catalog } = await catalogFieldsForCreate({ subgroupId, unitId, specs, suggestions, classNote }, supplierId, tx);
+        return tx.product.create({
+          data: {
+            ...data,
+            ...catalog,
+            // An incomplete product is saved as a draft.
+            active: active && !catalog.incomplete,
+            imageUrl: image ?? null,
+            supplierId,
+            wholesaleTiers: { create: wholesaleTiers },
+          },
+          include: productInclude,
+        });
       });
       return serializeProduct(await withMediaOne(product));
     },
@@ -106,17 +121,24 @@ export function registerProductRoutes(api: ApiRouter) {
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, body }) => {
       const product = await ownProduct(user, params.productId, headers);
-      if (body.categoryId) await assertCategory(body.categoryId);
       await assertMedia(body.mediaId, product.supplierId);
-      const { wholesaleTiers, image, ...data } = body;
-      const updated = await prisma.product.update({
-        where: { id: product.id },
-        data: {
-          ...data,
-          ...(image !== undefined && { imageUrl: image }),
-          ...(wholesaleTiers && { wholesaleTiers: { deleteMany: {}, create: wholesaleTiers } }),
-        },
-        include: productInclude,
+      const { wholesaleTiers, image, active, subgroupId, unitId, specs, suggestions, classNote, ...data } = body;
+      const updated = await prisma.$transaction(async (tx) => {
+        const catalog = await catalogFieldsForUpdate({ subgroupId, unitId, specs, suggestions, classNote }, product, product.supplierId, tx);
+        const { missing, ...fields } = catalog ?? { missing: undefined };
+        const nowActive = nextActive(active, product.active, active && !product.active ? (missing ?? (await missingFor(product))) : []);
+        return tx.product.update({
+          where: { id: product.id },
+          data: {
+            ...data,
+            // Saving specs answers the catalog team's notice.
+            ...(catalog && { ...fields, catalogNotice: null }),
+            active: nowActive,
+            ...(image !== undefined && { imageUrl: image }),
+            ...(wholesaleTiers && { wholesaleTiers: { deleteMany: {}, create: wholesaleTiers } }),
+          },
+          include: productInclude,
+        });
       });
       return serializeProduct(await withMediaOne(updated));
     },

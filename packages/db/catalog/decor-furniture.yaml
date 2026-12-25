@@ -1,0 +1,74 @@
+# Décor & Furniture (batch 5). Home furniture, mirrors and wall décor, home textiles and decorative items. Floor rugs are
+# Floors & Area Rugs' and bathroom furniture Bath's (shortcuts).
+batch: 5
+review: [tj]
+category: { key: decor-furniture, n: [Décor & Furniture, Мебель и декор, Мебел ва ороиш], icon: sofa }
+groups:
+  - key: home-furniture
+    n: [Furniture, Мебель, Мебел]
+    icon: armchair
+    subgroups:
+      - key: living-furniture
+        n: [Living room & bedroom furniture, Мебель для гостиной и спальни, Мебели меҳмонхона ва хобгоҳ]
+        labels:
+          - { label: home-furniture-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: height }
+          - { label: material, filter: true, values: [wood, mdf, chipboard, steel, glass] }
+          - { label: color, filter: true }
+      - key: tables-chairs
+        n: [Tables & chairs, Столы и стулья, Мизҳо ва курсиҳо]
+        labels:
+          - { label: table-chair-kind, req: recommended, filter: true }
+          - { label: seats, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: material, filter: true, values: [wood, mdf, chipboard, steel, glass, polymer] }
+          - { label: color, filter: true }
+
+  - key: mirrors-wall-decor
+    n: [Mirrors & wall décor, Зеркала и декор стен, Оинаҳо ва ороиши девор]
+    icon: frame
+    subgroups:
+      - key: mirrors-wall-decor-all
+        n: [Mirrors & wall décor, Зеркала и декор стен, Оинаҳо ва ороиши девор]
+        pass: true
+        labels:
+          - { label: wall-decor-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: material, filter: true, values: [glass, wood, mdf, aluminium, polymer] }
+          - { label: color, filter: true }
+
+  - key: home-textiles-decor
+    n: [Home textiles & decorations, Домашний текстиль и декор, Матоъҳои хонагӣ ва ороиш]
+    icon: flower
+    subgroups:
+      - key: home-textiles
+        n: [Home textiles, Домашний текстиль, Матоъҳои хонагӣ]
+        labels:
+          - { label: home-textile-kind, req: recommended, filter: true }
+          - { label: width }
+          - { label: length }
+          - { label: material, filter: true, values: [cotton, linen, polyester, wool] }
+          - { label: color, filter: true }
+      - key: decorations
+        n: ["Vases, candles & ornaments", "Вазы, свечи и статуэтки", "Гулдонҳо, шамъҳо ва ҳайкалчаҳо"]
+        labels:
+          - { label: decoration-kind, req: recommended, filter: true }
+          - { label: height }
+          - { label: material, filter: true, values: [glass, ceramic, wood, polymer] }
+          - { label: color, filter: true }
+
+  - key: decor-links
+    n: [Rugs & bathroom furniture, Ковры и мебель для ванной, Қолинҳо ва мебели ҳаммом]
+    icon: grid
+    subgroups:
+      - { shortcut: carpet-rugs, key: decor-rugs, n: [Rugs & carpet, Ковры и ковролин, Қолинҳо ва гилемҳо] }
+      - { shortcut: bathroom-furniture, key: decor-bathroom-furniture, n: [Bathroom furniture, Мебель для ванной, Мебели ҳаммом] }
+
+  - key: decor-furniture-other
+    n: [Other décor & furniture, Другая мебель и декор, Дигар мебел ва ороиш]
+    icon: package
+    subgroups:
+      - { key: decor-furniture-other-all, n: [Other décor & furniture, Другая мебель и декор, Дигар мебел ва ороиш], pass: true, fallback: true }

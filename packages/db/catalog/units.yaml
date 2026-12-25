@@ -1,0 +1,20 @@
+# The units a product is sold by (spec decision 5). `aliases` are the free-text units products had
+# before the catalog, lower-case; the import maps an old product's unit to the unit listing it.
+review: [tj]
+units:
+  - { key: piece, n: [Piece, Штука, Дона], aliases: [piece, pieces, pcs, pc, шт., шт, штука, дона, адад] }
+  - { key: bag, n: [Bag, Мешок, Халта], aliases: [bag, bags, мешок, меш., халта] }
+  - { key: t, n: [Tonne, Тонна, Тонна], aliases: [ton, tonne, t, тонна, т, тн] }
+  - { key: kg, n: [Kilogram, Килограмм, Килограмм], aliases: [kg, kilogram, кг, килограмм] }
+  - { key: m, n: [Metre, Метр, Метр], aliases: [m, metre, meter, м, метр] }
+  - { key: m2, n: [Square metre, Квадратный метр, Метри мураббаъ], aliases: [m², m2, sq m, м², м2, кв. м, кв.м] }
+  - { key: m3, n: [Cubic metre, Кубический метр, Метри мукааб], aliases: [m³, m3, cu m, м³, м3, куб. м, куб.м, куб] }
+  - { key: l, n: [Litre, Литр, Литр], aliases: [l, litre, liter, л, литр] }
+  - { key: roll, n: [Roll, Рулон, Рулон], aliases: [roll, рулон, рул.] }
+  - { key: sheet, n: [Sheet, Лист, Варақ], aliases: [sheet, лист, варақ] }
+  - { key: pack, n: [Pack, Упаковка, Баста], aliases: [pack, package, упаковка, уп., уп, пачка, баста] }
+  - { key: box, n: [Box, Коробка, Қуттӣ], aliases: [box, коробка, кор., қуттӣ] }
+  - { key: set, n: [Set, Комплект, Маҷмӯа], aliases: [set, kit, комплект, компл., набор, маҷмӯа] }
+  - { key: pair, n: [Pair, Пара, Ҷуфт], aliases: [pair, пара, ҷуфт] }
+  - { key: pallet, n: [Pallet, Поддон, Поддон], aliases: [pallet, поддон, паллета, палета] }
+  - { key: linear-m, n: [Linear metre, Погонный метр, Метри хаттӣ], aliases: [linear m, linear metre, lm, пог. м, пог.м, п.м., п. м] }

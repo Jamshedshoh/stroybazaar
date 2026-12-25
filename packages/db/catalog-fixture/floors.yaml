@@ -1,0 +1,24 @@
+batch: 1
+review: [tj]
+category: { key: floors, n: [Floors, Полы, Фарш], icon: square }
+labels:
+  - { label: material, req: recommended, values: [porcelain] }
+groups:
+  - key: tiles
+    n: [Tile, Плитка, Сафол]
+    labels:
+      - { label: application, req: recommended, filter: true }
+      - { label: thickness, req: optional, filter: true }
+    subgroups:
+      - key: ceramic-porcelain
+        n: [Ceramic & porcelain tile, Керамическая плитка и керамогранит, Сафоли сафолӣ ва сангӣ]
+        labels:
+          - { label: finish, req: required, filter: true, values: [matte, polished] }
+          - { label: slip, req: conditional, when: { label: application, value: floor }, filter: true }
+          - { label: frost, filter: true }
+          - { label: thickness, req: required, filter: true }
+      - { key: wall-tiles, n: [Wall tile, Настенная плитка, Сафоли деворӣ], labels: [ { label: finish, filter: true } ] }
+  - key: floors-other
+    n: [Other flooring, Другие покрытия, Дигар фаршҳо]
+    subgroups:
+      - { key: other-floors, n: [Other flooring, Другое покрытие, Дигар фарш], pass: true, fallback: true }

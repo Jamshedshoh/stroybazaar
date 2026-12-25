@@ -128,14 +128,6 @@ export const Dashboard = z
   })
   .openapi("Dashboard");
 
-export const Category = z
-  .object({
-    id: z.string().openapi({ example: "cement" }),
-    name: LocalizedText,
-    icon: z.string().openapi({ example: "layers" }),
-  })
-  .openapi("Category");
-
 export const WholesaleTier = z
   .object({
     minQty: z
@@ -162,16 +154,82 @@ export const ProductMedia = z
   })
   .openapi("ProductMedia", { description: "An image from the media library or your uploads (media-api)." });
 
+// ---- Product catalog -------------------------------------------------------------------------
+
+export const CatalogNodeRef = z.object({ id: Id("cements"), name: LocalizedText }).openapi("CatalogNodeRef");
+
+export const SupplierCatalogNode = z
+  .object({
+    id: Id("cement"),
+    name: LocalizedText,
+    level: z.enum(["category", "group", "subgroup"]).openapi({ description: "A subgroup is picked; a category or group is opened." }),
+    fallback: z.boolean().openapi({ description: "The category's catch-all subgroup (\"Other …\"): it needs a `classNote`." }),
+  })
+  .openapi("SupplierCatalogNode");
+
+export const SubgroupMatch = z
+  .object({
+    id: Id("cements"),
+    name: LocalizedText,
+    path: z.array(CatalogNodeRef).openapi({ description: "Category first, ending with the subgroup; pass-through levels are left out." }),
+    fallback: z.boolean().openapi({ description: "The category's catch-all subgroup (\"Other …\"): it needs a `classNote`." }),
+  })
+  .openapi("SubgroupMatch");
+
+export const SupplierSubgroupField = z
+  .object({
+    key: Id("material"),
+    name: LocalizedText,
+    description: LocalizedText.nullable(),
+    family: z.enum(["P1", "P2", "P3", "P4", "P5", "P6"]),
+    fieldType: z.enum(["single", "multi", "number", "boolean", "text"]),
+    unit: z.string().nullable().openapi({ example: "mm", description: "For numbers." }),
+    requirement: z.enum(["required", "conditional", "recommended", "optional"]),
+    condition: z
+      .object({ label: z.string(), value: z.string() })
+      .nullable()
+      .openapi({ description: "For a conditional label: it is required when this label has this value." }),
+    values: z
+      .array(z.object({ key: Id("steel"), name: LocalizedText, status: z.enum(["approved", "pending"]) }))
+      .openapi({ description: "The choices: approved values, then your own suggestions waiting for review." }),
+    allowSuggestions: z.boolean().openapi({ description: "Whether you may suggest a value that isn't listed." }),
+    filter: z.boolean().openapi({ description: "Buyers filter by it." }),
+    shownOnPage: z.boolean(),
+    sortOrder: z.number().int(),
+  })
+  .openapi("SupplierSubgroupField");
+
+export const SupplierSubgroup = SubgroupMatch.extend({
+  labels: z.array(SupplierSubgroupField).openapi({ description: "The fields, in the order the form shows them." }),
+}).openapi("SupplierSubgroup");
+
+export const SellUnit = z
+  .object({ id: Id("bag"), name: LocalizedText, aliases: z.array(z.string()).openapi({ example: ["bag", "мешок"] }) })
+  .openapi("SellUnit");
+
+export const SpecValue = z.union([z.string(), z.array(z.string()), z.number(), z.boolean()]).openapi("SpecValue");
+export const SpecProblem = z
+  .object({ label: z.string(), code: z.enum(["UNKNOWN_LABEL", "WRONG_TYPE", "UNKNOWN_VALUE", "TOO_LONG"]) })
+  .openapi("SpecProblem", { description: "In `details.problems` of a 422 `INVALID_SPECS`." });
+
 export const Product = z
   .object({
     id: Id("p-1"),
     name: LocalizedText,
-    categoryId: z.string().openapi({ example: "cement" }),
     price: Money.openapi({
       example: 78,
       description: "Retail price per unit.",
     }),
-    unit: LocalizedText,
+    unit: LocalizedText.openapi({ description: "The selling unit's name." }),
+    subgroupId: z.string().nullable().openapi({ example: "cements", description: "null for older products listed before the catalog." }),
+    unitId: z.string().nullable().openapi({ example: "bag" }),
+    specs: z.record(z.string(), SpecValue).openapi({ description: "Label key to value key(s), number, yes/no or text." }),
+    incomplete: z.boolean().openapi({ description: "Required specs are missing: it can't be listed until they are filled in." }),
+    classNote: z.string().nullable().openapi({ description: "What the product is, in a catch-all subgroup." }),
+    catalogNotice: z
+      .string()
+      .nullable()
+      .openapi({ description: "A note from the catalog team about this product's specs; cleared when you save its specs." }),
     image: z.string().nullable().openapi({ format: "uri", description: "A link to an image elsewhere. `media` is shown instead when set." }),
     media: ProductMedia.nullable(),
     stock: z.number().int().openapi({ example: 2400 }),
@@ -185,11 +243,45 @@ export const Product = z
   })
   .openapi("Product");
 
+const Suggestion = z
+  .object({
+    label: Id("material"),
+    text: z.string().max(100).openapi({ example: "Titanium", description: "A value that isn't in the list, for a label that allows suggestions." }),
+  })
+  .openapi("SpecSuggestion");
+
+/** The catalog fields of a product write; shared by create and update. */
+export const ProductCatalogFields = {
+  subgroupId: z
+    .string()
+    .min(1)
+    .optional()
+    .openapi({
+      example: "cements",
+      description:
+        "Required when creating (422 `SUBGROUP_REQUIRED`). Changing it without sending specs keeps the values the new subgroup also uses and drops the rest.",
+    }),
+  unitId: z.string().min(1).optional().openapi({ example: "bag", description: "Required when creating (422 `UNIT_REQUIRED`); see `GET /units`." }),
+  specs: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .openapi({
+      description:
+        "Label key to value: a value key (or a list of them), a number (\"12,5\" is read as 12.5), true/false or text. Empty values are dropped; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs.",
+      example: { grade: "m400", weight: 50 },
+    }),
+  suggestions: z
+    .array(Suggestion)
+    .max(20)
+    .optional()
+    .openapi({ description: "Each becomes a value waiting for review (or the listed value with that name) and is put in `specs`." }),
+  classNote: z.string().max(200).nullable().optional().openapi({ description: "What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`)." }),
+};
+
 export const CreateProductRequest = z
   .object({
-    categoryId: z.string().min(1).openapi({ example: "cement" }),
+    ...ProductCatalogFields,
     name: LocalizedText,
-    unit: LocalizedText,
     attributes: LocalizedText,
     price: Money.positive().openapi({ example: 78 }),
     stock: z.number().int().min(0).openapi({ example: 2400 }),
@@ -210,7 +302,7 @@ export const CreateProductRequest = z
     active: z
       .boolean()
       .default(true)
-      .openapi({ description: "Set to false to save without listing it yet." }),
+      .openapi({ description: "Set to false to save without listing it yet. An incomplete product is saved unlisted either way." }),
   })
   .openapi("CreateProductRequest");
 
@@ -223,9 +315,15 @@ export const UpdateProductRequest = CreateProductRequest.partial()
       .openapi({
         description: "Replaces all tiers when sent.",
       }),
-    active: z.boolean().optional(),
+    active: z
+      .boolean()
+      .optional()
+      .openapi({ description: "Listing an incomplete product answers 422 `INCOMPLETE` with `details.missing`." }),
   })
-  .openapi("UpdateProductRequest");
+  .openapi("UpdateProductRequest", {
+    description:
+      "Send only the fields to change. A body without subgroupId, unitId, specs, suggestions or classNote runs no catalog checks; one with them is checked against the stored values it doesn't send.",
+  });
 
 export const RFQItem = z
   .object({

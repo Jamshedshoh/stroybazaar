@@ -1,22 +1,26 @@
 import { ClipboardList, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
-import { CategoryIcon } from "@/components/category-icon";
+import { NodeCards } from "@/components/node-cards";
 import { ProductCard } from "@/components/product-card";
 import { ButtonLink, Card } from "@stroybazaar/ui";
 import { api, getSupplierNames, unwrap } from "@/lib/api";
+import { iconMap, iconOf } from "@/lib/catalog";
 import { getCity } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
 export default async function HomePage() {
   const [client, city] = await Promise.all([api(), getCity()]);
-  const [i18n, categories, products, supplierNames] = await Promise.all([
+  const [i18n, home, categories, products, supplierNames] = await Promise.all([
     getI18n(),
-    unwrap(client.GET("/categories")),
+    unwrap(client.GET("/catalog/home", { params: { query: { city } } })),
+    unwrap(client.GET("/catalog/nodes", { params: { query: { city } } })),
     unwrap(client.GET("/products", { params: { query: { city } } })),
     getSupplierNames(),
   ]);
-  const { t, text } = i18n;
-  const icons = new Map(categories.map((c) => [c.id, c.icon]));
+  const { t } = i18n;
+  // Until moderators choose home cards, the categories stand in.
+  const cards = home.length > 0 ? home : categories;
+  const icons = iconMap(categories, home);
 
   return (
     <div className="space-y-12">
@@ -33,21 +37,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-4 text-lg font-semibold">{t("home.categories")}</h2>
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-9">
-          {categories.map((category) => (
-            <Link
-              key={category.id}
-              href={`/catalog?category=${category.id}`}
-              className="flex flex-col items-center gap-2 rounded-xl border border-stone-200 bg-white p-3 text-center text-sm transition hover:border-brand-500"
-            >
-              <CategoryIcon name={category.icon} className="h-6 w-6 text-brand-600" />
-              {text(category.name)}
-            </Link>
-          ))}
-        </div>
-      </section>
+      {cards.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-lg font-semibold">{t("home.categories")}</h2>
+          <NodeCards nodes={cards} i18n={i18n} large={home.length === 0} />
+        </section>
+      )}
 
       <section>
         <div className="mb-4 flex items-center justify-between">
@@ -62,7 +57,7 @@ export default async function HomePage() {
               key={product.id}
               product={product}
               supplierName={supplierNames.get(product.supplierId)}
-              categoryIcon={icons.get(product.categoryId)}
+              icon={iconOf(product, icons)}
               i18n={i18n}
             />
           ))}

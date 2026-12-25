@@ -1,0 +1,54 @@
+# Measuring & Inspecting (batch 3). Precision measuring and test instruments, inspection tools. Tape measures and levels are
+# Tools', multimeters and testers Electrical's (shortcuts).
+batch: 3
+review: [tj]
+category: { key: measuring-inspecting, n: [Measuring & Inspecting, Измерительные приборы, Асбобҳои ченкунӣ], icon: ruler }
+groups:
+  - key: precision-measuring
+    n: [Precision measuring, Точные измерения, Ченкунии дақиқ]
+    icon: ruler
+    subgroups:
+      - key: precision-measuring-all
+        n: [Precision measuring, Точные измерения, Ченкунии дақиқ]
+        pass: true
+        labels:
+          - { label: precision-tool-kind, req: recommended, filter: true }
+          - { label: precision-range, req: recommended, filter: true }
+          - { label: accuracy, filter: true }
+          - { label: readout, filter: true }
+
+  - key: test-instruments
+    n: [Test instruments, Контрольно-измерительные приборы, Асбобҳои назоратию ченкунӣ]
+    icon: gauge
+    subgroups:
+      - key: test-instruments-all
+        n: [Test instruments, Контрольно-измерительные приборы, Асбобҳои назоратию ченкунӣ]
+        pass: true
+        labels:
+          - { label: test-instrument-kind, req: recommended, filter: true }
+          - { label: max-temperature, filter: true }
+          - { label: accuracy }
+
+  - key: inspection
+    n: [Inspection tools, Инструмент для контроля, Асбобҳои назорат]
+    icon: glasses
+    subgroups:
+      - key: inspection-all
+        n: [Inspection tools, Инструмент для контроля, Асбобҳои назорат]
+        pass: true
+        labels:
+          - { label: inspection-tool-kind, req: recommended, filter: true }
+          - { label: accuracy }
+
+  - key: measuring-links
+    n: [Site measuring & testers, Строительные измерения и тестеры, Ченкунии сохтмонӣ ва тестерҳо]
+    icon: ruler
+    subgroups:
+      - { shortcut: measuring-layout-all, key: industrial-site-measuring, n: ["Tape measures, levels & laser tools", "Рулетки, уровни и лазерные инструменты", "Ролеткаҳо, сатҳсанҷҳо ва асбобҳои лазерӣ"] }
+      - { shortcut: testers-meters, key: industrial-testers, n: [Multimeters & testers, Мультиметры и тестеры, Мултиметрҳо ва тестерҳо] }
+
+  - key: measuring-inspecting-other
+    n: [Other measuring instruments, Другие измерительные приборы, Дигар асбобҳои ченкунӣ]
+    icon: package
+    subgroups:
+      - { key: measuring-inspecting-other-all, n: [Other measuring instruments, Другие измерительные приборы, Дигар асбобҳои ченкунӣ], pass: true, fallback: true }

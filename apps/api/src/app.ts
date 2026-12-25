@@ -9,6 +9,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { registerCatalogRoutes } from "./routes/catalog";
+import { registerCatalogTreeRoutes } from "./routes/catalog-tree";
 import { registerMeRoutes } from "./routes/me";
 import { registerOrderRoutes } from "./routes/orders";
 import { registerReviewRoutes } from "./routes/reviews";
@@ -38,6 +39,7 @@ export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
   registerMeRoutes(api);
   registerCatalogRoutes(api);
+  registerCatalogTreeRoutes(api);
   registerSupplierRoutes(api);
   registerRfqRoutes(api, options);
   registerOrderRoutes(api, options);

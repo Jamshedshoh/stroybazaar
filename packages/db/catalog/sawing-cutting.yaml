@@ -1,0 +1,67 @@
+# Sawing & Cutting (batch 3). Band saw blades, hole saws, taps and dies, cutters, industrial knives. Saw blades and drill
+# bits for hand-held power tools are Tools' (shortcuts).
+batch: 3
+review: [tj]
+category: { key: sawing-cutting, n: [Sawing & Cutting, Пиление и резание, Арракашӣ ва буриш], icon: scissors }
+groups:
+  - key: saw-blades-industrial
+    n: [Band saw blades & hole saws, Ленточные пилы и коронки, Арраҳои тасмагӣ ва коронкаҳо]
+    icon: axe
+    subgroups:
+      - key: band-saw-blades
+        n: [Band saw blades, Ленточные пилы, Арраҳои тасмагӣ]
+        labels:
+          - { label: length, req: required, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: tooth-pitch, req: recommended, filter: true }
+          - { label: material, filter: true, values: [bimetal, carbide, steel] }
+          - { label: surface-compatibility, filter: true, values: [metal, wood] }
+      - key: hole-saws
+        n: [Hole saws, Коронки по металлу и дереву, Коронкаҳо барои металл ва чӯб]
+        labels:
+          - { label: diameter, req: required, filter: true }
+          - { label: material, filter: true, values: [bimetal, carbide, hss] }
+          - { label: surface-compatibility, filter: true, values: [metal, wood, plastic, tile] }
+
+  - key: metal-cutting
+    n: [Threading & machining tools, Резьбонарезной и станочный инструмент, Асбобҳои резбабурӣ ва дастгоҳӣ]
+    icon: drill
+    subgroups:
+      - key: taps-dies
+        n: [Taps & dies, Метчики и плашки, Метчикҳо ва плашкаҳо]
+        labels:
+          - { label: tap-die-kind, req: recommended, filter: true }
+          - { label: metric-thread, req: recommended, filter: true }
+          - { label: material, filter: true, values: [hss, carbide] }
+      - key: machining-cutters
+        n: ["Countersinks, step drills & cutters", "Зенкеры, ступенчатые свёрла и фрезы", "Зенкерҳо, пармаҳои зинагӣ ва фрезаҳо"]
+        labels:
+          - { label: cutter-kind, req: recommended, filter: true }
+          - { label: diameter, req: recommended, filter: true }
+          - { label: material, filter: true, values: [hss, carbide] }
+          - { label: surface-compatibility, filter: true, values: [metal, wood, plastic] }
+
+  - key: knives-blades
+    n: [Knives & blades, Ножи и лезвия, Кордҳо ва тиғҳо]
+    icon: scissors
+    subgroups:
+      - key: knives-blades-all
+        n: [Knives & blades, Ножи и лезвия, Кордҳо ва тиғҳо]
+        pass: true
+        labels:
+          - { label: blade-kind, req: recommended, filter: true }
+          - { label: width, filter: true }
+          - { label: material, values: [steel, stainless-steel, carbide] }
+
+  - key: tool-cutting-links
+    n: [Saw blades & drill bits, Пильные диски и свёрла, Дискҳои арра ва пармаҳо]
+    icon: drill
+    subgroups:
+      - { shortcut: discs-blades, key: industrial-saw-blades, n: [Saw blades & discs, Пильные диски и полотна, Дискҳо ва тиғҳои арра] }
+      - { shortcut: drill-bits, key: industrial-drill-bits, n: [Drill bits, Свёрла и буры, Пармаҳо ва бурҳо] }
+
+  - key: sawing-cutting-other
+    n: [Other cutting tools, Другой режущий инструмент, Дигар асбобҳои буранда]
+    icon: package
+    subgroups:
+      - { key: sawing-cutting-other-all, n: [Other cutting tools, Другой режущий инструмент, Дигар асбобҳои буранда], pass: true, fallback: true }

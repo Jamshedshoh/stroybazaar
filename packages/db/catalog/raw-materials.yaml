@@ -1,0 +1,80 @@
+# Raw Materials (batch 3). Non-ferrous and stainless metal stock, engineering plastics, rubber stock. The steel builders
+# buy (rebar, mesh, sections, sheet) is Building Materials' (a shortcut).
+batch: 3
+review: [tj]
+category: { key: raw-materials, n: [Raw Materials, Металлы и материалы, Металлҳо ва маводҳо], icon: cube }
+groups:
+  - key: metal-stock
+    n: [Non-ferrous & stainless metal, Цветной металл и нержавейка, Металли ранга ва зангногир]
+    icon: layers
+    subgroups:
+      - key: metal-sheet-plate
+        n: [Sheet & plate, Листы и плиты, Варақаҳо ва плитаҳо]
+        labels:
+          - { label: material, req: required, filter: true, values: [aluminium, copper, brass, bronze, stainless-steel] }
+          - { label: thickness, req: required, filter: true }
+          - { label: width }
+          - { label: length }
+          - { label: material-grade, filter: true, values: [aisi-201, aisi-304, aisi-430] }
+          - { label: finish, filter: true, values: [brushed, polished] }
+      - key: metal-bar-rod
+        n: [Bar & rod, Прутки и полосы, Чӯбчаҳо ва тасмаҳо]
+        labels:
+          - { label: bar-kind, req: recommended, filter: true }
+          - { label: material, req: required, filter: true, values: [aluminium, copper, brass, bronze, stainless-steel] }
+          - { label: diameter, filter: true }
+          - { label: thickness }
+          - { label: width }
+          - { label: piece-length }
+          - { label: material-grade, filter: true, values: [aisi-201, aisi-304, aisi-430] }
+      - key: metal-tube-profile
+        n: [Tube & profile, Трубы и профили, Қубурҳо ва профилҳо]
+        labels:
+          - { label: metal-profile-kind, req: recommended, filter: true }
+          - { label: material, req: required, filter: true, values: [aluminium, copper, brass, stainless-steel] }
+          - { label: outside-diameter, filter: true }
+          - { label: width }
+          - { label: height }
+          - { label: wall-thickness, req: recommended }
+          - { label: piece-length }
+      - key: metal-wire-foil
+        n: ["Wire, foil & mesh", "Проволока, фольга и сетка", "Сим, фолга ва тӯр"]
+        labels:
+          - { label: metal-wire-kind, req: recommended, filter: true }
+          - { label: material, req: required, filter: true, values: [aluminium, copper, brass, stainless-steel] }
+          - { label: diameter, filter: true }
+          - { label: thickness }
+          - { label: width }
+          - { label: roll-length }
+
+  - key: plastic-rubber-stock
+    n: [Plastic & rubber stock, Технические пластики и резина, Пластикҳо ва резинҳои техникӣ]
+    icon: square
+    subgroups:
+      - key: engineering-plastics
+        n: [Engineering plastics, Технические пластики, Пластикҳои техникӣ]
+        labels:
+          - { label: engineering-plastic-kind, req: recommended, filter: true }
+          - { label: product-form, filter: true, values: [sheet, board] }
+          - { label: thickness, filter: true }
+          - { label: diameter, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: color, filter: true, values: [white, black, natural] }
+      - key: rubber-stock
+        n: [Rubber sheet & cord, Техпластина и резиновый шнур, Техпластина ва шнури резинӣ]
+        labels:
+          - { label: rubber-stock-kind, req: recommended, filter: true }
+          - { label: thickness, req: recommended, filter: true }
+          - { label: width }
+          - { label: roll-length }
+          - { label: oil-resistant, filter: true }
+          - { label: max-temperature }
+
+  - { shortcut: rolled-steel, key: raw-steel-sections, n: [Steel sections & sheet, Металлопрокат, Металлопрокат] }
+
+  - key: raw-materials-other
+    n: [Other raw materials, Другие материалы, Дигар маводҳо]
+    icon: package
+    subgroups:
+      - { key: raw-materials-other-all, n: [Other raw materials, Другие материалы, Дигар маводҳо], pass: true, fallback: true }

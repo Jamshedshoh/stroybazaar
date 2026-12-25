@@ -22,7 +22,7 @@ export const Media = z
     mimeType: z.enum(["image/png", "image/jpeg", "image/webp"]),
     byteSize: z.number().int(),
     supplierId: z.string().nullable().openapi({ description: "The owning supplier, for uploads." }),
-    categoryId: z.string().nullable().openapi({ description: "Suggested category, for library images." }),
+    categoryId: z.string().nullable().openapi({ description: "Suggested catalog node (any level), for library images." }),
     caption: LocalizedText.nullable(),
     description: LocalizedText.nullable(),
     textStatus: MediaTextStatus,
@@ -61,7 +61,7 @@ export const UploadFields = z.object({
 });
 
 export const LibraryFields = UploadFields.extend({
-  categoryId: z.string().trim().min(1).optional().openapi({ example: "cement" }),
+  categoryId: z.string().trim().min(1).optional().openapi({ example: "cement", description: "A catalog node at any level (422 `UNKNOWN_CATEGORY` otherwise)." }),
 });
 
 export const UpdateUploadRequest = z
@@ -72,7 +72,7 @@ export const UpdateMediaRequest = z
   .object({
     caption: LocalizedText.nullable().optional(),
     description: LocalizedText.nullable().optional(),
-    categoryId: z.string().nullable().optional().openapi({ description: "Library images only." }),
+    categoryId: z.string().nullable().optional().openapi({ description: "A catalog node at any level; library images only." }),
     textStatus: z.enum(["approved", "rejected"]).optional().openapi({
       description: "Defaults to `approved` when the moderator changes the text.",
     }),

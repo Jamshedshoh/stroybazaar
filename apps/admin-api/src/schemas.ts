@@ -74,31 +74,6 @@ export const UpdateSupplierStatusRequest = z
     description: "`verified` after license check, shop visit and sample orders (business model section 8).",
   });
 
-export const Category = z
-  .object({
-    id: z.string().openapi({ example: "cement" }),
-    name: LocalizedText,
-    icon: z.string().openapi({ example: "layers" }),
-    sortOrder: z.number().int(),
-  })
-  .openapi("AdminCategory");
-
-export const CreateCategoryRequest = z
-  .object({
-    id: z
-      .string()
-      .regex(/^[a-z0-9-]+$/, "Use lowercase letters, digits and dashes")
-      .openapi({ example: "insulation" }),
-    name: LocalizedText,
-    icon: z.string().min(1),
-    sortOrder: z.number().int().default(0),
-  })
-  .openapi("CreateCategoryRequest");
-
-export const UpdateCategoryRequest = CreateCategoryRequest.omit({ id: true })
-  .partial()
-  .openapi("UpdateCategoryRequest");
-
 export const LoginApp = z
   .enum(["buyer", "supplier", "admin"])
   .openapi("LoginApp", { description: "The app a login came from: buyer site or mobile app, supplier app, or admin app." });
@@ -218,7 +193,6 @@ export const Stats = z
   .openapi("Stats", { description: "Metrics from business model section 10." });
 
 export const SupplierParams = z.object({ supplierId: z.string().min(1) });
-export const CategoryParams = z.object({ categoryId: z.string().min(1) });
 export const UserParams = z.object({ userId: z.string().min(1) });
 export const StaffParams = z.object({ supplierId: z.string().min(1), userId: z.string().min(1) });
 
@@ -240,3 +214,18 @@ export const AuthSettings = z
 export const UpdateAuthSettings = z
   .object({ signUpCode: z.boolean(), signInCode: z.boolean() })
   .openapi("UpdateAuthSettings");
+
+const ShowEmptyBranches = z.boolean().openapi({
+  description:
+    "On: buyers see every category, group and subgroup, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way.",
+});
+
+export const CatalogSettings = z
+  .object({
+    showEmptyBranches: ShowEmptyBranches,
+    updatedAt: DateTime.nullable(),
+    updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
+  })
+  .openapi("CatalogSettings");
+
+export const UpdateCatalogSettings = z.object({ showEmptyBranches: ShowEmptyBranches }).openapi("UpdateCatalogSettings");

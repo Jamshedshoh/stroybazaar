@@ -1,6 +1,7 @@
-import type { MediaApi } from '@stroybazaar/api-client';
+import type { MediaApi, SupplierApi } from '@stroybazaar/api-client';
 import { onHost, parseOnHost } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
+import { query } from '@/api/query';
 import { translator } from '@/i18n';
 import { useLocale } from '@/store/locale';
 import { useSession } from '@/store/session';
@@ -76,6 +77,18 @@ const client = (root: string) => ({
 });
 
 export const supplier = client(SUPPLIER_API_URL);
+
+/** The product catalog, for classifying a product (supplier-api). */
+export const catalog = {
+  /** Subgroups matching words in any language, each with its place in the catalog (at most 20). */
+  searchSubgroups: (search: string) => supplier.get<SupplierApi['SubgroupMatch'][]>(`/catalog/subgroups${query({ search: search.trim().slice(0, 100) })}`),
+  /** The categories, or the groups or subgroups under one, to browse to a subgroup. */
+  browse: (parentId?: string) => supplier.get<SupplierApi['SupplierCatalogNode'][]>(`/catalog/nodes${query({ parentId })}`),
+  /** A subgroup with the fields its products are described by, in form order. */
+  fetchSubgroup: (subgroupId: string) => supplier.get<SupplierApi['SupplierSubgroup']>(`/catalog/subgroups/${encodeURIComponent(subgroupId)}`),
+  /** The units products are sold in. */
+  fetchUnits: () => supplier.get<SupplierApi['SellUnit'][]>('/units'),
+};
 
 export const media = {
   ...client(MEDIA_API_URL),

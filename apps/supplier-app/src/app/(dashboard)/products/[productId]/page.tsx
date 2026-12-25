@@ -13,14 +13,16 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function EditProductPage({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
   const client = await supplierApi();
-  const [{ t, text }, { data: product, response }, categories, images] = await Promise.all([
+  const [{ t, text }, { data: product, response }, units, images] = await Promise.all([
     getI18n(),
     client.GET("/products/{productId}", { params: { path: { productId } } }),
-    unwrap(client.GET("/categories")),
+    unwrap(client.GET("/units")),
     getImageChoices(),
   ]);
   if (response.status === 404) notFound();
   if (!product) throw new Error(`supplier-api GET /products/${productId} failed with ${response.status}`);
+  const subgroupId = product.subgroupId;
+  const subgroup = subgroupId ? await unwrap(client.GET("/catalog/subgroups/{subgroupId}", { params: { path: { subgroupId } } })) : null;
 
   return (
     <div className="max-w-3xl">
@@ -28,7 +30,13 @@ export default async function EditProductPage({ params }: { params: Promise<{ pr
         ← {t("products.title")}
       </Link>
       <PageHeader title={text(product.name)} subtitle={t("products.edit")} />
-      <ProductForm supplierId={(await requireSupplier(`/products/${productId}`)).supplier.id} product={product} categories={categories} images={images} />
+      <ProductForm
+        supplierId={(await requireSupplier(`/products/${productId}`)).supplier.id}
+        product={product}
+        subgroup={subgroup}
+        units={units}
+        images={images}
+      />
     </div>
   );
 }

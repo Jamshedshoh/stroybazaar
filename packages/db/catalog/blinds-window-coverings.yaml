@@ -1,0 +1,57 @@
+# Blinds & Window Coverings (batch 5). Blinds, curtains and curtain rails and rods. Roller shutters and insect screens are
+# Doors & Windows' (a shortcut); Doors & Windows and Hardware lead here.
+batch: 5
+review: [tj]
+category: { key: blinds-window-coverings, n: [Blinds & Window Coverings, "Жалюзи, шторы и карнизы", "Жалюзиҳо, пардаҳо ва карнизҳо"], icon: blinds }
+groups:
+  - key: blinds
+    n: [Blinds, Жалюзи и рулонные шторы, Жалюзиҳо ва пардаҳои рулонӣ]
+    icon: blinds
+    subgroups:
+      - key: blinds-all
+        n: [Blinds, Жалюзи и рулонные шторы, Жалюзиҳо ва пардаҳои рулонӣ]
+        pass: true
+        labels:
+          - { label: blind-kind, req: recommended, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: light-control, filter: true }
+          - { label: operation-type, filter: true }
+          - { label: material, filter: true, values: [polyester, aluminium, pvc, wood, bamboo] }
+          - { label: color, filter: true }
+
+  - key: curtains
+    n: [Curtains, Шторы и тюль, Пардаҳо ва тюл]
+    icon: blinds
+    subgroups:
+      - key: curtains-all
+        n: [Curtains, Шторы и тюль, Пардаҳо ва тюл]
+        pass: true
+        labels:
+          - { label: curtain-kind, req: recommended, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: light-control, filter: true }
+          - { label: material, filter: true, values: [polyester, cotton, linen] }
+          - { label: color, filter: true }
+
+  - key: curtain-rails
+    n: [Curtain rails & rods, Карнизы и фурнитура для штор, Карнизҳо ва фурнитураи парда]
+    icon: blinds
+    subgroups:
+      - key: curtain-rods
+        n: [Curtain rails & rods, Карнизы и фурнитура для штор, Карнизҳо ва фурнитураи парда]
+        pass: true
+        labels:
+          - { label: curtain-rail-kind, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: material, filter: true, values: [steel, aluminium, pvc, wood] }
+          - { label: color, filter: true }
+
+  - { shortcut: screens-shutters, key: blinds-shutters-screens, n: [Roller shutters & insect screens, Рольставни и москитные сетки, Ролставнҳо ва тӯрҳои зидди хомӯшак] }
+
+  - key: blinds-window-coverings-other
+    n: [Other window coverings, Другие товары для окон, Дигар молҳо барои тиреза]
+    icon: package
+    subgroups:
+      - { key: blinds-window-coverings-other-all, n: [Other window coverings, Другие товары для окон, Дигар молҳо барои тиреза], pass: true, fallback: true }

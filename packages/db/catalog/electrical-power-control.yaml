@@ -1,0 +1,86 @@
+# Electrical Power & Control (batch 3). Motor control, relays and timers, control devices and sensors, transformers and
+# industrial plugs. Cable and breakers are Electrical's (shortcuts): the same products for homes and industry.
+batch: 3
+review: [tj]
+category: { key: electrical-power-control, n: [Electrical Power & Control, Электротехника и автоматика, Электротехника ва автоматика], icon: cpu }
+groups:
+  - key: motor-control
+    n: [Motor control, Управление двигателями, Идоракунии муҳаррикҳо]
+    icon: cog
+    subgroups:
+      - key: contactors-starters
+        n: [Contactors & starters, Контакторы и пускатели, Контакторҳо ва оғозкунакҳо]
+        labels:
+          - { label: contactor-kind, req: recommended, filter: true }
+          - { label: current, req: required, filter: true }
+          - { label: voltage, req: recommended, filter: true }
+          - { label: poles, filter: true, values: [3p, 3p-n, 4p] }
+          - { label: mounting-type, values: [din-rail, surface] }
+      - key: drives
+        n: [Variable speed drives & soft starters, Частотные преобразователи и устройства плавного пуска, Табдилдиҳандаҳои басомад ва оғозкунакҳои нарм]
+        labels:
+          - { label: drive-kind, req: recommended, filter: true }
+          - { label: power, req: required, filter: true }
+          - { label: phase, req: recommended, filter: true }
+          - { label: voltage }
+          - { label: current }
+
+  - key: relays-controls
+    n: ["Relays, timers & controls", "Реле, таймеры и кнопки", "Релеҳо, таймерҳо ва тугмаҳо"]
+    icon: settings
+    subgroups:
+      - key: relays-timers
+        n: [Relays & timers, Реле и таймеры, Релеҳо ва таймерҳо]
+        labels:
+          - { label: relay-kind, req: recommended, filter: true }
+          - { label: voltage, req: recommended, filter: true }
+          - { label: current, filter: true }
+          - { label: mounting-type, filter: true, values: [din-rail, surface] }
+      - key: control-devices
+        n: ["Push buttons, lamps & switches", "Кнопки, лампы и переключатели", "Тугмаҳо, лампаҳо ва гузаронакҳо"]
+        labels:
+          - { label: control-device-kind, req: recommended, filter: true }
+          - { label: voltage, filter: true }
+          - { label: ip-rating, filter: true, values: [ip20, ip44, ip54, ip65, ip67] }
+          - { label: color, filter: true, values: [red, green, yellow, blue, white, black] }
+      - key: industrial-sensors
+        n: [Proximity & photo sensors, Датчики положения, Датчикҳои ҳолат]
+        labels:
+          - { label: sensor-kind, req: recommended, filter: true }
+          - { label: metric-thread, filter: true, values: [m8, m12, m16, m20, m30] }
+          - { label: voltage, filter: true }
+          - { label: ip-rating, filter: true, values: [ip65, ip67, ip68] }
+
+  - key: industrial-power
+    n: [Industrial power, Силовое оборудование, Таҷҳизоти қувваӣ]
+    icon: zap
+    subgroups:
+      - key: transformers
+        n: [Transformers, Трансформаторы, Трансформаторҳо]
+        labels:
+          - { label: transformer-kind, req: recommended, filter: true }
+          - { label: power, req: recommended, filter: true }
+          - { label: voltage, req: recommended, filter: true }
+          - { label: current }
+          - { label: phase, filter: true }
+      - key: industrial-plugs
+        n: [Industrial plugs & sockets, Силовые вилки и розетки, Васлакҳо ва розеткаҳои қувваӣ]
+        labels:
+          - { label: industrial-plug-kind, req: recommended, filter: true }
+          - { label: current, req: required, filter: true }
+          - { label: poles, req: recommended, filter: true, values: [3p, 3p-n] }
+          - { label: ip-rating, filter: true, values: [ip44, ip54, ip65, ip67] }
+
+  - key: electrical-links
+    n: [Cable & circuit protection, Кабель и автоматика защиты, Кабел ва ҳифзи занҷир]
+    icon: cable
+    subgroups:
+      - { shortcut: power-cable, key: industrial-power-cable, n: [Power cable, Силовой кабель, Кабели қувваӣ] }
+      - { shortcut: protective-devices, key: industrial-protective-devices, n: [Circuit breakers & RCDs, Автоматы и УЗО, Автоматҳо ва УЗО] }
+      - { shortcut: distribution, key: industrial-distribution, n: [Distribution boards & meters, Щиты и счётчики, Щитҳо ва ҳисобкунакҳо] }
+
+  - key: electrical-power-control-other
+    n: [Other power & control, Другая электротехника, Дигар электротехника]
+    icon: package
+    subgroups:
+      - { key: electrical-power-control-other-all, n: [Other power & control, Другая электротехника, Дигар электротехника], pass: true, fallback: true }

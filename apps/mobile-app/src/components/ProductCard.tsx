@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, shadow, spacing } from '@/theme';
-import type { Product } from '@/types';
+import type { CatalogIcon, Product } from '@/types';
 import { formatMoney, localize } from '@/utils/format';
 import ProductImage from './ProductImage';
 
@@ -11,10 +11,13 @@ export default function ProductCard({
   product,
   onPress,
   width,
+  icon,
 }: {
   product: Product;
   onPress: () => void;
   width?: number;
+  /** A catalog icon closer than the product's category, when the screen knows one. */
+  icon?: CatalogIcon;
 }) {
   const { t } = useTranslation();
   return (
@@ -23,7 +26,7 @@ export default function ProductCard({
       onPress={onPress}
       android_ripple={{ color: colors.line, borderless: false }}
     >
-      <ProductImage product={product} style={styles.image}>
+      <ProductImage product={product} icon={icon} style={styles.image}>
         {product.wholesaleTiers.length > 0 ? (
           <View style={styles.wholesaleFlag}>
             <Text style={styles.wholesaleFlagText}>{t('common.wholesale')}</Text>

@@ -1,11 +1,14 @@
 import type { Api } from "@stroybazaar/api-client";
 import type { Translator } from "@stroybazaar/shared";
+import { Badge, CatalogIcon } from "@stroybazaar/ui";
+import { Package } from "lucide-react";
 import Link from "next/link";
 import type { WebDictionary } from "@/lib/dictionaries";
-import { CategoryIcon } from "./category-icon";
-import { Badge } from "@stroybazaar/ui";
 
-/** `alt`: the image's moderator-approved caption in the reader's language, when it has one. */
+/**
+ * `icon`: the product's catalog icon, drawn when it has no image. `alt`: the image's
+ * moderator-approved caption in the reader's language, when it has one.
+ */
 export function ProductImage({
   product,
   icon,
@@ -13,7 +16,7 @@ export function ProductImage({
   alt = "",
 }: {
   product: Api["Product"];
-  icon?: string;
+  icon?: Api["CatalogIcon"];
   className?: string;
   alt?: string;
 }) {
@@ -23,8 +26,10 @@ export function ProductImage({
         // Supplier-hosted images can come from any domain, so next/image is not used.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={product.image} alt={alt} title={alt || undefined} className="h-full w-full object-cover" />
+      ) : icon ? (
+        <CatalogIcon icon={icon} className="h-12 w-12" />
       ) : (
-        <CategoryIcon name={icon ?? ""} className="h-12 w-12" />
+        <Package aria-hidden className="h-12 w-12" />
       )}
     </div>
   );
@@ -33,12 +38,12 @@ export function ProductImage({
 export function ProductCard({
   product,
   supplierName,
-  categoryIcon,
+  icon,
   i18n,
 }: {
   product: Api["Product"];
   supplierName?: string;
-  categoryIcon?: string;
+  icon?: Api["CatalogIcon"];
   i18n: Translator<WebDictionary>;
 }) {
   const { t, text, money } = i18n;
@@ -50,7 +55,7 @@ export function ProductCard({
     >
       <ProductImage
         product={product}
-        icon={categoryIcon}
+        icon={icon}
         alt={product.imageCaption ? text(product.imageCaption) : ""}
         className="aspect-[4/3]"
       />

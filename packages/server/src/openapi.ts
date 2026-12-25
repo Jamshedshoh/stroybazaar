@@ -152,12 +152,44 @@ export class ApiRouter {
   }
 
   document(config: Omit<OpenAPIObjectConfig, "openapi" | "security">) {
-    return new OpenApiGeneratorV3(this.registry.definitions).generateDocument({
+    const document = new OpenApiGeneratorV3(this.registry.definitions).generateDocument({
       openapi: "3.0.3",
       security: [{ bearerAuth: [] }],
       ...config,
     });
+    liftNullableMembers(document);
+    return document;
   }
+}
+
+const NOTE_KEYS = new Set(["nullable", "description", "example", "deprecated", "title", "default"]);
+
+/** A member that only says "or null", perhaps with notes such as a description. */
+const isNullableNote = (member: unknown): member is Record<string, unknown> =>
+  !!member &&
+  typeof member === "object" &&
+  (member as { nullable?: unknown }).nullable === true &&
+  Object.keys(member).every((key) => NOTE_KEYS.has(key));
+
+/**
+ * zod-to-openapi writes a nullable union or reference for OpenAPI 3.0 with an extra
+ * `{ nullable: true }` member in `oneOf`, `anyOf` or `allOf`, which client generators read as
+ * "anything", losing the null. This moves the member (and its notes) onto the schema itself.
+ */
+function liftNullableMembers(node: unknown): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) return node.forEach(liftNullableMembers);
+  const schema = node as Record<string, unknown>;
+  for (const key of ["oneOf", "anyOf", "allOf"]) {
+    const members = schema[key];
+    if (!Array.isArray(members) || !members.some(isNullableNote)) continue;
+    for (const note of members.filter(isNullableNote)) {
+      for (const [name, value] of Object.entries(note)) if (!(name in schema)) schema[name] = value;
+    }
+    schema[key] = members.filter((member) => !isNullableNote(member));
+    schema.nullable = true;
+  }
+  Object.values(schema).forEach(liftNullableMembers);
 }
 
 /** Parses one file from `multipart/form-data` into memory, refusing oversized or extra files with 422. */

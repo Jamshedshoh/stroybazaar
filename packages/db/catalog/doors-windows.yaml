@@ -1,0 +1,142 @@
+# Doors & Windows (batch 2). Interior and entrance doors, windows and sills, garage doors, screens and shutters,
+# seals. Handles, locks and hinges are Hardware's (shortcuts); window coverings come with Blinds (batch 5).
+batch: 2
+review: [tj]
+category: { key: doors-windows, n: [Doors & Windows, Двери и окна, Дарҳо ва тирезаҳо], icon: door }
+groups:
+  - key: interior-doors
+    n: [Interior doors, Межкомнатные двери, Дарҳои дохилӣ]
+    icon: door
+    subgroups:
+      - key: door-leaves
+        n: [Interior doors, Межкомнатные двери, Дарҳои дохилӣ]
+        labels:
+          - { label: interior-door-kind, req: recommended, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: thickness }
+          - { label: material, req: recommended, filter: true, values: [mdf, wood, glass, pvc, aluminium] }
+          - { label: door-glazing, filter: true }
+          - { label: opening-side, filter: true }
+          - { label: finish, filter: true, values: [matte, glossy, textured] }
+          - { label: color, filter: true }
+      - key: door-frames
+        n: ["Frames, casings & extensions", "Коробки, наличники и доборы", "Чорчӯбаҳо, ҳошияҳо ва доборҳо"]
+        labels:
+          - { label: door-frame-kind, req: recommended, filter: true }
+          - { label: width }
+          - { label: length }
+          - { label: thickness }
+          - { label: material, filter: true, values: [mdf, wood, pvc] }
+          - { label: color, filter: true }
+
+  - key: entrance-doors
+    n: [Entrance doors, Входные двери, Дарҳои даромад]
+    icon: door
+    subgroups:
+      - key: entrance-doors-all
+        n: [Entrance doors, Входные двери, Дарҳои даромад]
+        pass: true
+        labels:
+          - { label: entrance-door-kind, req: recommended, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: thickness }
+          - { label: opening-side, req: recommended, filter: true }
+          - { label: lock-class, filter: true }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
+          - { label: coating, filter: true, values: [powder-coated, painted, polymer-coated] }
+          - { label: color, filter: true }
+
+  - key: windows
+    n: [Windows, Окна, Тирезаҳо]
+    icon: grid
+    subgroups:
+      - key: window-units
+        n: [Windows & balcony doors, Окна и балконные двери, Тирезаҳо ва дарҳои балкон]
+        labels:
+          - { label: window-kind, req: recommended, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height, req: required, filter: true }
+          - { label: glass-unit, req: recommended, filter: true }
+          - { label: profile-chambers, filter: true }
+          - { label: color, filter: true }
+      - key: window-sills
+        n: [Sills & reveals, Подоконники и откосы, Тахтаҳои тиреза ва откосҳо]
+        labels:
+          - { label: sill-kind, req: recommended, filter: true }
+          - { label: length, req: recommended }
+          - { label: width, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pvc, wood, artificial-stone, natural-stone, steel, aluminium] }
+          - { label: color, filter: true }
+      - key: roof-windows
+        n: [Roof windows, Мансардные окна, Тирезаҳои болохона]
+        labels:
+          - { label: width, req: required, filter: true }
+          - { label: height, req: required, filter: true }
+          - { label: glass-unit, filter: true }
+          - { label: material, filter: true, values: [pvc, wood] }
+
+  - key: garage-doors
+    n: [Garage doors & openers, Гаражные ворота и приводы, Дарвозаҳои гараж ва гардонандаҳо]
+    icon: warehouse
+    subgroups:
+      - key: garage-doors-all
+        n: [Garage doors & openers, Гаражные ворота и приводы, Дарвозаҳои гараж ва гардонандаҳо]
+        pass: true
+        labels:
+          - { label: garage-door-kind, req: recommended, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: remote-control, filter: true }
+          - { label: power }
+          - { label: material, filter: true, values: [steel, aluminium] }
+          - { label: color, filter: true }
+
+  - key: screens-shutters
+    n: [Screens & shutters, Москитные сетки и рольставни, Тӯрҳои пашшагир ва рольставниҳо]
+    icon: blinds
+    subgroups:
+      - key: insect-screens
+        n: [Insect screens, Москитные сетки, Тӯрҳои пашшагир]
+        labels:
+          - { label: screen-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: height, req: recommended, filter: true }
+          - { label: color, filter: true }
+      - key: roller-shutters
+        n: [Roller shutters, Рольставни, Рольставниҳо]
+        labels:
+          - { label: width, req: required, filter: true }
+          - { label: height, req: required, filter: true }
+          - { label: material, filter: true, values: [aluminium, steel] }
+          - { label: remote-control, filter: true }
+          - { label: color, filter: true }
+
+  - key: weather-stripping
+    n: [Seals & thresholds, Уплотнители и пороги, Зичкунакҳо ва остонаҳо]
+    icon: wind
+    subgroups:
+      - key: weather-stripping-all
+        n: [Seals & thresholds, Уплотнители и пороги, Зичкунакҳо ва остонаҳо]
+        pass: true
+        labels:
+          - { label: seal-kind, req: recommended, filter: true }
+          - { label: material, filter: true, values: [rubber, polyurethane, foam, aluminium, wood] }
+          - { label: roll-length }
+          - { label: width }
+          - { label: color, filter: true }
+
+  - { shortcut: door-hardware, key: doors-door-hardware, n: ["Door handles, locks & hinges", "Дверные ручки, замки и петли", "Дастакҳо, қулфҳо ва ошиқу маъшуқҳои дар"] }
+
+  - { shortcut: window-hardware, key: doors-window-hardware, n: [Window hardware, Оконная фурнитура, Фурнитураи тиреза] }
+
+  - { shortcut: blinds-window-coverings, key: doors-window-coverings, n: [Blinds & curtains, Жалюзи и шторы, Жалюзиҳо ва пардаҳо], batch: 5 }
+
+  - { shortcut: awnings, key: doors-awnings, n: [Awnings & door canopies, Маркизы и козырьки, Маркизаҳо ва соябонҳои дар], batch: 5 }
+
+  - key: doors-windows-other
+    n: [Other doors & windows, Другие товары для дверей и окон, Дигар молҳо барои дару тиреза]
+    icon: package
+    subgroups:
+      - { key: doors-windows-other-all, n: [Other doors & windows, Другие товары для дверей и окон, Дигар молҳо барои дару тиреза], pass: true, fallback: true }

@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/add-to-cart";
 import { CityNotice } from "@/components/city-notice";
 import { ProductImage } from "@/components/product-card";
+import { SpecList } from "@/components/spec-list";
 import { SupplierBadge } from "@/components/supplier";
 import { ButtonLink, Card } from "@stroybazaar/ui";
 import { api } from "@/lib/api";
+import { catalogHref } from "@/lib/catalog";
 import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
@@ -26,15 +28,15 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   if (!product) notFound();
 
   const client = await api();
-  const [i18n, supplier, categories, { city, label: cityLabel }] = await Promise.all([
+  const [i18n, supplier, subgroup, { city, label: cityLabel }] = await Promise.all([
     getI18n(),
     client.GET("/suppliers/{supplierId}", { params: { path: { supplierId: product.supplierId } } }),
-    client.GET("/categories"),
+    // The subgroup's card, for its icon (its own or the nearest above it).
+    product.subgroupId ? client.GET("/catalog/nodes/{nodeId}", { params: { path: { nodeId: product.subgroupId } } }) : null,
     getCityLabel(),
   ]);
   const servesCity = supplier.data?.cities.includes(city) ?? false;
   const { t, text, money, number } = i18n;
-  const category = categories.data?.find((c) => c.id === product.categoryId);
   const unit = text(product.unit);
 
   return (
@@ -42,7 +44,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       <div className="space-y-2">
         <ProductImage
           product={product}
-          icon={category?.icon}
+          icon={subgroup?.data?.node.icon}
           alt={product.imageCaption ? text(product.imageCaption) : ""}
           className="aspect-square rounded-2xl"
         />
@@ -51,13 +53,19 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
 
       <div className="space-y-6">
         <div className="space-y-2">
-          {category && (
-            <Link href={`/catalog?category=${category.id}`} className="text-sm text-brand-700 hover:underline">
-              {text(category.name)}
-            </Link>
+          {product.subgroupPath.length > 0 && (
+            <nav aria-label={t("catalog.breadcrumb")} className="flex flex-wrap items-center gap-1 text-sm text-stone-500">
+              {product.subgroupPath.map((node, index) => (
+                <span key={node.id} className="flex items-center gap-1">
+                  {index > 0 && <span aria-hidden>›</span>}
+                  <Link href={catalogHref(node.id)} className="text-brand-700 hover:underline">
+                    {text(node.name)}
+                  </Link>
+                </span>
+              ))}
+            </nav>
           )}
           <h1 className="text-2xl font-semibold tracking-tight">{text(product.name)}</h1>
-          <p className="text-stone-600">{text(product.attributes)}</p>
         </div>
 
         <div>
@@ -96,6 +104,13 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
         ) : (
           <CityNotice>{t("city.notServed", { city: cityLabel })}</CityNotice>
         )}
+
+        <section className="space-y-1">
+          <h2 className="text-lg font-semibold">{t("product.description")}</h2>
+          <p className="whitespace-pre-line text-stone-600">{text(product.attributes)}</p>
+        </section>
+
+        <SpecList specs={product.specs} i18n={i18n} />
 
         {supplier.data && (
           <Card className="p-4">

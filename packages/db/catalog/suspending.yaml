@@ -1,0 +1,58 @@
+# Suspending (batch 4). Chain, wire rope, rope and cord, slings, rigging hardware. Kept apart from Pulling & Lifting, which
+# holds the lifting machines; the owner confirms the split at review.
+batch: 4
+review: [tj]
+category: { key: suspending, n: [Suspending, "Цепи, тросы и стропы", "Занҷирҳо, тросҳо ва стропҳо"], icon: link }
+groups:
+  - key: chain-rope
+    n: ["Chain, wire rope & rope", "Цепи, тросы и верёвки", "Занҷирҳо, тросҳо ва ресмонҳо"]
+    icon: link
+    subgroups:
+      - key: chain
+        n: [Chain, Цепи, Занҷирҳо]
+        labels:
+          - { label: chain-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: roll-length }
+          - { label: load-capacity }
+          - { label: coating, filter: true, values: [galvanized, uncoated] }
+      - key: wire-rope
+        n: [Wire rope, Тросы стальные, Тросҳои пӯлодӣ]
+        labels:
+          - { label: diameter, req: required, filter: true }
+          - { label: roll-length }
+          - { label: load-capacity }
+          - { label: coating, filter: true, values: [galvanized, uncoated, polymer-coated] }
+          - { label: material, filter: true, values: [steel, stainless-steel] }
+      - key: rope-cord
+        n: [Rope & cord, Верёвки и шнуры, Ресмонҳо ва шнурҳо]
+        labels:
+          - { label: rope-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: roll-length }
+          - { label: load-capacity }
+
+  - key: slings-rigging
+    n: [Slings & rigging hardware, Стропы и такелаж, Стропҳо ва такелаж]
+    icon: anchor
+    subgroups:
+      - key: slings
+        n: [Lifting slings, Грузовые стропы, Стропҳои борбардор]
+        labels:
+          - { label: sling-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: required, filter: true }
+          - { label: length, req: required, filter: true }
+      - key: rigging-hardware
+        n: ["Shackles, hooks & clips", "Скобы, крюки и зажимы", "Скобаҳо, қалмоқҳо ва гиребонҳо"]
+        labels:
+          - { label: rigging-kind, req: recommended, filter: true }
+          - { label: diameter, req: recommended, filter: true }
+          - { label: load-capacity, filter: true }
+          - { label: coating, filter: true, values: [galvanized, uncoated] }
+          - { label: material, values: [steel, stainless-steel] }
+
+  - key: suspending-other
+    n: [Other rigging, Другой такелаж, Дигар такелаж]
+    icon: package
+    subgroups:
+      - { key: suspending-other-all, n: [Other rigging, Другой такелаж, Дигар такелаж], pass: true, fallback: true }

@@ -1,0 +1,73 @@
+# Outdoor Living & Patio (batch 5). Garden furniture, grills and barbecues, shade, hammocks and swings, camping. Outdoor
+# heaters are Heating & Cooling's and outdoor lights Lighting's (shortcuts).
+batch: 5
+review: [tj]
+category: { key: outdoor-living, n: [Outdoor Living & Patio, "Дача, отдых и пикник", Истироҳат дар ҳавои кушод], icon: umbrella }
+groups:
+  - key: garden-furniture
+    n: [Garden furniture, Садовая мебель, Мебели боғ]
+    icon: armchair
+    subgroups:
+      - key: garden-furniture-all
+        n: [Garden furniture, Садовая мебель, Мебели боғ]
+        pass: true
+        labels:
+          - { label: garden-furniture-kind, req: recommended, filter: true }
+          - { label: seats, filter: true }
+          - { label: material, filter: true, values: [wood, steel, aluminium, rattan, polymer] }
+          - { label: color, filter: true }
+
+  - key: grills-bbq
+    n: [Grills & barbecues, Мангалы и грили, Манқалҳо ва грилҳо]
+    icon: flame
+    subgroups:
+      - key: grills
+        n: ["Grills, mangals & smokers", "Мангалы, грили и коптильни", "Манқалҳо, грилҳо ва дудкунакҳо"]
+        labels:
+          - { label: grill-kind, req: recommended, filter: true }
+          - { label: fuel-type, req: recommended, filter: true, values: [charcoal, lpg, natural-gas, electricity, solid-fuel] }
+          - { label: length, filter: true }
+          - { label: material, filter: true, values: [steel, stainless-steel, cast-iron] }
+      - key: grill-accessories
+        n: [Charcoal & grill accessories, Уголь и аксессуары для гриля, Ангишт ва лавозимоти грил]
+        labels:
+          - { label: grill-accessory-kind, req: recommended, filter: true }
+          - { label: package-weight, filter: true }
+          - { label: length, filter: true }
+
+  - key: shade-leisure
+    n: ["Shade, hammocks & camping", "Тень, гамаки и кемпинг", "Соя, ҳамакҳо ва кемпинг"]
+    icon: tent
+    subgroups:
+      - key: shade
+        n: [Umbrellas & shade sails, Зонты и тенты, Чатрҳо ва соябонҳо]
+        labels:
+          - { label: shade-kind, req: recommended, filter: true }
+          - { label: width, filter: true }
+          - { label: length, filter: true }
+          - { label: color, filter: true }
+      - key: hammocks-swings
+        n: ["Hammocks, swings & play", "Гамаки, качели и детские площадки", "Ҳамакҳо, арғунчакҳо ва майдончаҳои бозӣ"]
+        labels:
+          - { label: swing-kind, req: recommended, filter: true }
+          - { label: load-capacity, filter: true }
+          - { label: seats, filter: true }
+      - key: camping
+        n: [Camping & picnic, Кемпинг и пикник, Кемпинг ва пикник]
+        labels:
+          - { label: camping-kind, req: recommended, filter: true }
+          - { label: seats, filter: true }
+          - { label: capacity, filter: true }
+
+  - key: outdoor-living-links
+    n: [Outdoor heating & lighting, Уличные обогреватели и освещение, Гармкунакҳо ва рӯшноии берунӣ]
+    icon: sun
+    subgroups:
+      - { shortcut: outdoor-heaters, key: patio-heaters, n: [Patio heaters, Уличные обогреватели, Гармкунакҳои берунӣ] }
+      - { shortcut: outdoor-lighting, key: patio-lighting, n: [Outdoor lighting, Уличное освещение, Рӯшноии берунӣ] }
+
+  - key: outdoor-living-other
+    n: [Other outdoor living, Другие товары для отдыха, Дигар молҳо барои истироҳат]
+    icon: package
+    subgroups:
+      - { key: outdoor-living-other-all, n: [Other outdoor living, Другие товары для отдыха, Дигар молҳо барои истироҳат], pass: true, fallback: true }

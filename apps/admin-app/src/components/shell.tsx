@@ -1,6 +1,6 @@
 import type { Api } from "@stroybazaar/api-client";
 import { buttonClass } from "@stroybazaar/ui";
-import { BarChart3, Coins, Images, LogOut, MessageSquareWarning, Receipt, Settings, Store, Tags, Users } from "lucide-react";
+import { BarChart3, Coins, FolderTree, Images, LogOut, MessageSquareWarning, Receipt, Settings, Store, Users } from "lucide-react";
 import { logout } from "@/lib/actions";
 import type { AdminDictionary } from "@/lib/dictionaries";
 import { getI18n } from "@/lib/i18n";
@@ -14,7 +14,7 @@ const ICON = "h-4 w-4";
 const NAV: NavItem[] = [
   { href: "/admin", label: "nav.dashboard", icon: <BarChart3 className={ICON} />, exact: true },
   { href: "/admin/suppliers", label: "nav.suppliers", icon: <Store className={ICON} /> },
-  { href: "/admin/categories", label: "nav.categories", icon: <Tags className={ICON} /> },
+  { href: "/admin/catalog", label: "nav.catalog", icon: <FolderTree className={ICON} /> },
   { href: "/admin/library", label: "nav.library", icon: <Images className={ICON} /> },
   { href: "/admin/moderation", label: "nav.moderation", icon: <MessageSquareWarning className={ICON} /> },
   { href: "/admin/users", label: "nav.users", icon: <Users className={ICON} /> },

@@ -21,13 +21,94 @@ export const LocalizedText = z
   .object({ en: z.string(), ru: z.string(), tj: z.string() })
   .openapi("LocalizedText");
 
-export const Category = z
+// ---- Product catalog -------------------------------------------------------------------------
+
+export const CatalogLevel = z.enum(["department", "category", "group", "subgroup", "productType"]).openapi("CatalogLevel");
+export const LabelFamily = z
+  .enum(["P1", "P2", "P3", "P4", "P5", "P6"])
+  .openapi("LabelFamily", { description: "P1 identity, P2 material, P3 use, P4 performance, P5 dimensions, P6 packaging and logistics." });
+export const LabelFieldType = z.enum(["single", "multi", "number", "boolean", "text"]).openapi("LabelFieldType");
+
+export const CatalogIcon = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal("builtin"), name: z.string().openapi({ example: "layers", description: "A name from the built-in icon set." }) }),
+    z.object({ kind: z.literal("image"), url: z.string().openapi({ format: "uri" }) }),
+  ])
+  .openapi("CatalogIcon");
+
+export const CatalogNodeRef = z.object({ id: Id("portland-cement"), name: LocalizedText }).openapi("CatalogNodeRef");
+
+export const CatalogNodeCard = z
   .object({
-    id: z.string().openapi({ example: "cement" }),
+    id: Id("cement"),
+    level: CatalogLevel,
     name: LocalizedText,
-    icon: z.string().openapi({ example: "layers" }),
+    icon: CatalogIcon.nullable().openapi({ description: "The node's icon, or its nearest ancestor's." }),
+    count: z.number().int().openapi({ description: "Listed products under this node (in the requested city)." }),
+    linkToId: z
+      .string()
+      .nullable()
+      .openapi({ description: "Set for a shortcut: open this node instead. Its count is the target's." }),
   })
-  .openapi("Category");
+  .openapi("CatalogNodeCard");
+
+export const CatalogNodePage = z
+  .object({
+    node: CatalogNodeCard,
+    path: z.array(CatalogNodeRef).openapi({ description: "Root first, ending with this node; pass-through levels are left out." }),
+    children: z.array(CatalogNodeCard).openapi({ description: "Non-empty children in sort order; pass-through levels show their children." }),
+  })
+  .openapi("CatalogNodePage");
+
+export const SubgroupMatch = z
+  .object({
+    id: Id("cements"),
+    name: LocalizedText,
+    path: z.array(CatalogNodeRef).openapi({ description: "Category, group (unless pass-through) and the subgroup." }),
+    fallback: z.boolean().openapi({ description: "The category's catch-all subgroup (\"Other …\")." }),
+  })
+  .openapi("SubgroupMatch");
+
+const FacetBase = { label: Id("finish"), name: LocalizedText, family: LabelFamily };
+export const Facet = z
+  .discriminatedUnion("kind", [
+    z.object({
+      ...FacetBase,
+      kind: z.literal("values"),
+      options: z.array(z.object({ value: Id("matte"), name: LocalizedText, count: z.number().int() })),
+    }),
+    z.object({ ...FacetBase, kind: z.literal("range"), min: z.number(), max: z.number(), unit: z.string().nullable().openapi({ example: "mm" }) }),
+    z.object({ ...FacetBase, kind: z.literal("boolean"), count: z.number().int() }),
+  ])
+  .openapi("Facet");
+
+export const CatalogFacets = z
+  .object({
+    facets: z.array(Facet).openapi({ description: "The filters that matter most here; each is counted without its own selection." }),
+    more: z.array(Facet),
+    price: z
+      .object({ min: Money, max: Money, unit: LocalizedText })
+      .nullable()
+      .openapi({ description: "null when the matched products are sold in different units." }),
+  })
+  .openapi("CatalogFacets");
+
+export const SpecDisplay = z
+  .object({
+    label: Id("finish"),
+    name: LocalizedText,
+    family: LabelFamily,
+    fieldType: LabelFieldType,
+    unit: z.string().nullable().openapi({ example: "mm" }),
+    values: z.array(z.object({ key: z.string(), name: LocalizedText })).optional(),
+    number: z.number().optional(),
+    boolean: z.boolean().optional(),
+    text: z.string().optional(),
+  })
+  .openapi("SpecDisplay");
+
+export const CatalogNodeParams = z.object({ nodeId: Id("cement") });
+export const CityQuery = z.object({ city: City.optional().openapi({ description: "Count only products of suppliers serving this city." }) });
 
 export const Supplier = z
   .object({
@@ -55,10 +136,13 @@ export const Product = z
   .object({
     id: Id("p-1"),
     name: LocalizedText,
-    categoryId: z.string().openapi({ example: "cement" }),
     supplierId: Id("sup-1"),
     price: Money.openapi({ example: 78, description: "Retail price per unit." }),
-    unit: LocalizedText,
+    unit: LocalizedText.openapi({ description: "The selling unit's name." }),
+    subgroupId: z.string().nullable().openapi({ example: "cements" }),
+    unitId: z.string().nullable().openapi({ example: "bag" }),
+    subgroupPath: z.array(CatalogNodeRef).openapi({ description: "Where the product's subgroup sits in the catalog; empty without a subgroup." }),
+    specs: z.array(SpecDisplay).openapi({ description: "The specs its page shows, by family." }),
     image: z
       .string()
       .nullable()
@@ -77,6 +161,9 @@ export const Product = z
 
 export const SupplierProduct = Product.extend({
   active: z.boolean().openapi({ description: "Hidden from the catalog when false." }),
+  incomplete: z.boolean().openapi({ description: "Required specs are missing: it can't be listed until they are filled in." }),
+  classNote: z.string().nullable().openapi({ description: "What the product is, in a catch-all subgroup." }),
+  catalogNotice: z.string().nullable().openapi({ description: "A note from the catalog team; cleared when its specs are saved." }),
 }).openapi("SupplierProduct");
 
 /** Which supplier a staff member acts for; required only for staff of two or more suppliers. */
@@ -88,12 +175,26 @@ const ActingSupplierId = z.string().min(1).optional().openapi({
 
 export const ActingSupplierQuery = z.object({ supplierId: ActingSupplierId });
 
+const SpecSuggestion = z
+  .object({ label: Id("material"), text: z.string().max(100).openapi({ example: "Titanium" }) })
+  .openapi("SpecSuggestion");
+
+const ProductCatalogFields = {
+  subgroupId: z.string().min(1).optional().openapi({ example: "cements", description: "Required when creating (422 `SUBGROUP_REQUIRED`)." }),
+  unitId: z.string().min(1).optional().openapi({ example: "bag", description: "Required when creating (422 `UNIT_REQUIRED`)." }),
+  specs: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .openapi({ description: "Label key to value; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs." }),
+  suggestions: z.array(SpecSuggestion).max(20).optional(),
+  classNote: z.string().max(200).nullable().optional().openapi({ description: "What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`)." }),
+};
+
 export const ProductInput = z
   .object({
     supplierId: ActingSupplierId,
-    categoryId: z.string().min(1).openapi({ example: "cement" }),
+    ...ProductCatalogFields,
     name: LocalizedText,
-    unit: LocalizedText,
     attributes: LocalizedText,
     price: Money.positive().openapi({ example: 78 }),
     stock: z.number().int().min(0).openapi({ example: 2400 }),
@@ -102,12 +203,18 @@ export const ProductInput = z
       .array(WholesaleTier)
       .default([])
       .refine((tiers) => new Set(tiers.map((t) => t.minQty)).size === tiers.length, "Duplicate minQty in wholesaleTiers"),
+    active: z.boolean().default(true).openapi({ description: "An incomplete product is saved unlisted either way." }),
   })
   .openapi("CreateProductRequest");
 
 export const UpdateProductInput = ProductInput.omit({ supplierId: true })
   .partial()
-  .extend({ active: z.boolean().optional().openapi({ description: "Hide the product from the catalog." }) })
+  .extend({
+    active: z
+      .boolean()
+      .optional()
+      .openapi({ description: "Hide the product from the catalog; listing an incomplete one answers 422 `INCOMPLETE`." }),
+  })
   .openapi("UpdateProductRequest");
 
 export const RFQItem = z

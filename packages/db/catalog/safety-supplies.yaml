@@ -1,0 +1,89 @@
+# Safety Supplies (batch 4). Head, eye, face, hearing and breathing protection, gloves, workwear and safety footwear, fall
+# protection, first aid. Smoke detectors and extinguishers are Electrical's fire safety (a shortcut).
+batch: 4
+review: [tj]
+category: { key: safety-supplies, n: [Safety Supplies, Спецодежда и средства защиты, Либоси махсус ва воситаҳои муҳофизат], icon: hard-hat }
+groups:
+  - key: head-eye-protection
+    n: ["Head, eye & face protection", "Защита головы, глаз и лица", "Муҳофизати сар, чашм ва рӯй"]
+    icon: hard-hat
+    subgroups:
+      - key: hard-hats
+        n: [Hard hats, Каски, Кулоҳҳои муҳофизатӣ]
+        labels:
+          - { label: hard-hat-kind, req: recommended, filter: true }
+          - { label: color, filter: true, values: [white, yellow, orange, red, blue, green] }
+      - key: eye-face-protection
+        n: [Safety glasses & face shields, Защитные очки и щитки, Айнакҳо ва сипарҳои муҳофизатӣ]
+        labels:
+          - { label: eye-protection-kind, req: recommended, filter: true }
+          - { label: lens-tint, req: recommended, filter: true }
+
+  - key: hearing-respiratory
+    n: [Hearing & respiratory protection, Защита слуха и органов дыхания, Муҳофизати шунавоӣ ва нафаскашӣ]
+    icon: ear
+    subgroups:
+      - key: hearing-protection
+        n: [Ear plugs & ear muffs, Беруши и наушники, Гӯшпӯшакҳо ва гӯшмонакҳо]
+        labels:
+          - { label: hearing-protection-kind, req: recommended, filter: true }
+          - { label: noise-reduction, req: recommended, filter: true }
+      - key: respiratory-protection
+        n: [Respirators & masks, Респираторы и маски, Респираторҳо ва ниқобҳо]
+        labels:
+          - { label: respirator-kind, req: recommended, filter: true }
+          - { label: respirator-class, req: recommended, filter: true }
+
+  - key: hand-protection
+    n: [Work gloves, Рабочие перчатки, Дастпӯшакҳои корӣ]
+    icon: hand
+    subgroups:
+      - key: work-gloves
+        n: [Work gloves, Рабочие перчатки, Дастпӯшакҳои корӣ]
+        pass: true
+        labels:
+          - { label: glove-kind, req: recommended, filter: true }
+          - { label: glove-size, req: recommended, filter: true }
+          - { label: season, filter: true, values: [summer, winter] }
+
+  - key: workwear-footwear
+    n: [Workwear & safety footwear, Спецодежда и спецобувь, Либос ва пойафзоли махсус]
+    icon: shirt
+    subgroups:
+      - key: workwear
+        n: [Workwear, Спецодежда, Либоси махсус]
+        labels:
+          - { label: workwear-kind, req: recommended, filter: true }
+          - { label: clothing-size, req: recommended, filter: true }
+          - { label: season, filter: true }
+          - { label: color, filter: true, values: [gray, blue, orange, yellow, green, black] }
+      - key: safety-footwear
+        n: [Safety footwear, Спецобувь, Пойафзоли махсус]
+        labels:
+          - { label: safety-footwear-kind, req: recommended, filter: true }
+          - { label: shoe-size, req: recommended, filter: true }
+          - { label: steel-toe, filter: true }
+          - { label: season, filter: true }
+
+  - key: fall-first-aid
+    n: [Fall protection & first aid, Страховка и первая помощь, Суғуртаи баландӣ ва ёрии аввалия]
+    icon: first-aid
+    subgroups:
+      - key: fall-protection
+        n: [Fall protection, Страховочные системы, Системаҳои суғуртавӣ]
+        labels:
+          - { label: fall-protection-kind, req: recommended, filter: true }
+          - { label: length }
+          - { label: load-capacity }
+      - key: first-aid
+        n: [First aid, Аптечки и первая помощь, Доруқуттиҳо ва ёрии аввалия]
+        labels:
+          - { label: first-aid-kind, req: recommended, filter: true }
+
+  - { shortcut: fire-safety, key: safety-fire-safety, n: [Fire safety, Пожарная безопасность, Бехатарии сӯхтор] }
+
+  - key: safety-supplies-other
+    n: [Other safety supplies, Другие средства защиты, Дигар воситаҳои муҳофизат]
+    icon: package
+    subgroups:
+      - { key: safety-supplies-other-all, n: [Other safety supplies, Другие средства защиты, Дигар воситаҳои муҳофизат], pass: true, fallback: true }

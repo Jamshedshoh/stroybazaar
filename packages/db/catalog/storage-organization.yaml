@@ -1,0 +1,57 @@
+# Storage & Organization (batch 5). Storage boxes, closet and wardrobe systems, garage and wall storage, laundry storage.
+# Heavy shelving is Furniture & Storage's and kitchen storage Kitchen's (shortcuts).
+batch: 5
+review: [tj]
+category: { key: storage-organization, n: [Storage & Organization, Хранение и организация, Нигоҳдорӣ ва ба тартибдарорӣ], icon: boxes }
+groups:
+  - key: storage-boxes
+    n: [Boxes & baskets, Коробки и корзины, Қуттиҳо ва сабадҳо]
+    icon: package
+    subgroups:
+      - key: storage-boxes-all
+        n: [Boxes & baskets, Коробки и корзины, Қуттиҳо ва сабадҳо]
+        pass: true
+        labels:
+          - { label: storage-box-kind, req: recommended, filter: true }
+          - { label: capacity, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pp, polymer, wood, wool, steel] }
+          - { label: color, filter: true }
+
+  - key: closet-garage
+    n: ["Closet, garage & wall storage", "Гардеробные, гараж и настенное хранение", "Либосхонаҳо, гараж ва нигоҳдории деворӣ"]
+    icon: warehouse
+    subgroups:
+      - key: closet-systems
+        n: [Closet & wardrobe systems, Гардеробные системы, Системаҳои либосхона]
+        labels:
+          - { label: closet-kind, req: recommended, filter: true }
+          - { label: width, filter: true }
+          - { label: height }
+          - { label: shelf-count, filter: true }
+          - { label: material, filter: true, values: [steel, wood, chipboard, pp] }
+      - key: garage-wall-storage
+        n: [Garage & wall storage, Хранение в гараже и на стене, Нигоҳдорӣ дар гараж ва девор]
+        labels:
+          - { label: wall-storage-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: recommended, filter: true }
+          - { label: width }
+          - { label: material, filter: true, values: [steel, wood, mdf] }
+      - key: laundry-storage
+        n: [Laundry & drying, Сушилки и бельевые корзины, Хушккунакҳо ва сабадҳои либос]
+        labels:
+          - { label: laundry-storage-kind, req: recommended, filter: true }
+          - { label: length, filter: true }
+          - { label: material, filter: true, values: [steel, aluminium, pp] }
+
+  - key: storage-links
+    n: [Shelving & kitchen storage, Стеллажи и хранение на кухне, Рафҳо ва нигоҳдорӣ дар ошхона]
+    icon: warehouse
+    subgroups:
+      - { shortcut: shelving-racking-all, key: storage-shelving, n: [Shelving units, Стеллажи, Рафҳо] }
+      - { shortcut: kitchen-storage, key: storage-kitchen, n: [Kitchen storage, Хранение на кухне, Нигоҳдорӣ дар ошхона] }
+
+  - key: storage-organization-other
+    n: [Other storage, Другие товары для хранения, Дигар молҳо барои нигоҳдорӣ]
+    icon: package
+    subgroups:
+      - { key: storage-organization-other-all, n: [Other storage, Другие товары для хранения, Дигар молҳо барои нигоҳдорӣ], pass: true, fallback: true }

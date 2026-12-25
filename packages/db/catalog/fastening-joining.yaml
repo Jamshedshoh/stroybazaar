@@ -1,0 +1,117 @@
+# Fastening & Joining (batch 3). Screws, bolts, nuts and washers, threaded rod, anchors and plugs, nails, rivets and staples.
+# The single owner of fasteners: Hardware leads here with a shortcut.
+batch: 3
+review: [tj]
+category: { key: fastening-joining, n: [Fastening & Joining, Крепёж, Маҳкамкунакҳо], icon: bolt }
+groups:
+  - key: screws
+    n: [Screws, Саморезы и шурупы, Худпечҳо ва шурупҳо]
+    icon: bolt
+    subgroups:
+      - key: screws-all
+        n: [Screws, Саморезы и шурупы, Худпечҳо ва шурупҳо]
+        pass: true
+        labels:
+          - { label: screw-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: length, req: required, filter: true }
+          - { label: head-type, filter: true }
+          - { label: drive-type, filter: true }
+          - { label: coating, filter: true, values: [galvanized, phosphated, uncoated] }
+          - { label: material, filter: true, values: [steel, stainless-steel] }
+
+  - key: bolts-nuts
+    n: ["Bolts, nuts & washers", "Болты, гайки и шайбы", "Болтҳо, гайкаҳо ва шайбаҳо"]
+    icon: cog
+    subgroups:
+      - key: bolts
+        n: [Bolts, Болты, Болтҳо]
+        labels:
+          - { label: bolt-kind, req: recommended, filter: true }
+          - { label: metric-thread, req: required, filter: true }
+          - { label: length, req: required, filter: true }
+          - { label: property-class, req: recommended, filter: true }
+          - { label: coating, filter: true, values: [galvanized, hot-dip-galvanized, uncoated] }
+          - { label: material, filter: true, values: [steel, stainless-steel] }
+          - { label: standard, values: [din-933] }
+      - key: nuts
+        n: [Nuts, Гайки, Гайкаҳо]
+        labels:
+          - { label: nut-kind, req: recommended, filter: true }
+          - { label: metric-thread, req: required, filter: true }
+          - { label: property-class, filter: true }
+          - { label: coating, filter: true, values: [galvanized, uncoated] }
+          - { label: material, filter: true, values: [steel, stainless-steel, brass] }
+          - { label: standard, values: [din-934] }
+      - key: washers
+        n: [Washers, Шайбы, Шайбаҳо]
+        labels:
+          - { label: washer-kind, req: recommended, filter: true }
+          - { label: metric-thread, req: required, filter: true }
+          - { label: coating, filter: true, values: [galvanized, uncoated] }
+          - { label: material, filter: true, values: [steel, stainless-steel, copper] }
+          - { label: standard, values: [din-125] }
+      - key: threaded-rod
+        n: [Threaded rod & studs, Шпильки резьбовые, Шпилкаҳои резбадор]
+        labels:
+          - { label: metric-thread, req: required, filter: true }
+          - { label: length, req: required, filter: true }
+          - { label: property-class, filter: true }
+          - { label: coating, filter: true, values: [galvanized, uncoated] }
+          - { label: material, filter: true, values: [steel, stainless-steel] }
+          - { label: standard, values: [din-975] }
+
+  - key: anchors-plugs
+    n: [Anchors & wall plugs, Анкеры и дюбели, Анкерҳо ва дюбелҳо]
+    icon: anchor
+    subgroups:
+      - key: wall-plugs
+        n: [Wall plugs, Дюбели, Дюбелҳо]
+        labels:
+          - { label: plug-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: length, req: required, filter: true }
+          - { label: material, values: [pp, nylon, steel] }
+          - { label: surface-compatibility, filter: true, values: [concrete, brick, drywall, wood] }
+      - key: anchors
+        n: [Anchors, Анкеры, Анкерҳо]
+        labels:
+          - { label: anchor-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: length, req: required, filter: true }
+          - { label: load-capacity }
+          - { label: coating, filter: true, values: [galvanized, uncoated] }
+          - { label: material, values: [steel, stainless-steel] }
+
+  - key: nails-rivets
+    n: ["Nails, rivets & staples", "Гвозди, заклёпки и скобы", "Мехҳо, парчинҳо ва скобаҳо"]
+    icon: hammer
+    subgroups:
+      - key: nails
+        n: [Nails, Гвозди, Мехҳо]
+        labels:
+          - { label: nail-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: length, req: required, filter: true }
+          - { label: coating, filter: true, values: [galvanized, uncoated] }
+          - { label: package-weight }
+      - key: rivets
+        n: [Rivets & rivet nuts, Заклёпки и заклёпочные гайки, Парчинҳо ва гайкаҳои парчинӣ]
+        labels:
+          - { label: rivet-kind, req: recommended, filter: true }
+          - { label: diameter, req: required, filter: true }
+          - { label: length, filter: true }
+          - { label: metric-thread, req: conditional, when: { label: rivet-kind, value: rivet-nut } }
+          - { label: material, filter: true, values: [aluminium, steel, stainless-steel] }
+      - key: staples-brads
+        n: [Staples & brads, Скобы и шпильки для степлера, Скобаҳо ва шпилкаҳои степлер]
+        labels:
+          - { label: width, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: material, values: [steel, stainless-steel] }
+
+  - key: fastening-joining-other
+    n: [Other fasteners, Другой крепёж, Дигар маҳкамкунакҳо]
+    icon: package
+    subgroups:
+      - { key: fastening-joining-other-all, n: [Other fasteners, Другой крепёж, Дигар маҳкамкунакҳо], pass: true, fallback: true }

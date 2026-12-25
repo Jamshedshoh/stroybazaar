@@ -257,17 +257,9 @@ describe("admin-api", () => {
     expect(res.body.code).toBe("SELF_DEMOTION");
   });
 
-  it("manages categories", async () => {
-    const body = { id: "insulation", name: t("Insulation"), icon: "thermometer" };
-    await http().post("/v1/categories").set(bearer(adminToken)).send(body).expect(201);
-    const dup = await http().post("/v1/categories").set(bearer(adminToken)).send(body).expect(409);
-    expect(dup.body.code).toBe("CATEGORY_EXISTS");
-    const updated = await http()
-      .patch("/v1/categories/insulation")
-      .set(bearer(adminToken))
-      .send({ sortOrder: 5 })
-      .expect(200);
-    expect(updated.body).toMatchObject({ id: "insulation", sortOrder: 5 });
+  it("has retired the flat categories: the catalog tree replaces them", async () => {
+    await http().get("/v1/categories").set(bearer(adminToken)).expect(404);
+    await http().post("/v1/categories").set(bearer(adminToken)).send({ id: "insulation" }).expect(404);
   });
 
   it("reports commissions and marketplace stats", async () => {
@@ -317,6 +309,20 @@ describe("sign-in settings", () => {
     const res = await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200);
     expect(res.body).toMatchObject({ signUpCode: false, signInCode: true, updatedBy: { id: adminId, phone: "+992900000009" } });
     expect(res.body.updatedAt).toEqual(expect.any(String));
+  });
+
+  it("admin reads and changes the catalog switch for empty branches", async () => {
+    // No settings row yet: empty branches are shown.
+    const before = await http().get("/v1/settings/catalog").set(bearer(adminToken)).expect(200);
+    expect(before.body).toEqual({ showEmptyBranches: true, updatedAt: null, updatedBy: null });
+    const saved = await http().put("/v1/settings/catalog").set(bearer(adminToken)).send({ showEmptyBranches: false }).expect(200);
+    expect(saved.body).toMatchObject({ showEmptyBranches: false, updatedBy: { id: adminId, phone: "+992900000009" } });
+    expect((await http().get("/v1/settings/catalog").set(bearer(adminToken)).expect(200)).body).toMatchObject({
+      showEmptyBranches: false,
+      updatedAt: expect.any(String),
+    });
+    await http().get("/v1/settings/catalog").set(bearer(buyerToken)).expect(403);
+    await http().put("/v1/settings/catalog").set(bearer(buyerToken)).send({ showEmptyBranches: true }).expect(403);
   });
 
   it("buyer can't read or change auth settings", async () => {

@@ -66,27 +66,27 @@ enum PaymentMethod {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  phone        String    @unique
+  id              String    @id @default(cuid())
+  phone           String    @unique
   /// When an SMS code last proved the phone (sign-up, sign-in, first password or SMS reset). Null: never proven.
   phoneVerifiedAt DateTime?
   // Optional second way to sign in: email + password, then a code emailed every time.
   // Stored lowercase; only saved after a code sent to it is confirmed.
-  email        String?   @unique
+  email           String?   @unique
   /// scrypt hash (see apps/auth-api/src/password.ts); never the password itself.
-  passwordHash String?
+  passwordHash    String?
   /// Bumped by logout, password change and reset; tokens carry it as `tv`, and older ones stop working.
-  tokenVersion Int       @default(0)
+  tokenVersion    Int       @default(0)
   /// Wrong passwords in a row; the 5th locks password sign-in until `lockedUntil`.
-  failedLogins Int       @default(0)
-  lockedUntil  DateTime?
-  name         String?
-  role         UserRole  @default(buyer)
-  language     Language  @default(ru)
+  failedLogins    Int       @default(0)
+  lockedUntil     DateTime?
+  name            String?
+  role            UserRole  @default(buyer)
+  language        Language  @default(ru)
   // Copy of the newest Login's time, so user lists can sort by it.
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   rfqs        Rfq[]
   orders      Order[]
@@ -148,6 +148,16 @@ model AuthSettings {
   updatedById String?
 }
 
+/// Catalog switches admins set in admin-app. One row (id 1); a missing row means the defaults.
+model CatalogSettings {
+  id                Int      @id @default(1)
+  /// Buyers see every category, group and subgroup, empty ones with a count of 0. Off: branches with
+  /// nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way.
+  showEmptyBranches Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+  updatedById       String?
+}
+
 model OtpCode {
   id         String     @id @default(cuid())
   /// Phone number (sms) or lowercase email address (email).
@@ -186,43 +196,211 @@ model Supplier {
   quotes   Quote[]
   orders   Order[]
   reviews  Review[]
+
+  suggestedLabelValues LabelValue[]
 }
 
-model Category {
-  // Stable slug, e.g. "cement".
-  id        String    @id
+// ---------------------------------------------------------------------------------------------
+// The catalog: Category → Group → Subgroup (a product sits in a subgroup), the labels (P1–P6) that
+// describe products of each subgroup, and the units products are sold in. Loaded from
+// packages/db/catalog by an add-only import, then owned by admins.
+
+enum CatalogLevel {
+  category
+  group
+  subgroup
+}
+
+enum LabelFamily {
+  P1
+  P2
+  P3
+  P4
+  P5
+  P6
+}
+
+enum LabelFieldType {
+  single
+  multi
+  number
+  boolean
+  text
+}
+
+enum LabelRequirement {
+  required
+  conditional
+  recommended
+  optional
+}
+
+enum LabelValueStatus {
+  approved
+  pending
+  retired
+}
+
+model CatalogNode {
+  // The stable key, e.g. "cements"; unique across the whole tree.
+  id          String        @id
+  level       CatalogLevel
+  // null for categories, the top of the tree.
+  parentId    String?
+  parent      CatalogNode?  @relation("CatalogTree", fields: [parentId], references: [id])
+  children    CatalogNode[] @relation("CatalogTree")
+  // Every ancestor's id, root first; kept in step on create and move.
+  ancestorIds String[]
   // LocalizedText { en, ru, tj }
-  name      Json
-  icon      String
-  sortOrder Int       @default(0)
-  products  Product[]
+  name        Json
+  // A built-in icon name, or "media:<id>" for a media library image; null uses the nearest ancestor's.
+  icon        String?
+  sortOrder   Int           @default(0)
+  hidden      Boolean       @default(false)
+  // A level that adds nothing: navigation and breadcrumbs skip it.
+  passThrough Boolean       @default(false)
+  showOnHome  Boolean       @default(false)
+  // The category's catch-all subgroup ("Other / not listed"): a product there carries the supplier's
+  // classNote for the catalog team.
+  fallback    Boolean       @default(false)
+  // A shortcut: this node only points at a branch elsewhere in the tree.
+  linkToId    String?
+  linkTo      CatalogNode?  @relation("CatalogShortcut", fields: [linkToId], references: [id])
+  shortcuts   CatalogNode[] @relation("CatalogShortcut")
+  // From the catalog files (can be hidden, never deleted) rather than made by an admin.
+  imported    Boolean       @default(false)
+  // Languages whose text still needs a person to check it.
+  needsReview String[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  products       Product[]
+  subgroupLabels SubgroupLabel[]
+
+  @@index([parentId])
+  @@index([level])
+}
+
+model Label {
+  id               String         @id
+  name             Json
+  description      Json?
+  family           LabelFamily
+  fieldType        LabelFieldType
+  // Metric unit of a number label, e.g. "mm".
+  unit             String?
+  allowSuggestions Boolean        @default(false)
+  imported         Boolean        @default(false)
+  needsReview      String[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  values         LabelValue[]
+  subgroupLabels SubgroupLabel[]
+}
+
+model LabelValue {
+  id                    String           @id @default(cuid())
+  labelId               String
+  label                 Label            @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  // Stored in products' specs; unique within the label.
+  key                   String
+  name                  Json
+  sortOrder             Int              @default(0)
+  status                LabelValueStatus @default(approved)
+  // A pending value a supplier suggested.
+  suggestedBySupplierId String?
+  suggestedBy           Supplier?        @relation(fields: [suggestedBySupplierId], references: [id])
+  // Set when an admin merged this value into another.
+  mergedIntoId          String?
+  imported              Boolean          @default(false)
+  needsReview           String[]
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@unique([labelId, key])
+  @@index([status])
+}
+
+/**
+ * Which labels a subgroup's products use, and how: the merge of the labels its category, group and
+ * the subgroup itself name in the catalog files.
+ */
+model SubgroupLabel {
+  subgroupId     String
+  subgroup       CatalogNode      @relation(fields: [subgroupId], references: [id], onDelete: Cascade)
+  labelId        String
+  label          Label            @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  requirement    LabelRequirement @default(optional)
+  // A conditional label is required when another label of the subgroup has this value.
+  conditionLabel String?
+  conditionValue String?
+  // The label's value keys this subgroup offers; empty means all of them.
+  values         String[]
+  filter         Boolean          @default(false)
+  shownOnPage    Boolean          @default(true)
+  sortOrder      Int              @default(0)
+
+  @@id([subgroupId, labelId])
+  @@index([labelId])
+}
+
+model SellUnit {
+  // e.g. "bag", "m2"
+  id          String    @id
+  name        Json
+  // Lower-case spellings matched when moving old free-text units in.
+  aliases     String[]
+  sortOrder   Int       @default(0)
+  hidden      Boolean   @default(false)
+  imported    Boolean   @default(false)
+  needsReview String[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
 }
 
 model Product {
-  id         String   @id @default(cuid())
-  categoryId String
-  category   Category @relation(fields: [categoryId], references: [id])
-  supplierId String
-  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  id               String       @id @default(cuid())
+  // The flat category the product had before the catalog (e.g. "cement"). The catalog import uses
+  // it to give the product a subgroup; kept for reference.
+  legacyCategoryId String?
+  subgroupId       String?
+  subgroup         CatalogNode? @relation(fields: [subgroupId], references: [id])
+  unitId           String?
+  sellUnit         SellUnit?    @relation(fields: [unitId], references: [id])
+  // The product's label values, keyed by label id: a value key, a list of value keys, a number in
+  // the label's unit, a boolean or a short text.
+  specs            Json         @default("{}")
+  // A required label is empty. Stored; recomputed whenever the product or its subgroup's labels change.
+  incomplete       Boolean      @default(false)
+  // What the product is, as the supplier wrote it when choosing a category's catch-all subgroup.
+  classNote        String?
+  // Why an admin changed this product's classification (e.g. a rejected suggestion).
+  catalogNotice    String?
+  supplierId       String
+  supplier         Supplier     @relation(fields: [supplierId], references: [id])
   // LocalizedText fields. Supplier-written text is stored as given.
-  name       Json
-  unit       Json
-  attributes Json
-  price      Decimal  @db.Decimal(12, 2)
-  stock      Int      @default(0)
-  imageUrl   String?
+  name             Json
+  // The free-text unit the product had before selling units ({ en, ru, tj }); kept for reference.
+  legacyUnit       Json?
+  attributes       Json
+  price            Decimal      @db.Decimal(12, 2)
+  stock            Int          @default(0)
+  imageUrl         String?
   // An image from media-api (a MongoDB ObjectId): the library or the supplier's uploads. Shown
   // instead of imageUrl when set; media-api clears it when the image is deleted.
-  mediaId    String?
-  active     Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  mediaId          String?
+  active           Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 
   wholesaleTiers WholesaleTier[]
   rfqItems       RfqItem[]
   orderLines     OrderLine[]
 
-  @@index([categoryId])
+  @@index([subgroupId])
+  @@index([unitId])
   @@index([supplierId])
   @@index([mediaId])
 }

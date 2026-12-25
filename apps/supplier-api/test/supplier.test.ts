@@ -6,6 +6,7 @@ import type { OpenAPI } from "openapi-types";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
+import { seedCatalog } from "./catalog-helpers";
 
 const app = createApp();
 const http = () => request(app);
@@ -23,9 +24,10 @@ let bothId: string;
 let bothToken: string;
 
 const productBody = {
-  categoryId: "cement",
+  subgroupId: "cements",
+  unitId: "bag",
+  specs: { grade: "m400" },
   name: t("Cement M400"),
-  unit: t("bag"),
   attributes: t("50 kg"),
   price: 78,
   stock: 100,
@@ -37,7 +39,7 @@ beforeEach(async () => {
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);
 
-  await prisma.category.create({ data: { id: "cement", name: t("Cement"), icon: "layers" } });
+  await seedCatalog();
   const supplierData = { location: t("Khujand"), phones: [], languages: ["ru" as const] };
   supplierId = (await prisma.supplier.create({ data: { ...supplierData, name: "Mine", status: "verified" } })).id;
   otherSupplierId = (await prisma.supplier.create({ data: { ...supplierData, name: "Other", status: "verified" } })).id;
@@ -106,7 +108,7 @@ describe("supplier-api", () => {
     await http().get("/v1/me").expect(401);
     expect((await http().get("/v1/me").set(bearer(buyerToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
     expect((await http().get("/v1/products").set(bearer(unlinkedToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
-    expect((await http().get("/v1/categories").set(bearer(buyerToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
+    expect((await http().get("/v1/units").set(bearer(buyerToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
 
     const me = await http().get("/v1/me").set(bearer(staffToken)).expect(200);
     expect(me.body).toMatchObject({ user: { phone: "+992900000001", email: null }, supplier: { id: supplierId, status: "verified" } });
@@ -138,9 +140,9 @@ describe("supplier-api", () => {
     const badCategory = await http()
       .post("/v1/products")
       .set(bearer(staffToken))
-      .send({ ...productBody, categoryId: "nope" })
+      .send({ ...productBody, subgroupId: "nope" })
       .expect(422);
-    expect(badCategory.body.code).toBe("UNKNOWN_CATEGORY");
+    expect(badCategory.body.code).toBe("UNKNOWN_SUBGROUP");
   });
 
   it("quotes on requests without seeing other suppliers' quotes", async () => {

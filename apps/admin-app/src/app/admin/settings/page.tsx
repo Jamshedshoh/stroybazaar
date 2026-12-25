@@ -1,7 +1,7 @@
 import { Alert, Card, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
-import { saveAuthSettings } from "@/lib/actions";
+import { saveAuthSettings, saveCatalogSettings } from "@/lib/actions";
 import { admin, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
@@ -10,7 +10,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SettingsPage() {
-  const [{ t, dateTime }, settings] = await Promise.all([getI18n(), unwrap((await admin()).GET("/settings/auth"))]);
+  const api = await admin();
+  const [{ t, dateTime }, settings, catalog] = await Promise.all([getI18n(), unwrap(api.GET("/settings/auth")), unwrap(api.GET("/settings/catalog"))]);
+  const changed = (s: { updatedAt: string | null; updatedBy: { name: string | null; phone: string } | null }) =>
+    s.updatedAt && s.updatedBy && (
+      <p className="mt-4 text-xs text-stone-500">{t("settings.updated", { when: dateTime(s.updatedAt), who: s.updatedBy.name ?? s.updatedBy.phone })}</p>
+    );
   const switches = [
     { name: "signUpCode", label: t("settings.signUpCode"), hint: t("settings.signUpCodeHint"), checked: settings.signUpCode },
     { name: "signInCode", label: t("settings.signInCode"), hint: t("settings.signInCodeHint"), checked: settings.signInCode },
@@ -22,6 +27,7 @@ export default async function SettingsPage() {
     <div className="max-w-2xl space-y-6">
       <PageHeader title={t("settings.title")} />
       <Card className="p-6">
+        <h2 className="mb-1 text-lg font-semibold">{t("settings.signIn")}</h2>
         <p className="mb-5 text-sm text-stone-600">{t("settings.intro")}</p>
         <ActionForm action={saveAuthSettings} className="space-y-5">
           {switches.map((s) => (
@@ -37,11 +43,22 @@ export default async function SettingsPage() {
           {settings.smsDelivery === "log" && <Alert tone="warning">{t("settings.smsLog")}</Alert>}
           <SubmitButton>{t("common.save")}</SubmitButton>
         </ActionForm>
-        {settings.updatedAt && settings.updatedBy && (
-          <p className="mt-4 text-xs text-stone-500">
-            {t("settings.updated", { when: dateTime(settings.updatedAt), who: settings.updatedBy.name ?? settings.updatedBy.phone })}
-          </p>
-        )}
+        {changed(settings)}
+      </Card>
+      <Card className="p-6">
+        <h2 className="mb-1 text-lg font-semibold">{t("settings.catalog")}</h2>
+        <p className="mb-5 text-sm text-stone-600">{t("settings.catalogIntro")}</p>
+        <ActionForm action={saveCatalogSettings} className="space-y-5">
+          <label className="flex gap-3">
+            <input type="checkbox" name="showEmptyBranches" defaultChecked={catalog.showEmptyBranches} className="mt-1 h-4 w-4 accent-stone-900" />
+            <span>
+              <span className="block font-medium">{t("settings.showEmpty")}</span>
+              <span className="block text-sm text-stone-600">{t("settings.showEmptyHint")}</span>
+            </span>
+          </label>
+          <SubmitButton>{t("common.save")}</SubmitButton>
+        </ActionForm>
+        {changed(catalog)}
       </Card>
     </div>
   );

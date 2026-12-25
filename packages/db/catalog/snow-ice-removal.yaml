@@ -1,0 +1,47 @@
+# Snow & Ice Removal (batch 5). Snow shovels and pushers, snow blowers, ice choppers and de-icers. Winters in the mountain
+# regions make it a real need.
+batch: 5
+review: [tj]
+category: { key: snow-ice-removal, n: [Snow & Ice Removal, Уборка снега и льда, Тоза кардани барф ва ях], icon: snowflake }
+groups:
+  - key: snow-tools
+    n: [Snow shovels & ice tools, Лопаты для снега и ледорубы, Белҳои барф ва яхшиканҳо]
+    icon: shovel
+    subgroups:
+      - key: snow-tools-all
+        n: [Snow shovels & ice tools, Лопаты для снега и ледорубы, Белҳои барф ва яхшиканҳо]
+        pass: true
+        labels:
+          - { label: snow-tool-kind, req: recommended, filter: true }
+          - { label: working-width, req: recommended, filter: true }
+          - { label: material, filter: true, values: [pp, aluminium, steel] }
+
+  - key: snow-machines
+    n: [Snow blowers, Снегоуборщики, Барфтозакунакҳо]
+    icon: snowflake
+    subgroups:
+      - key: snow-blowers
+        n: [Snow blowers, Снегоуборщики, Барфтозакунакҳо]
+        pass: true
+        labels:
+          - { label: working-width, req: required, filter: true }
+          - { label: power-source, req: recommended, filter: true, values: [corded, cordless, petrol] }
+          - { label: power }
+          - { label: starter-type, filter: true }
+
+  - key: de-icing
+    n: [De-icers & anti-slip, Противогололёдные средства, Воситаҳои зидди ях]
+    icon: snowflake
+    subgroups:
+      - key: de-icers
+        n: [De-icers & grit, Противогололёдные реагенты и песок, Реагентҳои зидди ях ва рег]
+        pass: true
+        labels:
+          - { label: de-icer-kind, req: recommended, filter: true }
+          - { label: package-weight, req: recommended, filter: true }
+
+  - key: snow-ice-removal-other
+    n: [Other snow & ice goods, Другие товары для уборки снега, Дигар молҳо барои барфтозакунӣ]
+    icon: package
+    subgroups:
+      - { key: snow-ice-removal-other-all, n: [Other snow & ice goods, Другие товары для уборки снега, Дигар молҳо барои барфтозакунӣ], pass: true, fallback: true }

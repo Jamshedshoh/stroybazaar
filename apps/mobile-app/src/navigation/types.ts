@@ -1,7 +1,6 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { CategoryId } from '@/types';
 
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
@@ -17,7 +16,8 @@ export type RootStackParamList = {
 
 export type TabParamList = {
   Home: undefined;
-  Catalog: { categoryId?: CategoryId } | undefined;
+  /** A catalog level (the categories when none) and its spec filters, as the website's links carry them. */
+  Catalog: { nodeId?: string; filters?: string } | undefined;
   RFQ: undefined;
   Orders: undefined;
   Profile: undefined;

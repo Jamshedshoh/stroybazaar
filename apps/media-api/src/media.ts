@@ -78,10 +78,12 @@ export async function updateMedia(doc: MediaDoc, set: Partial<Omit<MediaDoc, "_i
   return updated;
 }
 
-/** Takes the image off products (in Postgres), then deletes its document and its file. */
+/** Takes the image off products and catalog icons (in Postgres), then deletes its document and its file. */
 export async function deleteMedia(doc: MediaDoc) {
   const id = doc._id.toHexString();
   await prisma.product.updateMany({ where: { mediaId: id }, data: { mediaId: null } });
+  // A node without an icon shows its parent's.
+  await prisma.catalogNode.updateMany({ where: { icon: `media:${id}` }, data: { icon: null } });
   const store = await mediaStore();
   await store.media.deleteOne({ _id: doc._id });
   await store.files.delete(doc._id).catch(() => undefined);

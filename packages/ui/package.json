@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@stroybazaar/api-client": "workspace:*",
-    "@stroybazaar/shared": "workspace:*"
+    "@stroybazaar/shared": "workspace:*",
+    "lucide-react": "^1.74.0"
   },
   "peerDependencies": {
     "next": ">=16",

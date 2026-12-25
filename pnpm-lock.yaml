@@ -26,9 +26,15 @@ importers:
       '@stroybazaar/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@stroybazaar/media-store':
+        specifier: workspace:*
+        version: link:../../packages/media-store
       '@stroybazaar/server':
         specifier: workspace:*
         version: link:../../packages/server
+      '@stroybazaar/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       cors:
         specifier: ^2.8.5
         version: 2.8.6
@@ -154,6 +160,9 @@ importers:
       '@stroybazaar/server':
         specifier: workspace:*
         version: link:../../packages/server
+      '@stroybazaar/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       cors:
         specifier: ^2.8.5
         version: 2.8.6
@@ -744,6 +753,9 @@ importers:
 
   packages/api-client:
     dependencies:
+      '@stroybazaar/shared':
+        specifier: workspace:*
+        version: link:../shared
       openapi-fetch:
         specifier: ^0.17.0
         version: 0.17.0
@@ -766,6 +778,15 @@ importers:
       '@prisma/client':
         specifier: ^6.18.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      '@stroybazaar/shared':
+        specifier: workspace:*
+        version: link:../shared
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.1.12
+        version: 4.6.7
     devDependencies:
       '@stroybazaar/tsconfig':
         specifier: workspace:*
@@ -807,6 +828,9 @@ importers:
       '@stroybazaar/db':
         specifier: workspace:*
         version: link:../db
+      '@stroybazaar/shared':
+        specifier: workspace:*
+        version: link:../shared
       express:
         specifier: ^5.1.0
         version: 5.3.0
@@ -853,6 +877,9 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/tsconfig: {}
 
@@ -864,6 +891,9 @@ importers:
       '@stroybazaar/shared':
         specifier: workspace:*
         version: link:../shared
+      lucide-react:
+        specifier: ^1.74.0
+        version: 1.74.0(@types/react@19.3.0)(react@19.3.1)
     devDependencies:
       '@stroybazaar/tsconfig':
         specifier: workspace:*

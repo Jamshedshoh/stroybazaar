@@ -5,7 +5,7 @@ import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } fr
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FilterChips } from '@/components/Status';
 import { Badge, EmptyState, ErrorState, LoadingState } from '@/components/ui';
-import { useCategories, useProducts } from '@/hooks/useProducts';
+import { useProducts, useSubgroup } from '@/hooks/useProducts';
 import { useRefresh } from '@/hooks/useRefresh';
 import { useT } from '@/i18n';
 import type { Nav } from '@/navigation/types';
@@ -19,7 +19,6 @@ export default function ProductsScreen() {
   const navigation = useNavigation<Nav>();
   const [visibility, setVisibility] = useState<Visibility | undefined>();
   const products = useProducts(visibility === undefined ? undefined : visibility === 'true');
-  const categories = useCategories();
   const refresh = useRefresh(products.refetch);
 
   useLayoutEffect(() => {
@@ -31,11 +30,6 @@ export default function ProductsScreen() {
       ),
     });
   }, [navigation, t]);
-
-  const categoryName = (id: string) => {
-    const category = categories.data?.find((c) => c.id === id);
-    return category ? text(category.name) : '';
-  };
 
   return (
     <View style={styles.root}>
@@ -65,14 +59,17 @@ export default function ProductsScreen() {
               onAction={() => navigation.navigate('ProductForm', {})}
             />
           }
-          renderItem={({ item }) => <ProductRow product={item} category={categoryName(item.categoryId)} onPress={() => navigation.navigate('ProductForm', { productId: item.id })} />}
+          renderItem={({ item }) => <ProductRow product={item} onPress={() => navigation.navigate('ProductForm', { productId: item.id })} />}
         />
       )}
     </View>
   );
 
-  function ProductRow({ product, category, onPress }: { product: SupplierApi['Product']; category: string; onPress: () => void }) {
+  function ProductRow({ product, onPress }: { product: SupplierApi['Product']; onPress: () => void }) {
     const url = product.media?.url ?? product.image;
+    // One request per subgroup, shared by every row in it.
+    const subgroup = useSubgroup(product.subgroupId);
+    const kind = product.subgroupId ? (subgroup.data ? text(subgroup.data.name) : '') : t('products.noSubgroup');
     return (
       <Pressable style={styles.row} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${t('products.edit')}: ${text(product.name)}`}>
         {url ? (
@@ -87,14 +84,16 @@ export default function ProductsScreen() {
             {text(product.name)}
           </Text>
           <Text style={styles.meta}>
-            {category ? `${category} · ` : ''}
+            {kind ? `${kind} · ` : ''}
             {money(product.price)} / {text(product.unit)}
           </Text>
           <View style={styles.badges}>
             <Text style={styles.stock}>
               {t('field.stock')}: {number(product.stock)}
             </Text>
-            {!product.active ? <Badge label={t('products.hidden')} tone="neutral" /> : null}
+            {!product.active ? <Badge label={t(product.incomplete ? 'products.draft' : 'products.hidden')} tone="neutral" /> : null}
+            {product.active && product.incomplete ? <Badge label={t('products.incomplete')} tone="primary" /> : null}
+            {product.catalogNotice ? <Badge label={t('products.hasNotice')} tone="info" /> : null}
             {product.active && product.stock === 0 ? <Badge label={t('products.outOfStock')} tone="primary" /> : null}
           </View>
         </View>

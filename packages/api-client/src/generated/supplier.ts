@@ -141,49 +141,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Platform categories to list products under */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
-                    "x-supplier-id"?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Category"][];
-                    };
-                };
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                409: components["responses"]["Conflict"];
-                500: components["responses"]["ServerError"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/products": {
         parameters: {
             query?: never;
@@ -354,6 +311,195 @@ export interface paths {
                 500: components["responses"]["ServerError"];
             };
         };
+        trace?: never;
+    };
+    "/catalog/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse the catalog to the subgroup a product belongs in
+         * @description The children of `parentId` (the categories without it), in sort order: every level as it is, empty ones included, hidden ones left out. A shortcut answers with the id and level of the node it points at, under its own name. Pick a subgroup; open a category or group.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    parentId?: string;
+                };
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierCatalogNode"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/subgroups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find subgroups by their words
+         * @description Every word must be found, in any order, language and letter case: in the subgroup's name, its group's or category's, or the name of a kind it offers. Subgroups named by every word come first. Hidden subgroups are not offered.
+         */
+        get: {
+            parameters: {
+                query: {
+                    search: string;
+                };
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, at most 20. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SubgroupMatch"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/subgroups/{subgroupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a subgroup with the fields its products are described by */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    subgroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierSubgroup"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the units products are sold in */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, in sort order. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SellUnit"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/rfqs": {
@@ -790,26 +936,34 @@ export interface components {
                 allTime: number;
             };
         };
-        Category: {
-            /** @example cement */
-            id: string;
-            name: components["schemas"]["LocalizedText"];
-            /** @example layers */
-            icon: string;
-        };
         Product: {
             /** @example p-1 */
             id: string;
             name: components["schemas"]["LocalizedText"];
-            /** @example cement */
-            categoryId: string;
             /**
              * Format: float
              * @description Retail price per unit.
              * @example 78
              */
             price: number;
-            unit: components["schemas"]["LocalizedText"];
+            unit: components["schemas"]["LocalizedText"] & unknown;
+            /**
+             * @description null for older products listed before the catalog.
+             * @example cements
+             */
+            subgroupId: string | null;
+            /** @example bag */
+            unitId: string | null;
+            /** @description Label key to value key(s), number, yes/no or text. */
+            specs: {
+                [key: string]: components["schemas"]["SpecValue"];
+            };
+            /** @description Required specs are missing: it can't be listed until they are filled in. */
+            incomplete: boolean;
+            /** @description What the product is, in a catch-all subgroup. */
+            classNote: string | null;
+            /** @description A note from the catalog team about this product's specs; cleared when you save its specs. */
+            catalogNotice: string | null;
             /**
              * Format: uri
              * @description A link to an image elsewhere. `media` is shown instead when set.
@@ -833,6 +987,7 @@ export interface components {
              */
             updatedAt: string;
         };
+        SpecValue: string | string[] | number | boolean;
         /** @description An image from the media library or your uploads (media-api). */
         ProductMedia: {
             id: string;
@@ -840,7 +995,7 @@ export interface components {
             kind: "library" | "upload";
             /** Format: uri */
             url: string;
-            caption: components["schemas"]["LocalizedText"] & unknown;
+            caption: components["schemas"]["LocalizedText"] | null;
             /**
              * @description Buyers see the caption once approved.
              * @enum {string}
@@ -861,10 +1016,31 @@ export interface components {
             pricePerUnit: number;
         };
         CreateProductRequest: {
-            /** @example cement */
-            categoryId: string;
+            /**
+             * @description Required when creating (422 `SUBGROUP_REQUIRED`). Changing it without sending specs keeps the values the new subgroup also uses and drops the rest.
+             * @example cements
+             */
+            subgroupId?: string;
+            /**
+             * @description Required when creating (422 `UNIT_REQUIRED`); see `GET /units`.
+             * @example bag
+             */
+            unitId?: string;
+            /**
+             * @description Label key to value: a value key (or a list of them), a number ("12,5" is read as 12.5), true/false or text. Empty values are dropped; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs.
+             * @example {
+             *       "grade": "m400",
+             *       "weight": 50
+             *     }
+             */
+            specs?: {
+                [key: string]: unknown;
+            };
+            /** @description Each becomes a value waiting for review (or the listed value with that name) and is put in `specs`. */
+            suggestions?: components["schemas"]["SpecSuggestion"][];
+            /** @description What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`). */
+            classNote?: string | null;
             name: components["schemas"]["LocalizedText"];
-            unit: components["schemas"]["LocalizedText"];
             attributes: components["schemas"]["LocalizedText"];
             /**
              * Format: float
@@ -881,16 +1057,47 @@ export interface components {
             /** @default [] */
             wholesaleTiers: components["schemas"]["WholesaleTier"][];
             /**
-             * @description Set to false to save without listing it yet.
+             * @description Set to false to save without listing it yet. An incomplete product is saved unlisted either way.
              * @default true
              */
             active: boolean;
         };
+        SpecSuggestion: {
+            /** @example material */
+            label: string;
+            /**
+             * @description A value that isn't in the list, for a label that allows suggestions.
+             * @example Titanium
+             */
+            text: string;
+        };
+        /** @description Send only the fields to change. A body without subgroupId, unitId, specs, suggestions or classNote runs no catalog checks; one with them is checked against the stored values it doesn't send. */
         UpdateProductRequest: {
-            /** @example cement */
-            categoryId?: string;
+            /**
+             * @description Required when creating (422 `SUBGROUP_REQUIRED`). Changing it without sending specs keeps the values the new subgroup also uses and drops the rest.
+             * @example cements
+             */
+            subgroupId?: string;
+            /**
+             * @description Required when creating (422 `UNIT_REQUIRED`); see `GET /units`.
+             * @example bag
+             */
+            unitId?: string;
+            /**
+             * @description Label key to value: a value key (or a list of them), a number ("12,5" is read as 12.5), true/false or text. Empty values are dropped; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs.
+             * @example {
+             *       "grade": "m400",
+             *       "weight": 50
+             *     }
+             */
+            specs?: {
+                [key: string]: unknown;
+            };
+            /** @description Each becomes a value waiting for review (or the listed value with that name) and is put in `specs`. */
+            suggestions?: components["schemas"]["SpecSuggestion"][];
+            /** @description What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`). */
+            classNote?: string | null;
             name?: components["schemas"]["LocalizedText"];
-            unit?: components["schemas"]["LocalizedText"];
             attributes?: components["schemas"]["LocalizedText"];
             /**
              * Format: float
@@ -906,7 +1113,86 @@ export interface components {
             mediaId?: string | null;
             /** @description Replaces all tiers when sent. */
             wholesaleTiers?: components["schemas"]["WholesaleTier"][];
+            /** @description Listing an incomplete product answers 422 `INCOMPLETE` with `details.missing`. */
             active?: boolean;
+        };
+        SupplierCatalogNode: {
+            /** @example cement */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            /**
+             * @description A subgroup is picked; a category or group is opened.
+             * @enum {string}
+             */
+            level: "category" | "group" | "subgroup";
+            /** @description The category's catch-all subgroup ("Other …"): it needs a `classNote`. */
+            fallback: boolean;
+        };
+        SubgroupMatch: {
+            /** @example cements */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            /** @description Category first, ending with the subgroup; pass-through levels are left out. */
+            path: components["schemas"]["CatalogNodeRef"][];
+            /** @description The category's catch-all subgroup ("Other …"): it needs a `classNote`. */
+            fallback: boolean;
+        };
+        CatalogNodeRef: {
+            /** @example cements */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+        };
+        SupplierSubgroup: components["schemas"]["SubgroupMatch"] & {
+            /** @description The fields, in the order the form shows them. */
+            labels: components["schemas"]["SupplierSubgroupField"][];
+        };
+        SupplierSubgroupField: {
+            /** @example material */
+            key: string;
+            name: components["schemas"]["LocalizedText"];
+            description: components["schemas"]["LocalizedText"] | null;
+            /** @enum {string} */
+            family: "P1" | "P2" | "P3" | "P4" | "P5" | "P6";
+            /** @enum {string} */
+            fieldType: "single" | "multi" | "number" | "boolean" | "text";
+            /**
+             * @description For numbers.
+             * @example mm
+             */
+            unit: string | null;
+            /** @enum {string} */
+            requirement: "required" | "conditional" | "recommended" | "optional";
+            /** @description For a conditional label: it is required when this label has this value. */
+            condition: {
+                label: string;
+                value: string;
+            } | null;
+            /** @description The choices: approved values, then your own suggestions waiting for review. */
+            values: {
+                /** @example steel */
+                key: string;
+                name: components["schemas"]["LocalizedText"];
+                /** @enum {string} */
+                status: "approved" | "pending";
+            }[];
+            /** @description Whether you may suggest a value that isn't listed. */
+            allowSuggestions: boolean;
+            /** @description Buyers filter by it. */
+            filter: boolean;
+            shownOnPage: boolean;
+            sortOrder: number;
+        };
+        SellUnit: {
+            /** @example bag */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            /**
+             * @example [
+             *       "bag",
+             *       "мешок"
+             *     ]
+             */
+            aliases: string[];
         };
         RFQ: {
             /** @example rfq-1 */

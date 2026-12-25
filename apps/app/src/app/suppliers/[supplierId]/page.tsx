@@ -6,6 +6,7 @@ import { ProductCard } from "@/components/product-card";
 import { Stars, SupplierBadge } from "@/components/supplier";
 import { Card, EmptyState } from "@stroybazaar/ui";
 import { api, unwrap } from "@/lib/api";
+import { iconMap, iconOf } from "@/lib/catalog";
 import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
@@ -30,11 +31,12 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
     getI18n(),
     unwrap(client.GET("/products", { params: { query: { supplierId } } })),
     unwrap(client.GET("/suppliers/{supplierId}/reviews", { params: { path: { supplierId } } })),
-    unwrap(client.GET("/categories")),
+    unwrap(client.GET("/catalog/nodes")),
     getCityLabel(),
   ]);
   const { t, text, date } = i18n;
-  const icons = new Map(categories.map((c) => [c.id, c.icon]));
+  // A product's category gives it an icon when it has no image.
+  const icons = iconMap(categories);
 
   return (
     <div className="space-y-10">
@@ -68,7 +70,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} categoryIcon={icons.get(product.categoryId)} i18n={i18n} />
+              <ProductCard key={product.id} product={product} icon={iconOf(product, icons)} i18n={i18n} />
             ))}
           </div>
         )}
