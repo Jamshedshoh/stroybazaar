@@ -1,0 +1,140 @@
+# Lumber & Composites (batch 1). The old Timber category; its id (`timber`) is kept so old links work.
+batch: 1
+department: home-improvement
+review: [tj]
+category: { key: timber, n: [Lumber & Composites, Пиломатериалы и древесные плиты, Тахтаҳо ва плитаҳои чӯбӣ], icon: tree-pine }
+groups:
+  - key: sawn-timber
+    n: [Sawn timber, Пиломатериалы, Тахтаҳои арракашида]
+    icon: trees
+    labels:
+      - { label: wood-species, req: required, filter: true }
+      - { label: lumber-grade, req: recommended, filter: true }
+      - { label: moisture-content, req: recommended, filter: true }
+      - { label: wood-treatment, filter: true }
+      - { label: piece-length, req: recommended, filter: true }
+      - { label: standard, req: recommended, values: [gost-8486] }
+    subgroups:
+      - key: boards-beams
+        n: [Boards & beams, Доски и брус, Тахта ва брус]
+        labels:
+          - { label: thickness, req: required, filter: true }
+          - { label: width, req: required, filter: true }
+        types:
+          - { key: edged-board, n: [Edged board, Доска обрезная, Тахтаи канордор] }
+          - { key: unedged-board, n: [Unedged board, Доска необрезная, Тахтаи беканор] }
+          - { key: timber-beam, n: [Timber beam, Брус, Брус (чӯби чорқирра)] }
+          - { key: batten, n: [Batten, Брусок, Брусок] }
+      - key: planed-timber
+        n: [Planed timber & profiles, Строганые изделия, Маҳсулоти рандашуда]
+        labels:
+          - { label: thickness, req: required, filter: true }
+          - { label: width, req: required, filter: true }
+          - { label: installation-location, filter: true, values: [indoor, outdoor, both] }
+        types:
+          - key: tongue-groove-board
+            n: [Tongue-and-groove board, Доска шпунтованная, Тахтаи паздор]
+            labels:
+              - { label: application, filter: true, values: [floor, wall, ceiling] }
+          - key: wood-lining
+            n: [Wood lining (clapboard), Вагонка, Вагонка]
+            labels:
+              - { label: application, filter: true, values: [wall, ceiling, facade] }
+          - key: block-house
+            n: [Block house, Блок-хаус, Блок-хаус]
+            labels:
+              - { label: application, filter: true, values: [wall, facade] }
+          - key: wood-moulding
+            n: [Wooden mouldings, Погонаж (наличники и уголки), Погонаж]
+            labels:
+              - { label: lumber-grade, page: false }
+              - { label: moisture-content, page: false }
+              - { label: standard, page: false }
+      - key: round-timber
+        n: [Round timber, Круглый лес, Чӯби мудаввар]
+        types:
+          - key: log
+            n: [Log, Бревно, Ғӯла]
+            labels:
+              - { label: diameter, req: required, filter: true }
+              - { label: lumber-grade, page: false }
+
+  - key: wood-panels
+    n: [Wood-based panels, Листовые древесные материалы, Плитаҳои чӯбӣ]
+    icon: layers
+    subgroups:
+      - key: wood-panels-all
+        n: [Wood-based panels, Листовые древесные материалы, Плитаҳои чӯбӣ]
+        pass: true
+        labels:
+          - { label: thickness, req: required, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: width, req: recommended }
+          - { label: moisture-resistant, filter: true }
+          - { label: emission-class, filter: true }
+        types:
+          - key: plywood
+            n: [Plywood, Фанера, Фанер]
+            labels:
+              - { label: plywood-grade, req: recommended, filter: true }
+              - { label: wood-species, req: recommended, filter: true, values: [birch, pine, spruce, poplar] }
+              - { label: standard, req: recommended, values: [gost-3916] }
+          - key: osb
+            n: [OSB board, Плита OSB, Плитаи OSB]
+            labels:
+              - { label: osb-class, req: required, filter: true }
+              - { label: standard, req: recommended, values: [en-300] }
+          - key: chipboard
+            n: [Chipboard, ДСП, ДСП]
+            labels:
+              - { label: standard, req: recommended, values: [gost-10632] }
+          - key: laminated-chipboard
+            n: [Laminated chipboard, ЛДСП, ЛДСП]
+            labels:
+              - { label: color, req: recommended, filter: true }
+              - { label: finish, filter: true, values: [matte, glossy, textured] }
+              - { label: standard, req: recommended, values: [gost-10632] }
+          - key: mdf-board
+            n: [MDF board, Плита МДФ, Плитаи МДФ]
+            labels:
+              - { label: standard, req: recommended, values: [gost-32274] }
+          - key: hardboard
+            n: [Hardboard, ДВП (оргалит), ДВП (оргалит)]
+            labels:
+              - { label: standard, req: recommended, values: [gost-4598] }
+          - key: cement-particle-board
+            n: [Cement-bonded particle board, ЦСП, ЦСП]
+            labels:
+              - { label: moisture-resistant, page: false }
+              - { label: emission-class, page: false }
+              - { label: standard, req: recommended, values: [gost-26816] }
+
+  - key: decking-composites
+    n: [Decking & composites, Террасная доска и ДПК, Тахтаи террасӣ ва ДПК]
+    icon: fence
+    subgroups:
+      - key: decking-composites-all
+        n: [Decking & composites, Террасная доска и ДПК, Тахтаи террасӣ ва ДПК]
+        pass: true
+        labels:
+          - { label: thickness, req: required, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: piece-length, req: recommended, filter: true }
+          - { label: color, req: recommended, filter: true }
+        types:
+          - { key: composite-decking, n: [Composite decking (WPC), Террасная доска ДПК, Тахтаи террасии ДПК] }
+          - key: wood-decking
+            n: [Wood decking, Террасная доска из дерева, Тахтаи террасии чӯбӣ]
+            labels:
+              - { label: wood-species, req: required, filter: true }
+              - { label: wood-treatment, filter: true }
+
+  - key: timber-other
+    n: [Other lumber & panels, Другие пиломатериалы и плиты, Дигар тахтаҳо ва плитаҳо]
+    icon: package
+    subgroups:
+      - key: timber-other-all
+        n: [Other lumber & panels, Другие пиломатериалы и плиты, Дигар тахтаҳо ва плитаҳо]
+        pass: true
+        types:
+          - { key: other-timber-product, n: [Other lumber product, Другой пиломатериал, Дигар маҳсулоти чӯбӣ], fallback: true }

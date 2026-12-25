@@ -134,6 +134,27 @@ labels:
       - { key: base, n: [Base coat, Стартовая, Ибтидоӣ] }
       - { key: finish, n: [Finishing coat, Финишная, Ниҳоӣ] }
       - { key: universal, n: [Universal, Универсальная, Универсалӣ] }
+  - key: plywood-grade
+    family: P1
+    type: single
+    n: [Plywood grade, Сорт фанеры, Навъи фанер]
+    description: ["Face and back veneer grades as GOST 3916 names them.", "Сорт лицевого и оборотного слоя по ГОСТ 3916.", "Навъи қабати рӯ ва пушт тибқи ГОСТ 3916."]
+    values:
+      - { key: 1-2, n: [I/II, I/II, I/II] }
+      - { key: 2-2, n: [II/II, II/II, II/II] }
+      - { key: 2-3, n: [II/III, II/III, II/III] }
+      - { key: 2-4, n: [II/IV, II/IV, II/IV] }
+      - { key: 3-3, n: [III/III, III/III, III/III] }
+      - { key: 3-4, n: [III/IV, III/IV, III/IV] }
+      - { key: 4-4, n: [IV/IV, IV/IV, IV/IV] }
+  - key: osb-class
+    family: P1
+    type: single
+    n: [OSB class (EN 300), Класс OSB (EN 300), Синфи OSB (EN 300)]
+    values:
+      - { key: osb-2, n: [OSB/2 (dry conditions), OSB-2 (сухие условия), OSB-2 (шароити хушк)] }
+      - { key: osb-3, n: [OSB/3 (humid conditions), OSB-3 (влажные условия), OSB-3 (шароити намнок)] }
+      - { key: osb-4, n: [OSB/4 (heavy-duty humid), OSB-4 (повышенная нагрузка), OSB-4 (сарбории баланд)] }
   - key: tile-shape
     family: P1
     type: single
@@ -231,6 +252,12 @@ labels:
       - { key: fibreglass, n: [Fibreglass, Стеклопластик, Шишапластик] }
       - { key: polymer, n: [Polymer, Полимер, Полимер] }
       - { key: paper, n: [Paper, Бумага, Коғаз] }
+      - { key: wool, n: [Wool, Шерсть, Пашм] }
+      - { key: nylon, n: [Nylon (polyamide), Полиамид, Нейлон (полиамид)] }
+      - { key: polyester, n: [Polyester, Полиэстер, Полиэстер] }
+      - { key: cork, n: [Cork, Пробка, Пӯкак] }
+      - { key: foam, n: [Foam rubber, Поролон, Поролон] }
+      - { key: natural-bristle, n: [Natural bristle, Натуральная щетина, Мӯйи табиӣ] }
   - key: material-grade
     family: P2
     type: single
@@ -562,6 +589,38 @@ labels:
       - { key: ac4, n: [AC4, AC4, AC4] }
       - { key: ac5, n: [AC5, AC5, AC5] }
       - { key: ac6, n: [AC6, AC6, AC6] }
+  - key: use-class
+    family: P4
+    type: single
+    n: [Use class, Класс эксплуатации, Синфи истифода]
+    description: ["Use class of laminate or resilient flooring (EN 13329, ISO 10874): 2x homes, 3x commercial.", "Класс эксплуатации ламината или линолеума (EN 13329, ISO 10874): 2x — жилые, 3x — коммерческие помещения.", "Синфи истифодаи ламинат ё линолеум (EN 13329, ISO 10874): 2x — истиқоматӣ, 3x — тиҷоратӣ."]
+    values:
+      - { key: "21", n: [Class 21, 21 класс, Синфи 21] }
+      - { key: "22", n: [Class 22, 22 класс, Синфи 22] }
+      - { key: "23", n: [Class 23, 23 класс, Синфи 23] }
+      - { key: "31", n: [Class 31, 31 класс, Синфи 31] }
+      - { key: "32", n: [Class 32, 32 класс, Синфи 32] }
+      - { key: "33", n: [Class 33, 33 класс, Синфи 33] }
+      - { key: "34", n: [Class 34, 34 класс, Синфи 34] }
+  - key: wet-scrub-class
+    family: P4
+    type: single
+    n: [Wet scrub resistance (EN 13300), Стойкость к мокрому истиранию (EN 13300), Тобоварӣ ба шустушӯи намнок (EN 13300)]
+    description: ["Class 1 is the most washable.", "Класс 1 — самая стойкая к мытью.", "Синфи 1 — ба шустушӯ аз ҳама тобовартар."]
+    values:
+      - { key: class-1, n: [Class 1, Класс 1, Синфи 1] }
+      - { key: class-2, n: [Class 2, Класс 2, Синфи 2] }
+      - { key: class-3, n: [Class 3, Класс 3, Синфи 3] }
+      - { key: class-4, n: [Class 4, Класс 4, Синфи 4] }
+      - { key: class-5, n: [Class 5, Класс 5, Синфи 5] }
+  - key: emission-class
+    family: P4
+    type: single
+    n: [Formaldehyde emission class, Класс эмиссии формальдегида, Синфи хориҷшавии формалдеҳид]
+    values:
+      - { key: e0-5, n: [E0.5, "E0,5", "E0,5"] }
+      - { key: e1, n: [E1, E1, E1] }
+      - { key: e2, n: [E2, E2, E2] }
   - { key: underfloor-heating, family: P4, type: boolean, n: [Suits underfloor heating, Совместим с тёплым полом, Барои фарши гарм мувофиқ] }
   - { key: coverage, family: P4, type: number, unit: m²/L, n: [Coverage, Площадь покрытия, Масоҳати рӯйпӯш], description: ["Area one litre covers in one coat.", "Площадь, которую покрывает один литр в один слой.", "Масоҳате, ки як литр дар як қабат мепӯшонад."] }
   - { key: drying-time, family: P4, type: number, unit: h, n: [Drying time, Время высыхания, Вақти хушкшавӣ], description: ["Until dry to the touch at 20 °C.", "До высыхания на ощупь при 20 °C.", "То хушк шудан ҳангоми ламс дар 20 °C."] }
@@ -607,6 +666,8 @@ labels:
   - { key: piece-length, family: P5, type: number, unit: m, n: [Piece length, Длина изделия, Дарозии дона], description: ["Length of one bar, pipe, board or profile.", "Длина одного прутка, трубы, доски или профиля.", "Дарозии як чӯбча, қубур, тахта ё профил."] }
   - { key: roll-length, family: P5, type: number, unit: m, n: [Length in roll or coil, Длина в рулоне или бухте, Дарозӣ дар рулон ё калава] }
   - { key: mesh-size, family: P5, type: number, unit: mm, n: [Mesh size, Размер ячейки, Андозаи чашма], description: ["Side of one square opening.", "Сторона одной квадратной ячейки.", "Тарафи як чашмаи мураббаъ."] }
+  - { key: wear-layer, family: P5, type: number, unit: mm, n: [Wear layer, Защитный слой, Қабати муҳофизатӣ] }
+  - { key: bevelled-edge, family: P5, type: boolean, n: [Bevelled edges, С фаской, Бо фаска] }
   - key: fraction
     family: P5
     type: single
@@ -852,6 +913,11 @@ labels:
       - { key: gost-8486, n: [GOST 8486 (softwood lumber), ГОСТ 8486, ГОСТ 8486] }
       - { key: gost-3916, n: [GOST 3916 (plywood), ГОСТ 3916, ГОСТ 3916] }
       - { key: en-300, n: [EN 300 (OSB), EN 300, EN 300] }
+      - { key: gost-25129, n: [GOST 25129 (GF-021 primer), ГОСТ 25129, ГОСТ 25129] }
+      - { key: gost-10632, n: [GOST 10632 (chipboard), ГОСТ 10632, ГОСТ 10632] }
+      - { key: gost-32274, n: [GOST 32274 (MDF), ГОСТ 32274, ГОСТ 32274] }
+      - { key: gost-4598, n: [GOST 4598 (hardboard), ГОСТ 4598, ГОСТ 4598] }
+      - { key: gost-26816, n: [GOST 26816 (cement-bonded particle board), ГОСТ 26816, ГОСТ 26816] }
       - { key: gost-32415, n: [GOST 32415 (plastic pressure pipes), ГОСТ 32415, ГОСТ 32415] }
       - { key: gost-18599, n: [GOST 18599 (polyethylene pressure pipes), ГОСТ 18599, ГОСТ 18599] }
       - { key: gost-3262, n: [GOST 3262 (steel water and gas pipes), ГОСТ 3262, ГОСТ 3262] }

@@ -1,0 +1,196 @@
+# Paint (batch 1). The old Paint category (`paint`).
+batch: 1
+department: home-improvement
+review: [tj]
+category: { key: paint, n: [Paint, Краски и лаки, Ранг ва лак], icon: paint-roller }
+groups:
+  - key: paints
+    n: [Paints, Краски, Рангҳо]
+    icon: paint-bucket
+    subgroups:
+      - key: wall-ceiling-paint
+        n: [Wall & ceiling paint, Краски для стен и потолков, Рангҳо барои девор ва шифт]
+        labels:
+          - { label: paint-base, req: required, filter: true, values: [acrylic, latex, pva, silicone, silicate] }
+          - { label: finish, req: recommended, filter: true, values: [matte, semi-matte, satin, semi-gloss, glossy] }
+          - { label: color, req: recommended, filter: true }
+          - { label: tintable, filter: true }
+          - { label: volume, req: recommended, filter: true }
+          - { label: package-weight, req: recommended, filter: true }
+          - { label: coverage, req: recommended }
+          - { label: drying-time }
+          - { label: recoat-time }
+          - { label: surface-compatibility, req: recommended, filter: true, values: [concrete, plaster, drywall, brick, wood] }
+          - { label: application-method, values: [brush, roller, spray] }
+          - { label: min-application-temperature }
+          - { label: standard, req: recommended, values: [gost-28196] }
+        types:
+          - key: interior-paint
+            n: [Interior paint, Интерьерная краска, Ранги дохилӣ]
+            labels:
+              - { label: wet-scrub-class, req: recommended, filter: true }
+              - { label: use-environment, filter: true, values: [general-purpose, high-humidity] }
+              - { label: application, filter: true, values: [wall, ceiling] }
+          - key: facade-paint
+            n: [Exterior (facade) paint, Фасадная краска, Ранги намо]
+            labels:
+              - { label: frost-resistant }
+      - key: enamels
+        n: [Enamels & metal paints, Эмали и краски по металлу, Эмалҳо ва рангҳо барои металл]
+        labels:
+          - { label: paint-base, req: required, filter: true, values: [alkyd, oil, acrylic, epoxy, polyurethane, silicone] }
+          - { label: finish, req: recommended, filter: true, values: [matte, semi-matte, semi-gloss, glossy] }
+          - { label: color, req: recommended, filter: true }
+          - { label: volume, req: recommended, filter: true }
+          - { label: package-weight, req: recommended, filter: true }
+          - { label: installation-location, req: recommended, filter: true, values: [indoor, outdoor, both] }
+          - { label: surface-compatibility, req: recommended, filter: true, values: [metal, wood, concrete] }
+          - { label: coverage }
+          - { label: drying-time }
+          - { label: application-method, values: [brush, roller, spray] }
+        types:
+          - key: alkyd-enamel
+            n: [Alkyd enamel (PF-115), Эмаль алкидная (ПФ-115), Эмали алкидӣ (ПФ-115)]
+            labels:
+              - { label: paint-base, req: required, filter: true, values: [alkyd] }
+              - { label: standard, req: recommended, values: [gost-6465] }
+          - key: rust-enamel
+            n: [Rust-converting enamel (3-in-1), Грунт-эмаль по ржавчине (3 в 1), Грунт-эмал барои занг (3 дар 1)]
+            labels:
+              - { label: surface-compatibility, req: recommended, values: [metal] }
+          - key: floor-paint
+            n: [Floor paint, Краска для пола, Ранги фарш]
+            labels:
+              - { label: surface-compatibility, req: recommended, filter: true, values: [wood, concrete] }
+          - key: heat-resistant-paint
+            n: [Heat-resistant paint, Термостойкая краска, Ранги ба гармӣ тобовар]
+            labels:
+              - { label: max-temperature, req: required, filter: true }
+              - { label: surface-compatibility, req: recommended, values: [metal] }
+      - key: spray-paints
+        n: [Spray paint, Аэрозольные краски, Рангҳои аэрозолӣ]
+        pass: true
+        types:
+          - key: spray-paint
+            n: [Spray paint, Аэрозольная краска, Ранги аэрозолӣ]
+            labels:
+              - { label: volume, req: required, filter: true }
+              - { label: color, req: required, filter: true }
+              - { label: finish, req: recommended, filter: true, values: [matte, semi-gloss, glossy] }
+              - { label: paint-base, filter: true, values: [acrylic, alkyd, nitro] }
+              - { label: surface-compatibility, values: [metal, wood, plastic, glass, concrete] }
+              - { label: max-temperature }
+      - key: colourants
+        n: [Colourants, Колеры, Колерҳо]
+        pass: true
+        types:
+          - key: colourant
+            n: [Colourant (tint), Колер (пигмент), Колер (пигмент)]
+            labels:
+              - { label: color, req: required, filter: true }
+              - { label: volume, req: recommended }
+              - { label: paint-base, filter: true, values: [acrylic, alkyd] }
+
+  - key: primers-prep
+    n: [Primers & surface prep, Грунтовки и подготовка поверхности, Грунтҳо ва тайёр кардани сатҳ]
+    icon: droplet
+    subgroups:
+      - key: primers-prep-all
+        n: [Primers & surface prep, Грунтовки и подготовка поверхности, Грунтҳо ва тайёр кардани сатҳ]
+        pass: true
+        labels:
+          - { label: volume, req: recommended, filter: true }
+          - { label: package-weight }
+          - { label: installation-location, filter: true, values: [indoor, outdoor, both] }
+          - { label: drying-time }
+        types:
+          - key: deep-penetrating-primer
+            n: [Deep-penetrating primer, Грунтовка глубокого проникновения, Грунти чуқур воридшаванда]
+            labels:
+              - { label: surface-compatibility, req: recommended, filter: true, values: [concrete, plaster, drywall, brick] }
+          - key: bonding-primer
+            n: [Bonding primer (Betonkontakt), Бетоноконтакт, Грунти пайвасткунанда (бетоноконтакт)]
+            labels:
+              - { label: surface-compatibility, req: recommended, filter: true, values: [concrete, tile, drywall] }
+          - key: metal-primer
+            n: [Metal primer (GF-021), Грунтовка по металлу (ГФ-021), Грунт барои металл (ГФ-021)]
+            labels:
+              - { label: color, filter: true, values: [gray, red, brown, white, black] }
+              - { label: standard, req: recommended, values: [gost-25129] }
+          - key: solvent
+            n: [Solvent & thinner, Растворитель, Ҳалкунанда]
+            labels:
+              - { label: installation-location, page: false }
+              - { label: drying-time, page: false }
+
+  - key: wood-finishes
+    n: [Wood stains & varnishes, Пропитки и лаки для дерева, Рангҳо ва лакҳо барои чӯб]
+    icon: trees
+    subgroups:
+      - key: wood-finishes-all
+        n: [Wood stains & varnishes, Пропитки и лаки для дерева, Рангҳо ва лакҳо барои чӯб]
+        pass: true
+        labels:
+          - { label: volume, req: recommended, filter: true }
+          - { label: installation-location, req: recommended, filter: true, values: [indoor, outdoor, both] }
+          - { label: color, filter: true }
+          - { label: coverage }
+          - { label: drying-time }
+        types:
+          - key: varnish
+            n: [Varnish, Лак, Лак]
+            labels:
+              - { label: paint-base, req: required, filter: true, values: [alkyd, polyurethane, acrylic, nitro] }
+              - { label: finish, req: recommended, filter: true, values: [matte, semi-matte, glossy] }
+              - { label: surface-compatibility, values: [wood, metal, concrete] }
+          - { key: wood-stain, n: [Wood stain, Морилка (тонирующая пропитка), Рангкунандаи чӯб] }
+          - key: wood-preservative
+            n: [Wood preservative, Антисептик для дерева, Антисептик барои чӯб]
+            labels:
+              - { label: use-environment, values: [general-purpose, high-humidity] }
+          - key: wood-oil
+            n: [Wood oil, Масло для дерева, Равғани чӯб]
+            labels:
+              - { label: finish, filter: true, values: [matte, semi-matte] }
+
+  - key: painting-tools
+    n: [Painting tools & supplies, Малярные инструменты и материалы, Асбобҳо ва лавозимоти рангкунӣ]
+    icon: paintbrush
+    subgroups:
+      - key: brushes-rollers
+        n: [Brushes & rollers, Кисти и валики, Мӯқаламҳо ва ғалтакҳо]
+        labels:
+          - { label: width, req: recommended, filter: true }
+        types:
+          - key: paint-brush
+            n: [Paint brush, Кисть малярная, Мӯқалами рангкунӣ]
+            labels:
+              - { label: material, req: recommended, filter: true, values: [natural-bristle, nylon, polyester] }
+          - key: paint-roller
+            n: [Paint roller, Валик малярный, Ғалтаки рангкунӣ]
+            labels:
+              - { label: material, req: recommended, filter: true, values: [nylon, polyester, foam] }
+          - { key: paint-tray, n: [Paint tray, Кювета малярная, Табақчаи ранг] }
+      - key: masking-protection
+        n: [Masking & protection, Малярная лента и укрывные материалы, Лентаи рангкунӣ ва пӯшишҳо]
+        types:
+          - key: masking-tape
+            n: [Masking tape, Малярная лента, Лентаи рангкунӣ]
+            labels:
+              - { label: width, req: required, filter: true }
+              - { label: roll-length, req: recommended }
+          - key: protective-sheeting
+            n: [Protective sheeting, Укрывная плёнка, Плёнкаи пӯшиш]
+            labels:
+              - { label: coverage-per-package, req: recommended }
+              - { label: thickness }
+
+  - key: paint-other
+    n: [Other paint products, Другие лакокрасочные товары, Дигар маҳсулоти рангу лак]
+    icon: package
+    subgroups:
+      - key: paint-other-all
+        n: [Other paint products, Другие лакокрасочные товары, Дигар маҳсулоти рангу лак]
+        pass: true
+        types:
+          - { key: other-paint-product, n: [Other paint product, Другой лакокрасочный товар, Дигар маҳсулоти рангу лак], fallback: true }
