@@ -15,6 +15,8 @@ export const REQUIREMENTS: readonly Requirement[] = ["required", "conditional", 
 /** Node, label, value and unit keys. */
 export const CATALOG_KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const SPEC_TEXT_MAX = 200;
+/** The units number labels may use: metric only. */
+export const LABEL_UNITS = ["mm", "m", "m²", "m³", "kg", "t", "L", "V", "A", "W", "°C", "bar", "MPa", "%"] as const;
 
 /** One label as one product type uses it. */
 export type TypeLabel = {

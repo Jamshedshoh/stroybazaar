@@ -1,8 +1,8 @@
 // The rules for a supplier's product writes (spec: Publishing rules). Both supplier-api and the
 // older api product routes go through these, so they can't drift apart.
 import { randomUUID } from "node:crypto";
-import type { Prisma, PrismaClient } from "@stroybazaar/db";
-import { checkSpecs, missingRequired, type SpecProblem, type Specs } from "@stroybazaar/shared";
+import { prisma, type Prisma, type PrismaClient } from "@stroybazaar/db";
+import { checkSpecs, missingRequired, type SpecProblem, type Specs, type TypeLabel } from "@stroybazaar/shared";
 import { unprocessable } from "../errors";
 import { specsOf } from "./products";
 import { typeLabels, type TypeLabelRow } from "./types";
@@ -170,4 +170,27 @@ export function nextActive(requested: boolean | undefined, current: boolean, mis
     throw unprocessable("INCOMPLETE", "Fill in the required specs before listing it.", { missing });
   }
   return requested ?? current;
+}
+
+/**
+ * Re-checks whether products are complete, after the rules or their specs changed outside a
+ * supplier's save. Returns how many became incomplete. It never changes whether one is listed.
+ */
+export async function recomputeIncomplete(where: Prisma.ProductWhereInput): Promise<number> {
+  const products = await prisma.product.findMany({
+    where: { AND: [where, { productTypeId: { not: null } }] },
+    select: { id: true, productTypeId: true, specs: true, incomplete: true },
+  });
+  const rules = new Map<string, TypeLabel[]>();
+  const nowIncomplete: string[] = [];
+  const nowComplete: string[] = [];
+  for (const product of products) {
+    const typeId = product.productTypeId!;
+    if (!rules.has(typeId)) rules.set(typeId, (await typeLabels(typeId)).map((r) => r.typeLabel));
+    const incomplete = missingRequired(rules.get(typeId)!, specsOf(product.specs)).length > 0;
+    if (incomplete !== product.incomplete) (incomplete ? nowIncomplete : nowComplete).push(product.id);
+  }
+  if (nowIncomplete.length) await prisma.product.updateMany({ where: { id: { in: nowIncomplete } }, data: { incomplete: true } });
+  if (nowComplete.length) await prisma.product.updateMany({ where: { id: { in: nowComplete } }, data: { incomplete: false } });
+  return nowIncomplete.length;
 }
