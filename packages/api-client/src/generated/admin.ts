@@ -518,6 +518,375 @@ export interface paths {
         };
         trace?: never;
     };
+    "/catalog/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a node's children, or find nodes
+         * @description Every node, hidden and empty ones included; pass-through levels are shown as they are.
+         *
+         *     **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Whose children to list; departments without it. */
+                    parentId?: string;
+                    /** @description Up to 50 matches at any level, by name or key. */
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, in sort order (matches by name). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminNodeListItem"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Add a node or a shortcut
+         * @description **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateNodeRequest"];
+                };
+            };
+            responses: {
+                /** @description Created. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminNode"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/nodes/{nodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a node with its path and children
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    nodeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminNodePage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete a node an admin made
+         * @description Only for nodes with no children, no products and no shortcut pointing at them; imported ones are hidden instead.
+         *
+         *     **Roles:** admin
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    nodeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Edit, flag, review or move a node
+         * @description **Roles:** admin
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    nodeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateNodeRequest"];
+                };
+            };
+            responses: {
+                /** @description Updated. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminNode"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        trace?: never;
+    };
+    "/catalog/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List selling units
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, hidden ones included. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUnit"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Add a selling unit
+         * @description **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateUnitRequest"];
+                };
+            };
+            responses: {
+                /** @description Created. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUnit"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/units/{unitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, reorder, hide or review a selling unit
+         * @description **Roles:** admin
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    unitId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateUnitRequest"];
+                };
+            };
+            responses: {
+                /** @description Updated. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUnit"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        trace?: never;
+    };
+    "/catalog/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List catalog text still to be checked
+         * @description Nodes, labels, values and units whose text in some language is flagged for review.
+         *
+         *     **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: {
+                    language?: components["schemas"]["Language"];
+                    kind?: components["schemas"]["ReviewKind"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, by kind then key; at most 200. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReviewItem"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -987,6 +1356,128 @@ export interface components {
             /** @default 0 */
             sortOrder: number;
         };
+        AdminNodeListItem: components["schemas"]["AdminNode"] & {
+            /** @description Root first, ending with the node; every level. */
+            path: components["schemas"]["AdminNodeRef"][];
+        };
+        /** @enum {string} */
+        CatalogLevel: "department" | "category" | "group" | "subgroup" | "productType";
+        AdminNodeRef: {
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+        };
+        AdminNode: {
+            /** @example portland-cement */
+            id: string;
+            level: components["schemas"]["CatalogLevel"];
+            name: components["schemas"]["LocalizedText"];
+            /**
+             * @description A built-in icon name, or `media:<id>` of a library image. null inherits the parent's.
+             * @example layers
+             */
+            icon: string | null;
+            sortOrder: number;
+            /** @description Hidden from buyers with everything under it; products stay listed elsewhere. */
+            hidden: boolean;
+            /** @description Buyers skip this level and see its children. */
+            passThrough: boolean;
+            showOnHome: boolean;
+            /** @description The category's catch-all product type. */
+            fallback: boolean;
+            /** @description Set for a shortcut to another node. */
+            linkToId: string | null;
+            /** @description Came from the catalog files; can be hidden but not deleted. */
+            imported: boolean;
+            /** @description Languages whose text still needs a check. */
+            needsReview: components["schemas"]["Language"][];
+            childCount: number;
+            /** @description Products of any state under it. */
+            productCount: number;
+        };
+        AdminNodePage: {
+            node: components["schemas"]["AdminNode"];
+            path: components["schemas"]["AdminNodeRef"][];
+            children: components["schemas"]["AdminNode"][];
+        };
+        CreateNodeRequest: {
+            /** @example portland-cement */
+            id: string;
+            /** @description null for a department. */
+            parentId: string | null;
+            level: components["schemas"]["CatalogLevel"] & unknown;
+            name: components["schemas"]["CatalogName"];
+            /**
+             * @description A built-in icon name, or `media:<id>` of a library image. null inherits the parent's.
+             * @example layers
+             */
+            icon?: string | null;
+            /** @description Last among its siblings when left out. */
+            sortOrder?: number;
+            /** @description Makes a shortcut to this node (not another shortcut, a department or its own parent; 422 `BAD_SHORTCUT`). */
+            linkToId?: string;
+        };
+        CatalogName: {
+            en: string;
+            ru: string;
+            tj: string;
+        };
+        UpdateNodeRequest: {
+            name?: components["schemas"]["CatalogName"];
+            /**
+             * @description A built-in icon name, or `media:<id>` of a library image. null inherits the parent's.
+             * @example layers
+             */
+            icon?: string | null;
+            sortOrder?: number;
+            hidden?: boolean;
+            /** @description Categories, groups and subgroups only. */
+            passThrough?: boolean;
+            showOnHome?: boolean;
+            /** @description Product types only. */
+            fallback?: boolean;
+            /** @description Moves it under a parent one level up (not itself or below it: 422 `BAD_MOVE`); it goes last there. */
+            parentId?: string;
+            /** @description Languages checked: they are taken off `needsReview`. */
+            reviewed?: components["schemas"]["Language"][];
+        };
+        AdminUnit: {
+            /** @example portland-cement */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            aliases: string[];
+            sortOrder: number;
+            /** @description Not offered for new products. */
+            hidden: boolean;
+            imported: boolean;
+            needsReview: components["schemas"]["Language"][];
+            productCount: number;
+        };
+        CreateUnitRequest: {
+            /** @example kg */
+            id: string;
+            name: components["schemas"]["CatalogName"];
+            /** @description Spellings suppliers may type, e.g. кг. */
+            aliases?: string[];
+            sortOrder?: number;
+        };
+        UpdateUnitRequest: {
+            name?: components["schemas"]["CatalogName"];
+            /** @description Spellings suppliers may type, e.g. кг. */
+            aliases?: string[];
+            sortOrder?: number;
+            hidden?: boolean;
+            reviewed?: components["schemas"]["Language"][];
+        };
+        ReviewItem: {
+            kind: components["schemas"]["ReviewKind"];
+            /** @description The node, label or unit key; for a value, its key within `labelId`. */
+            id: string;
+            labelId?: string;
+            name: components["schemas"]["LocalizedText"];
+            needsReview: components["schemas"]["Language"][];
+        };
+        /** @enum {string} */
+        ReviewKind: "node" | "label" | "value" | "unit";
         UserPage: {
             items: components["schemas"]["AdminUser"][];
             total: number;

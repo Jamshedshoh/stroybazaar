@@ -232,5 +232,25 @@ describe("media-api", () => {
       expect((await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).mediaId).toBeNull();
       await http().get(filePath(res.body.url)).expect(404);
     });
+
+    it("deleting a library image clears node icons using it", async () => {
+      const image = await addToLibrary().expect(201);
+      const other = await addToLibrary().expect(201);
+      const icon = (id: string) => `media:${id}`;
+      await prisma.catalogNode.createMany({
+        data: [
+          { id: "home", level: "department", name: t("Home"), ancestorIds: [], icon: icon(image.body.id) },
+          { id: "floors", level: "category", parentId: "home", name: t("Floors"), ancestorIds: ["home"], icon: icon(image.body.id) },
+          { id: "walls", level: "category", parentId: "home", name: t("Walls"), ancestorIds: ["home"], icon: icon(other.body.id) },
+        ],
+      });
+      await http().delete(`/v1/media/${image.body.id}`).set(bearer(tokens.admin)).expect(204);
+      const icons = await prisma.catalogNode.findMany({ orderBy: { id: "asc" }, select: { id: true, icon: true } });
+      expect(icons).toEqual([
+        { id: "floors", icon: null },
+        { id: "home", icon: null },
+        { id: "walls", icon: icon(other.body.id) },
+      ]);
+    });
   });
 });
