@@ -23,6 +23,7 @@ labels:
       - { key: board, n: [Board, Плита, Тахта] }
       - { key: panel, n: [Panel, Панель, Панел] }
       - { key: block, n: [Block, Блок, Блок] }
+      - { key: lump, n: [Lump, Комовая, Порча] }
       - { key: bar, n: [Bar, Пруток, Чӯбча] }
       - { key: mesh, n: [Mesh, Сетка, Тӯр] }
       - { key: aerosol, n: [Aerosol, Аэрозоль, Аэрозол] }
@@ -100,13 +101,6 @@ labels:
       - { key: a500, n: [A500, А500, А500] }
       - { key: a500c, n: [A500C, А500С, А500С] }
       - { key: a600, n: [A600, А600, А600] }
-  - key: rebar-profile
-    family: P1
-    type: single
-    n: [Profile, Профиль, Профил]
-    values:
-      - { key: ribbed, n: [Ribbed, Периодический, Даврӣ] }
-      - { key: smooth, n: [Smooth, Гладкий, Ҳамвор] }
   - key: structure
     family: P1
     type: single
@@ -114,6 +108,32 @@ labels:
     values:
       - { key: solid, n: [Solid, Полнотелый, Пурра] }
       - { key: hollow, n: [Hollow, Пустотелый, Ковок] }
+  - key: gypsum-board-type
+    family: P1
+    type: single
+    n: [Board type, Тип листа, Навъи варақ]
+    values:
+      - { key: gkl, n: [Standard (GKL), Обычный (ГКЛ), Оддӣ (ГКЛ)] }
+      - { key: gklv, n: [Moisture-resistant (GKLV), Влагостойкий (ГКЛВ), Ба намӣ тобовар (ГКЛВ)] }
+      - { key: gklo, n: [Fire-resistant (GKLO), Огнестойкий (ГКЛО), Ба оташ тобовар (ГКЛО)] }
+      - { key: gklvo, n: [Moisture- and fire-resistant (GKLVO), Влагоогнестойкий (ГКЛВО), Ба намӣ ва оташ тобовар (ГКЛВО)] }
+  - key: drywall-profile-type
+    family: P1
+    type: single
+    n: [Profile type, Тип профиля, Навъи профил]
+    values:
+      - { key: cd, n: [CD (ceiling), CD (потолочный), CD (шифтӣ)] }
+      - { key: ud, n: [UD (ceiling track), UD (направляющий потолочный), UD (роҳнамои шифтӣ)] }
+      - { key: cw, n: [CW (wall stud), CW (стоечный), CW (сутунӣ)] }
+      - { key: uw, n: [UW (wall track), UW (направляющий), UW (роҳнамо)] }
+  - key: filler-coat
+    family: P1
+    type: single
+    n: [Filler coat, Тип шпаклёвки, Навъи шпаклёвка]
+    values:
+      - { key: base, n: [Base coat, Стартовая, Ибтидоӣ] }
+      - { key: finish, n: [Finishing coat, Финишная, Ниҳоӣ] }
+      - { key: universal, n: [Universal, Универсальная, Универсалӣ] }
   - key: tile-shape
     family: P1
     type: single
@@ -186,6 +206,10 @@ labels:
       - { key: clay, n: [Fired clay (ceramic), Керамика (обожжённая глина), Гили пухта (сафолӣ)] }
       - { key: sand-lime, n: [Sand-lime (silicate), Силикат, Силикат] }
       - { key: natural-stone, n: [Natural stone, Натуральный камень, Санги табиӣ] }
+      - { key: marble, n: [Marble, Мрамор, Мармар] }
+      - { key: granite, n: [Granite, Гранит, Гранит] }
+      - { key: travertine, n: [Travertine, Травертин, Травертин] }
+      - { key: limestone, n: [Limestone, Известняк, Санги оҳак] }
       - { key: gypsum, n: [Gypsum, Гипс, Гаҷ] }
       - { key: cement, n: [Cement, Цемент, Семент] }
       - { key: fibre-cement, n: [Fibre cement, Фиброцемент, Фибросемент] }
@@ -204,6 +228,9 @@ labels:
       - { key: polyurethane, n: [Polyurethane, Полиуретан, Полиуретан] }
       - { key: bitumen, n: [Bitumen, Битум, Битум] }
       - { key: polycarbonate, n: [Polycarbonate, Поликарбонат, Поликарбонат] }
+      - { key: fibreglass, n: [Fibreglass, Стеклопластик, Шишапластик] }
+      - { key: polymer, n: [Polymer, Полимер, Полимер] }
+      - { key: paper, n: [Paper, Бумага, Коғаз] }
   - key: material-grade
     family: P2
     type: single
@@ -434,6 +461,8 @@ labels:
       - { key: roller, n: [Roller, Валик, Ғалтак] }
       - { key: spray, n: [Spray, Распыление, Пошидан] }
       - { key: trowel, n: [Trowel, Шпатель, Кафгир] }
+      - { key: gun, n: [Gun, Пистолет, Таппонча] }
+      - { key: straw, n: [Straw applicator, Трубка-аппликатор, Найчаи молидан] }
   - { key: battery-platform, family: P3, type: text, n: [Battery platform, Аккумуляторная платформа, Платформаи аккумулятор], description: ["The maker's battery system the tool works with.", "Аккумуляторная система производителя.", "Системаи аккумулятории истеҳсолкунанда."] }
 
   # ---- P4 Performance and properties -----------------------------------------------------------
@@ -468,6 +497,38 @@ labels:
       - { key: f300, n: [F300, F300, F300] }
   - { key: frost-resistant, family: P4, type: boolean, n: [Frost resistant, Морозостойкий, Ба сармо тобовар], description: ["Yes when the maker states the product is frost resistant.", "Да, если производитель заявляет морозостойкость.", "Ҳа, агар истеҳсолкунанда тобоварӣ ба сарморо эълон кунад."] }
   - { key: moisture-resistant, family: P4, type: boolean, n: [Moisture resistant, Влагостойкий, Ба намӣ тобовар] }
+  - key: slump-class
+    family: P4
+    type: single
+    n: [Workability (slump class), Подвижность (марка П), Ҳаракатнокӣ (тамғаи П)]
+    description: ["Workability class of a concrete mix as GOST 7473 names it.", "Марка бетонной смеси по подвижности по ГОСТ 7473.", "Тамғаи омехтаи бетон аз рӯи ҳаракатнокӣ тибқи ГОСТ 7473."]
+    values:
+      - { key: p1, n: [P1, П1, П1] }
+      - { key: p2, n: [P2, П2, П2] }
+      - { key: p3, n: [P3, П3, П3] }
+      - { key: p4, n: [P4, П4, П4] }
+      - { key: p5, n: [P5, П5, П5] }
+  - key: adhesive-class
+    family: P4
+    type: single
+    n: [Tile adhesive class (EN 12004), Класс плиточного клея (EN 12004), Синфи ширеши сафол (EN 12004)]
+    values:
+      - { key: c1, n: [C1, C1, C1] }
+      - { key: c1t, n: [C1T, C1T, C1T] }
+      - { key: c1te, n: [C1TE, C1TE, C1TE] }
+      - { key: c2, n: [C2, C2, C2] }
+      - { key: c2t, n: [C2T, C2T, C2T] }
+      - { key: c2te, n: [C2TE, C2TE, C2TE] }
+      - { key: c2tes1, n: [C2TE S1, C2TE S1, C2TE S1] }
+  - key: grout-class
+    family: P4
+    type: single
+    n: [Grout class (EN 13888), Класс затирки (EN 13888), Синфи пуркунандаи дарз (EN 13888)]
+    values:
+      - { key: cg1, n: [CG1, CG1, CG1] }
+      - { key: cg2, n: [CG2, CG2, CG2] }
+      - { key: cg2wa, n: [CG2WA, CG2WA, CG2WA] }
+      - { key: rg, n: [RG (epoxy), RG (эпоксидная), RG (эпоксидӣ)] }
   - { key: water-absorption, family: P4, type: number, unit: "%", n: [Water absorption, Водопоглощение, Обҷаббӣ] }
   - { key: density, family: P4, type: number, unit: kg/m³, n: [Density, Плотность, Зичӣ] }
   - { key: thermal-conductivity, family: P4, type: number, unit: W/(m·K), n: [Thermal conductivity, Теплопроводность, Гармигузаронӣ] }
@@ -545,6 +606,19 @@ labels:
   - { key: wall-thickness, family: P5, type: number, unit: mm, n: [Wall thickness, Толщина стенки, Ғафсии девора] }
   - { key: piece-length, family: P5, type: number, unit: m, n: [Piece length, Длина изделия, Дарозии дона], description: ["Length of one bar, pipe, board or profile.", "Длина одного прутка, трубы, доски или профиля.", "Дарозии як чӯбча, қубур, тахта ё профил."] }
   - { key: roll-length, family: P5, type: number, unit: m, n: [Length in roll or coil, Длина в рулоне или бухте, Дарозӣ дар рулон ё калава] }
+  - { key: mesh-size, family: P5, type: number, unit: mm, n: [Mesh size, Размер ячейки, Андозаи чашма], description: ["Side of one square opening.", "Сторона одной квадратной ячейки.", "Тарафи як чашмаи мураббаъ."] }
+  - key: fraction
+    family: P5
+    type: single
+    n: [Fraction, Фракция, Фраксия]
+    values:
+      - { key: 0-2, n: [0–2 mm, 0–2 мм, 0–2 мм] }
+      - { key: 0-5, n: [0–5 mm, 0–5 мм, 0–5 мм] }
+      - { key: 5-10, n: [5–10 mm, 5–10 мм, 5–10 мм] }
+      - { key: 5-20, n: [5–20 mm, 5–20 мм, 5–20 мм] }
+      - { key: 10-20, n: [10–20 mm, 10–20 мм, 10–20 мм] }
+      - { key: 20-40, n: [20–40 mm, 20–40 мм, 20–40 мм] }
+      - { key: 40-70, n: [40–70 mm, 40–70 мм, 40–70 мм] }
   - key: thread-size
     family: P5
     type: single
@@ -729,6 +803,47 @@ labels:
       - { key: gost-32614, n: [GOST 32614 (gypsum boards), ГОСТ 32614, ГОСТ 32614] }
       - { key: gost-9573, n: [GOST 9573 (mineral wool boards), ГОСТ 9573, ГОСТ 9573] }
       - { key: gost-15588, n: [GOST 15588 (polystyrene boards), ГОСТ 15588, ГОСТ 15588] }
+      - { key: gost-965, n: [GOST 965 (white Portland cement), ГОСТ 965, ГОСТ 965] }
+      - { key: gost-22266, n: [GOST 22266 (sulfate-resisting cement), ГОСТ 22266, ГОСТ 22266] }
+      - { key: gost-125, n: [GOST 125 (gypsum binders), ГОСТ 125, ГОСТ 125] }
+      - { key: gost-9179, n: [GOST 9179 (building lime), ГОСТ 9179, ГОСТ 9179] }
+      - { key: gost-28013, n: [GOST 28013 (mortars), ГОСТ 28013, ГОСТ 28013] }
+      - { key: gost-24211, n: [GOST 24211 (concrete admixtures), ГОСТ 24211, ГОСТ 24211] }
+      - { key: gost-17608, n: [GOST 17608 (concrete paving slabs), ГОСТ 17608, ГОСТ 17608] }
+      - { key: gost-6665, n: [GOST 6665 (kerb stones), ГОСТ 6665, ГОСТ 6665] }
+      - { key: gost-13579, n: [GOST 13579 (foundation blocks), ГОСТ 13579, ГОСТ 13579] }
+      - { key: gost-9561, n: [GOST 9561 (hollow-core floor slabs), ГОСТ 9561, ГОСТ 9561] }
+      - { key: gost-8020, n: [GOST 8020 (concrete well rings), ГОСТ 8020, ГОСТ 8020] }
+      - { key: gost-390, n: [GOST 390 (fireclay refractories), ГОСТ 390, ГОСТ 390] }
+      - { key: gost-6133, n: [GOST 6133 (concrete wall blocks), ГОСТ 6133, ГОСТ 6133] }
+      - { key: gost-6428, n: [GOST 6428 (gypsum partition blocks), ГОСТ 6428, ГОСТ 6428] }
+      - { key: gost-31938, n: [GOST 31938 (composite rebar), ГОСТ 31938, ГОСТ 31938] }
+      - { key: gost-3282, n: [GOST 3282 (low-carbon steel wire), ГОСТ 3282, ГОСТ 3282] }
+      - { key: gost-30136, n: [GOST 30136 (wire rod), ГОСТ 30136, ГОСТ 30136] }
+      - { key: gost-23279, n: [GOST 23279 (welded reinforcing mesh), ГОСТ 23279, ГОСТ 23279] }
+      - { key: gost-5336, n: [GOST 5336 (woven steel mesh), ГОСТ 5336, ГОСТ 5336] }
+      - { key: gost-8509, n: [GOST 8509 (steel angles), ГОСТ 8509, ГОСТ 8509] }
+      - { key: gost-8240, n: [GOST 8240 (steel channels), ГОСТ 8240, ГОСТ 8240] }
+      - { key: gost-8239, n: [GOST 8239 (steel I-beams), ГОСТ 8239, ГОСТ 8239] }
+      - { key: gost-30245, n: [GOST 30245 (steel hollow sections), ГОСТ 30245, ГОСТ 30245] }
+      - { key: gost-19903, n: [GOST 19903 (hot-rolled steel sheet), ГОСТ 19903, ГОСТ 19903] }
+      - { key: gost-31377, n: [GOST 31377 (gypsum plasters), ГОСТ 31377, ГОСТ 31377] }
+      - { key: gost-31357, n: [GOST 31357 (cement-based dry mixes), ГОСТ 31357, ГОСТ 31357] }
+      - { key: gost-31358, n: [GOST 31358 (floor dry mixes), ГОСТ 31358, ГОСТ 31358] }
+      - { key: en-12004, n: [EN 12004 (tile adhesives), EN 12004, EN 12004] }
+      - { key: en-13888, n: [EN 13888 (tile grouts), EN 13888, EN 13888] }
+      - { key: en-13162, n: [EN 13162 (mineral wool), EN 13162, EN 13162] }
+      - { key: en-13163, n: [EN 13163 (expanded polystyrene), EN 13163, EN 13163] }
+      - { key: en-13164, n: [EN 13164 (extruded polystyrene), EN 13164, EN 13164] }
+      - { key: gost-24045, n: [GOST 24045 (profiled steel sheet), ГОСТ 24045, ГОСТ 24045] }
+      - { key: gost-30340, n: [GOST 30340 (corrugated fibre-cement sheets), ГОСТ 30340, ГОСТ 30340] }
+      - { key: gost-32806, n: [GOST 32806 (bitumen shingles), ГОСТ 32806, ГОСТ 32806] }
+      - { key: gost-30547, n: [GOST 30547 (roll roofing and waterproofing), ГОСТ 30547, ГОСТ 30547] }
+      - { key: gost-30693, n: [GOST 30693 (roofing and waterproofing mastics), ГОСТ 30693, ГОСТ 30693] }
+      - { key: gost-8736, n: [GOST 8736 (building sand), ГОСТ 8736, ГОСТ 8736] }
+      - { key: gost-8267, n: [GOST 8267 (crushed stone and gravel), ГОСТ 8267, ГОСТ 8267] }
+      - { key: gost-23735, n: [GOST 23735 (sand and gravel mixes), ГОСТ 23735, ГОСТ 23735] }
+      - { key: gost-32496, n: [GOST 32496 (porous aggregates), ГОСТ 32496, ГОСТ 32496] }
       - { key: iso-13006, n: [ISO 13006 (ceramic tiles), ISO 13006, ISO 13006] }
       - { key: en-14411, n: [EN 14411 (ceramic tiles), EN 14411, EN 14411] }
       - { key: en-13329, n: [EN 13329 (laminate flooring), EN 13329, EN 13329] }
