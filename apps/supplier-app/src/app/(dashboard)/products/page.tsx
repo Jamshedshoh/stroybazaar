@@ -14,12 +14,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const { active: activeParam } = await searchParams;
   const active = activeParam === "true" || activeParam === "false" ? activeParam : undefined;
   const client = await supplierApi();
-  const [{ t, text, money, number }, products, categories] = await Promise.all([
-    getI18n(),
-    unwrap(client.GET("/products", { params: { query: { active } } })),
-    unwrap(client.GET("/categories")),
-  ]);
-  const categoryName = new Map(categories.map((c) => [c.id, text(c.name)]));
+  const [{ t, text, money, number }, products] = await Promise.all([getI18n(), unwrap(client.GET("/products", { params: { query: { active } } }))]);
+  // One request per product type in use (a supplier sells a few dozen at most).
+  const typeIds = [...new Set(products.map((p) => p.productTypeId).filter((id): id is string => !!id))];
+  const types = await Promise.all(typeIds.map((typeId) => client.GET("/catalog/types/{typeId}", { params: { path: { typeId } } }).then((r) => r.data)));
+  const typeName = new Map(types.flatMap((type) => (type ? [[type.id, text(type.name)] as const] : [])));
   const addButton = (
     <ButtonLink href="/products/new">
       <Plus className="h-4 w-4" /> {t("products.new")}
@@ -42,7 +41,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       {products.length === 0 ? (
         <EmptyState action={active ? undefined : addButton}>{active ? t("common.empty") : t("products.empty")}</EmptyState>
       ) : (
-        <Table head={[t("field.name"), t("field.category"), t("field.price"), t("field.tiers"), t("field.stock"), ""]}>
+        <Table head={[t("field.name"), t("field.productType"), t("field.price"), t("field.tiers"), t("field.stock"), ""]}>
           {products.map((product) => (
             <tr key={product.id} className={product.active ? "" : "text-stone-400"}>
               <Td>
@@ -50,7 +49,13 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                   {text(product.name)}
                 </Link>
               </Td>
-              <Td>{(product.categoryId && categoryName.get(product.categoryId)) ?? product.categoryId}</Td>
+              <Td>
+                {product.productTypeId ? (
+                  (typeName.get(product.productTypeId) ?? product.productTypeId)
+                ) : (
+                  <span className="text-amber-700">{t("products.noType")}</span>
+                )}
+              </Td>
               <Td className="whitespace-nowrap">
                 {money(product.price)} / {text(product.unit)}
               </Td>
@@ -59,7 +64,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </Td>
               <Td>{number(product.stock)}</Td>
               <Td className="space-x-1 whitespace-nowrap">
-                {!product.active && <Badge>{t("products.hidden")}</Badge>}
+                {!product.active && (product.incomplete ? <Badge>{t("products.draft")}</Badge> : <Badge>{t("products.hidden")}</Badge>)}
+                {product.active && product.incomplete && <Badge tone="warning">{t("products.incomplete")}</Badge>}
+                {product.catalogNotice && <Badge tone="danger">{t("products.hasNotice")}</Badge>}
                 {product.active && product.stock === 0 && <Badge tone="warning">{t("products.outOfStock")}</Badge>}
               </Td>
             </tr>

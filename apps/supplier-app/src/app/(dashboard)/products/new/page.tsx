@@ -11,18 +11,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function NewProductPage() {
   const { supplier } = await requireSupplier("/products/new");
-  const [{ t }, categories, images] = await Promise.all([
-    getI18n(),
-    unwrap((await supplierApi()).GET("/categories")),
-    getImageChoices(),
-  ]);
+  const [{ t }, units, images] = await Promise.all([getI18n(), unwrap((await supplierApi()).GET("/units")), getImageChoices()]);
   return (
     <div className="max-w-3xl">
       <Link href="/products" className="text-sm text-stone-600 hover:underline">
         ← {t("products.title")}
       </Link>
       <PageHeader title={t("products.new")} />
-      <ProductForm supplierId={supplier.id} categories={categories} images={images} />
+      <ProductForm supplierId={supplier.id} units={units} images={images} />
     </div>
   );
 }

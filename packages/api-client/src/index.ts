@@ -87,3 +87,4 @@ export async function unwrap<T>(
 
 export { normalizePhone, signInStep, type SignInContext, type SignInState, type SignInStep } from "./sign-in";
 export { renewIfOld, RENEW_AFTER_SECONDS, tokenAge, type Renewal } from "./session";
+export { missingSpecs, specsFromFields, specsFromForm, toTypeLabel, type SpecFields, type SpecSuggestion } from "./product-specs";

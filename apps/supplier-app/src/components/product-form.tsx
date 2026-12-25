@@ -1,12 +1,14 @@
 "use client";
 
-import type { SupplierApi } from "@stroybazaar/api-client";
+import { missingSpecs, specsFromForm, type SupplierApi } from "@stroybazaar/api-client";
 import { Alert, buttonClass, Card, Field, inputClass } from "@stroybazaar/ui";
 import { Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
-import { saveProduct } from "@/lib/actions";
+import { saveProduct, type SpecProblem } from "@/lib/actions";
 import { useI18n } from "./i18n-provider";
 import { ImagePicker, type ImageChoices } from "./image-picker";
+import { SpecFields } from "./spec-fields";
+import { TypePicker } from "./type-picker";
 
 const LANGS = [
   ["ru", "field.nameRu"],
@@ -39,60 +41,129 @@ const localized = (form: FormData, prefix: string) => {
 export function ProductForm({
   supplierId,
   product,
-  categories,
+  productType,
+  units,
   images,
 }: {
   /** The supplier this form is shown for; saving refuses if the user has switched since. */
   supplierId: string;
   product?: SupplierApi["Product"];
-  categories: SupplierApi["Category"][];
+  /** The product's type with its labels; null for a product filed before the catalog had types. */
+  productType?: SupplierApi["SupplierProductType"] | null;
+  units: SupplierApi["SellUnit"][];
   images: ImageChoices;
 }) {
   const { t, text } = useI18n();
   const [tiers, setTiers] = useState<SupplierApi["WholesaleTier"][]>(product?.wholesaleTiers ?? []);
+  const [type, setType] = useState(productType ?? null);
+  // Only a changed catalog part is sent, so editing the price of an older product never trips over its specs.
+  const [catalogChanged, setCatalogChanged] = useState(false);
   const [error, setError] = useState<string>();
+  const [problems, setProblems] = useState<SpecProblem[]>([]);
   const [pending, startTransition] = useTransition();
+
+  const chooseType = (next: SupplierApi["SupplierProductType"] | null) => {
+    setType(next);
+    setCatalogChanged(true);
+    setProblems([]);
+  };
 
   const submit = (form: FormData) => {
     setError(undefined);
+    const active = form.get("active") === "on";
+    // Switching a product on needs its required specs, as the API checks; a listed one stays listed.
+    if (type && active && !product?.active) {
+      const missing = missingSpecs(type.labels, specsFromForm(form, type.labels));
+      if (missing.length) {
+        const names = missing.map((key) => text(type.labels.find((l) => l.key === key)!.name));
+        setError(t("products.missingToList", { labels: names.join(", ") }));
+        setProblems(missing.map((label) => ({ label, code: "MISSING" })));
+        return;
+      }
+    }
     const image = String(form.get("image") ?? "").trim();
     startTransition(async () => {
-      const result = await saveProduct(supplierId, product?.id, {
-        categoryId: String(form.get("categoryId")),
-        name: localized(form, "name"),
-        unit: localized(form, "unit"),
-        attributes: localized(form, "attributes"),
-        price: Number(form.get("price")),
-        stock: Number(form.get("stock")),
-        image: image || null,
-        mediaId: String(form.get("mediaId") ?? "") || null,
-        wholesaleTiers: tiers.filter((tier) => tier.minQty > 0 && tier.pricePerUnit > 0),
-        active: form.get("active") === "on",
-      });
+      const result = await saveProduct(
+        supplierId,
+        product?.id,
+        {
+          name: localized(form, "name"),
+          attributes: localized(form, "attributes"),
+          price: Number(form.get("price")),
+          stock: Number(form.get("stock")),
+          image: image || null,
+          mediaId: String(form.get("mediaId") ?? "") || null,
+          wholesaleTiers: tiers.filter((tier) => tier.minQty > 0 && tier.pricePerUnit > 0),
+          active,
+        },
+        !product || catalogChanged ? form : null,
+      );
       // On success the action redirects, so only errors come back.
       if (result?.error) setError(result.error);
+      setProblems(result?.problems ?? []);
     });
+  };
+
+  // Any named field of the catalog part counts as a change; the type search box has no name.
+  const markCatalog = (event: React.FormEvent) => {
+    if ((event.target as HTMLInputElement).name) setCatalogChanged(true);
   };
 
   const setTier = (index: number, patch: Partial<SupplierApi["WholesaleTier"]>) =>
     setTiers((current) => current.map((tier, i) => (i === index ? { ...tier, ...patch } : tier)));
 
   return (
-    <form action={submit} className="space-y-6">
-      <Card className="space-y-5 p-6">
-        <p className="text-sm text-stone-600">{t("products.localizedHint")}</p>
-        <Field label={t("field.category")}>
-          <select name="categoryId" required defaultValue={product?.categoryId ?? undefined} className={inputClass}>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {text(c.name)}
+    // onSubmit rather than `action`: React clears a form's fields after every action, which would
+    // wipe what the supplier typed whenever the save is stopped or refused.
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit(new FormData(event.currentTarget));
+      }}
+      className="space-y-6"
+    >
+      {product?.catalogNotice && <Alert tone="warning">{t("products.notice", { notice: product.catalogNotice })}</Alert>}
+      {product?.incomplete && product.active && <Alert tone="warning">{t("products.incompleteListed")}</Alert>}
+
+      <Card className="space-y-5 p-6" onChange={markCatalog}>
+        <div>
+          <h2 className="font-semibold">{t("field.productType")}</h2>
+          <p className="text-sm text-stone-500">{product && !product.productTypeId ? t("products.chooseTypeOld") : t("typePicker.hint")}</p>
+        </div>
+        <TypePicker value={type} onChange={chooseType} />
+        {type?.fallback && (
+          <Field label={t("field.typeNote")} hint={t("field.typeNoteHint")}>
+            <input name="typeNote" required maxLength={200} defaultValue={product?.typeNote ?? ""} className={inputClass} />
+          </Field>
+        )}
+        <Field label={t("field.unit")}>
+          <select name="unitId" required={!!type} defaultValue={product?.unitId ?? ""} className={`${inputClass} block max-w-xs`}>
+            {/* An older product has no unit from the list until it gets a type; both are then required. */}
+            <option value="" disabled={!!type}>
+              {t("specs.choose")}
+            </option>
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {text(unit.name)}
               </option>
             ))}
           </select>
         </Field>
+        {type && (
+          <div className="space-y-2 border-t border-stone-100 pt-4">
+            <div>
+              <h3 className="font-semibold">{t("specs.title")}</h3>
+              <p className="text-sm text-stone-500">{t("specs.intro")}</p>
+            </div>
+            <SpecFields key={type.id} labels={type.labels} initial={product?.specs ?? {}} problems={problems} />
+          </div>
+        )}
+      </Card>
+
+      <Card className="space-y-5 p-6">
+        <p className="text-sm text-stone-600">{t("products.localizedHint")}</p>
         <Localized name="name" label={t("field.name")} value={product?.name} />
-        <Localized name="unit" label={t("field.unit")} value={product?.unit} />
-        <Localized name="attributes" label={t("field.attributes")} value={product?.attributes} />
+        <Localized name="attributes" label={t("field.description")} value={product?.attributes} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("field.price")}>
             <input name="price" type="number" step="0.01" min="0.01" required defaultValue={product?.price} className={inputClass} />
@@ -105,9 +176,12 @@ export function ProductForm({
         <Field label={t("field.image")}>
           <input name="image" type="url" defaultValue={product?.image ?? ""} className={inputClass} />
         </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="h-4 w-4 accent-brand-600" />
-          {t("field.active")}
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="mt-0.5 h-4 w-4 accent-brand-600" />
+          <span>
+            {t("field.active")}
+            <span className="block text-xs text-stone-500">{t("field.activeHint")}</span>
+          </span>
         </label>
       </Card>
 

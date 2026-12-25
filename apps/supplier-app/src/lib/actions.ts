@@ -1,6 +1,6 @@
 "use server";
 
-import { ApiRequestError, createAuthClient, signInStep, unwrap, type Auth, type MediaApi, type SupplierApi } from "@stroybazaar/api-client";
+import { ApiRequestError, createAuthClient, signInStep, specsFromForm, unwrap, type Auth, type MediaApi, type SupplierApi } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
@@ -15,7 +15,11 @@ import { clearToken, getToken, setActiveSupplier, setToken } from "./session";
 export interface ActionState {
   ok?: boolean;
   error?: string;
+  /** Labels the API refused (INVALID_SPECS) or found missing (INCOMPLETE), to mark in the form. */
+  problems?: SpecProblem[];
 }
+
+export type SpecProblem = { label: string; code: string };
 
 /** Where a sign-in (or adding an email) has got to; shared with the form in @stroybazaar/ui. */
 export type LoginState = SignInState;
@@ -148,24 +152,69 @@ export async function setLocale(form: FormData) {
 
 // Products
 
-export async function saveProduct(
-  supplierId: string,
-  productId: string | undefined,
-  input: SupplierApi["CreateProductRequest"],
-): Promise<ActionState> {
+/** The product fields the form sends every time; the catalog fields come from the form itself. */
+export type ProductBase = Omit<SupplierApi["CreateProductRequest"], "productTypeId" | "unitId" | "specs" | "suggestions" | "typeNote" | "categoryId" | "unit">;
+
+/**
+ * Creates or updates a product. `catalog` is the form when its catalog part (type, unit, specs,
+ * note) is new or changed; null leaves the stored catalog fields alone, so a price or stock edit of
+ * an old product runs no catalog checks. Spec fields are read with the chosen type's labels.
+ */
+export async function saveProduct(supplierId: string, productId: string | undefined, input: ProductBase, catalog: FormData | null): Promise<ActionState> {
   try {
     const client = await supplierApi(supplierId);
+    let body: SupplierApi["CreateProductRequest"] = input;
+    if (catalog) {
+      const productTypeId = text(catalog, "productTypeId");
+      const type = productTypeId ? await unwrap(client.GET("/catalog/types/{typeId}", { params: { path: { typeId: productTypeId } } })) : null;
+      body = {
+        ...input,
+        productTypeId: productTypeId || undefined,
+        unitId: text(catalog, "unitId") || undefined,
+        ...(type && specsFromForm(catalog, type.labels)),
+        typeNote: type?.fallback ? text(catalog, "typeNote") || null : null,
+      };
+    }
     if (productId) {
-      await unwrap(client.PATCH("/products/{productId}", { params: { path: { productId } }, body: input }));
+      await unwrap(client.PATCH("/products/{productId}", { params: { path: { productId } }, body }));
     } else {
-      await unwrap(client.POST("/products", { body: input }));
+      await unwrap(client.POST("/products", { body }));
     }
   } catch (error) {
-    return { error: await errorMessage(error) };
+    return { error: await errorMessage(error), problems: specProblems(error) };
   }
   revalidatePath("/products");
   revalidatePath("/");
   redirect("/products");
+}
+
+function specProblems(error: unknown): SpecProblem[] | undefined {
+  if (!(error instanceof ApiRequestError)) return undefined;
+  if (error.code === "INVALID_SPECS") return (error.details?.problems ?? []) as SpecProblem[];
+  if (error.code === "INCOMPLETE") return ((error.details?.missing ?? []) as string[]).map((label) => ({ label, code: "MISSING" }));
+  return undefined;
+}
+
+/** Product types matching what the supplier typed, in any language; nothing for under two letters. */
+export async function searchTypes(query: string): Promise<SupplierApi["ProductTypeMatch"][]> {
+  const search = query.trim();
+  if (search.length < 2) return [];
+  try {
+    return await unwrap((await supplierApi()).GET("/catalog/types", { params: { query: { search: search.slice(0, 100) } } }));
+  } catch (error) {
+    console.error(error);
+    return [];
+  }
+}
+
+/** A product type with the labels its products are described by; null if it is gone. */
+export async function loadType(typeId: string): Promise<SupplierApi["SupplierProductType"] | null> {
+  try {
+    return await unwrap((await supplierApi()).GET("/catalog/types/{typeId}", { params: { path: { typeId } } }));
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /** Uploads an image for the supplier the form was shown for; the form then selects it. */
