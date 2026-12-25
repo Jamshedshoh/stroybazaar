@@ -1,7 +1,7 @@
 // Checks the real catalog content (packages/db/catalog), every batch included, as it is written.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { LEGACY_TYPE, readCatalog, type CatalogRows } from "@stroybazaar/db";
+import { LEGACY_SUBGROUP, readCatalog, type CatalogRows } from "@stroybazaar/db";
 import { isCatalogIconName, LABEL_UNITS } from "@stroybazaar/shared";
 import { describe, expect, it } from "vitest";
 import { SOURCES } from "./catalog-sources";
@@ -10,6 +10,12 @@ const DIR = resolve(import.meta.dirname, "../../../packages/db/catalog");
 
 /** The categories StroyBazaar sold before the catalog; old links and products point at these ids. */
 const LEGACY = ["cement", "rebar", "bricks", "tiles", "paint", "plumbing", "electrical", "timber", "tools"];
+
+/** The building trade's categories, shown first in this order (spec: Category order); later batches add the rest. */
+const TRADE = [
+  "building-materials", "timber", "tools", "plumbing", "electrical", "paint", "floors", "doors-windows",
+  "hardware", "fastening-joining", "heating-cooling", "bath", "kitchen", "lighting",
+];
 
 let rows: CatalogRows | undefined;
 const catalog = () => (rows ??= readCatalog(DIR, "all"));
@@ -23,9 +29,17 @@ describe("the catalog content", () => {
     expect(readCatalog(DIR).nodes.length).toBeGreaterThan(0);
   });
 
-  it("has both departments, the selling units and a label library", () => {
-    const { nodes, units, labels } = catalog();
-    expect(nodes.filter((n) => n.level === "department").map((n) => n.id).sort()).toEqual(["home-improvement", "industrial-mro"]);
+  it("has three levels with the categories at the top, the building trade's first", () => {
+    const { nodes } = catalog();
+    expect([...new Set(nodes.map((n) => n.level))].sort()).toEqual(["category", "group", "subgroup"]);
+    const categories = nodes.filter((n) => n.level === "category").sort((a, b) => a.sortOrder - b.sortOrder);
+    expect(categories.every((c) => c.parentId === null)).toBe(true);
+    const trade = categories.map((c) => c.id).filter((id) => TRADE.includes(id));
+    expect(categories.slice(0, trade.length).map((c) => c.id)).toEqual(TRADE.filter((id) => trade.includes(id)));
+  });
+
+  it("has the selling units and a label library", () => {
+    const { units, labels } = catalog();
     expect(units.map((u) => u.id)).toEqual(
       expect.arrayContaining(["piece", "bag", "t", "kg", "m", "m2", "m3", "l", "roll", "sheet", "pack", "box", "set", "pair", "pallet", "linear-m"]),
     );
@@ -57,7 +71,7 @@ describe("the catalog content", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("gives every category exactly one fallback product type", () => {
+  it("gives every category exactly one catch-all subgroup", () => {
     const { nodes } = catalog();
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const categoryOf = (id: string): string | null => {
@@ -88,18 +102,18 @@ describe("the catalog content", () => {
     expect(LEGACY.filter((id) => !ids.has(id))).toEqual([]);
   });
 
-  it("moves the old cement and rebar products to real product types", () => {
-    const types = new Set(catalog().nodes.filter((n) => n.level === "productType" && !n.linkToId).map((n) => n.id));
-    expect(Object.entries(LEGACY_TYPE).filter(([, type]) => !types.has(type))).toEqual([]);
+  it("moves the old cement and rebar products to real subgroups", () => {
+    const subgroups = new Set(catalog().nodes.filter((n) => n.level === "subgroup" && !n.linkToId).map((n) => n.id));
+    expect(Object.entries(LEGACY_SUBGROUP).filter(([, id]) => !subgroups.has(id))).toEqual([]);
   });
 
   it("uses every label and value key", () => {
-    const { labels, values, typeLabels } = catalog();
-    const usedLabels = new Set(typeLabels.map((t) => t.labelId));
+    const { labels, values, subgroupLabels } = catalog();
+    const usedLabels = new Set(subgroupLabels.map((t) => t.labelId));
     expect(labels.filter((l) => !usedLabels.has(l.id)).map((l) => l.id)).toEqual([]);
-    // A value is used when a type lists it, or takes its label without narrowing the values.
-    const open = new Set(typeLabels.filter((t) => t.values.length === 0).map((t) => t.labelId));
-    const listed = new Set(typeLabels.flatMap((t) => t.values.map((v) => `${t.labelId}:${v}`)));
+    // A value is used when a subgroup lists it, or takes its label without narrowing the values.
+    const open = new Set(subgroupLabels.filter((t) => t.values.length === 0).map((t) => t.labelId));
+    const listed = new Set(subgroupLabels.flatMap((t) => t.values.map((v) => `${t.labelId}:${v}`)));
     const unused = values.filter((v) => !open.has(v.labelId) && !listed.has(`${v.labelId}:${v.key}`)).map((v) => `${v.labelId}:${v.key}`);
     expect(unused).toEqual([]);
   });

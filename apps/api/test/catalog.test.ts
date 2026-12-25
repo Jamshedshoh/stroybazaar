@@ -16,40 +16,52 @@ const pairs = (list: { id: string; count: number }[]) => list.map((item) => [ite
 const hideEmptyBranches = () => prisma.catalogSettings.create({ data: { showEmptyBranches: false } });
 
 describe("catalog tree", () => {
-  it("GET /catalog/nodes lists departments; GET /catalog/nodes/{id} returns path without pass-through levels and children with counts", async () => {
+  it("GET /catalog/nodes lists the categories; GET /catalog/nodes/{id} returns path without pass-through levels and children with counts", async () => {
     const roots = await http().get("/v1/catalog/nodes").expect(200);
-    expect(ids(roots.body)).toEqual(["home", "industrial"]);
-    expect(roots.body[0]).toMatchObject({ level: "department", icon: { kind: "builtin", name: "house" }, count: 5, linkToId: null });
+    expect(ids(roots.body)).toEqual(["building", "floors", "paint", "hardware"]);
+    expect(roots.body[0]).toMatchObject({ level: "category", icon: { kind: "builtin", name: "brick-wall" }, count: 2, linkToId: null });
 
-    const cement = await http().get("/v1/catalog/nodes/cement").expect(200);
-    expect(ids(cement.body.path)).toEqual(["home", "building", "cement"]);
-    // cement-all is a pass-through level: its product types show directly.
-    expect(cement.body.children).toEqual([
-      { id: "portland-cement", level: "productType", name: expect.objectContaining({ en: "Portland cement" }), icon: { kind: "builtin", name: "layers" }, count: 2, linkToId: null },
+    const tiles = await http().get("/v1/catalog/nodes/tiles").expect(200);
+    expect(ids(tiles.body.path)).toEqual(["floors", "tiles"]);
+    expect(tiles.body.children).toEqual([
+      { id: "ceramic-porcelain", level: "subgroup", name: expect.objectContaining({ en: "Ceramic & porcelain tile" }), icon: { kind: "builtin", name: "square" }, count: 3, linkToId: null },
+      { id: "wall-tiles", level: "subgroup", name: expect.objectContaining({ en: "Wall tile" }), icon: { kind: "builtin", name: "square" }, count: 0, linkToId: null },
     ]);
 
-    const type = await http().get("/v1/catalog/nodes/portland-cement").expect(200);
-    expect(ids(type.body.path)).toEqual(["home", "building", "cement", "portland-cement"]);
-    expect(type.body.node).toMatchObject({ id: "portland-cement", count: 2 });
+    // Cements is the group's only subgroup and a pass-through level: the group lists its products itself.
+    const cement = await http().get("/v1/catalog/nodes/cement").expect(200);
+    expect(ids(cement.body.path)).toEqual(["building", "cement"]);
+    expect(cement.body).toMatchObject({ node: { id: "cement", count: 2 }, children: [] });
+
+    const subgroup = await http().get("/v1/catalog/nodes/cements").expect(200);
+    expect(ids(subgroup.body.path)).toEqual(["building", "cement", "cements"]);
+    expect(subgroup.body.node).toMatchObject({ id: "cements", level: "subgroup", count: 2 });
 
     await http().get("/v1/catalog/nodes/nowhere").expect(404);
   });
 
+  it("shows a pass-through subgroup that has siblings as itself", async () => {
+    await prisma.catalogNode.update({ where: { id: "wall-tiles" }, data: { passThrough: true } });
+    expect(ids((await http().get("/v1/catalog/nodes/tiles").expect(200)).body.children)).toEqual(["ceramic-porcelain", "wall-tiles"]);
+  });
+
   it("with the switch off, buyers don't see hidden or empty branches, and counts follow ?city", async () => {
     await hideEmptyBranches();
-    // floors-other (only a fallback type, no products) is empty.
+    // floors-other (only the catch-all subgroup, no products) is empty.
     expect(ids((await http().get("/v1/catalog/nodes/floors").expect(200)).body.children)).toEqual(["tiles"]);
-    const khujand = await http().get("/v1/catalog/nodes/home?city=khujand").expect(200);
-    expect(khujand.body.children.map((c: { id: string; count: number }) => [c.id, c.count])).toEqual([
+    expect(ids((await http().get("/v1/catalog/nodes/tiles").expect(200)).body.children)).toEqual(["ceramic-porcelain"]);
+    const khujand = await http().get("/v1/catalog/nodes?city=khujand").expect(200);
+    expect(pairs(khujand.body)).toEqual([
       ["building", 1],
       ["floors", 1],
+      ["hardware", 1],
     ]);
 
     await prisma.catalogNode.update({ where: { id: "tiles" }, data: { hidden: true } });
-    expect(ids((await http().get("/v1/catalog/nodes/home").expect(200)).body.children)).toEqual(["building"]);
+    expect(ids((await http().get("/v1/catalog/nodes").expect(200)).body)).toEqual(["building", "hardware"]);
     await http().get("/v1/catalog/nodes/tiles").expect(404);
     // A node under a hidden one is hidden too.
-    await http().get("/v1/catalog/nodes/porcelain-floor-tile").expect(404);
+    await http().get("/v1/catalog/nodes/ceramic-porcelain").expect(404);
   });
 
   it("a shortcut child takes its target's count", async () => {
@@ -59,15 +71,15 @@ describe("catalog tree", () => {
       ["bolts", 2, null],
     ]);
     // In Khujand there are no bolts, but the shortcut keeps Hardware reachable.
-    const khujand = await http().get("/v1/catalog/nodes/industrial?city=khujand").expect(200);
-    expect(khujand.body.children.map((c: { id: string; count: number }) => [c.id, c.count])).toEqual([["hardware", 1]]);
+    const khujand = await http().get("/v1/catalog/nodes?city=khujand").expect(200);
+    expect(pairs(khujand.body).find(([id]) => id === "hardware")).toEqual(["hardware", 1]);
   });
 
   it("a node without an icon inherits the nearest ancestor's; a media icon serializes as an image url", async () => {
     await prisma.catalogNode.update({ where: { id: "tiles" }, data: { icon: "media:65a1b2c3d4e5f60718293a4b" } });
     const floors = await http().get("/v1/catalog/nodes/floors").expect(200);
     expect(floors.body.children[0].icon).toEqual({ kind: "image", url: expect.stringMatching(/\/files\/65a1b2c3d4e5f60718293a4b$/) });
-    const tiles = await http().get("/v1/catalog/nodes/ceramic-porcelain").expect(200);
+    const tiles = await http().get("/v1/catalog/nodes/tiles").expect(200);
     expect(tiles.body.children[0].icon).toEqual({ kind: "image", url: expect.stringMatching(/65a1b2c3d4e5f60718293a4b$/) });
     // An unknown stored icon falls back too.
     await prisma.catalogNode.update({ where: { id: "cement" }, data: { icon: "no-such-icon" } });
@@ -107,7 +119,8 @@ describe("catalog tree", () => {
   it("an empty level answers with empty lists", async () => {
     const page = await http().get("/v1/catalog/nodes/floors-other").expect(200);
     expect(page.body.node).toMatchObject({ id: "floors-other", count: 0 });
-    expect(pairs(page.body.children)).toEqual([["other-floors", 0]]);
+    // Its one subgroup is a pass-through level.
+    expect(page.body.children).toEqual([]);
     await http().get("/v1/products").query({ nodeId: "floors-other" }).expect(200, []);
     expect((await http().get("/v1/catalog/facets").query({ nodeId: "floors-other" }).expect(200)).body).toEqual({ facets: [], more: [], price: null });
   });
@@ -121,24 +134,46 @@ describe("catalog tree", () => {
   });
 });
 
-describe("product type search", () => {
-  it('finds a type by "ПОРТЛАНД", by Tajik text with ӣ ӯ ҳ қ ғ ҷ, and by lower-case English', async () => {
-    const ru = await http().get("/v1/catalog/types").query({ search: "ПОРТЛАНД" }).expect(200);
-    expect(ids(ru.body)).toEqual(["portland-cement"]);
-    expect(ru.body[0]).toMatchObject({ fallback: false });
-    expect(names(ru.body[0].path)).toEqual(["Home Improvement & Building Supplies", "Building Materials", "Cement", "Portland cement"]);
+describe("subgroup search", () => {
+  const found = async (search: string) => ids((await http().get("/v1/catalog/subgroups").query({ search }).expect(200)).body);
 
-    expect(ids((await http().get("/v1/catalog/types").query({ search: "КУНҶА" }).expect(200)).body)).toEqual(["hex-bolt"]);
-    expect(ids((await http().get("/v1/catalog/types").query({ search: "САНГИИ" }).expect(200)).body)).toEqual(["porcelain-floor-tile"]);
-    expect(ids((await http().get("/v1/catalog/types").query({ search: "ДЕВОРӢ" }).expect(200)).body)).toEqual(["ceramic-wall-tile"]);
-    expect(ids((await http().get("/v1/catalog/types").query({ search: "portland" }).expect(200)).body)).toEqual(["portland-cement"]);
-    // Wildcards are literal.
-    expect((await http().get("/v1/catalog/types").query({ search: "%" }).expect(200)).body).toEqual([]);
+  it("matches the subgroup's, its group's or its category's words, in any language and order", async () => {
+    const ru = await http().get("/v1/catalog/subgroups").query({ search: "цемент" }).expect(200);
+    expect(ids(ru.body)).toEqual(["cements"]);
+    expect(ru.body[0]).toMatchObject({ id: "cements", fallback: false });
+    expect(names(ru.body[0].path)).toEqual(["Building Materials", "Cement", "Cements"]);
+
+    // One word from the category, one from the subgroup.
+    expect(await found("керамогранит полы")).toEqual(["ceramic-porcelain"]);
+    expect(await found("плитка настенная")).toEqual(["wall-tiles"]);
+    // A word every subgroup of a category shares: the category's.
+    expect(await found("Floors")).toEqual(["ceramic-porcelain", "wall-tiles", "other-floors"]);
+    expect(await found("цемент болт")).toEqual([]);
   });
 
-  it("does not offer hidden types or types under a hidden branch", async () => {
+  it("matches the values of a subgroup's identity (P1) choice fields, so a kind finds its subgroup", async () => {
+    // Portland cement is a value of Cements' cement type; Material (P2) values don't count.
+    expect(await found("ПОРТЛАНД")).toEqual(["cements"]);
+    expect(await found("сементи портланд")).toEqual(["cements"]);
+    expect(await found("M500")).toEqual(["cements"]);
+    expect(await found("steel")).toEqual([]);
+  });
+
+  it("folds case in Tajik letters and takes wildcards literally", async () => {
+    expect(await found("КУНҶА")).toEqual(["hex-bolts"]);
+    expect(await found("САНГӢ")).toEqual(["ceramic-porcelain"]);
+    expect(await found("ДЕВОРӢ")).toEqual(["wall-tiles"]);
+    expect(await found("%")).toEqual([]);
+    expect(await found("_")).toEqual([]);
+  });
+
+  it("never offers shortcuts, hidden subgroups or subgroups under a hidden branch", async () => {
+    // shortcut-cement (in Hardware) is named Cement too.
+    expect(await found("Hardware cement")).toEqual([]);
     await prisma.catalogNode.update({ where: { id: "bolts" }, data: { hidden: true } });
-    expect((await http().get("/v1/catalog/types").query({ search: "bolt" }).expect(200)).body).toEqual([]);
+    expect(await found("bolt")).toEqual([]);
+    await prisma.catalogNode.update({ where: { id: "wall-tiles" }, data: { hidden: true } });
+    expect(await found("плитка")).toEqual(["ceramic-porcelain"]);
   });
 });
 
@@ -158,7 +193,8 @@ describe("products by node and filters", () => {
     // A shortcut lists its target's products; the suspended supplier's bolt never shows.
     expect(productNames((await list({ nodeId: "shortcut-cement" })).body)).toEqual(["Cement bag", "Cement ton"]);
     expect(productNames((await list({ nodeId: "hex-bolts" })).body)).toEqual(["Bolt grey", "Bolt steel"]);
-    expect(productNames((await list({ nodeId: "home", city: "khujand" })).body)).toEqual(["Cement ton", "Tile C"]);
+    expect(productNames((await list({ city: "khujand" })).body)).toEqual(["Cement ton", "Tile C"]);
+    expect(productNames((await list({ nodeId: "floors", city: "khujand" })).body)).toEqual(["Tile C"]);
   });
 
   it("GET /products ignores unknown labels, unknown or retired values and malformed filters", async () => {
@@ -197,6 +233,35 @@ describe("products by node and filters", () => {
     expect(material.options.map((o: { value: string; count: number }) => [o.value, o.count])).toEqual([["steel", 1]]);
   });
 
+  it("facets count only the fields of the subgroups in view", async () => {
+    // A wall tile next to the porcelain ones, holding a frost value its own subgroup has no field for
+    // (left from before a move or an edit of the rules).
+    await prisma.product.create({
+      data: {
+        supplierId: seeded.suppliers.D.id,
+        name: { en: "Wall tile", ru: "Wall tile", tj: "Wall tile" },
+        attributes: { en: "", ru: "", tj: "" },
+        price: 60,
+        stock: 10,
+        subgroupId: "wall-tiles",
+        unitId: "m2",
+        specs: { finish: "glossy", application: ["wall"], thickness: 7, frost: true },
+      },
+    });
+    const facets = async (nodeId: string) => {
+      const body = (await http().get("/v1/catalog/facets").query({ nodeId }).expect(200)).body as { facets: FacetLike[]; more: FacetLike[] };
+      return Object.fromEntries([...body.facets, ...body.more].map((f) => [f.label, f]));
+    };
+    const tiles = await facets("tiles");
+    // Finish is a filter in both subgroups: Wall tile's glossy counts beside the porcelain ones.
+    expect(tiles.finish!.options!.map((o) => [o.value, o.count])).toEqual([["matte", 2], ["polished", 1], ["glossy", 1]]);
+    // Frost is a field of Ceramic & porcelain only: the wall tile's stray value is not counted.
+    expect(tiles.frost).toMatchObject({ kind: "boolean", count: 1 });
+    expect(tiles.thickness).toMatchObject({ min: 7, max: 12 });
+    // In Wall tile alone there is no frost filter at all.
+    expect(Object.keys(await facets("wall-tiles")).sort()).toEqual(["application", "finish", "thickness"]);
+  });
+
   it("GET /catalog/facets counts options within the price range, which itself spans every price", async () => {
     const options = (body: { facets: FacetLike[]; more: FacetLike[] }, label: string) =>
       [...body.facets, ...body.more].find((f) => f.label === label)?.options?.map((o) => [o.value, o.count]);
@@ -208,19 +273,19 @@ describe("products by node and filters", () => {
     expect(productNames((await http().get("/v1/products").query({ ...price, filters: "finish:matte" }).expect(200)).body)).toEqual(["Tile C"]);
   });
 
-  it("ignores a filter label no product type in view uses, in the list and the facets alike", async () => {
+  it("ignores a filter label no subgroup in view uses, in the list and the facets alike", async () => {
     const list = (filters: string) => http().get("/v1/products").query({ nodeId: "tiles", filters }).expect(200);
     const finish = async (filters: string) =>
       (await http().get("/v1/catalog/facets").query({ nodeId: "tiles", filters }).expect(200)).body.facets
         .concat([])
         .find((f: FacetLike) => f.label === "finish")
         ?.options?.map((o: { value: string; count: number }) => [o.value, o.count]);
-    // grade is a cement label: it exists, but no tile type has it.
+    // grade is a cement label: it exists, but no tile subgroup has it.
     expect(productNames((await list("grade:m400")).body)).toEqual(["Tile A", "Tile B", "Tile C"]);
     expect(productNames((await list("grade:m400;finish:matte")).body)).toEqual(["Tile A", "Tile C"]);
     expect(await finish("grade:m400")).toEqual([["matte", 2], ["polished", 1]]);
-    // A label an admin took off the type: an old link that names it still lists everything.
-    await prisma.productTypeLabel.delete({ where: { productTypeId_labelId: { productTypeId: "porcelain-floor-tile", labelId: "frost" } } });
+    // A label an admin took off the subgroup: an old link that names it still lists everything.
+    await prisma.subgroupLabel.delete({ where: { subgroupId_labelId: { subgroupId: "ceramic-porcelain", labelId: "frost" } } });
     expect(productNames((await list("frost:true")).body)).toEqual(["Tile A", "Tile B", "Tile C"]);
   });
 
@@ -233,14 +298,14 @@ describe("products by node and filters", () => {
     });
   });
 
-  it("GET /products/{id} returns productTypePath and shown-on-page specs with value names", async () => {
-    await prisma.productTypeLabel.update({
-      where: { productTypeId_labelId: { productTypeId: "porcelain-floor-tile", labelId: "frost" } },
+  it("GET /products/{id} returns subgroupPath and shown-on-page specs with value names", async () => {
+    await prisma.subgroupLabel.update({
+      where: { subgroupId_labelId: { subgroupId: "ceramic-porcelain", labelId: "frost" } },
       data: { shownOnPage: false },
     });
     const res = await http().get(`/v1/products/${seeded.tileMatteFloor.id}`).expect(200);
-    expect(res.body).toMatchObject({ productTypeId: "porcelain-floor-tile", unitId: "m2", unit: expect.objectContaining({ en: "Square metre" }) });
-    expect(ids(res.body.productTypePath)).toEqual(["home", "floors", "tiles", "ceramic-porcelain", "porcelain-floor-tile"]);
+    expect(res.body).toMatchObject({ subgroupId: "ceramic-porcelain", unitId: "m2", unit: expect.objectContaining({ en: "Square metre" }) });
+    expect(ids(res.body.subgroupPath)).toEqual(["floors", "tiles", "ceramic-porcelain"]);
     expect(res.body.specs.map((s: { label: string }) => s.label)).toEqual(["finish", "application", "slip", "thickness"]);
     expect(res.body.specs[0]).toEqual({
       label: "finish",
@@ -257,9 +322,9 @@ describe("products by node and filters", () => {
     expect(bolt.body.specs[0]).toMatchObject({ label: "material", values: [{ key: "s-basalt1", name: { en: "Basalt", ru: "Basalt", tj: "Basalt" } }] });
   });
 
-  it("GET /products?search matches a product type name and an approved value name", async () => {
+  it("GET /products?search matches a subgroup name and an approved value name", async () => {
     const search = async (q: string) => productNames((await http().get("/v1/products").query({ search: q }).expect(200)).body);
-    expect(await search("керамогранит для")).toEqual(["Tile A", "Tile B", "Tile C"]);
+    expect(await search("плитка и керамогранит")).toEqual(["Tile A", "Tile B", "Tile C"]);
     expect(await search("Сталь")).toEqual(["Bolt steel"]);
     // Pending values are not searchable.
     expect(await search("Basalt")).toEqual([]);

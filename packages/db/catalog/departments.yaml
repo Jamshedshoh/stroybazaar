@@ -1,6 +1,0 @@
-# The two departments of the brief's source catalog (Part 1). Home Improvement comes first: every
-# category StroyBazaar sells today lives there. Admins can reorder them.
-review: [tj]
-departments:
-  - { key: home-improvement, n: [Home Improvement & Building Supplies, Строительство и ремонт, Сохтмон ва таъмир], icon: house }
-  - { key: industrial-mro, n: [Industrial & MRO Supplies, Промышленное снабжение, Таъминоти саноатӣ], icon: factory }

@@ -19,7 +19,7 @@ const t = (en: string) => ({ en, ru: `${en} (ru)`, tj: `${en} (tj)` });
 /**
  * The fixture catalog, two verified suppliers with staff accounts (users linked to a supplier), one
  * pending supplier, and a buyer. Supplier A sells cement by the bag; supplier B sells rebar, by the
- * tonne, as the building materials' fallback type.
+ * tonne, in the building materials' catch-all subgroup.
  */
 export async function seedMarketplace() {
   await seedCatalog();
@@ -44,7 +44,7 @@ export async function seedMarketplace() {
   const cement = await prisma.product.create({
     data: {
       supplierId: supplierA.id,
-      productTypeId: "portland-cement",
+      subgroupId: "cements",
       unitId: "bag",
       specs: { grade: "m400" },
       name: { en: "Portland cement M400", ru: "Портландцемент М400", tj: "Семент М400" },
@@ -57,8 +57,8 @@ export async function seedMarketplace() {
   const rebar = await prisma.product.create({
     data: {
       supplierId: supplierB.id,
-      productTypeId: "other-building",
-      typeNote: "Rebar 12 mm",
+      subgroupId: "other-building",
+      classNote: "Rebar 12 mm",
       unitId: "t",
       name: t("Rebar 12 mm"),
       attributes: t("12 mm"),

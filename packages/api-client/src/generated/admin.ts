@@ -406,7 +406,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Whose children to list; departments without it. */
+                    /** @description Whose children to list; categories without it. */
                     parentId?: string;
                     /** @description Up to 50 matches at any level, by name or key. */
                     search?: string;
@@ -1034,7 +1034,7 @@ export interface paths {
         put?: never;
         /**
          * Merge a value into another
-         * @description Products' specs, product types' value lists and conditions move to `into`; this value is retired.
+         * @description Products' specs, subgroups' value lists and conditions move to `into`; this value is retired.
          *
          *     **Roles:** admin
          */
@@ -1077,7 +1077,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/catalog/types/{typeId}/labels": {
+    "/catalog/subgroups/{subgroupId}/labels": {
         parameters: {
             query?: never;
             header?: never;
@@ -1085,7 +1085,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List a product type's labels
+         * List a subgroup's labels
          * @description **Roles:** admin
          */
         get: {
@@ -1093,19 +1093,19 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    typeId: string;
+                    subgroupId: string;
                 };
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description OK, in the type's order. */
+                /** @description OK, in the subgroup's order. */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AdminTypeLabel"][];
+                        "application/json": components["schemas"]["AdminSubgroupLabel"][];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -1123,7 +1123,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/catalog/types/{typeId}/labels/{labelId}": {
+    "/catalog/subgroups/{subgroupId}/labels/{labelId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1132,8 +1132,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Add a label to a product type, or change how the type uses it
-         * @description Products of the type are re-checked; any that become incomplete stay listed.
+         * Add a label to a subgroup, or change how the subgroup uses it
+         * @description Products in the subgroup are re-checked; any that become incomplete stay listed.
          *
          *     **Roles:** admin
          */
@@ -1142,14 +1142,14 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    typeId: string;
+                    subgroupId: string;
                     labelId: string;
                 };
                 cookie?: never;
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PutTypeLabelRequest"];
+                    "application/json": components["schemas"]["PutSubgroupLabelRequest"];
                 };
             };
             responses: {
@@ -1159,7 +1159,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PutTypeLabelResult"];
+                        "application/json": components["schemas"]["PutSubgroupLabelResult"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -1172,7 +1172,7 @@ export interface paths {
         };
         post?: never;
         /**
-         * Take a label off a product type
+         * Take a label off a subgroup
          * @description **Roles:** admin
          */
         delete: {
@@ -1183,7 +1183,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    typeId: string;
+                    subgroupId: string;
                     labelId: string;
                 };
                 cookie?: never;
@@ -1218,7 +1218,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List suppliers' suggested values and products filed under a fallback type
+         * List suppliers' suggested values and products filed in a catch-all subgroup
          * @description **Roles:** admin
          */
         get: {
@@ -1263,7 +1263,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a suggested value
-         * @description Optionally with a real key and names; products follow the key, and the types they belong to offer it from now on.
+         * @description Optionally with a real key and names; products follow the key, and the subgroups they sit in offer it from now on.
          *
          *     **Roles:** admin
          */
@@ -1418,8 +1418,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Move a product to another product type
-         * @description Specs the new type doesn't use are dropped and the type note is cleared; the product stays listed.
+         * Move a product to another subgroup
+         * @description It keeps the specs the new subgroup also uses (of a choice label, the values it offers there); the rest are dropped and the class note is cleared. The product stays listed.
          *
          *     **Roles:** admin
          */
@@ -2036,7 +2036,7 @@ export interface components {
             path: components["schemas"]["AdminNodeRef"][];
         };
         /** @enum {string} */
-        CatalogLevel: "department" | "category" | "group" | "subgroup" | "productType";
+        CatalogLevel: "category" | "group" | "subgroup";
         AdminNodeRef: {
             id: string;
             name: components["schemas"]["LocalizedText"];
@@ -2057,7 +2057,7 @@ export interface components {
             /** @description Buyers skip this level and see its children. */
             passThrough: boolean;
             showOnHome: boolean;
-            /** @description The category's catch-all product type. */
+            /** @description The category's catch-all subgroup ("Other …"). */
             fallback: boolean;
             /** @description Set for a shortcut to another node. */
             linkToId: string | null;
@@ -2077,7 +2077,7 @@ export interface components {
         CreateNodeRequest: {
             /** @example portland-cement */
             id: string;
-            /** @description null for a department. */
+            /** @description null for a category. */
             parentId: string | null;
             level: components["schemas"]["CatalogLevel"] & unknown;
             name: components["schemas"]["CatalogName"];
@@ -2088,7 +2088,7 @@ export interface components {
             icon?: string | null;
             /** @description Last among its siblings when left out. */
             sortOrder?: number;
-            /** @description Makes a shortcut to this node (not another shortcut, a department or its own parent; 422 `BAD_SHORTCUT`). */
+            /** @description Makes a shortcut to this node, in a category or group (not to another shortcut or its own parent; 422 `BAD_SHORTCUT`). */
             linkToId?: string;
         };
         CatalogName: {
@@ -2108,7 +2108,7 @@ export interface components {
             /** @description Categories, groups and subgroups only. */
             passThrough?: boolean;
             showOnHome?: boolean;
-            /** @description Product types only. */
+            /** @description Subgroups only: the category's catch-all. */
             fallback?: boolean;
             /** @description Moves it under a parent one level up (not itself or below it: 422 `BAD_MOVE`); it goes last there. */
             parentId?: string;
@@ -2166,8 +2166,8 @@ export interface components {
             imported: boolean;
             needsReview: components["schemas"]["Language"][];
             valueCount: number;
-            /** @description Product types that use it. */
-            typeCount: number;
+            /** @description Subgroups that use it. */
+            subgroupCount: number;
         };
         /**
          * @description P1 identity, P2 material, P3 use, P4 performance, P5 dimensions, P6 packaging and logistics.
@@ -2179,7 +2179,7 @@ export interface components {
         AdminLabelPage: {
             label: components["schemas"]["AdminLabel"];
             values: components["schemas"]["AdminValue"][];
-            typeCount: number;
+            subgroupCount: number;
         };
         AdminValue: {
             id: string;
@@ -2207,7 +2207,7 @@ export interface components {
             family: components["schemas"]["LabelFamily"];
             fieldType: components["schemas"]["LabelFieldType"];
             /**
-             * @description For number labels only: one of mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa, %, mm², kg/m³, W/(m·K), min, h, m²/L, L/min, rpm, N·m, J, Ah.
+             * @description For number labels only: one of mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa, %, mm², kg/m³, W/(m·K), min, h, m²/L, L/min, rpm, N·m, J, Ah, kW, m³/h, dB, lm.
              * @example mm
              */
             unit?: string | null;
@@ -2223,7 +2223,7 @@ export interface components {
             description?: components["schemas"]["CatalogName"] | null;
             family?: components["schemas"]["LabelFamily"];
             /**
-             * @description For number labels only: one of mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa, %, mm², kg/m³, W/(m·K), min, h, m²/L, L/min, rpm, N·m, J, Ah.
+             * @description For number labels only: one of mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa, %, mm², kg/m³, W/(m·K), min, h, m²/L, L/min, rpm, N·m, J, Ah, kW, m³/h, dB, lm.
              * @example mm
              */
             unit?: string | null;
@@ -2251,7 +2251,7 @@ export interface components {
             /** @description The key of another approved value of the same label. */
             into: string;
         };
-        AdminTypeLabel: {
+        AdminSubgroupLabel: {
             labelId: string;
             name: components["schemas"]["LocalizedText"];
             family: components["schemas"]["LabelFamily"];
@@ -2262,7 +2262,7 @@ export interface components {
                 label: string;
                 value: string;
             } | null;
-            /** @description The values this type offers; empty offers all of the label's. */
+            /** @description The values this subgroup offers; empty offers all of the label's. */
             values: string[];
             filter: boolean;
             shownOnPage: boolean;
@@ -2270,14 +2270,14 @@ export interface components {
         };
         /** @enum {string} */
         Requirement: "required" | "conditional" | "recommended" | "optional";
-        PutTypeLabelResult: {
-            typeLabel: components["schemas"]["AdminTypeLabel"];
+        PutSubgroupLabelResult: {
+            subgroupLabel: components["schemas"]["AdminSubgroupLabel"];
             /** @description Listed products that became incomplete; they stay listed. */
             newlyIncomplete: number;
         };
-        PutTypeLabelRequest: {
+        PutSubgroupLabelRequest: {
             requirement: components["schemas"]["Requirement"];
-            /** @description For a conditional label: another choice label of the type and one of its values (422 `BAD_CONDITION`). */
+            /** @description For a conditional label: another choice label of the subgroup and one of its values (422 `BAD_CONDITION`). */
             condition: {
                 label: string;
                 value: string;
@@ -2307,13 +2307,13 @@ export interface components {
                 product: {
                     id: string;
                     name: components["schemas"]["LocalizedText"];
-                    typeNote: string | null;
+                    classNote: string | null;
                 };
                 supplier: {
                     id: string;
                     name: string;
                 };
-                productType: {
+                subgroup: {
                     id: string;
                     name: components["schemas"]["LocalizedText"];
                     path: components["schemas"]["AdminNodeRef"][];
@@ -2339,23 +2339,23 @@ export interface components {
                 id: string;
                 name: string;
             };
-            productTypeId: string | null;
+            subgroupId: string | null;
             specs: {
                 [key: string]: unknown;
             };
             incomplete: boolean;
             active: boolean;
-            typeNote: string | null;
+            classNote: string | null;
             catalogNotice: string | null;
         };
         MoveProductRequest: {
-            productTypeId: string;
+            subgroupId: string;
         };
         IncompleteProduct: {
             product: {
                 id: string;
                 name: components["schemas"]["LocalizedText"];
-                productTypeId: string | null;
+                subgroupId: string | null;
             };
             supplier: {
                 id: string;
@@ -2461,7 +2461,7 @@ export interface components {
             createdAt: string;
         };
         CatalogSettings: {
-            /** @description On: buyers see every department, category, group and product type, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way. */
+            /** @description On: buyers see every category, group and subgroup, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way. */
             showEmptyBranches: boolean;
             /** Format: date-time */
             updatedAt: string | null;
@@ -2472,7 +2472,7 @@ export interface components {
             } | null;
         };
         UpdateCatalogSettings: {
-            /** @description On: buyers see every department, category, group and product type, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way. */
+            /** @description On: buyers see every category, group and subgroup, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way. */
             showEmptyBranches: boolean;
         };
         AuthSettings: {

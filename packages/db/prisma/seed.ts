@@ -15,8 +15,8 @@ const dushanbeTileHouse = {
 } satisfies Prisma.SupplierUpdateInput;
 
 async function main() {
-  // The catalog first: products are of its types and sold in its units. On a database seeded before
-  // the catalog, this also gives the old demo products their types and units.
+  // The catalog first: products sit in its subgroups and are sold in its units. On a database seeded
+  // before the catalog, this also gives the old demo products their subgroups and units.
   const { added, legacy } = await importCatalog(prisma, { dir: resolve(import.meta.dirname, "../catalog") });
   console.log("catalog: added", added, "moved in from before the catalog", legacy);
 
@@ -32,7 +32,7 @@ async function main() {
         products: {
           create: [
             {
-              productTypeId: "portland-cement",
+              subgroupId: "cements",
               unitId: "bag",
               specs: { "cement-grade": "m400", "packaging-type": "bag", "package-weight": 50, standard: ["gost-10178"] },
               name: t("Portland cement M400, 50 kg", "Портландцемент М400, 50 кг", "Семент М400, 50 кг"),
@@ -42,7 +42,7 @@ async function main() {
               wholesaleTiers: { create: [{ minQty: 100, pricePerUnit: 72 }, { minQty: 500, pricePerUnit: 68 }] },
             },
             {
-              productTypeId: "portland-cement",
+              subgroupId: "cements",
               unitId: "bag",
               specs: { "cement-grade": "m500", "packaging-type": "bag", "package-weight": 50, standard: ["gost-10178"] },
               name: t("Portland cement M500, 50 kg", "Портландцемент М500, 50 кг", "Семент М500, 50 кг"),
@@ -67,7 +67,7 @@ async function main() {
         products: {
           create: [
             {
-              productTypeId: "deformed-rebar",
+              subgroupId: "rebar",
               unitId: "t",
               specs: { "rebar-class": "a500c", diameter: 12, standard: ["gost-34028"] },
               name: t("Rebar A500C, 12 mm", "Арматура А500С, 12 мм", "Арматура А500С, 12 мм"),
@@ -77,7 +77,7 @@ async function main() {
               wholesaleTiers: { create: [{ minQty: 5, pricePerUnit: 9500 }] },
             },
             {
-              productTypeId: "angle-grinder",
+              subgroupId: "grinders-sanders",
               unitId: "piece",
               specs: { "power-source": "corded", "disc-diameter": 125, power: 900 },
               name: t("Angle grinder 125 mm", "Болгарка 125 мм", "Болгарка 125 мм"),
@@ -98,7 +98,7 @@ async function main() {
         products: {
           create: [
             {
-              productTypeId: "porcelain-floor-tile",
+              subgroupId: "ceramic-porcelain",
               unitId: "m2",
               // A box of four 60 × 60 cm tiles covers 1.44 m².
               specs: { length: 600, width: 600, finish: "matte", application: ["floor"], "slip-resistance": "r10", "coverage-per-package": 1.44 },

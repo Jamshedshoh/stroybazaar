@@ -60,14 +60,14 @@ export const CatalogNodePage = z
   })
   .openapi("CatalogNodePage");
 
-export const ProductTypeMatch = z
+export const SubgroupMatch = z
   .object({
-    id: Id("portland-cement"),
+    id: Id("cements"),
     name: LocalizedText,
-    path: z.array(CatalogNodeRef),
-    fallback: z.boolean().openapi({ description: "The category's catch-all type (\"Other …\")." }),
+    path: z.array(CatalogNodeRef).openapi({ description: "Category, group (unless pass-through) and the subgroup." }),
+    fallback: z.boolean().openapi({ description: "The category's catch-all subgroup (\"Other …\")." }),
   })
-  .openapi("ProductTypeMatch");
+  .openapi("SubgroupMatch");
 
 const FacetBase = { label: Id("finish"), name: LocalizedText, family: LabelFamily };
 export const Facet = z
@@ -139,9 +139,9 @@ export const Product = z
     supplierId: Id("sup-1"),
     price: Money.openapi({ example: 78, description: "Retail price per unit." }),
     unit: LocalizedText.openapi({ description: "The selling unit's name." }),
-    productTypeId: z.string().nullable().openapi({ example: "portland-cement" }),
+    subgroupId: z.string().nullable().openapi({ example: "cements" }),
     unitId: z.string().nullable().openapi({ example: "bag" }),
-    productTypePath: z.array(CatalogNodeRef).openapi({ description: "Where the product's type sits in the catalog; empty without a type." }),
+    subgroupPath: z.array(CatalogNodeRef).openapi({ description: "Where the product's subgroup sits in the catalog; empty without a subgroup." }),
     specs: z.array(SpecDisplay).openapi({ description: "The specs its page shows, by family." }),
     image: z
       .string()
@@ -162,7 +162,7 @@ export const Product = z
 export const SupplierProduct = Product.extend({
   active: z.boolean().openapi({ description: "Hidden from the catalog when false." }),
   incomplete: z.boolean().openapi({ description: "Required specs are missing: it can't be listed until they are filled in." }),
-  typeNote: z.string().nullable(),
+  classNote: z.string().nullable().openapi({ description: "What the product is, in a catch-all subgroup." }),
   catalogNotice: z.string().nullable().openapi({ description: "A note from the catalog team; cleared when its specs are saved." }),
 }).openapi("SupplierProduct");
 
@@ -180,14 +180,14 @@ const SpecSuggestion = z
   .openapi("SpecSuggestion");
 
 const ProductCatalogFields = {
-  productTypeId: z.string().min(1).optional().openapi({ example: "portland-cement", description: "Required when creating (422 `PRODUCT_TYPE_REQUIRED`)." }),
+  subgroupId: z.string().min(1).optional().openapi({ example: "cements", description: "Required when creating (422 `SUBGROUP_REQUIRED`)." }),
   unitId: z.string().min(1).optional().openapi({ example: "bag", description: "Required when creating (422 `UNIT_REQUIRED`)." }),
   specs: z
     .record(z.string(), z.unknown())
     .optional()
     .openapi({ description: "Label key to value; wrong ones answer 422 `INVALID_SPECS` with `details.problems`. On update, replaces all specs." }),
   suggestions: z.array(SpecSuggestion).max(20).optional(),
-  typeNote: z.string().max(200).nullable().optional().openapi({ description: "Required for a fallback type (422 `TYPE_NOTE_REQUIRED`)." }),
+  classNote: z.string().max(200).nullable().optional().openapi({ description: "What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`)." }),
 };
 
 export const ProductInput = z

@@ -1,4 +1,4 @@
-// Products from before the catalog: the import gives them a product type and a selling unit.
+// Products from before the catalog: the import gives them a subgroup and a selling unit.
 import { resolve } from "node:path";
 import { importCatalog, prisma } from "@stroybazaar/db";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -31,16 +31,25 @@ async function oldProducts() {
 const reload = (id: string) => prisma.product.findUniqueOrThrow({ where: { id } });
 
 describe("moving pre-catalog products into the catalog", () => {
-  it("maps legacy cement products to portland-cement and others to their category fallback with a typeNote", async () => {
+  it("maps legacy cement products to cements and others to their category's catch-all subgroup with a classNote", async () => {
     const old = await oldProducts();
     const result = await importFixture();
 
-    expect(await reload(old.cement.id)).toMatchObject({ productTypeId: "portland-cement", typeNote: null });
-    expect(await reload(old.tile.id)).toMatchObject({ productTypeId: "other-floors", typeNote: "Ceramic tile 60x60" });
-    expect(await reload(old.paint.id)).toMatchObject({ productTypeId: "other-paint", typeNote: "Wall paint, 10 L" });
+    expect(await reload(old.cement.id)).toMatchObject({ subgroupId: "cements", classNote: null });
+    expect(await reload(old.tile.id)).toMatchObject({ subgroupId: "other-floors", classNote: "Ceramic tile 60x60" });
+    expect(await reload(old.paint.id)).toMatchObject({ subgroupId: "other-paint", classNote: "Wall paint, 10 L" });
     // An id the catalog has no node for waits for a later import.
-    expect(await reload(old.lost.id)).toMatchObject({ productTypeId: null, typeNote: null });
+    expect(await reload(old.lost.id)).toMatchObject({ subgroupId: null, classNote: null });
     expect(result.legacy.products).toBe(5);
+  });
+
+  it("puts a product whose old id names a subgroup straight into it", async () => {
+    const supplier = await prisma.supplier.create({ data: { name: "Yard", status: "verified", location: t("Town"), phones: [], languages: ["ru"] } });
+    const wall = await prisma.product.create({
+      data: { supplierId: supplier.id, legacyCategoryId: "wall-tiles", name: t("Wall tile 20x30"), attributes: t(""), price: 5, stock: 1 },
+    });
+    await importFixture();
+    expect(await reload(wall.id)).toMatchObject({ subgroupId: "wall-tiles", classNote: null });
   });
 
   it("maps legacy units by alias and creates a review-flagged unit for unknown text", async () => {
@@ -74,7 +83,7 @@ describe("moving pre-catalog products into the catalog", () => {
 
     const again = await importFixture();
 
-    expect(again.added).toEqual({ nodes: 0, labels: 0, values: 0, units: 0, typeLabels: 0 });
+    expect(again.added).toEqual({ nodes: 0, labels: 0, values: 0, units: 0, subgroupLabels: 0 });
     expect(again.legacy).toEqual({ products: 0, units: 0 });
     expect(await snapshot()).toEqual(before);
   });
@@ -83,9 +92,9 @@ describe("moving pre-catalog products into the catalog", () => {
     const old = await oldProducts();
     await importFixture();
 
-    // Portland cement requires a grade the old product never had.
+    // Cements require a grade the old product never had.
     expect(await reload(old.cement.id)).toMatchObject({ active: true, incomplete: true });
-    // A fallback type requires nothing.
+    // The catch-all subgroup requires nothing.
     expect(await reload(old.tile.id)).toMatchObject({ active: true, incomplete: false });
     expect(await reload(old.paint.id)).toMatchObject({ active: false, incomplete: false });
   });

@@ -13,10 +13,10 @@ import {
   notFound,
   priceRange,
   resolveIcon,
-  searchProductTypes,
+  searchSubgroups,
   specsOf,
+  subgroupIdsOf,
   treeOrder,
-  typeIdsOf,
   z,
   type ApiRouter,
 } from "@stroybazaar/server";
@@ -36,7 +36,7 @@ export function registerCatalogTreeRoutes(api: ApiRouter) {
     method: "get",
     path: "/catalog/nodes",
     tags: ["Catalog"],
-    summary: "List the catalog's departments",
+    summary: "List the catalog's categories",
     access: "public",
     query: S.CityQuery,
     response: { status: 200, description: "OK, in sort order.", schema: z.array(S.CatalogNodeCard) },
@@ -93,15 +93,16 @@ export function registerCatalogTreeRoutes(api: ApiRouter) {
 
   api.route({
     method: "get",
-    path: "/catalog/types",
+    path: "/catalog/subgroups",
     tags: ["Catalog"],
-    summary: "Find product types by name",
-    description: "Matches any language in any letter case.",
+    summary: "Find subgroups by their words",
+    description:
+      "Every word must be found, in any order, language and letter case: in the subgroup's name, its group's or category's, or the name of a kind it offers. Subgroups named by every word come first.",
     access: "public",
     query: z.object({ search: z.string().trim().min(1).max(100) }),
-    response: { status: 200, description: "OK, at most 20.", schema: z.array(S.ProductTypeMatch) },
+    response: { status: 200, description: "OK, at most 20.", schema: z.array(S.SubgroupMatch) },
     handler: async ({ query }) =>
-      (await searchProductTypes(query.search)).map(({ node, path }) => ({
+      (await searchSubgroups(query.search)).map(({ node, path }) => ({
         id: node.id,
         name: text(node.name),
         path: path.map(serializeNodeRef),
@@ -130,10 +131,10 @@ export function registerCatalogTreeRoutes(api: ApiRouter) {
       const { filters, priceMin, priceMax, ...rest } = query;
       const where = await catalogProductWhere(rest);
       if (!where) return { facets: [], more: [], price: null };
-      const products = await prisma.product.findMany({ where, select: { productTypeId: true, specs: true, price: true, unitId: true } });
+      const products = await prisma.product.findMany({ where, select: { subgroupId: true, specs: true, price: true, unitId: true } });
       // The options are counted on what the list shows; the price range is not narrowed by itself.
       const inRange = products.filter((p) => inPriceRange(p.price, priceMin, priceMax));
-      const { selection, labels } = await cleanFilters(filters, typeIdsOf(inRange));
+      const { selection, labels } = await cleanFilters(filters, subgroupIdsOf(inRange));
       const { facets, more } = await catalogFacets(inRange, selection);
       const range = priceRange(products.filter((p) => matchesFilters(specsOf(p.specs), selection, labels)));
       const unit = range && (await prisma.sellUnit.findUnique({ where: { id: range.unitId } }));

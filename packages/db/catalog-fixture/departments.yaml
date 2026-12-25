@@ -1,3 +1,0 @@
-departments:
-  - { key: home, n: [Home Improvement & Building Supplies, Ремонт и стройматериалы, Таъмир ва масолеҳи сохтмон], icon: house }
-  - { key: industrial, n: [Industrial & MRO Supplies, Промышленное снабжение, Таъминоти саноатӣ], icon: factory }

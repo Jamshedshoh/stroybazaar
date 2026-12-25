@@ -1,23 +1,23 @@
 // Products in the catalog: which listed products a catalog query matches, the filters buyers can
 // use on them, and how a product's place and specs are shown.
 import { prisma, type City, type Prisma } from "@stroybazaar/db";
-import { computeFacets, parseFilters, type Facet, type FilterSelection, type Specs, type TypeLabel } from "@stroybazaar/shared";
-import { listedProductWhere, pathOf, productTypeIdsUnder, type CatalogTree } from "./nodes";
-import { containsPattern, loadTypeLabels } from "./types";
+import { computeFacets, parseFilters, type Facet, type FilterSelection, type Specs, type SubgroupField } from "@stroybazaar/shared";
+import { listedProductWhere, pathOf, subgroupIdsUnder, type CatalogTree } from "./nodes";
+import { containsPattern, loadSubgroupLabels } from "./subgroups";
 
 /** A product's specs as stored; anything but a JSON object reads as no specs. */
 export const specsOf = (value: Prisma.JsonValue): Specs =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Specs) : {};
 
-/** Products whose name, attributes, product type name or an approved spec value's name contains `search`. */
+/** Products whose name, attributes, subgroup name or an approved spec value's name contains `search`. */
 export async function searchProductIds(search: string): Promise<string[]> {
   const p = containsPattern(search.trim());
   const rows = await prisma.$queryRaw<{ id: string }[]>`
     SELECT pr.id FROM "Product" pr
     WHERE pr.name->>'en' ILIKE ${p} OR pr.name->>'ru' ILIKE ${p} OR pr.name->>'tj' ILIKE ${p}
        OR pr.attributes->>'en' ILIKE ${p} OR pr.attributes->>'ru' ILIKE ${p} OR pr.attributes->>'tj' ILIKE ${p}
-       OR pr."productTypeId" IN (
-         SELECT id FROM "CatalogNode" WHERE level = 'productType'
+       OR pr."subgroupId" IN (
+         SELECT id FROM "CatalogNode" WHERE level = 'subgroup'
            AND (name->>'en' ILIKE ${p} OR name->>'ru' ILIKE ${p} OR name->>'tj' ILIKE ${p}))
        OR EXISTS (
          SELECT 1 FROM "LabelValue" v
@@ -47,9 +47,9 @@ export type CatalogProductQuery = {
 export async function catalogProductWhere(query: CatalogProductQuery): Promise<Prisma.ProductWhereInput | null> {
   const and: Prisma.ProductWhereInput[] = [listedProductWhere(query.city)];
   if (query.nodeId) {
-    const typeIds = await productTypeIdsUnder(query.nodeId, { visibleOnly: true });
-    if (!typeIds.length) return null;
-    and.push({ productTypeId: { in: typeIds } });
+    const subgroupIds = await subgroupIdsUnder(query.nodeId, { visibleOnly: true });
+    if (!subgroupIds.length) return null;
+    and.push({ subgroupId: { in: subgroupIds } });
   }
   if (query.search) and.push({ id: { in: await searchProductIds(query.search) } });
   if (query.supplierId) and.push({ supplierId: query.supplierId });
@@ -59,21 +59,21 @@ export async function catalogProductWhere(query: CatalogProductQuery): Promise<P
 
 /**
  * A filter link as a selection the products in view can be matched against. Labels that none of
- * `typeIds` (the product types in view) has, values that aren't approved (unknown, pending or
+ * `subgroupIds` (the subgroups in view) has, values that aren't approved (unknown, pending or
  * retired) and selections that don't fit the label's kind are dropped, so an old or edited link
  * never fails or empties a list the facets would offer options on. The returned labels are the
  * ones left: a product without a value for one of them doesn't match.
  */
 export async function cleanFilters(
   text: string | undefined,
-  typeIds: string[],
-): Promise<{ selection: FilterSelection; labels: Map<string, Pick<TypeLabel, "key">> }> {
+  subgroupIds: string[],
+): Promise<{ selection: FilterSelection; labels: Map<string, Pick<SubgroupField, "key">> }> {
   const wanted = parseFilters(text);
   const selection: FilterSelection = {};
   const keys = Object.keys(wanted);
-  if (keys.length && typeIds.length) {
+  if (keys.length && subgroupIds.length) {
     const labels = await prisma.label.findMany({
-      where: { id: { in: keys }, typeLabels: { some: { productTypeId: { in: typeIds } } } },
+      where: { id: { in: keys }, subgroupLabels: { some: { subgroupId: { in: subgroupIds } } } },
       include: { values: { where: { status: "approved" }, select: { key: true } } },
     });
     for (const label of labels) {
@@ -92,9 +92,9 @@ export async function cleanFilters(
   return { selection, labels: new Map(Object.keys(selection).map((key) => [key, { key }])) };
 }
 
-/** The product types of some products, for `cleanFilters`. */
-export const typeIdsOf = (products: { productTypeId: string | null }[]) => [
-  ...new Set(products.flatMap((p) => (p.productTypeId ? [p.productTypeId] : []))),
+/** The subgroups of some products, for `cleanFilters`. */
+export const subgroupIdsOf = (products: { subgroupId: string | null }[]) => [
+  ...new Set(products.flatMap((p) => (p.subgroupId ? [p.subgroupId] : []))),
 ];
 
 /** Whether a price is within an optional range. */
@@ -118,17 +118,17 @@ export type FacetOut =
 
 /** The facets for some products, with label and value names. */
 export async function catalogFacets(
-  products: { productTypeId: string | null; specs: Json }[],
+  products: { subgroupId: string | null; specs: Json }[],
   selection: FilterSelection,
 ): Promise<{ facets: FacetOut[]; more: FacetOut[] }> {
-  const typed = products.flatMap((p) => (p.productTypeId ? [{ productTypeId: p.productTypeId, specs: specsOf(p.specs) }] : []));
-  const rows = await loadTypeLabels([...new Set(typed.map((p) => p.productTypeId))]);
-  const labelsByType = new Map([...rows].map(([typeId, list]) => [typeId, list.map((r) => r.typeLabel)]));
+  const placed = products.flatMap((p) => (p.subgroupId ? [{ subgroupId: p.subgroupId, specs: specsOf(p.specs) }] : []));
+  const rows = await loadSubgroupLabels([...new Set(placed.map((p) => p.subgroupId))]);
+  const labelsBySubgroup = new Map([...rows].map(([id, list]) => [id, list.map((r) => r.field)]));
   const labels = new Map([...rows.values()].flat().map((r) => [r.label.id, r.label]));
   const approved = await prisma.labelValue.findMany({ where: { labelId: { in: [...labels.keys()] }, status: "approved" } });
   const valueNames = new Map(approved.map((v) => [`${v.labelId}:${v.key}`, v.name]));
 
-  const { facets, more } = computeFacets(typed, labelsByType, selection, (label, value) => valueNames.has(`${label}:${value}`));
+  const { facets, more } = computeFacets(placed, labelsBySubgroup, selection, (label, value) => valueNames.has(`${label}:${value}`));
   const describe = (facet: Facet): FacetOut => {
     const label = labels.get(facet.label)!;
     const base = { label: facet.label, name: label.name, family: label.family };
@@ -145,7 +145,7 @@ export type SpecDisplay = {
   label: string;
   name: Json;
   family: string;
-  fieldType: TypeLabel["fieldType"];
+  fieldType: SubgroupField["fieldType"];
   unit: string | null;
   values?: { key: string; name: Json }[];
   number?: number;
@@ -165,20 +165,20 @@ export const unitNameOf = (product: { sellUnit: { name: Json } | null; legacyUni
   product.sellUnit?.name ?? product.legacyUnit ?? { en: "", ru: "", tj: "" };
 
 /**
- * For each product, in order: where its type sits in the catalog, the specs its page shows (the
- * type's shown-on-page labels that have a value, by family then the type's order) and its unit's
+ * For each product, in order: where its subgroup sits in the catalog, the specs its page shows (the
+ * subgroup's shown-on-page labels that have a value, by family then the subgroup's order) and its unit's
  * name. A value is shown with its name whatever its status, so a supplier's pending suggestion
  * reads as they wrote it.
  */
-export async function catalogDisplay(products: { productTypeId: string | null; unitId: string | null; specs: Json }[]): Promise<CatalogDisplay[]> {
-  const typeIds = [...new Set(products.map((p) => p.productTypeId).filter((id): id is string => !!id))];
+export async function catalogDisplay(products: { subgroupId: string | null; unitId: string | null; specs: Json }[]): Promise<CatalogDisplay[]> {
+  const subgroupIds = [...new Set(products.map((p) => p.subgroupId).filter((id): id is string => !!id))];
   const unitIds = [...new Set(products.map((p) => p.unitId).filter((id): id is string => !!id))];
-  const types = typeIds.length ? await prisma.catalogNode.findMany({ where: { id: { in: typeIds } } }) : [];
-  const ancestorIds = [...new Set(types.flatMap((t) => t.ancestorIds))];
+  const subgroups = subgroupIds.length ? await prisma.catalogNode.findMany({ where: { id: { in: subgroupIds } } }) : [];
+  const ancestorIds = [...new Set(subgroups.flatMap((t) => t.ancestorIds))];
   const ancestors = ancestorIds.length ? await prisma.catalogNode.findMany({ where: { id: { in: ancestorIds } } }) : [];
-  const tree: CatalogTree = { byId: new Map([...types, ...ancestors].map((n) => [n.id, n])), children: new Map() };
+  const tree: CatalogTree = { byId: new Map([...subgroups, ...ancestors].map((n) => [n.id, n])), children: new Map() };
   const units = new Map((unitIds.length ? await prisma.sellUnit.findMany({ where: { id: { in: unitIds } } }) : []).map((u) => [u.id, u.name]));
-  const labelRows = await loadTypeLabels(typeIds);
+  const labelRows = await loadSubgroupLabels(subgroupIds);
 
   const used = products.flatMap((p) => Object.entries(specsOf(p.specs)).flatMap(([label, v]) => (Array.isArray(v) ? v : [v]).map((value) => ({ label, value }))));
   const keys = [...new Set(used.flatMap((u) => (typeof u.value === "string" ? [u.value] : [])))];
@@ -189,13 +189,13 @@ export async function catalogDisplay(products: { productTypeId: string | null; u
   const familyOrder = (f: string) => Number(f.slice(1));
 
   return products.map((product) => {
-    const type = product.productTypeId ? tree.byId.get(product.productTypeId) : undefined;
+    const subgroup = product.subgroupId ? tree.byId.get(product.subgroupId) : undefined;
     const specs = specsOf(product.specs);
-    const shown = (product.productTypeId ? labelRows.get(product.productTypeId) ?? [] : [])
-      .filter((r) => r.typeLabel.shownOnPage && specs[r.label.id] !== undefined)
-      .sort((a, b) => familyOrder(a.label.family) - familyOrder(b.label.family) || a.typeLabel.sortOrder - b.typeLabel.sortOrder);
+    const shown = (product.subgroupId ? labelRows.get(product.subgroupId) ?? [] : [])
+      .filter((r) => r.field.shownOnPage && specs[r.label.id] !== undefined)
+      .sort((a, b) => familyOrder(a.label.family) - familyOrder(b.label.family) || a.field.sortOrder - b.field.sortOrder);
     return {
-      path: type ? pathOf(tree, type).map((n) => ({ id: n.id, name: n.name })) : [],
+      path: subgroup ? pathOf(tree, subgroup).map((n) => ({ id: n.id, name: n.name })) : [],
       unitName: (product.unitId && units.get(product.unitId)) || null,
       specs: shown.map(({ label }) => {
         const value = specs[label.id]!;

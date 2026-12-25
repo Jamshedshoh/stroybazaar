@@ -71,9 +71,9 @@ export function serializeProduct(product: ProductRow & { media: MediaDoc | null;
     supplierId: product.supplierId,
     price: num(product.price),
     unit: text(product.catalog.unitName ?? unitNameOf({ sellUnit: null, legacyUnit: product.legacyUnit })),
-    productTypeId: product.productTypeId,
+    subgroupId: product.subgroupId,
     unitId: product.unitId,
-    productTypePath: product.catalog.path.map(serializeNodeRef),
+    subgroupPath: product.catalog.path.map(serializeNodeRef),
     specs: product.catalog.specs.map((spec) => ({
       ...spec,
       name: text(spec.name),

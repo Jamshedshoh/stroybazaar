@@ -11,7 +11,7 @@ export function listedProductWhere(city?: City): Prisma.ProductWhereInput {
 
 export type CatalogTree = {
   byId: Map<string, CatalogNode>;
-  /** Children by parent id (null for departments), in sort order. */
+  /** Children by parent id (null for categories), in sort order. */
   children: Map<string | null, CatalogNode[]>;
 };
 
@@ -53,9 +53,9 @@ export function resolveIcon(tree: CatalogTree, node: CatalogNode): string | null
 const shortcutsOf = (tree: CatalogTree, includeHidden: boolean) =>
   [...tree.byId.values()].filter((n) => n.linkToId && (includeHidden || isVisible(tree, n)));
 
-/** The nodes a product of this type can be reached from: its ancestors, and shortcuts to any of them (and theirs). */
-function reachOf(type: CatalogNode, shortcuts: CatalogNode[]): Set<string> {
-  const reach = new Set([type.id, ...type.ancestorIds]);
+/** The nodes a product in this subgroup can be reached from: its ancestors, and shortcuts to any of them (and theirs). */
+function reachOf(subgroup: CatalogNode, shortcuts: CatalogNode[]): Set<string> {
+  const reach = new Set([subgroup.id, ...subgroup.ancestorIds]);
   for (let changed = true; changed; ) {
     changed = false;
     for (const s of shortcuts) {
@@ -69,22 +69,22 @@ function reachOf(type: CatalogNode, shortcuts: CatalogNode[]): Set<string> {
 }
 
 /**
- * Listed products per node: each product counts once at its type and every node it can be reached
- * from, shortcuts included. Types under a hidden node don't count unless `includeHidden`.
+ * Listed products per node: each product counts once at its subgroup and every node it can be reached
+ * from, shortcuts included. Subgroups under a hidden node don't count unless `includeHidden`.
  */
 export async function listedCounts(city?: City, opts: { includeHidden?: boolean; tree?: CatalogTree } = {}): Promise<Map<string, number>> {
   const tree = opts.tree ?? (await loadTree());
   const groups = await prisma.product.groupBy({
-    by: ["productTypeId"],
-    where: { ...listedProductWhere(city), productTypeId: { not: null } },
+    by: ["subgroupId"],
+    where: { ...listedProductWhere(city), subgroupId: { not: null } },
     _count: { _all: true },
   });
   const shortcuts = shortcutsOf(tree, !!opts.includeHidden);
   const counts = new Map<string, number>();
   for (const group of groups) {
-    const type = tree.byId.get(group.productTypeId!);
-    if (!type || (!opts.includeHidden && !isVisible(tree, type))) continue;
-    for (const id of reachOf(type, shortcuts)) counts.set(id, (counts.get(id) ?? 0) + group._count._all);
+    const subgroup = tree.byId.get(group.subgroupId!);
+    if (!subgroup || (!opts.includeHidden && !isVisible(tree, subgroup))) continue;
+    for (const id of reachOf(subgroup, shortcuts)) counts.set(id, (counts.get(id) ?? 0) + group._count._all);
   }
   return counts;
 }
@@ -92,8 +92,9 @@ export async function listedCounts(city?: City, opts: { includeHidden?: boolean;
 export type NodeCard = { node: CatalogNode; count: number; icon: string | null };
 
 /**
- * A node's children with counts and icons; pass-through children are replaced by their own
- * children. Buyers never get hidden ones, and get empty ones (count 0) only while the admin switch
+ * A node's children with counts and icons. A pass-through child is replaced by its own children; one
+ * without children (a subgroup) is shown as itself beside siblings, and left out when it is the only
+ * child, so its parent lists the products itself. Buyers never get hidden ones, and get empty ones (count 0) only while the admin switch
  * `showEmptyBranches` is on (`showEmpty`, read from the settings when not given); admins get everything.
  */
 export async function childrenOf(
@@ -103,10 +104,15 @@ export async function childrenOf(
   const tree = opts.tree ?? (await loadTree());
   const counts = opts.counts ?? (await listedCounts(opts.city, { includeHidden: !opts.buyer, tree }));
   const showEmpty = !opts.buyer || (opts.showEmpty ?? (await loadCatalogSettings()).showEmptyBranches);
-  const expand = (id: string | null): CatalogNode[] =>
-    (tree.children.get(id) ?? [])
-      .filter((child) => !opts.buyer || !child.hidden)
-      .flatMap((child) => (child.passThrough ? expand(child.id) : [child]));
+  const kids = (id: string | null) => (tree.children.get(id) ?? []).filter((child) => !opts.buyer || !child.hidden);
+  const expand = (id: string | null): CatalogNode[] => {
+    const list = kids(id);
+    return list.flatMap((child) => {
+      if (!child.passThrough) return [child];
+      if (kids(child.id).length) return expand(child.id);
+      return list.length > 1 ? [child] : [];
+    });
+  };
   return expand(parentId)
     .map((node) => ({ node, count: counts.get(node.id) ?? 0, icon: resolveIcon(tree, node) }))
     .filter((card) => showEmpty || card.count > 0);
@@ -122,8 +128,8 @@ export function treeOrder(tree: CatalogTree): (a: CatalogNode, b: CatalogNode) =
   };
 }
 
-/** The product types whose products a node lists: types under it and under shortcuts inside it. */
-export async function productTypeIdsUnder(nodeId: string, opts: { visibleOnly?: boolean; tree?: CatalogTree } = {}): Promise<string[]> {
+/** The subgroups whose products a node lists: the node itself or the subgroups under it, and under shortcuts inside it. */
+export async function subgroupIdsUnder(nodeId: string, opts: { visibleOnly?: boolean; tree?: CatalogTree } = {}): Promise<string[]> {
   const tree = opts.tree ?? (await loadTree());
   const start = tree.byId.get(nodeId);
   if (!start) return [];
@@ -138,6 +144,6 @@ export async function productTypeIdsUnder(nodeId: string, opts: { visibleOnly?: 
   };
   add(start.linkToId ?? start.id);
   return nodes
-    .filter((n) => n.level === "productType" && !n.linkToId && visible(n) && (roots.has(n.id) || n.ancestorIds.some((a) => roots.has(a))))
+    .filter((n) => n.level === "subgroup" && !n.linkToId && visible(n) && (roots.has(n.id) || n.ancestorIds.some((a) => roots.has(a))))
     .map((n) => n.id);
 }

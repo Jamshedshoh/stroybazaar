@@ -313,7 +313,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/catalog/types": {
+    "/catalog/subgroups": {
         parameters: {
             query?: never;
             header?: never;
@@ -321,8 +321,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Find product types by name
-         * @description Matches any language in any letter case. Hidden types are not offered.
+         * Find subgroups by their words
+         * @description Every word must be found, in any order, language and letter case: in the subgroup's name, its group's or category's, or the name of a kind it offers. Subgroups named by every word come first. Hidden subgroups are not offered.
          */
         get: {
             parameters: {
@@ -344,7 +344,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProductTypeMatch"][];
+                        "application/json": components["schemas"]["SubgroupMatch"][];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -362,14 +362,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/catalog/types/{typeId}": {
+    "/catalog/subgroups/{subgroupId}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get a product type with the labels its products are described by */
+        /** Get a subgroup with the fields its products are described by */
         get: {
             parameters: {
                 query?: never;
@@ -378,7 +378,7 @@ export interface paths {
                     "x-supplier-id"?: string;
                 };
                 path: {
-                    typeId: string;
+                    subgroupId: string;
                 };
                 cookie?: never;
             };
@@ -390,7 +390,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupplierProductType"];
+                        "application/json": components["schemas"]["SupplierSubgroup"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -898,10 +898,10 @@ export interface components {
             price: number;
             unit: components["schemas"]["LocalizedText"] & unknown;
             /**
-             * @description null for older products listed before product types.
-             * @example portland-cement
+             * @description null for older products listed before the catalog.
+             * @example cements
              */
-            productTypeId: string | null;
+            subgroupId: string | null;
             /** @example bag */
             unitId: string | null;
             /** @description Label key to value key(s), number, yes/no or text. */
@@ -910,8 +910,8 @@ export interface components {
             };
             /** @description Required specs are missing: it can't be listed until they are filled in. */
             incomplete: boolean;
-            /** @description What the product is, for a catch-all (fallback) type. */
-            typeNote: string | null;
+            /** @description What the product is, in a catch-all subgroup. */
+            classNote: string | null;
             /** @description A note from the catalog team about this product's specs; cleared when you save its specs. */
             catalogNotice: string | null;
             /**
@@ -967,10 +967,10 @@ export interface components {
         };
         CreateProductRequest: {
             /**
-             * @description Required when creating (422 `PRODUCT_TYPE_REQUIRED`).
-             * @example portland-cement
+             * @description Required when creating (422 `SUBGROUP_REQUIRED`). Changing it without sending specs keeps the values the new subgroup also uses and drops the rest.
+             * @example cements
              */
-            productTypeId?: string;
+            subgroupId?: string;
             /**
              * @description Required when creating (422 `UNIT_REQUIRED`); see `GET /units`.
              * @example bag
@@ -988,8 +988,8 @@ export interface components {
             };
             /** @description Each becomes a value waiting for review (or the listed value with that name) and is put in `specs`. */
             suggestions?: components["schemas"]["SpecSuggestion"][];
-            /** @description What the product is; required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
-            typeNote?: string | null;
+            /** @description What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`). */
+            classNote?: string | null;
             name: components["schemas"]["LocalizedText"];
             attributes: components["schemas"]["LocalizedText"];
             /**
@@ -1021,13 +1021,13 @@ export interface components {
              */
             text: string;
         };
-        /** @description Send only the fields to change. A body without productTypeId, unitId, specs, suggestions or typeNote runs no catalog checks; one with them is checked against the stored values it doesn't send. */
+        /** @description Send only the fields to change. A body without subgroupId, unitId, specs, suggestions or classNote runs no catalog checks; one with them is checked against the stored values it doesn't send. */
         UpdateProductRequest: {
             /**
-             * @description Required when creating (422 `PRODUCT_TYPE_REQUIRED`).
-             * @example portland-cement
+             * @description Required when creating (422 `SUBGROUP_REQUIRED`). Changing it without sending specs keeps the values the new subgroup also uses and drops the rest.
+             * @example cements
              */
-            productTypeId?: string;
+            subgroupId?: string;
             /**
              * @description Required when creating (422 `UNIT_REQUIRED`); see `GET /units`.
              * @example bag
@@ -1045,8 +1045,8 @@ export interface components {
             };
             /** @description Each becomes a value waiting for review (or the listed value with that name) and is put in `specs`. */
             suggestions?: components["schemas"]["SpecSuggestion"][];
-            /** @description What the product is; required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
-            typeNote?: string | null;
+            /** @description What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`). */
+            classNote?: string | null;
             name?: components["schemas"]["LocalizedText"];
             attributes?: components["schemas"]["LocalizedText"];
             /**
@@ -1066,25 +1066,25 @@ export interface components {
             /** @description Listing an incomplete product answers 422 `INCOMPLETE` with `details.missing`. */
             active?: boolean;
         };
-        ProductTypeMatch: {
-            /** @example portland-cement */
+        SubgroupMatch: {
+            /** @example cements */
             id: string;
             name: components["schemas"]["LocalizedText"];
-            /** @description Root first, ending with the type; pass-through levels are left out. */
+            /** @description Category first, ending with the subgroup; pass-through levels are left out. */
             path: components["schemas"]["CatalogNodeRef"][];
-            /** @description The category's catch-all type ("Other …"): it needs a `typeNote`. */
+            /** @description The category's catch-all subgroup ("Other …"): it needs a `classNote`. */
             fallback: boolean;
         };
         CatalogNodeRef: {
-            /** @example portland-cement */
+            /** @example cements */
             id: string;
             name: components["schemas"]["LocalizedText"];
         };
-        SupplierProductType: components["schemas"]["ProductTypeMatch"] & {
-            /** @description In the order the form shows them. */
-            labels: components["schemas"]["SupplierTypeLabel"][];
+        SupplierSubgroup: components["schemas"]["SubgroupMatch"] & {
+            /** @description The fields, in the order the form shows them. */
+            labels: components["schemas"]["SupplierSubgroupField"][];
         };
-        SupplierTypeLabel: {
+        SupplierSubgroupField: {
             /** @example material */
             key: string;
             name: components["schemas"]["LocalizedText"];

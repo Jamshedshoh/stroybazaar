@@ -2,28 +2,28 @@
 // older api product routes go through these, so they can't drift apart.
 import { randomUUID } from "node:crypto";
 import { prisma, type Prisma, type PrismaClient } from "@stroybazaar/db";
-import { checkSpecs, missingRequired, type SpecProblem, type Specs, type TypeLabel } from "@stroybazaar/shared";
+import { checkSpecs, missingRequired, type SpecProblem, type Specs, type SubgroupField } from "@stroybazaar/shared";
 import { unprocessable } from "../errors";
 import { specsOf } from "./products";
-import { typeLabels, type TypeLabelRow } from "./types";
+import { subgroupLabels, type SubgroupFieldRow } from "./subgroups";
 
 type Tx = Prisma.TransactionClient | PrismaClient;
 export type Suggestion = { label: string; text: string };
 
 export type CatalogInput = {
-  productTypeId: string;
+  subgroupId: string;
   unitId: string;
   specs: Record<string, unknown>;
   suggestions?: Suggestion[];
-  typeNote?: string | null;
+  classNote?: string | null;
 };
 
 export type CatalogFields = {
-  productTypeId: string;
+  subgroupId: string;
   unitId: string;
   specs: Specs;
   incomplete: boolean;
-  typeNote: string | null;
+  classNote: string | null;
   missing: string[];
 };
 
@@ -31,11 +31,11 @@ const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.tr
 const names = (name: Prisma.JsonValue) => Object.values((name ?? {}) as Record<string, string>);
 
 /**
- * A supplier's suggestion as a value key: one of the label's values the type offers when its name
+ * A supplier's suggestion as a value key: one of the label's values the subgroup offers when its name
  * matches in any language, else a pending value of this supplier with that text (reused when they
  * suggested it before, otherwise created as `s-<random>`, the same text in all three languages).
  */
-async function suggestionKey(row: TypeLabelRow, text: string, supplierId: string, tx: Tx): Promise<string> {
+async function suggestionKey(row: SubgroupFieldRow, text: string, supplierId: string, tx: Tx): Promise<string> {
   const known = row.values.find((v) => names(v.name).some((n) => sameText(n, text)));
   if (known) return known.key;
   const t = text.trim();
@@ -51,7 +51,7 @@ async function suggestionKey(row: TypeLabelRow, text: string, supplierId: string
   });
   // Offered from now on in this write too, so a repeated suggestion reuses it.
   row.values.push(value);
-  row.typeLabel.values.push(value.key);
+  row.field.values.push(value.key);
   return value.key;
 }
 
@@ -62,24 +62,24 @@ const heldValues = (held: Specs | undefined, label: string): string[] => {
 };
 
 /**
- * Checks a product's type, unit and specs, turning suggestions into pending values (written in
- * `tx`, so a refused write leaves none behind). `held` is what the product already stores for
- * this type: those values stay allowed even after an admin retires them or takes them off the
- * type, so a product is never blocked by a value it already had (spec: products keep retired
- * values). Throws 422 UNKNOWN_PRODUCT_TYPE, UNKNOWN_UNIT, TYPE_NOTE_REQUIRED (fallback types) or
- * INVALID_SPECS with `details.problems`.
+ * Checks a product's subgroup, unit and specs, turning suggestions into pending values (written in
+ * `tx`, so a refused write leaves none behind). `held` is what the product already stores in this
+ * subgroup: those values stay allowed even after an admin retires them or takes them off the
+ * subgroup, so a product is never blocked by a value it already had (spec: products keep retired
+ * values). Throws 422 UNKNOWN_SUBGROUP, UNKNOWN_UNIT, CLASS_NOTE_REQUIRED (the catch-all subgroup)
+ * or INVALID_SPECS with `details.problems`.
  */
 export async function prepareCatalogFields(input: CatalogInput, supplierId: string, tx: Tx, held?: Specs): Promise<CatalogFields> {
-  const type = await tx.catalogNode.findUnique({ where: { id: input.productTypeId } });
-  if (!type || type.level !== "productType" || type.linkToId) {
-    throw unprocessable("UNKNOWN_PRODUCT_TYPE", `Product type "${input.productTypeId}" does not exist.`);
+  const subgroup = await tx.catalogNode.findUnique({ where: { id: input.subgroupId } });
+  if (!subgroup || subgroup.level !== "subgroup" || subgroup.linkToId) {
+    throw unprocessable("UNKNOWN_SUBGROUP", `Subgroup "${input.subgroupId}" does not exist.`);
   }
   const unit = await tx.sellUnit.findUnique({ where: { id: input.unitId } });
   if (!unit) throw unprocessable("UNKNOWN_UNIT", `Unit "${input.unitId}" does not exist.`);
-  const note = input.typeNote?.trim() || null;
-  if (type.fallback && !note) throw unprocessable("TYPE_NOTE_REQUIRED", "Say what the product is: it goes to the catalog team.");
+  const note = input.classNote?.trim() || null;
+  if (subgroup.fallback && !note) throw unprocessable("CLASS_NOTE_REQUIRED", "Say what the product is: it goes to the catalog team.");
 
-  const rows = await typeLabels(type.id, { supplierId });
+  const rows = await subgroupLabels(subgroup.id, { supplierId });
   const byKey = new Map(rows.map((r) => [r.label.id, r]));
   const specs: Record<string, unknown> = { ...input.specs };
   const problems: SpecProblem[] = [];
@@ -98,7 +98,7 @@ export async function prepareCatalogFields(input: CatalogInput, supplierId: stri
         row.label.fieldType === "single" ? key : [...new Set([...(Array.isArray(current) ? current : current ? [current] : []), key])];
     }
   }
-  const labels = rows.map((r) => r.typeLabel);
+  const labels = rows.map((r) => r.field);
   const allowed = labels.map((l) => {
     const extra = heldValues(held, l.key).filter((v) => !l.values.includes(v));
     return extra.length ? { ...l, values: [...l.values, ...extra] } : l;
@@ -109,36 +109,60 @@ export async function prepareCatalogFields(input: CatalogInput, supplierId: stri
 
   const missing = missingRequired(labels, checked.specs);
   return {
-    productTypeId: type.id,
+    subgroupId: subgroup.id,
     unitId: unit.id,
     specs: checked.specs,
     incomplete: missing.length > 0,
-    typeNote: type.fallback ? note : null,
+    classNote: subgroup.fallback ? note : null,
     missing,
   };
 }
 
 /** The catalog part of a product write body; every field optional. */
 export type CatalogBody = {
-  productTypeId?: string | null;
+  subgroupId?: string | null;
   unitId?: string | null;
   specs?: Record<string, unknown>;
   suggestions?: Suggestion[];
-  typeNote?: string | null;
+  classNote?: string | null;
 };
 
-type Stored = { productTypeId: string | null; unitId: string | null; specs: Prisma.JsonValue; typeNote: string | null };
+type Stored = { subgroupId: string | null; unitId: string | null; specs: Prisma.JsonValue; classNote: string | null };
 
-function requireTypeAndUnit(productTypeId: string | null | undefined, unitId: string | null | undefined) {
-  if (!productTypeId) throw unprocessable("PRODUCT_TYPE_REQUIRED", "Choose what the product is (its product type).");
+function requireSubgroupAndUnit(subgroupId: string | null | undefined, unitId: string | null | undefined) {
+  if (!subgroupId) throw unprocessable("SUBGROUP_REQUIRED", "Choose where the product belongs (its subgroup).");
   if (!unitId) throw unprocessable("UNIT_REQUIRED", "Choose the unit it is sold in.");
-  return { productTypeId, unitId };
+  return { subgroupId, unitId };
 }
 
-/** Catalog fields for a new product: type and unit are required. */
+/**
+ * The specs a product keeps when it moves to another subgroup: the labels the new subgroup also
+ * uses, and of a choice label only the values it offers there (`offered`: the subgroup's fields,
+ * with the supplier's own pending values when a supplier moves it). The rest is dropped.
+ */
+export function specsForMove(specs: Specs, offered: SubgroupField[]): Specs {
+  const fields = new Map(offered.map((f) => [f.key, f]));
+  const kept: Specs = {};
+  for (const [key, value] of Object.entries(specs)) {
+    const field = fields.get(key);
+    if (!field) continue;
+    if (field.fieldType !== "single" && field.fieldType !== "multi") {
+      kept[key] = value;
+      continue;
+    }
+    const allowed = new Set(field.values);
+    if (Array.isArray(value)) {
+      const list = value.filter((v) => typeof v === "string" && allowed.has(v));
+      if (list.length) kept[key] = list;
+    } else if (typeof value === "string" && allowed.has(value)) kept[key] = value;
+  }
+  return kept;
+}
+
+/** Catalog fields for a new product: subgroup and unit are required. */
 export async function catalogFieldsForCreate(body: CatalogBody, supplierId: string, tx: Tx): Promise<CatalogFields> {
   return prepareCatalogFields(
-    { ...requireTypeAndUnit(body.productTypeId, body.unitId), specs: body.specs ?? {}, suggestions: body.suggestions, typeNote: body.typeNote },
+    { ...requireSubgroupAndUnit(body.subgroupId, body.unitId), specs: body.specs ?? {}, suggestions: body.suggestions, classNote: body.classNote },
     supplierId,
     tx,
   );
@@ -147,29 +171,28 @@ export async function catalogFieldsForCreate(body: CatalogBody, supplierId: stri
 /**
  * Catalog fields for a PATCH, merged with what is stored; null when the body sends none of them,
  * so a price or stock edit of an old product runs no catalog checks. Sent specs replace the stored
- * ones; a new type without specs keeps the stored values of the labels the new type uses.
+ * ones; a new subgroup without specs keeps the stored values the new subgroup also uses (`specsForMove`).
  */
 export async function catalogFieldsForUpdate(body: CatalogBody, stored: Stored, supplierId: string, tx: Tx): Promise<CatalogFields | null> {
-  const touched = (["productTypeId", "unitId", "specs", "suggestions", "typeNote"] as const).some((k) => body[k] !== undefined);
+  const touched = (["subgroupId", "unitId", "specs", "suggestions", "classNote"] as const).some((k) => body[k] !== undefined);
   if (!touched) return null;
-  const ids = requireTypeAndUnit(body.productTypeId ?? stored.productTypeId, body.unitId ?? stored.unitId);
+  const ids = requireSubgroupAndUnit(body.subgroupId ?? stored.subgroupId, body.unitId ?? stored.unitId);
   let specs: Record<string, unknown> = body.specs ?? specsOf(stored.specs);
-  if (!body.specs && ids.productTypeId !== stored.productTypeId) {
-    const keep = new Set((await typeLabels(ids.productTypeId)).map((r) => r.label.id));
-    specs = Object.fromEntries(Object.entries(specs).filter(([key]) => keep.has(key)));
+  if (!body.specs && ids.subgroupId !== stored.subgroupId) {
+    specs = specsForMove(specsOf(stored.specs), (await subgroupLabels(ids.subgroupId, { supplierId })).map((r) => r.field));
   }
   return prepareCatalogFields(
-    { ...ids, specs, suggestions: body.suggestions, typeNote: body.typeNote !== undefined ? body.typeNote : stored.typeNote },
+    { ...ids, specs, suggestions: body.suggestions, classNote: body.classNote !== undefined ? body.classNote : stored.classNote },
     supplierId,
     tx,
-    ids.productTypeId === stored.productTypeId ? specsOf(stored.specs) : undefined,
+    ids.subgroupId === stored.subgroupId ? specsOf(stored.specs) : undefined,
   );
 }
 
-/** The labels a stored product still needs before it can be listed (none for a product without a type). */
+/** The labels a stored product still needs before it can be listed (none for a product without a subgroup). */
 export async function missingFor(product: Stored): Promise<string[]> {
-  if (!product.productTypeId) return [];
-  return missingRequired((await typeLabels(product.productTypeId)).map((r) => r.typeLabel), specsOf(product.specs));
+  if (!product.subgroupId) return [];
+  return missingRequired((await subgroupLabels(product.subgroupId)).map((r) => r.field), specsOf(product.specs));
 }
 
 /**
@@ -189,16 +212,16 @@ export function nextActive(requested: boolean | undefined, current: boolean, mis
  */
 export async function recomputeIncomplete(where: Prisma.ProductWhereInput): Promise<number> {
   const products = await prisma.product.findMany({
-    where: { AND: [where, { productTypeId: { not: null } }] },
-    select: { id: true, productTypeId: true, specs: true, incomplete: true },
+    where: { AND: [where, { subgroupId: { not: null } }] },
+    select: { id: true, subgroupId: true, specs: true, incomplete: true },
   });
-  const rules = new Map<string, TypeLabel[]>();
+  const rules = new Map<string, SubgroupField[]>();
   const nowIncomplete: string[] = [];
   const nowComplete: string[] = [];
   for (const product of products) {
-    const typeId = product.productTypeId!;
-    if (!rules.has(typeId)) rules.set(typeId, (await typeLabels(typeId)).map((r) => r.typeLabel));
-    const incomplete = missingRequired(rules.get(typeId)!, specsOf(product.specs)).length > 0;
+    const subgroupId = product.subgroupId!;
+    if (!rules.has(subgroupId)) rules.set(subgroupId, (await subgroupLabels(subgroupId)).map((r) => r.field));
+    const incomplete = missingRequired(rules.get(subgroupId)!, specsOf(product.specs)).length > 0;
     if (incomplete !== product.incomplete) (incomplete ? nowIncomplete : nowComplete).push(product.id);
   }
   if (nowIncomplete.length) await prisma.product.updateMany({ where: { id: { in: nowIncomplete } }, data: { incomplete: true } });

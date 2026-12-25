@@ -6,14 +6,14 @@ Don't edit these files: change the catalog files and run it again.
 - [tree.md](tree.md): the categorization, every level, in English, Russian and Tajik
 - [changelog.md](changelog.md): how the brief's source categories were placed, renamed or merged, and the batch plan
 - [labels.md](labels.md): the P1–P6 label catalog and its values
-- Product type specifications, one file per category:
-  - [Building Materials](types/building-materials.md)
-  - [Electrical](types/electrical.md)
-  - [Floors & Area Rugs](types/floors.md)
-  - [Lumber & Composites](types/timber.md)
-  - [Paint](types/paint.md)
-  - [Plumbing](types/plumbing.md)
-  - [Tools](types/tools.md)
+- Subgroup specifications, one file per category:
+  - [Building Materials](subgroups/building-materials.md)
+  - [Electrical](subgroups/electrical.md)
+  - [Floors & Area Rugs](subgroups/floors.md)
+  - [Lumber & Composites](subgroups/timber.md)
+  - [Paint](subgroups/paint.md)
+  - [Plumbing](subgroups/plumbing.md)
+  - [Tools](subgroups/tools.md)
 - [filters.md](filters.md): the buyer filter mapping
 - [examples.md](examples.md): the brief's supplier examples
 - [coverage.md](coverage.md): every source category, its batch and status

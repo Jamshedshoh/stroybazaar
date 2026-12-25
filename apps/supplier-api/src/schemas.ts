@@ -156,18 +156,18 @@ export const ProductMedia = z
 
 // ---- Product catalog -------------------------------------------------------------------------
 
-export const CatalogNodeRef = z.object({ id: Id("portland-cement"), name: LocalizedText }).openapi("CatalogNodeRef");
+export const CatalogNodeRef = z.object({ id: Id("cements"), name: LocalizedText }).openapi("CatalogNodeRef");
 
-export const ProductTypeMatch = z
+export const SubgroupMatch = z
   .object({
-    id: Id("portland-cement"),
+    id: Id("cements"),
     name: LocalizedText,
-    path: z.array(CatalogNodeRef).openapi({ description: "Root first, ending with the type; pass-through levels are left out." }),
-    fallback: z.boolean().openapi({ description: "The category's catch-all type (\"Other …\"): it needs a `typeNote`." }),
+    path: z.array(CatalogNodeRef).openapi({ description: "Category first, ending with the subgroup; pass-through levels are left out." }),
+    fallback: z.boolean().openapi({ description: "The category's catch-all subgroup (\"Other …\"): it needs a `classNote`." }),
   })
-  .openapi("ProductTypeMatch");
+  .openapi("SubgroupMatch");
 
-export const SupplierTypeLabel = z
+export const SupplierSubgroupField = z
   .object({
     key: Id("material"),
     name: LocalizedText,
@@ -188,11 +188,11 @@ export const SupplierTypeLabel = z
     shownOnPage: z.boolean(),
     sortOrder: z.number().int(),
   })
-  .openapi("SupplierTypeLabel");
+  .openapi("SupplierSubgroupField");
 
-export const SupplierProductType = ProductTypeMatch.extend({
-  labels: z.array(SupplierTypeLabel).openapi({ description: "In the order the form shows them." }),
-}).openapi("SupplierProductType");
+export const SupplierSubgroup = SubgroupMatch.extend({
+  labels: z.array(SupplierSubgroupField).openapi({ description: "The fields, in the order the form shows them." }),
+}).openapi("SupplierSubgroup");
 
 export const SellUnit = z
   .object({ id: Id("bag"), name: LocalizedText, aliases: z.array(z.string()).openapi({ example: ["bag", "мешок"] }) })
@@ -212,11 +212,11 @@ export const Product = z
       description: "Retail price per unit.",
     }),
     unit: LocalizedText.openapi({ description: "The selling unit's name." }),
-    productTypeId: z.string().nullable().openapi({ example: "portland-cement", description: "null for older products listed before product types." }),
+    subgroupId: z.string().nullable().openapi({ example: "cements", description: "null for older products listed before the catalog." }),
     unitId: z.string().nullable().openapi({ example: "bag" }),
     specs: z.record(z.string(), SpecValue).openapi({ description: "Label key to value key(s), number, yes/no or text." }),
     incomplete: z.boolean().openapi({ description: "Required specs are missing: it can't be listed until they are filled in." }),
-    typeNote: z.string().nullable().openapi({ description: "What the product is, for a catch-all (fallback) type." }),
+    classNote: z.string().nullable().openapi({ description: "What the product is, in a catch-all subgroup." }),
     catalogNotice: z
       .string()
       .nullable()
@@ -243,11 +243,15 @@ const Suggestion = z
 
 /** The catalog fields of a product write; shared by create and update. */
 export const ProductCatalogFields = {
-  productTypeId: z
+  subgroupId: z
     .string()
     .min(1)
     .optional()
-    .openapi({ example: "portland-cement", description: "Required when creating (422 `PRODUCT_TYPE_REQUIRED`)." }),
+    .openapi({
+      example: "cements",
+      description:
+        "Required when creating (422 `SUBGROUP_REQUIRED`). Changing it without sending specs keeps the values the new subgroup also uses and drops the rest.",
+    }),
   unitId: z.string().min(1).optional().openapi({ example: "bag", description: "Required when creating (422 `UNIT_REQUIRED`); see `GET /units`." }),
   specs: z
     .record(z.string(), z.unknown())
@@ -262,7 +266,7 @@ export const ProductCatalogFields = {
     .max(20)
     .optional()
     .openapi({ description: "Each becomes a value waiting for review (or the listed value with that name) and is put in `specs`." }),
-  typeNote: z.string().max(200).nullable().optional().openapi({ description: "What the product is; required for a fallback type (422 `TYPE_NOTE_REQUIRED`)." }),
+  classNote: z.string().max(200).nullable().optional().openapi({ description: "What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`)." }),
 };
 
 export const CreateProductRequest = z
@@ -309,7 +313,7 @@ export const UpdateProductRequest = CreateProductRequest.partial()
   })
   .openapi("UpdateProductRequest", {
     description:
-      "Send only the fields to change. A body without productTypeId, unitId, specs, suggestions or typeNote runs no catalog checks; one with them is checked against the stored values it doesn't send.",
+      "Send only the fields to change. A body without subgroupId, unitId, specs, suggestions or classNote runs no catalog checks; one with them is checked against the stored values it doesn't send.",
   });
 
 export const RFQItem = z

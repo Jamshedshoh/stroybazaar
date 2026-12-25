@@ -103,7 +103,7 @@ describe("catalog", () => {
 
   it("lets suppliers manage only their own products", async () => {
     const product = {
-      productTypeId: "hex-bolt",
+      subgroupId: "hex-bolts",
       unitId: "piece",
       specs: { material: "steel", thickness: 10 },
       name: { en: "Bolt M10", ru: "Болт M10", tj: "Болт M10" },
@@ -144,8 +144,8 @@ describe("catalog", () => {
     const res = await http()
       .patch(`/v1/products/${world.cement.id}`)
       .set(bearer(world.tokens.supplierA))
-      .send({ productTypeId: "nope", unitId: "bag" })
+      .send({ subgroupId: "nope", unitId: "bag" })
       .expect(422);
-    expect(res.body.code).toBe("UNKNOWN_PRODUCT_TYPE");
+    expect(res.body.code).toBe("UNKNOWN_SUBGROUP");
   });
 });

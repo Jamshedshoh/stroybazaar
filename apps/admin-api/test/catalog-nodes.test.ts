@@ -53,10 +53,10 @@ async function media(kind: "library" | "upload") {
   return _id.toHexString();
 }
 
-async function listedProduct(productTypeId: string) {
+async function listedProduct(subgroupId: string) {
   const supplier = await prisma.supplier.create({ data: { name: "Yard", status: "verified", location: t("Town"), phones: [], languages: ["ru"] } });
   return prisma.product.create({
-    data: { supplierId: supplier.id, name: t("Thing"), attributes: t(""), price: 10, productTypeId, unitId: "m2", specs: {} },
+    data: { supplierId: supplier.id, name: t("Thing"), attributes: t(""), price: 10, subgroupId, unitId: "m2", specs: {} },
   });
 }
 
@@ -64,10 +64,10 @@ describe("admin catalog nodes", () => {
   it("non-admins get 403 on every catalog route", async () => {
     const routes = [
       http().get("/v1/catalog/nodes"),
-      http().get("/v1/catalog/nodes/home"),
-      http().post("/v1/catalog/nodes").send({ id: "x", parentId: null, level: "department", name: t("X") }),
-      http().patch("/v1/catalog/nodes/home").send({ hidden: true }),
-      http().delete("/v1/catalog/nodes/home"),
+      http().get("/v1/catalog/nodes/floors"),
+      http().post("/v1/catalog/nodes").send({ id: "x", parentId: null, level: "category", name: t("X") }),
+      http().patch("/v1/catalog/nodes/floors").send({ hidden: true }),
+      http().delete("/v1/catalog/nodes/floors"),
       http().get("/v1/catalog/units"),
       http().post("/v1/catalog/units").send({ id: "kg", name: t("Kilogram") }),
       http().patch("/v1/catalog/units/bag").send({ hidden: true }),
@@ -79,36 +79,39 @@ describe("admin catalog nodes", () => {
 
   it("lists children and finds nodes at any level with their path", async () => {
     const roots = await http().get("/v1/catalog/nodes").set(admin).expect(200);
-    expect(roots.body.map((n: { id: string }) => n.id)).toEqual(["home", "industrial"]);
+    expect(roots.body.map((n: { id: string }) => n.id)).toEqual(["building", "floors", "paint", "hardware"]);
     // Admins see the real structure: pass-through levels and empty branches included.
-    const building = await http().get("/v1/catalog/nodes?parentId=cement").set(admin).expect(200);
-    expect(building.body).toEqual([
-      expect.objectContaining({ id: "cement-all", passThrough: true, childCount: 1, productCount: 0, imported: true, needsReview: ["tj"] }),
+    const cement = await http().get("/v1/catalog/nodes?parentId=cement").set(admin).expect(200);
+    expect(cement.body).toEqual([
+      expect.objectContaining({ id: "cements", level: "subgroup", passThrough: true, childCount: 0, productCount: 0, imported: true, needsReview: ["tj"] }),
     ]);
     const found = await http().get("/v1/catalog/nodes").query({ search: "КЕРАМОГРАНИТ" }).set(admin).expect(200);
-    // The subgroup "Керамическая плитка и керамогранит" and the type "Керамогранит для пола".
-    expect(found.body.map((n: { id: string }) => n.id)).toEqual(["ceramic-porcelain", "porcelain-floor-tile"]);
-    expect(found.body[1].path.map((n: { id: string }) => n.id)).toEqual(["home", "floors", "tiles", "ceramic-porcelain", "porcelain-floor-tile"]);
+    expect(found.body.map((n: { id: string }) => n.id)).toEqual(["ceramic-porcelain"]);
+    expect(found.body[0].path.map((n: { id: string }) => n.id)).toEqual(["floors", "tiles", "ceramic-porcelain"]);
 
     const page = await http().get("/v1/catalog/nodes/cement").set(admin).expect(200);
     expect(page.body.node).toMatchObject({ id: "cement", level: "group", icon: "layers", childCount: 1 });
-    expect(page.body.path.map((n: { id: string }) => n.id)).toEqual(["home", "building", "cement"]);
-    expect(page.body.children.map((n: { id: string }) => n.id)).toEqual(["cement-all"]);
+    expect(page.body.path.map((n: { id: string }) => n.id)).toEqual(["building", "cement"]);
+    expect(page.body.children.map((n: { id: string }) => n.id)).toEqual(["cements"]);
     await http().get("/v1/catalog/nodes/nowhere").set(admin).expect(404);
   });
 
   it("creates a child one level down and refuses a wrong level or a taken key", async () => {
     const created = await node({ id: "mortar", parentId: "building", level: "group", name: t("Mortar") }).expect(201);
     expect(created.body).toMatchObject({ id: "mortar", level: "group", sortOrder: 2, imported: false, needsReview: [], childCount: 0, productCount: 0 });
-    expect(await ancestors("mortar")).toEqual(["home", "building"]);
+    expect(await ancestors("mortar")).toEqual(["building"]);
     await node({ id: "dry-mix", parentId: "mortar", level: "subgroup", name: t("Dry mix") }).expect(201);
-    expect(await ancestors("dry-mix")).toEqual(["home", "building", "mortar"]);
-    await node({ id: "garden", parentId: null, level: "department", name: t("Garden") }).expect(201);
+    expect(await ancestors("dry-mix")).toEqual(["building", "mortar"]);
+    const garden = await node({ id: "garden", parentId: null, level: "category", name: t("Garden") }).expect(201);
+    expect(garden.body).toMatchObject({ level: "category", sortOrder: 4 });
+    expect(await ancestors("garden")).toEqual([]);
 
     const wrong = [
       { id: "x-1", parentId: "building", level: "subgroup", name: t("X") },
-      { id: "x-2", parentId: "home", level: "department", name: t("X") },
-      { id: "x-3", parentId: null, level: "category", name: t("X") },
+      { id: "x-2", parentId: "floors", level: "category", name: t("X") },
+      { id: "x-3", parentId: null, level: "group", name: t("X") },
+      // Nothing comes under a subgroup.
+      { id: "x-7", parentId: "dry-mix", level: "subgroup", name: t("X") },
     ];
     for (const body of wrong) expect((await node(body).expect(422)).body.code, body.id).toBe("WRONG_LEVEL");
     expect((await node({ id: "x-4", parentId: "nowhere", level: "group", name: t("X") }).expect(422)).body.code).toBe("UNKNOWN_PARENT");
@@ -118,7 +121,7 @@ describe("admin catalog nodes", () => {
 
     const shortcut = await node({ id: "shortcut-tiles", parentId: "hardware", level: "group", name: t("Tile"), linkToId: "tiles" }).expect(201);
     expect(shortcut.body.linkToId).toBe("tiles");
-    for (const linkToId of ["shortcut-cement", "nowhere", "home"]) {
+    for (const linkToId of ["shortcut-cement", "nowhere"]) {
       expect((await node({ id: "x-6", parentId: "hardware", level: "group", name: t("X"), linkToId }).expect(422)).body.code, linkToId).toBe(
         "BAD_SHORTCUT",
       );
@@ -136,56 +139,57 @@ describe("admin catalog nodes", () => {
     }
     expect((await edit("cement", { icon: null }).expect(200)).body.icon).toBeNull();
 
-    expect((await edit("portland-cement", { passThrough: true }).expect(422)).body.code).toBe("WRONG_LEVEL");
     expect((await edit("cement", { fallback: true }).expect(422)).body.code).toBe("WRONG_LEVEL");
-    expect((await edit("portland-cement", { fallback: true }).expect(200)).body.fallback).toBe(true);
-    expect((await edit("cement-all", { passThrough: false }).expect(200)).body.passThrough).toBe(false);
+    expect((await edit("building", { fallback: true }).expect(422)).body.code).toBe("WRONG_LEVEL");
+    expect((await edit("cements", { fallback: true }).expect(200)).body.fallback).toBe(true);
+    expect((await edit("cements", { passThrough: false }).expect(200)).body.passThrough).toBe(false);
+    expect((await edit("tiles", { passThrough: true }).expect(200)).body.passThrough).toBe(true);
     await edit("cement", { name: { en: "Cement", ru: " ", tj: "Семент" } }).expect(422);
     await edit("nowhere", { hidden: true }).expect(404);
   });
 
   it("moving a group rewrites ancestorIds of all descendants, and buyer counts follow", async () => {
-    await listedProduct("porcelain-floor-tile");
-    await listedProduct("porcelain-floor-tile");
+    await listedProduct("ceramic-porcelain");
+    await listedProduct("ceramic-porcelain");
     expect((await listedCounts()).get("floors")).toBe(2);
 
     const moved = await edit("tiles", { parentId: "building" }).expect(200);
     expect(moved.body).toMatchObject({ id: "tiles", sortOrder: 2 });
-    expect(await ancestors("tiles")).toEqual(["home", "building"]);
-    expect(await ancestors("ceramic-porcelain")).toEqual(["home", "building", "tiles"]);
-    expect(await ancestors("porcelain-floor-tile")).toEqual(["home", "building", "tiles", "ceramic-porcelain"]);
-    expect(await ancestors("floors-other")).toEqual(["home", "floors"]);
+    expect(await ancestors("tiles")).toEqual(["building"]);
+    expect(await ancestors("ceramic-porcelain")).toEqual(["building", "tiles"]);
+    expect(await ancestors("floors-other")).toEqual(["floors"]);
     const counts = await listedCounts();
     expect([counts.get("building"), counts.get("floors")]).toEqual([2, undefined]);
     const building = await http().get("/v1/catalog/nodes?parentId=building").set(admin).expect(200);
     expect(building.body.find((n: { id: string }) => n.id === "tiles")).toMatchObject({ productCount: 2 });
 
-    // Across departments too.
     await edit("tiles", { parentId: "hardware" }).expect(200);
-    expect(await ancestors("porcelain-floor-tile")).toEqual(["industrial", "hardware", "tiles", "ceramic-porcelain"]);
-    expect((await listedCounts()).get("industrial")).toBe(2);
+    expect(await ancestors("ceramic-porcelain")).toEqual(["hardware", "tiles"]);
+    expect((await listedCounts()).get("hardware")).toBe(2);
+    // A subgroup moves between groups.
+    await edit("wall-tiles", { parentId: "cement" }).expect(200);
+    expect(await ancestors("wall-tiles")).toEqual(["building", "cement"]);
   });
 
   it("refuses moving under a wrong-level parent or under its own descendant", async () => {
     const moves: [string, string][] = [
-      ["tiles", "home"],
+      ["tiles", "tiles"],
       ["tiles", "ceramic-porcelain"],
-      ["ceramic-porcelain", "ceramic-porcelain"],
+      ["ceramic-porcelain", "building"],
       ["tiles", "shortcut-cement"],
       ["tiles", "nowhere"],
-      ["home", "building"],
+      ["building", "floors"],
     ];
     for (const [id, parentId] of moves) {
       expect((await edit(id, { parentId }).expect(422)).body.code, `${id} -> ${parentId}`).toBe("BAD_MOVE");
     }
-    expect(await ancestors("porcelain-floor-tile")).toEqual(["home", "floors", "tiles", "ceramic-porcelain"]);
+    expect(await ancestors("ceramic-porcelain")).toEqual(["floors", "tiles"]);
   });
 
   it("deletes only admin-made empty nodes", async () => {
     expect((await http().delete("/v1/catalog/nodes/other-floors").set(admin).expect(409)).body.code).toBe("NODE_IN_USE");
     await node({ id: "mortar", parentId: "building", level: "group", name: t("Mortar") }).expect(201);
-    await node({ id: "mortar-all", parentId: "mortar", level: "subgroup", name: t("Mortar") }).expect(201);
-    await node({ id: "tile-glue", parentId: "mortar-all", level: "productType", name: t("Tile glue") }).expect(201);
+    await node({ id: "tile-glue", parentId: "mortar", level: "subgroup", name: t("Tile glue") }).expect(201);
     await listedProduct("tile-glue");
     for (const id of ["mortar", "tile-glue"]) {
       expect((await http().delete(`/v1/catalog/nodes/${id}`).set(admin).expect(409)).body.code, id).toBe("NODE_IN_USE");
@@ -199,19 +203,19 @@ describe("admin catalog nodes", () => {
 
     await prisma.product.deleteMany({});
     await http().delete("/v1/catalog/nodes/tile-glue").set(admin).expect(204);
-    await http().delete("/v1/catalog/nodes/mortar-all").set(admin).expect(204);
     await http().delete("/v1/catalog/nodes/mortar").set(admin).expect(204);
     await http().delete("/v1/catalog/nodes/mortar").set(admin).expect(404);
   });
 
   it("reviewed clears flagged languages, and the review queue lists remaining ones by language", async () => {
-    expect((await edit("portland-cement", { reviewed: ["tj"] }).expect(200)).body.needsReview).toEqual([]);
+    expect((await edit("cements", { reviewed: ["tj"] }).expect(200)).body.needsReview).toEqual([]);
 
     const nodes = await http().get("/v1/catalog/review?language=tj&kind=node").set(admin).expect(200);
     const ids = nodes.body.map((i: { id: string }) => i.id);
     expect(ids).toContain("cement");
-    expect(ids).not.toContain("portland-cement");
-    expect(ids).not.toContain("hex-bolt");
+    expect(ids).not.toContain("cements");
+    // Hardware's file flags nothing for review.
+    expect(ids).not.toContain("hex-bolts");
     expect(ids).toEqual([...ids].sort());
     expect(nodes.body[0]).toEqual({ kind: "node", id: ids[0], name: expect.any(Object), needsReview: ["tj"] });
 
@@ -232,7 +236,7 @@ describe("admin catalog nodes", () => {
   });
 
   it("creates, renames and hides units", async () => {
-    await listedProduct("porcelain-floor-tile");
+    await listedProduct("ceramic-porcelain");
     const units = await http().get("/v1/catalog/units").set(admin).expect(200);
     expect(units.body.map((u: { id: string }) => u.id)).toEqual(["bag", "t", "piece", "m2"]);
     expect(units.body[3]).toMatchObject({ id: "m2", productCount: 1, hidden: false, imported: true });

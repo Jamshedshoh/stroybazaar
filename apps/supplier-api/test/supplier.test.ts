@@ -24,7 +24,7 @@ let bothId: string;
 let bothToken: string;
 
 const productBody = {
-  productTypeId: "portland-cement",
+  subgroupId: "cements",
   unitId: "bag",
   specs: { grade: "m400" },
   name: t("Cement M400"),
@@ -140,9 +140,9 @@ describe("supplier-api", () => {
     const badCategory = await http()
       .post("/v1/products")
       .set(bearer(staffToken))
-      .send({ ...productBody, productTypeId: "nope" })
+      .send({ ...productBody, subgroupId: "nope" })
       .expect(422);
-    expect(badCategory.body.code).toBe("UNKNOWN_PRODUCT_TYPE");
+    expect(badCategory.body.code).toBe("UNKNOWN_SUBGROUP");
   });
 
   it("quotes on requests without seeing other suppliers' quotes", async () => {

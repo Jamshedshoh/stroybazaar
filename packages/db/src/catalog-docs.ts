@@ -3,7 +3,7 @@
 // they can't drift from what suppliers and buyers get. Written to docs/catalog by `pnpm catalog:docs`.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readCatalog, type CatalogRows, type LabelRow, type NodeRow, type TypeLabelRow, type ValueRow } from "./catalog-files";
+import { readCatalog, type CatalogRows, type LabelRow, type NodeRow, type SubgroupLabelRow, type ValueRow } from "./catalog-files";
 
 type Localized = { en: string; ru: string; tj: string };
 
@@ -17,30 +17,30 @@ const FAMILIES: Record<LabelRow["family"], string> = {
 };
 
 /**
- * The brief's supplier examples (Part 9, item 7) and the product type each is classified as. An
- * example whose category comes in a later batch names that batch and category (CHANGELOG.md).
+ * The brief's supplier examples (Part 9, item 7) and the subgroup each is classified in. An example
+ * whose category comes in a later batch names that batch and category (CHANGELOG.md).
  */
-const EXAMPLES: { name: string; type?: string; note?: string; planned?: { batch: number; category: string } }[] = [
-  { name: "Portland cement", type: "portland-cement" },
-  { name: "Concrete mix", type: "sand-concrete-mix", note: "Bagged dry concrete mix (пескобетон); ready-mixed concrete is its own type." },
-  { name: "Lumber", type: "edged-board" },
-  { name: "Plywood", type: "plywood" },
-  { name: "Roofing shingles", type: "bitumen-shingles" },
-  { name: "Porcelain tile", type: "porcelain-floor-tile" },
-  { name: "Vinyl flooring", type: "vinyl-plank" },
-  { name: "Paint", type: "interior-paint" },
-  { name: "PVC pipe", type: "indoor-drain-pipe", note: "PVC is sold here as drain pipe; water pipes are PP-R, PE or metal-plastic." },
-  { name: "Copper fittings", planned: { batch: 3, category: "Pipe, Tubing, Hose & Fittings" }, note: "Household plumbing here uses brass threaded fittings (Plumbing › Pipe fittings › Brass threaded fitting [brass-fitting])." },
-  { name: "THHN wire", type: "single-core-wire", note: "THHN is a US wire; the single-core building wire sold here is PuGV." },
-  { name: "Circuit breakers", type: "circuit-breaker" },
+const EXAMPLES: { name: string; subgroup?: string; note?: string; planned?: { batch: number; category: string } }[] = [
+  { name: "Portland cement", subgroup: "cements" },
+  { name: "Concrete mix", subgroup: "dry-mixes", note: "Bagged dry concrete mix (пескобетон); ready-mixed concrete is its own subgroup." },
+  { name: "Lumber", subgroup: "boards-beams" },
+  { name: "Plywood", subgroup: "wood-panels-all" },
+  { name: "Roofing shingles", subgroup: "soft-roofing" },
+  { name: "Porcelain tile", subgroup: "ceramic-porcelain" },
+  { name: "Vinyl flooring", subgroup: "vinyl-linoleum-all" },
+  { name: "Paint", subgroup: "wall-ceiling-paint" },
+  { name: "PVC pipe", subgroup: "drain-pipes", note: "PVC is sold here as drain pipe; water pipes are PP-R, PE or metal-plastic." },
+  { name: "Copper fittings", planned: { batch: 3, category: "Pipe, Tubing, Hose & Fittings" }, note: "Household plumbing here uses brass threaded fittings (Plumbing › Pipes & fittings › Pipe fittings [fittings])." },
+  { name: "THHN wire", subgroup: "power-cable", note: "THHN is a US wire; the single-core building wire sold here is PuGV." },
+  { name: "Circuit breakers", subgroup: "protective-devices" },
   { name: "HVAC filters", planned: { batch: 4, category: "Filtering" } },
   { name: "Hex bolts", planned: { batch: 3, category: "Fastening & Joining" } },
   { name: "Anchors", planned: { batch: 3, category: "Fastening & Joining" } },
-  { name: "Power tools", type: "drill-driver" },
+  { name: "Power tools", subgroup: "drills-drivers" },
   { name: "Safety glasses", planned: { batch: 4, category: "Safety Supplies" } },
   { name: "Work gloves", planned: { batch: 4, category: "Safety Supplies" } },
-  { name: "Ladders", type: "stepladder" },
-  { name: "Pumps", type: "surface-pump" },
+  { name: "Ladders", subgroup: "wheelbarrows-ladders" },
+  { name: "Pumps", subgroup: "pumps" },
   { name: "Industrial bearings", planned: { batch: 3, category: "Power Transmission" } },
 ];
 
@@ -55,7 +55,7 @@ class Catalog {
   readonly children = new Map<string | null, NodeRow[]>();
   readonly labels: Map<string, LabelRow>;
   readonly values = new Map<string, ValueRow[]>();
-  readonly typeLabels = new Map<string, TypeLabelRow[]>();
+  readonly subgroupLabels = new Map<string, SubgroupLabelRow[]>();
 
   constructor(readonly rows: CatalogRows) {
     this.byId = new Map(rows.nodes.map((n) => [n.id, n]));
@@ -64,7 +64,7 @@ class Catalog {
     this.labels = new Map(rows.labels.map((l) => [l.id, l]));
     for (const value of rows.values) this.values.set(value.labelId, [...(this.values.get(value.labelId) ?? []), value]);
     for (const list of this.values.values()) list.sort((a, b) => a.sortOrder - b.sortOrder);
-    for (const t of rows.typeLabels) this.typeLabels.set(t.productTypeId, [...(this.typeLabels.get(t.productTypeId) ?? []), t]);
+    for (const t of rows.subgroupLabels) this.subgroupLabels.set(t.subgroupId, [...(this.subgroupLabels.get(t.subgroupId) ?? []), t]);
   }
 
   kids = (id: string | null) => this.children.get(id) ?? [];
@@ -74,8 +74,8 @@ class Catalog {
     return this.kids(id).flatMap((n) => [n, ...this.under(n.id)]);
   }
 
-  /** Product types to classify products as: not shortcuts. */
-  typesUnder = (id: string) => this.under(id).filter((n) => n.level === "productType" && !n.linkToId);
+  /** Subgroups to classify products in: not shortcuts. */
+  subgroupsUnder = (id: string) => this.under(id).filter((n) => n.level === "subgroup" && !n.linkToId);
 
   ancestors(node: NodeRow): NodeRow[] {
     const chain: NodeRow[] = [];
@@ -87,9 +87,9 @@ class Catalog {
     return this.values.get(labelId)?.find((v) => v.key === key)?.name.en ?? key;
   }
 
-  /** A type's labels in the order its page shows them: by family, then the type's order. */
-  specRows(typeId: string): TypeLabelRow[] {
-    return [...(this.typeLabels.get(typeId) ?? [])].sort(
+  /** A subgroup's labels in the order its products' pages show them: by family, then the subgroup's order. */
+  specRows(subgroupId: string): SubgroupLabelRow[] {
+    return [...(this.subgroupLabels.get(subgroupId) ?? [])].sort(
       (a, b) => this.labels.get(a.labelId)!.family.localeCompare(this.labels.get(b.labelId)!.family) || a.sortOrder - b.sortOrder,
     );
   }
@@ -103,11 +103,11 @@ const FIELD_TYPE: Record<LabelRow["fieldType"], string> = {
   text: "text",
 };
 
-const use = (t: Pick<TypeLabelRow, "filter" | "shownOnPage">) =>
+const use = (t: Pick<SubgroupLabelRow, "filter" | "shownOnPage">) =>
   t.shownOnPage && t.filter ? "Both" : t.shownOnPage ? "Listing" : t.filter ? "Filter" : "Internal";
 
-function specTable(c: Catalog, typeId: string): string {
-  const rows = c.specRows(typeId).map((t) => {
+function specTable(c: Catalog, subgroupId: string): string {
+  const rows = c.specRows(subgroupId).map((t) => {
     const label = c.labels.get(t.labelId)!;
     const requirement =
       t.requirement === "conditional" && t.conditionLabel
@@ -135,7 +135,7 @@ function renderTree(c: Catalog): string {
     const tags = [
       parent && node.batch !== parent.batch && `batch ${node.batch}`,
       node.passThrough && "pass-through",
-      node.fallback && "fallback",
+      node.fallback && "catch-all",
       node.needsReview.some((l) => l !== "tj") && `⚑ check ${node.needsReview.filter((l) => l !== "tj").join(", ")}`,
     ].filter(Boolean);
     const link = node.linkToId ? ` → [${node.linkToId}]` : "";
@@ -144,10 +144,9 @@ function renderTree(c: Catalog): string {
     const next = root ? "" : `${prefix}${last ? "    " : "│   "}`;
     kids.forEach((kid, i) => draw(kid, next, i === kids.length - 1, false));
   };
-  const departments = c.kids(null);
-  departments.forEach((d, i) => {
+  c.kids(null).forEach((category, i) => {
     if (i) lines.push("");
-    draw(d, "", true, true);
+    draw(category, "", true, true);
   });
   const count = (level: NodeRow["level"]) => c.rows.nodes.filter((n) => n.level === level && !n.linkToId).length;
   const shortcuts = c.rows.nodes.filter((n) => n.linkToId).length;
@@ -155,14 +154,15 @@ function renderTree(c: Catalog): string {
   return [
     "# Catalog tree",
     "",
-    "Department → Category → Group → Subgroup → Product Type. Each line: English · Русский · Тоҷикӣ [id].",
-    "`pass-through`: a level buyers skip because it adds nothing. `fallback`: the category's catch-all type; a supplier",
-    "who picks it says what the product is, and it goes to the catalog team. `→ [id]`: a shortcut to a node elsewhere.",
-    "`⚑ check`: a name to check in that language. `batch N`: comes in that batch, later than the level above it.",
+    "Category → Group → Subgroup; a product is listed in a subgroup. Each line: English · Русский · Тоҷикӣ [id].",
+    "`pass-through`: a level buyers skip because it adds nothing (a group with one subgroup lists its products itself).",
+    "`catch-all`: the category's \"Other\" subgroup; a supplier who picks it says what the product is, and it goes to the",
+    "catalog team. `→ [id]`: a shortcut to a node elsewhere. `⚑ check`: a name to check in that language.",
+    "`batch N`: comes in that batch, later than the level above it.",
     "",
-    row(["Departments", "Categories", "Groups", "Subgroups", "Product types", "Shortcuts", "Tajik names to review"]),
-    row(["---", "---", "---", "---", "---", "---", "---"]),
-    row([count("department"), count("category"), count("group"), count("subgroup"), count("productType"), shortcuts, `${tj} of ${c.rows.nodes.length}`]),
+    row(["Categories", "Groups", "Subgroups", "Shortcuts", "Tajik names to review"]),
+    row(["---", "---", "---", "---", "---"]),
+    row([count("category"), count("group"), count("subgroup"), shortcuts, `${tj} of ${c.rows.nodes.length}`]),
     "",
     "```",
     ...lines,
@@ -172,10 +172,10 @@ function renderTree(c: Catalog): string {
 }
 
 function renderLabels(c: Catalog): string {
-  const usedBy = new Map<string, { types: number; filters: number }>();
-  for (const t of c.rows.typeLabels) {
-    const u = usedBy.get(t.labelId) ?? { types: 0, filters: 0 };
-    usedBy.set(t.labelId, { types: u.types + 1, filters: u.filters + (t.filter ? 1 : 0) });
+  const usedBy = new Map<string, { subgroups: number; filters: number }>();
+  for (const t of c.rows.subgroupLabels) {
+    const u = usedBy.get(t.labelId) ?? { subgroups: 0, filters: 0 };
+    usedBy.set(t.labelId, { subgroups: u.subgroups + 1, filters: u.filters + (t.filter ? 1 : 0) });
   }
   const sections = (Object.keys(FAMILIES) as LabelRow["family"][]).map((family) => {
     const rows = c.rows.labels
@@ -188,40 +188,40 @@ function renderLabels(c: Catalog): string {
           l.unit ?? "—",
           (c.values.get(l.id) ?? []).map((v) => v.name.en).join(", ") || "—",
           l.allowSuggestions ? "yes" : "no",
-          usedBy.get(l.id)?.types ?? 0,
+          usedBy.get(l.id)?.subgroups ?? 0,
           usedBy.get(l.id)?.filters ?? 0,
           l.description?.en ?? "",
         ]),
       );
-    return [`## ${FAMILIES[family]}`, "", table(["Label", "Key", "Field type", "Unit", "Values", "Suggestions", "Types", "Filter in", "Notes"], rows)].join("\n");
+    return [`## ${FAMILIES[family]}`, "", table(["Label", "Key", "Field type", "Unit", "Values", "Suggestions", "Subgroups", "Filter in", "Notes"], rows)].join("\n");
   });
   return [
     "# Label catalog (P1–P6)",
     "",
     "Every label and its approved values. Suggestions: whether a supplier may type a value the list lacks (it waits for",
-    "the catalog team). Types: how many product types use the label; Filter in: in how many of them buyers filter by it.",
+    "the catalog team). Subgroups: how many subgroups use the label; Filter in: in how many of them buyers filter by it.",
     "",
     ...sections.flatMap((s) => [s, ""]),
   ].join("\n");
 }
 
-/** A type's heading: its place under the category, pass-through levels left out. */
-function typeHeading(c: Catalog, node: NodeRow) {
-  const path = c.ancestors(node).filter((n) => n.level === "group" || (n.level === "subgroup" && !n.passThrough));
+/** A subgroup's heading: its group and itself. */
+function subgroupHeading(c: Catalog, node: NodeRow) {
+  const path = c.ancestors(node).filter((n) => n.level === "group");
   return [...path.map((n) => n.name.en), node.name.en].join(" › ");
 }
 
-function renderTypes(c: Catalog, category: NodeRow): string {
+function renderSubgroups(c: Catalog, category: NodeRow): string {
   const sections = c
     .under(category.id)
-    .filter((n) => n.level === "productType")
+    .filter((n) => n.level === "subgroup")
     .map((node) => {
-      const head = `## ${typeHeading(c, node)} [${node.id}]`;
+      const head = `## ${subgroupHeading(c, node)} [${node.id}]`;
       if (node.linkToId) return [head, "", `A shortcut to [${node.linkToId}]; its specification is there.`].join("\n");
-      const notes = node.fallback ? ["The fallback type: a supplier who picks it says what the product is in a type note.", ""] : [];
+      const notes = node.fallback ? ["The catch-all subgroup: a supplier who picks it says what the product is in a class note.", ""] : [];
       return [head, "", `${names(node.name)}`, "", ...notes, specTable(c, node.id)].join("\n");
     });
-  return [`# ${category.name.en}: product type specifications`, "", `${names(category.name)} [${category.id}]`, "", ...sections.flatMap((s) => [s, ""])].join("\n");
+  return [`# ${category.name.en}: subgroup specifications`, "", `${names(category.name)} [${category.id}]`, "", ...sections.flatMap((s) => [s, ""])].join("\n");
 }
 
 function renderFilters(c: Catalog): string {
@@ -229,8 +229,8 @@ function renderFilters(c: Catalog): string {
     label.fieldType === "number" ? `range, ${label.unit}` : label.fieldType === "boolean" ? "yes/no" : label.fieldType === "text" ? "text" : "any of";
   const categories = c.rows.nodes.filter((n) => n.level === "category");
   const sections = categories.map((category) => {
-    const rows = c.typesUnder(category.id).map((type) => {
-      const specs = c.specRows(type.id);
+    const rows = c.subgroupsUnder(category.id).map((subgroup) => {
+      const specs = c.specRows(subgroup.id);
       const pick = (want: string) =>
         specs
           .filter((t) => use(t) === want || (want === "Filter" && use(t) === "Both"))
@@ -239,14 +239,14 @@ function renderFilters(c: Catalog): string {
             return want === "Filter" ? `${label.name.en} (${kind(label)})` : label.name.en;
           })
           .join(", ") || "—";
-      return row([`${type.name.en} [${type.id}]`, pick("Filter"), pick("Listing"), pick("Internal")]);
+      return row([`${subgroup.name.en} [${subgroup.id}]`, pick("Filter"), pick("Listing"), pick("Internal")]);
     });
-    return [`## ${category.name.en}`, "", table(["Product type", "Buyer filters", "Listing only", "Internal"], rows)].join("\n");
+    return [`## ${category.name.en}`, "", table(["Subgroup", "Buyer filters", "Listing only", "Internal"], rows)].join("\n");
   });
   return [
     "# Buyer filter mapping",
     "",
-    "Which labels buyers filter by on each product type, which only show on the product page (supplier listing",
+    "Which labels buyers filter by in each subgroup, which only show on the product page (supplier listing",
     "fields), and which are internal. Buyers also filter every list by price and by the suppliers serving their city.",
     "A filter shows on a list only when its products use it.",
     "",
@@ -256,7 +256,7 @@ function renderFilters(c: Catalog): string {
 
 function renderExamples(c: Catalog): string {
   const sections = EXAMPLES.map((example) => {
-    const node = example.type ? c.byId.get(example.type) : undefined;
+    const node = example.subgroup ? c.byId.get(example.subgroup) : undefined;
     if (!node) {
       const where = example.planned ? `batch ${example.planned.batch}, ${example.planned.category}` : "a later batch";
       return [`## ${example.name}`, "", `Not in the approved catalog yet: ${where} (see changelog.md).`, ...(example.note ? ["", example.note] : [])].join("\n");
@@ -276,8 +276,8 @@ function renderExamples(c: Catalog): string {
   return [
     "# Supplier examples",
     "",
-    "The products the brief asks to work through (Part 9, item 7): the product type each is classified as and the",
-    "labels its supplier fills in. A supplier also picks the unit it is sold in, and writes a name and description.",
+    "The products the brief asks to work through (Part 9, item 7): the subgroup each is classified in and the labels",
+    "its supplier fills in. A supplier also picks the unit it is sold in, and writes the title and description.",
     "",
     ...sections.flatMap((s) => [s, ""]),
   ].join("\n");
@@ -309,34 +309,34 @@ function renderCoverage(c: Catalog, all: Catalog, changelog: string | null): str
       const id = [...r.becomes.matchAll(/`([a-z0-9-]+)`/g)].map((m) => m[1]!).find((key) => all.byId.get(key)?.level === "category");
       const status = id && c.byId.has(id) ? "in the catalog" : id ? "written, awaiting approval" : "planned";
       counts[status === "in the catalog" ? "in" : status === "planned" ? "planned" : "written"]++;
-      return row([r.name, id ? `\`${id}\`` : "—", r.batch, id ? all.typesUnder(id).length : 0, status]);
+      return row([r.name, id ? `\`${id}\`` : "—", r.batch, id ? all.subgroupsUnder(id).length : 0, status]);
     });
-    return [`## ${section}`, "", table(["Source category", "Catalog id", "Batch", "Product types", "Status"], lines)].join("\n");
+    return [`## ${section}`, "", table(["Source category", "Catalog id", "Batch", "Subgroups", "Status"], lines)].join("\n");
   });
   const categories = c.rows.nodes.filter((n) => n.level === "category");
   const perCategory = categories.map((category) => {
     const under = c.under(category.id).filter((n) => !n.linkToId);
     const level = (l: NodeRow["level"]) => under.filter((n) => n.level === l).length;
-    return row([category.name.en, `\`${category.id}\``, level("group"), level("subgroup"), level("productType"), under.filter((n) => n.fallback).length]);
+    return row([category.name.en, `\`${category.id}\``, level("group"), level("subgroup"), under.filter((n) => n.fallback).length]);
   });
   return [
     "# Coverage and gaps",
     "",
     `Every source category of the brief (Part 1) and where it stands: ${counts.in} in the catalog, ${counts.written} written and`,
     `awaiting approval, ${counts.planned} planned for a later batch (the gaps). Batches and placement are in changelog.md.`,
-    "A category in both departments is counted once per list it appears in.",
+    "A category in both source lists is counted once per list it appears in.",
     "",
     ...sections.flatMap((s) => [s, ""]),
     "## The catalog's categories",
     "",
-    table(["Category", "Id", "Groups", "Subgroups", "Product types", "Fallback types"], perCategory),
+    table(["Category", "Id", "Groups", "Subgroups", "Catch-all subgroups"], perCategory),
     "",
   ].join("\n");
 }
 
 /**
  * The catalog documents for the batches given (by default the approved ones in manifest.yaml), by
- * file name: tree.md, changelog.md, labels.md, types/<category>.md, filters.md, examples.md,
+ * file name: tree.md, changelog.md, labels.md, subgroups/<category>.md, filters.md, examples.md,
  * coverage.md and a README.md index.
  */
 export function renderCatalogDocs(dir: string, batches?: number[] | "all"): Record<string, string> {
@@ -354,7 +354,7 @@ export function renderCatalogDocs(dir: string, batches?: number[] | "all"): Reco
     "examples.md": renderExamples(c),
     "coverage.md": renderCoverage(c, all, changelog),
   };
-  for (const category of categories) docs[`types/${category.id}.md`] = renderTypes(c, category);
+  for (const category of categories) docs[`subgroups/${category.id}.md`] = renderSubgroups(c, category);
   docs["README.md"] = [
     "# The product catalog, for review",
     "",
@@ -364,8 +364,8 @@ export function renderCatalogDocs(dir: string, batches?: number[] | "all"): Reco
     "- [tree.md](tree.md): the categorization, every level, in English, Russian and Tajik",
     "- [changelog.md](changelog.md): how the brief's source categories were placed, renamed or merged, and the batch plan",
     "- [labels.md](labels.md): the P1–P6 label catalog and its values",
-    "- Product type specifications, one file per category:",
-    ...categories.map((n) => `  - [${n.name.en}](types/${n.id}.md)`),
+    "- Subgroup specifications, one file per category:",
+    ...categories.map((n) => `  - [${n.name.en}](subgroups/${n.id}.md)`),
     "- [filters.md](filters.md): the buyer filter mapping",
     "- [examples.md](examples.md): the brief's supplier examples",
     "- [coverage.md](coverage.md): every source category, its batch and status",

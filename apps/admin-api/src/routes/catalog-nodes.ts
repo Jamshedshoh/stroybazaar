@@ -7,8 +7,9 @@ import * as C from "../catalog-schemas";
 type Localized = z.input<typeof C.AdminNode>["name"];
 type Language = "en" | "ru" | "tj";
 const text = (value: Prisma.JsonValue) => value as Localized;
-const LEVELS = ["department", "category", "group", "subgroup", "productType"] as const;
-const childLevel = (level: CatalogNode["level"] | null) => (level === null ? "department" : LEVELS[LEVELS.indexOf(level) + 1]);
+const LEVELS = ["category", "group", "subgroup"] as const;
+/** What comes under a node (categories at the root); nothing comes under a subgroup. */
+const childLevel = (level: CatalogNode["level"] | null) => (level === null ? "category" : LEVELS[LEVELS.indexOf(level) + 1]);
 
 /** A built-in icon, a library image or null; anything else answers 422 UNKNOWN_ICON. */
 async function assertIcon(icon: string | null | undefined) {
@@ -20,13 +21,13 @@ async function assertIcon(icon: string | null | undefined) {
   if (!ok) throw unprocessable("UNKNOWN_ICON", "Choose a built-in icon or an image from the media library.");
 }
 
-/** Products of any state at each node: at its own type and every ancestor. */
+/** Products of any state at each node: at its own subgroup and every ancestor. */
 async function productCounts(tree: CatalogTree): Promise<Map<string, number>> {
-  const groups = await prisma.product.groupBy({ by: ["productTypeId"], where: { productTypeId: { not: null } }, _count: { _all: true } });
+  const groups = await prisma.product.groupBy({ by: ["subgroupId"], where: { subgroupId: { not: null } }, _count: { _all: true } });
   const counts = new Map<string, number>();
   for (const group of groups) {
-    const type = tree.byId.get(group.productTypeId!);
-    for (const id of type ? [type.id, ...type.ancestorIds] : []) counts.set(id, (counts.get(id) ?? 0) + group._count._all);
+    const subgroup = tree.byId.get(group.subgroupId!);
+    for (const id of subgroup ? [subgroup.id, ...subgroup.ancestorIds] : []) counts.set(id, (counts.get(id) ?? 0) + group._count._all);
   }
   return counts;
 }
@@ -134,8 +135,8 @@ export function registerCatalogNodeRoutes(api: ApiRouter) {
       if (body.linkToId !== undefined) {
         const target = tree.byId.get(body.linkToId);
         const loops = !!parent && (target?.id === parent.id || parent.ancestorIds.includes(body.linkToId));
-        if (!target || target.linkToId || target.level === "department" || loops) {
-          throw unprocessable("BAD_SHORTCUT", "A shortcut points at an existing node that is not a department, another shortcut, or above it.");
+        if (!parent || !target || target.linkToId || loops) {
+          throw unprocessable("BAD_SHORTCUT", "A shortcut sits in a category or group and points at an existing node that is not another shortcut or above it.");
         }
       }
       await assertIcon(body.icon);
@@ -178,14 +179,14 @@ export function registerCatalogNodeRoutes(api: ApiRouter) {
       if (body.passThrough && !["category", "group", "subgroup"].includes(node.level)) {
         throw unprocessable("WRONG_LEVEL", "Only categories, groups and subgroups can be passed through.");
       }
-      if (body.fallback && node.level !== "productType") throw unprocessable("WRONG_LEVEL", "Only a product type can be the fallback.");
+      if (body.fallback && (node.level !== "subgroup" || node.linkToId)) throw unprocessable("WRONG_LEVEL", "Only a subgroup can be the catch-all.");
       await assertIcon(body.icon);
 
       const { reviewed, parentId, ...fields } = body;
       const moving = parentId !== undefined && parentId !== node.parentId;
       const parent = moving ? tree.byId.get(parentId) : undefined;
       if (moving) {
-        const fits = parent && !parent.linkToId && node.level !== "department" && childLevel(parent.level) === node.level;
+        const fits = parent && !parent.linkToId && childLevel(parent.level) === node.level;
         if (!fits || parent.id === node.id || parent.ancestorIds.includes(node.id)) {
           throw unprocessable("BAD_MOVE", "Move it under a node one level up that is not itself or below it.");
         }

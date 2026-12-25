@@ -1,5 +1,4 @@
 batch: 1
-department: industrial
 category: { key: hardware, n: [Hardware, Крепёж и фурнитура, Маҳкамкунакҳо], icon: bolt }
 groups:
   - { shortcut: cement, key: shortcut-cement, n: [Cement, Цемент, Семент] }
@@ -8,10 +7,7 @@ groups:
     subgroups:
       - key: hex-bolts
         n: [Hex bolts, Болты с шестигранной головкой, Болтҳои шашкунҷа]
-        types:
-          - key: hex-bolt
-            n: [Hex head bolt, Болт с шестигранной головкой, Болти сари шашкунҷа]
-            labels:
-              - { label: material, req: required, filter: true, values: [steel, copper] }
-              - { label: thickness, req: required, filter: true }
-          - { key: other-hardware, n: [Other hardware, Другой крепёж, Дигар маҳкамкунак], fallback: true }
+        labels:
+          - { label: material, req: required, filter: true, values: [steel, copper] }
+          - { label: thickness, req: required, filter: true }
+      - { key: other-hardware, n: [Other hardware, Другой крепёж, Дигар маҳкамкунак], fallback: true }

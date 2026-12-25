@@ -1,11 +1,11 @@
 # Supplier examples
 
-The products the brief asks to work through (Part 9, item 7): the product type each is classified as and the
-labels its supplier fills in. A supplier also picks the unit it is sold in, and writes a name and description.
+The products the brief asks to work through (Part 9, item 7): the subgroup each is classified in and the labels
+its supplier fills in. A supplier also picks the unit it is sold in, and writes the title and description.
 
 ## Portland cement
 
-Classified as **Portland cement** [portland-cement]: Home Improvement & Building Supplies › Building Materials › Cement & concrete › Cement › Portland cement.
+Classified as **Cement** [cements]: Building Materials › Cement & concrete › Cement.
 
 What the supplier fills in:
 
@@ -21,28 +21,33 @@ What the supplier fills in:
 | P4 | Initial setting time | optional | number, min | — | Listing |
 | P5 | Packaging | required | single choice | Bag, Big bag, Bulk | Both |
 | P5 | Package weight | conditional: when Packaging is Bag | number, kg | — | Both |
-| P6 | Standard | recommended | multiple choice | GOST 31108 (common cements), GOST 10178 (Portland cement), EN 197-1 (cement) | Listing |
+| P6 | Standard | recommended | multiple choice | GOST 31108 (common cements), GOST 10178 (Portland cement), EN 197-1 (cement), GOST 965 (white Portland cement), GOST 22266 (sulfate-resisting cement) | Listing |
 
 ## Concrete mix
 
-Classified as **Sand-concrete mix** [sand-concrete-mix]: Home Improvement & Building Supplies › Building Materials › Adhesives, sealants & dry mixes › Dry mixes › Sand-concrete mix.
+Classified as **Dry mixes** [dry-mixes]: Building Materials › Adhesives, sealants & dry mixes › Dry mixes.
 
-Bagged dry concrete mix (пескобетон); ready-mixed concrete is its own type.
+Bagged dry concrete mix (пескобетон); ready-mixed concrete is its own subgroup.
 
 What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
-| P1 | Concrete or mortar grade | recommended | single choice | M200 (B15), M300 (B22.5), M400 (B30) | Both |
+| P1 | Concrete or mortar grade | recommended | single choice | M75, M100 (B7.5), M150 (B12.5), M200 (B15), M300 (B22.5), M400 (B30) | Both |
+| P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
 | P3 | Where it is used | optional | single choice | Indoor, Outdoor, Indoor and outdoor | Both |
+| P3 | Application | recommended | multiple choice | Floor, Wall, Facade | Both |
 | P4 | Lowest application temperature | optional | number, °C | — | Listing |
+| P4 | Tile adhesive class (EN 12004) | recommended | single choice | C1, C1T, C1TE, C2, C2T, C2TE, C2TE S1 | Both |
+| P4 | Drying time | optional | number, h | — | Listing |
+| P4 | Grout class (EN 13888) | recommended | single choice | CG1, CG2, CG2WA, RG (epoxy) | Both |
 | P5 | Package weight | required | number, kg | — | Both |
-| P5 | Packaging | optional | single choice | Bag | Listing |
-| P6 | Standard | recommended | multiple choice | GOST 31357 (cement-based dry mixes) | Listing |
+| P5 | Packaging | optional | single choice | Bag, Bucket | Listing |
+| P6 | Standard | recommended | multiple choice | EN 12004 (tile adhesives), GOST 31357 (cement-based dry mixes), GOST 31358 (floor dry mixes), EN 13888 (tile grouts) | Listing |
 
 ## Lumber
 
-Classified as **Edged board** [edged-board]: Home Improvement & Building Supplies › Lumber & Composites › Sawn timber › Boards & beams › Edged board.
+Classified as **Boards & beams** [boards-beams]: Lumber & Composites › Sawn timber › Boards & beams.
 
 What the supplier fills in:
 
@@ -59,24 +64,27 @@ What the supplier fills in:
 
 ## Plywood
 
-Classified as **Plywood** [plywood]: Home Improvement & Building Supplies › Lumber & Composites › Wood-based panels › Plywood.
+Classified as **Wood-based panels** [wood-panels-all]: Lumber & Composites › Wood-based panels › Wood-based panels.
 
 What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
 | P1 | Plywood grade | recommended | single choice | I/II, II/II, II/III, II/IV, III/III, III/IV, IV/IV | Both |
+| P1 | OSB class (EN 300) | recommended | single choice | OSB/2 (dry conditions), OSB/3 (humid conditions), OSB/4 (heavy-duty humid) | Both |
 | P2 | Wood species | recommended | single choice | Birch, Pine, Spruce, Poplar | Both |
+| P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
+| P2 | Finish | optional | single choice | Matte, Glossy, Textured | Both |
 | P4 | Moisture resistant | optional | yes/no | — | Both |
 | P4 | Formaldehyde emission class | optional | single choice | E0.5, E1, E2 | Both |
 | P5 | Thickness | required | number, mm | — | Both |
 | P5 | Length | recommended | number, mm | — | Both |
 | P5 | Width | recommended | number, mm | — | Listing |
-| P6 | Standard | recommended | multiple choice | GOST 3916 (plywood) | Listing |
+| P6 | Standard | recommended | multiple choice | GOST 3916 (plywood), EN 300 (OSB), GOST 10632 (chipboard), GOST 32274 (MDF), GOST 4598 (hardboard), GOST 26816 (cement-bonded particle board) | Listing |
 
 ## Roofing shingles
 
-Classified as **Bitumen shingles** [bitumen-shingles]: Home Improvement & Building Supplies › Building Materials › Roofing › Soft roofing › Bitumen shingles.
+Classified as **Soft roofing** [soft-roofing]: Building Materials › Roofing › Soft roofing.
 
 What the supplier fills in:
 
@@ -89,7 +97,7 @@ What the supplier fills in:
 
 ## Porcelain tile
 
-Classified as **Porcelain floor tile** [porcelain-floor-tile]: Home Improvement & Building Supplies › Floors & Area Rugs › Tile › Ceramic & porcelain tile › Porcelain floor tile.
+Classified as **Ceramic & porcelain tile** [ceramic-porcelain]: Floors & Area Rugs › Tile › Ceramic & porcelain tile.
 
 What the supplier fills in:
 
@@ -97,8 +105,9 @@ What the supplier fills in:
 | --- | --- | --- | --- | --- | --- |
 | P1 | Tile shape | recommended | single choice | Square, Rectangle, Hexagon | Both |
 | P1 | Series | optional | text | — | Listing |
-| P2 | Finish | required | single choice | Matte, Polished, Lappato (semi-polished), Glossy, Textured | Both |
+| P2 | Finish | required | single choice | Matte, Polished, Lappato (semi-polished), Glossy, Textured, Satin | Both |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
+| P2 | Material | recommended | single choice | Ceramic, Porcelain stoneware, Glass, Natural stone | Both |
 | P3 | Application | required | multiple choice | Floor, Wall, Facade | Both |
 | P3 | Where it is used | recommended | single choice | Indoor, Outdoor, Indoor and outdoor | Both |
 | P3 | Conditions of use | optional | multiple choice | Wet and humid rooms, High foot traffic | Both |
@@ -109,30 +118,31 @@ What the supplier fills in:
 | P5 | Length | required | number, mm | — | Both |
 | P5 | Width | required | number, mm | — | Both |
 | P5 | Thickness | recommended | number, mm | — | Both |
-| P5 | Area per package | required | number, m² | — | Listing |
+| P5 | Area per package | recommended | number, m² | — | Listing |
 | P6 | Standard | recommended | multiple choice | ISO 13006 (ceramic tiles), EN 14411 (ceramic tiles) | Listing |
 
 ## Vinyl flooring
 
-Classified as **Vinyl plank and tile (LVT, SPC)** [vinyl-plank]: Home Improvement & Building Supplies › Floors & Area Rugs › Vinyl & linoleum › Vinyl plank and tile (LVT, SPC).
+Classified as **Vinyl & linoleum** [vinyl-linoleum-all]: Floors & Area Rugs › Vinyl & linoleum › Vinyl & linoleum.
 
 What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
 | P2 | Colour | recommended | single choice | any of its 16 values (see labels.md) | Both |
-| P3 | Installation method | required | multiple choice | Click lock, Adhesive | Both |
+| P3 | Installation method | recommended | multiple choice | Click lock, Adhesive | Both |
 | P4 | Use class | recommended | single choice | Class 21, Class 22, Class 23, Class 31, Class 32, Class 33, Class 34 | Both |
 | P4 | Suits underfloor heating | optional | yes/no | — | Both |
 | P5 | Thickness | required | number, mm | — | Both |
 | P5 | Wear layer | recommended | number, mm | — | Both |
-| P5 | Area per package | required | number, m² | — | Listing |
+| P5 | Width | recommended | number, mm | — | Both |
+| P5 | Length in roll or coil | optional | number, m | — | Listing |
+| P5 | Area per package | recommended | number, m² | — | Listing |
 | P5 | Length | optional | number, mm | — | Listing |
-| P5 | Width | optional | number, mm | — | Listing |
 
 ## Paint
 
-Classified as **Interior paint** [interior-paint]: Home Improvement & Building Supplies › Paint › Paints › Wall & ceiling paint › Interior paint.
+Classified as **Wall & ceiling paint** [wall-ceiling-paint]: Paint › Paints › Wall & ceiling paint.
 
 What the supplier fills in:
 
@@ -151,13 +161,14 @@ What the supplier fills in:
 | P4 | Recoat time | optional | number, h | — | Listing |
 | P4 | Lowest application temperature | optional | number, °C | — | Listing |
 | P4 | Wet scrub resistance (EN 13300) | recommended | single choice | Class 1, Class 2, Class 3, Class 4, Class 5 | Both |
+| P4 | Frost resistant | optional | yes/no | — | Listing |
 | P5 | Volume | recommended | number, L | — | Both |
 | P5 | Package weight | recommended | number, kg | — | Both |
 | P6 | Standard | recommended | multiple choice | GOST 28196 (water-dispersion paints) | Listing |
 
 ## PVC pipe
 
-Classified as **Indoor drain pipe** [indoor-drain-pipe]: Home Improvement & Building Supplies › Plumbing › Pipes & fittings › Drain & sewer pipes › Indoor drain pipe.
+Classified as **Drain & sewer pipes** [drain-pipes]: Plumbing › Pipes & fittings › Drain & sewer pipes.
 
 PVC is sold here as drain pipe; water pipes are PP-R, PE or metal-plastic.
 
@@ -165,7 +176,7 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
-| P2 | Material | recommended | single choice | Polypropylene (PP), PVC | Both |
+| P2 | Material | recommended | single choice | Polypropylene (PP), PVC, Polyethylene (PE) | Both |
 | P3 | Medium | optional | multiple choice | Waste water | Listing |
 | P5 | Outside diameter | required | number, mm | — | Both |
 | P5 | Piece length | recommended | number, m | — | Both |
@@ -175,11 +186,11 @@ What the supplier fills in:
 
 Not in the approved catalog yet: batch 3, Pipe, Tubing, Hose & Fittings (see changelog.md).
 
-Household plumbing here uses brass threaded fittings (Plumbing › Pipe fittings › Brass threaded fitting [brass-fitting]).
+Household plumbing here uses brass threaded fittings (Plumbing › Pipes & fittings › Pipe fittings [fittings]).
 
 ## THHN wire
 
-Classified as **Single-core wire (PuGV)** [single-core-wire]: Home Improvement & Building Supplies › Electrical › Wire & cable › Power cable & wire › Single-core wire (PuGV).
+Classified as **Power cable & wire** [power-cable]: Electrical › Wire & cable › Power cable & wire.
 
 THHN is a US wire; the single-core building wire sold here is PuGV.
 
@@ -187,9 +198,9 @@ What the supplier fills in:
 
 | Priority | Label | Requirement | Field type | Values | Listing/Filter |
 | --- | --- | --- | --- | --- | --- |
-| P1 | Cable type | recommended | single choice | PuGV | Both |
+| P1 | Cable type | recommended | single choice | VVG, VVGng, VVGng-LS, NYM, AVVG, PVS, ShVVP, KG, PuGV, SIP | Both |
 | P3 | Where it is used | optional | single choice | Indoor, Outdoor, Underground, Indoor and outdoor | Both |
-| P5 | Number of cores | required | single choice | 1 | Both |
+| P5 | Number of cores | required | single choice | 1, 2, 3, 4, 5 | Both |
 | P5 | Conductor cross-section | required | number, mm² | — | Both |
 | P5 | Conductor material | required | single choice | Copper, Aluminium | Both |
 | P5 | Conductor | recommended | single choice | Solid, Stranded (flexible) | Both |
@@ -201,7 +212,7 @@ What the supplier fills in:
 
 ## Circuit breakers
 
-Classified as **Circuit breaker** [circuit-breaker]: Home Improvement & Building Supplies › Electrical › Circuit protection & distribution › Breakers, RCDs & relays › Circuit breaker.
+Classified as **Breakers, RCDs & relays** [protective-devices]: Electrical › Circuit protection & distribution › Breakers, RCDs & relays.
 
 What the supplier fills in:
 
@@ -209,11 +220,13 @@ What the supplier fills in:
 | --- | --- | --- | --- | --- | --- |
 | P1 | Series | optional | text | — | Listing |
 | P4 | Breaking capacity | recommended | single choice | 4.5 kA, 6 kA, 10 kA | Both |
-| P5 | Rated current | required | number, A | — | Both |
-| P5 | Poles | required | single choice | 1P, 1P+N, 2P, 3P, 3P+N, 4P | Both |
+| P5 | Rated current | recommended | number, A | — | Both |
+| P5 | Poles | recommended | single choice | 1P, 1P+N, 2P, 3P, 3P+N, 4P | Both |
 | P5 | Mounting | optional | single choice | DIN rail | Listing |
-| P5 | Tripping curve | required | single choice | B, C, D | Both |
-| P6 | Standard | recommended | multiple choice | IEC 60898-1 (circuit breakers) | Listing |
+| P5 | Tripping curve | recommended | single choice | B, C, D | Both |
+| P5 | Rated residual current | recommended | single choice | 10 mA, 30 mA, 100 mA, 300 mA | Both |
+| P5 | RCD type | recommended | single choice | AC, A, B | Both |
+| P6 | Standard | recommended | multiple choice | IEC 60898-1 (circuit breakers), IEC 61008-1 (RCDs), IEC 61009-1 (RCBOs), IEC 61643-11 (surge protective devices) | Listing |
 
 ## HVAC filters
 
@@ -229,7 +242,7 @@ Not in the approved catalog yet: batch 3, Fastening & Joining (see changelog.md)
 
 ## Power tools
 
-Classified as **Drill driver** [drill-driver]: Home Improvement & Building Supplies › Tools › Power tools › Drills & drivers › Drill driver.
+Classified as **Drills & drivers** [drills-drivers]: Tools › Power tools › Drills & drivers.
 
 What the supplier fills in:
 
@@ -239,10 +252,11 @@ What the supplier fills in:
 | P1 | Configuration | conditional: when Power source is Cordless (battery) | single choice | Tool only (no battery), Kit | Both |
 | P1 | Tool class | recommended | single choice | Household, Professional | Both |
 | P1 | Model | recommended | text | — | Listing |
-| P1 | Chuck or shank | recommended | single choice | Keyless chuck, Keyed chuck | Both |
+| P1 | Chuck or shank | recommended | single choice | Keyless chuck, Keyed chuck, SDS-plus, SDS-max, Hex | Both |
 | P3 | Battery platform | optional | text | — | Listing |
 | P4 | No-load speed | optional | number, rpm | — | Listing |
 | P4 | Maximum torque | recommended | number, N·m | — | Both |
+| P4 | Impact energy | recommended | number, J | — | Both |
 | P5 | Voltage | conditional: when Power source is Cordless (battery) | number, V | — | Both |
 | P5 | Battery capacity | optional | number, Ah | — | Listing |
 | P5 | Power | recommended | number, W | — | Both |
@@ -258,7 +272,7 @@ Not in the approved catalog yet: batch 4, Safety Supplies (see changelog.md).
 
 ## Ladders
 
-Classified as **Stepladder** [stepladder]: Home Improvement & Building Supplies › Tools › Building site equipment › Wheelbarrows & ladders › Stepladder.
+Classified as **Wheelbarrows & ladders** [wheelbarrows-ladders]: Tools › Building site equipment › Wheelbarrows & ladders.
 
 What the supplier fills in:
 
@@ -266,12 +280,13 @@ What the supplier fills in:
 | --- | --- | --- | --- | --- | --- |
 | P2 | Material | recommended | single choice | Aluminium, Steel, Fibreglass | Both |
 | P5 | Maximum load | recommended | number, kg | — | Both |
-| P5 | Number of steps | required | single choice | 3, 4, 5, 6, 7, 8, 10, 12 | Both |
+| P5 | Capacity | recommended | number, L | — | Both |
+| P5 | Number of steps | recommended | single choice | 3, 4, 5, 6, 7, 8, 10, 12 | Both |
 | P5 | Height | optional | number, mm | — | Listing |
 
 ## Pumps
 
-Classified as **Surface pump** [surface-pump]: Home Improvement & Building Supplies › Plumbing › Water heaters, pumps & tanks › Water pumps › Surface pump.
+Classified as **Water pumps** [pumps]: Plumbing › Water heaters, pumps & tanks › Water pumps.
 
 What the supplier fills in:
 
@@ -282,6 +297,9 @@ What the supplier fills in:
 | P5 | Maximum flow | recommended | number, L/min | — | Both |
 | P5 | Voltage | optional | number, V | — | Listing |
 | P5 | Phases | optional | single choice | Single-phase, Three-phase | Both |
+| P5 | Length | optional | number, mm | — | Both |
+| P5 | Thread size | optional | single choice | G 1/4", G 3/8", G 1/2", G 3/4", G 1", G 1 1/4", G 1 1/2", G 2" | Both |
+| P5 | Capacity | recommended | number, L | — | Both |
 
 ## Industrial bearings
 

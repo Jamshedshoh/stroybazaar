@@ -217,7 +217,7 @@ export const UpdateAuthSettings = z
 
 const ShowEmptyBranches = z.boolean().openapi({
   description:
-    "On: buyers see every department, category, group and product type, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way.",
+    "On: buyers see every category, group and subgroup, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way.",
 });
 
 export const CatalogSettings = z

@@ -11,7 +11,7 @@ export async function seedCatalog() {
 const t = (en: string) => ({ en, ru: `${en} (ru)`, tj: `${en} (tj)` });
 
 /**
- * The fixture catalog plus listed products of its types: two cement products sold in different
+ * The fixture catalog plus listed products in its subgroups: two cement products sold in different
  * units, three tiles, a steel bolt and a bolt with a supplier's pending material, all from verified
  * suppliers in Dushanbe (D) or Khujand (K), and one bolt from a suspended supplier (never listed).
  */
@@ -27,20 +27,20 @@ export async function seedCatalogProducts() {
     data: { labelId: "material", key: "s-basalt1", name: { en: "Basalt", ru: "Basalt", tj: "Basalt" }, status: "pending", suggestedBySupplierId: D.id },
   });
 
-  const product = (supplierId: string, name: string, productTypeId: string, unitId: string, specs: object, price = 100) =>
+  const product = (supplierId: string, name: string, subgroupId: string, unitId: string, specs: object, price = 100) =>
     prisma.product.create({
-      data: { supplierId, name: t(name), attributes: t(""), price, stock: 10, productTypeId, unitId, specs },
+      data: { supplierId, name: t(name), attributes: t(""), price, stock: 10, subgroupId, unitId, specs },
     });
   return {
     suppliers: { D, K, S },
     basalt,
-    cementBag: await product(D.id, "Cement bag", "portland-cement", "bag", { grade: "m400" }, 78),
-    cementTon: await product(K.id, "Cement ton", "portland-cement", "t", { grade: "m500" }, 1500),
-    tileMatteFloor: await product(D.id, "Tile A", "porcelain-floor-tile", "m2", { finish: "matte", application: ["floor"], slip: "r10", thickness: 8, frost: true }, 90),
-    tilePolishedWall: await product(D.id, "Tile B", "porcelain-floor-tile", "m2", { finish: "polished", application: ["wall"], thickness: 10 }, 120),
-    tileMatteBoth: await product(K.id, "Tile C", "porcelain-floor-tile", "m2", { finish: "matte", application: ["floor", "wall"], thickness: 12 }, 150),
-    boltSteel: await product(D.id, "Bolt steel", "hex-bolt", "piece", { material: "steel", thickness: 6 }, 2),
-    boltBasalt: await product(D.id, "Bolt grey", "hex-bolt", "piece", { material: "s-basalt1", thickness: 8 }, 3),
-    boltSuspended: await product(S.id, "Bolt closed", "hex-bolt", "piece", { material: "steel", thickness: 6 }, 2),
+    cementBag: await product(D.id, "Cement bag", "cements", "bag", { grade: "m400" }, 78),
+    cementTon: await product(K.id, "Cement ton", "cements", "t", { grade: "m500" }, 1500),
+    tileMatteFloor: await product(D.id, "Tile A", "ceramic-porcelain", "m2", { finish: "matte", application: ["floor"], slip: "r10", thickness: 8, frost: true }, 90),
+    tilePolishedWall: await product(D.id, "Tile B", "ceramic-porcelain", "m2", { finish: "polished", application: ["wall"], thickness: 10 }, 120),
+    tileMatteBoth: await product(K.id, "Tile C", "ceramic-porcelain", "m2", { finish: "matte", application: ["floor", "wall"], thickness: 12 }, 150),
+    boltSteel: await product(D.id, "Bolt steel", "hex-bolts", "piece", { material: "steel", thickness: 6 }, 2),
+    boltBasalt: await product(D.id, "Bolt grey", "hex-bolts", "piece", { material: "s-basalt1", thickness: 8 }, 3),
+    boltSuspended: await product(S.id, "Bolt closed", "hex-bolts", "piece", { material: "steel", thickness: 6 }, 2),
   };
 }

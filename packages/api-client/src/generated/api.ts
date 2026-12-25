@@ -87,7 +87,7 @@ export interface paths {
                     supplierId?: string;
                     /** @description Only products of suppliers serving this city. */
                     city?: components["schemas"]["City"];
-                    /** @description Case-insensitive search across names, attributes, product type names and spec value names. */
+                    /** @description Case-insensitive search across names, attributes, subgroup names and spec value names. */
                     search?: string;
                 };
                 header?: {
@@ -281,7 +281,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the catalog's departments */
+        /** List the catalog's categories */
         get: {
             parameters: {
                 query?: {
@@ -403,7 +403,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/catalog/types": {
+    "/catalog/subgroups": {
         parameters: {
             query?: never;
             header?: never;
@@ -411,8 +411,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Find product types by name
-         * @description Matches any language in any letter case.
+         * Find subgroups by their words
+         * @description Every word must be found, in any order, language and letter case: in the subgroup's name, its group's or category's, or the name of a kind it offers. Subgroups named by every word come first.
          */
         get: {
             parameters: {
@@ -431,7 +431,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProductTypeMatch"][];
+                        "application/json": components["schemas"]["SubgroupMatch"][];
                     };
                 };
                 422: components["responses"]["ValidationError"];
@@ -466,7 +466,7 @@ export interface paths {
                     priceMin?: number | null;
                     priceMax?: number | null;
                     city?: components["schemas"]["City"];
-                    /** @description Case-insensitive search across names, attributes, product type names and spec value names. */
+                    /** @description Case-insensitive search across names, attributes, subgroup names and spec value names. */
                     search?: string;
                 };
                 header?: never;
@@ -1216,12 +1216,12 @@ export interface components {
              */
             price: number;
             unit: components["schemas"]["LocalizedText"] & unknown;
-            /** @example portland-cement */
-            productTypeId: string | null;
+            /** @example cements */
+            subgroupId: string | null;
             /** @example bag */
             unitId: string | null;
-            /** @description Where the product's type sits in the catalog; empty without a type. */
-            productTypePath: components["schemas"]["CatalogNodeRef"][];
+            /** @description Where the product's subgroup sits in the catalog; empty without a subgroup. */
+            subgroupPath: components["schemas"]["CatalogNodeRef"][];
             /** @description The specs its page shows, by family. */
             specs: components["schemas"]["SpecDisplay"][];
             /**
@@ -1293,7 +1293,8 @@ export interface components {
             active: boolean;
             /** @description Required specs are missing: it can't be listed until they are filled in. */
             incomplete: boolean;
-            typeNote: string | null;
+            /** @description What the product is, in a catch-all subgroup. */
+            classNote: string | null;
             /** @description A note from the catalog team; cleared when its specs are saved. */
             catalogNotice: string | null;
         };
@@ -1304,10 +1305,10 @@ export interface components {
              */
             supplierId?: string;
             /**
-             * @description Required when creating (422 `PRODUCT_TYPE_REQUIRED`).
-             * @example portland-cement
+             * @description Required when creating (422 `SUBGROUP_REQUIRED`).
+             * @example cements
              */
-            productTypeId?: string;
+            subgroupId?: string;
             /**
              * @description Required when creating (422 `UNIT_REQUIRED`).
              * @example bag
@@ -1318,8 +1319,8 @@ export interface components {
                 [key: string]: unknown;
             };
             suggestions?: components["schemas"]["SpecSuggestion"][];
-            /** @description Required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
-            typeNote?: string | null;
+            /** @description What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`). */
+            classNote?: string | null;
             name: components["schemas"]["LocalizedText"];
             attributes: components["schemas"]["LocalizedText"];
             /**
@@ -1348,10 +1349,10 @@ export interface components {
         };
         UpdateProductRequest: {
             /**
-             * @description Required when creating (422 `PRODUCT_TYPE_REQUIRED`).
-             * @example portland-cement
+             * @description Required when creating (422 `SUBGROUP_REQUIRED`).
+             * @example cements
              */
-            productTypeId?: string;
+            subgroupId?: string;
             /**
              * @description Required when creating (422 `UNIT_REQUIRED`).
              * @example bag
@@ -1362,8 +1363,8 @@ export interface components {
                 [key: string]: unknown;
             };
             suggestions?: components["schemas"]["SpecSuggestion"][];
-            /** @description Required for a fallback type (422 `TYPE_NOTE_REQUIRED`). */
-            typeNote?: string | null;
+            /** @description What the product is; required in a catch-all subgroup (422 `CLASS_NOTE_REQUIRED`). */
+            classNote?: string | null;
             name?: components["schemas"]["LocalizedText"];
             attributes?: components["schemas"]["LocalizedText"];
             /**
@@ -1416,12 +1417,13 @@ export interface components {
             /** @description Non-empty children in sort order; pass-through levels show their children. */
             children: components["schemas"]["CatalogNodeCard"][];
         };
-        ProductTypeMatch: {
-            /** @example portland-cement */
+        SubgroupMatch: {
+            /** @example cements */
             id: string;
             name: components["schemas"]["LocalizedText"];
+            /** @description Category, group (unless pass-through) and the subgroup. */
             path: components["schemas"]["CatalogNodeRef"][];
-            /** @description The category's catch-all type ("Other …"). */
+            /** @description The category's catch-all subgroup ("Other …"). */
             fallback: boolean;
         };
         CatalogFacets: {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SupplierApi } from "./index";
 import { specsFromForm } from "./product-specs";
 
-type Label = SupplierApi["SupplierTypeLabel"];
+type Label = SupplierApi["SupplierSubgroupField"];
 
 const label = (key: string, fieldType: Label["fieldType"], extra: Partial<Label> = {}): Label => ({
   key,

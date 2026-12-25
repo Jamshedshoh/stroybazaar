@@ -87,9 +87,9 @@ export function registerProductRoutes(api: ApiRouter) {
     handler: async ({ user, headers, body }) => {
       const supplierId = supplierIdOf(user, headers);
       await assertMedia(body.mediaId, supplierId);
-      const { wholesaleTiers, image, active, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
+      const { wholesaleTiers, image, active, subgroupId, unitId, specs, suggestions, classNote, ...data } = body;
       const product = await prisma.$transaction(async (tx) => {
-        const { missing: _missing, ...catalog } = await catalogFieldsForCreate({ productTypeId, unitId, specs, suggestions, typeNote }, supplierId, tx);
+        const { missing: _missing, ...catalog } = await catalogFieldsForCreate({ subgroupId, unitId, specs, suggestions, classNote }, supplierId, tx);
         return tx.product.create({
           data: {
             ...data,
@@ -122,9 +122,9 @@ export function registerProductRoutes(api: ApiRouter) {
     handler: async ({ user, headers, params, body }) => {
       const product = await ownProduct(user, params.productId, headers);
       await assertMedia(body.mediaId, product.supplierId);
-      const { wholesaleTiers, image, active, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
+      const { wholesaleTiers, image, active, subgroupId, unitId, specs, suggestions, classNote, ...data } = body;
       const updated = await prisma.$transaction(async (tx) => {
-        const catalog = await catalogFieldsForUpdate({ productTypeId, unitId, specs, suggestions, typeNote }, product, product.supplierId, tx);
+        const catalog = await catalogFieldsForUpdate({ subgroupId, unitId, specs, suggestions, classNote }, product, product.supplierId, tx);
         const { missing, ...fields } = catalog ?? { missing: undefined };
         const nowActive = nextActive(active, product.active, active && !product.active ? (missing ?? (await missingFor(product))) : []);
         return tx.product.update({

@@ -1,14 +1,14 @@
 // The add-only catalog import. After the first import admins own the catalog: an entry already in
 // the database is never changed, hidden or deleted, so admins' edits survive every later import.
-// A product type's labels are imported only with the type itself, so a label an admin removed from
-// a type is not brought back. Then products from before the catalog get their type and unit.
+// A subgroup's labels are imported only with the subgroup itself, so a label an admin removed from
+// a subgroup is not brought back. Then products from before the catalog get their subgroup and unit.
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { readCatalog, type NodeRow } from "./catalog-files";
 import { mapLegacyProducts } from "./catalog-legacy";
 
 export type CatalogImportResult = {
-  added: Record<"nodes" | "labels" | "values" | "units" | "typeLabels", number>;
-  /** Pre-catalog products that got a product type, and that got a selling unit. */
+  added: Record<"nodes" | "labels" | "values" | "units" | "subgroupLabels", number>;
+  /** Pre-catalog products that got a subgroup, and that got a selling unit. */
   legacy: { products: number; units: number };
 };
 
@@ -21,7 +21,7 @@ export async function importCatalog(
 
   return prisma.$transaction(
     async (tx) => {
-      const added: CatalogImportResult["added"] = { nodes: 0, labels: 0, values: 0, units: 0, typeLabels: 0 };
+      const added: CatalogImportResult["added"] = { nodes: 0, labels: 0, values: 0, units: 0, subgroupLabels: 0 };
 
       const haveUnits = new Set((await tx.sellUnit.findMany({ select: { id: true } })).map((u) => u.id));
       const units = rows.units.filter((u) => !haveUnits.has(u.id));
@@ -46,7 +46,7 @@ export async function importCatalog(
       );
       const newNodes = rows.nodes.filter((n) => !existing.has(n.id));
       const ancestors = new Map(existing);
-      const levels: NodeRow["level"][] = ["department", "category", "group", "subgroup", "productType"];
+      const levels: NodeRow["level"][] = ["category", "group", "subgroup"];
       for (const level of levels) {
         const batch = newNodes.filter((n) => n.level === level);
         if (!batch.length) continue;
@@ -62,8 +62,8 @@ export async function importCatalog(
         await tx.catalogNode.update({ where: { id: node.id }, data: { linkToId: node.linkToId } });
       }
 
-      const newTypes = new Set(newNodes.filter((n) => n.level === "productType").map((n) => n.id));
-      added.typeLabels = (await tx.productTypeLabel.createMany({ data: rows.typeLabels.filter((t) => newTypes.has(t.productTypeId)) })).count;
+      const newSubgroups = new Set(newNodes.filter((n) => n.level === "subgroup" && !n.linkToId).map((n) => n.id));
+      added.subgroupLabels = (await tx.subgroupLabel.createMany({ data: rows.subgroupLabels.filter((t) => newSubgroups.has(t.subgroupId)) })).count;
       return { added, legacy: await mapLegacyProducts(tx) };
     },
     { timeout: 120_000, maxWait: 20_000 },

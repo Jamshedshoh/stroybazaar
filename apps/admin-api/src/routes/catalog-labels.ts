@@ -1,4 +1,4 @@
-import { prisma, Prisma, type Label, type LabelValue, type ProductTypeLabel } from "@stroybazaar/db";
+import { prisma, Prisma, type Label, type LabelValue, type SubgroupLabel } from "@stroybazaar/db";
 import {
   conflict,
   loadTree,
@@ -6,8 +6,9 @@ import {
   notFound,
   pathOf,
   recomputeIncomplete,
+  specsForMove,
   specsOf,
-  typeLabels,
+  subgroupLabels,
   unprocessable,
   z,
   type ApiRouter,
@@ -31,8 +32,8 @@ function assertUnit(fieldType: Label["fieldType"], unit: string | null | undefin
 
 /** Products whose specs hold this value of the label: a single choice equal to it, or a list with it. */
 const productsUsing = (labelId: string, key: string, tx: Tx | typeof prisma = prisma) =>
-  tx.$queryRaw<{ id: string; productTypeId: string | null; specs: Prisma.JsonValue }[]>`
-    SELECT id, "productTypeId", specs FROM "Product" WHERE specs -> ${labelId} @> to_jsonb(${key}::text)`;
+  tx.$queryRaw<{ id: string; subgroupId: string | null; specs: Prisma.JsonValue }[]>`
+    SELECT id, "subgroupId", specs FROM "Product" WHERE specs -> ${labelId} @> to_jsonb(${key}::text)`;
 
 /** Puts `into` in place of a value in every product's specs, or removes the value when `into` is null. Returns those products. */
 async function replaceValue(labelId: string, key: string, into: string | null, tx: Tx) {
@@ -50,26 +51,26 @@ async function replaceValue(labelId: string, key: string, into: string | null, t
   return rows;
 }
 
-/** Merges a value into another approved value of its label: products, type lists and conditions follow; the value is retired. */
+/** Merges a value into another approved value of its label: products, subgroups' value lists and conditions follow; the value is retired. */
 async function mergeValue(from: LabelValue, intoKey: string, tx: Tx) {
   const into = await tx.labelValue.findUnique({ where: { labelId_key: { labelId: from.labelId, key: intoKey } } });
   if (!into || into.id === from.id || into.status !== "approved") {
     throw unprocessable("BAD_MERGE", "Merge into another approved value of the same label.");
   }
   await replaceValue(from.labelId, from.key, into.key, tx);
-  const lists = await tx.productTypeLabel.findMany({ where: { labelId: from.labelId, values: { has: from.key } } });
+  const lists = await tx.subgroupLabel.findMany({ where: { labelId: from.labelId, values: { has: from.key } } });
   for (const row of lists) {
     const values = [...new Set(row.values.map((v) => (v === from.key ? into.key : v)))];
-    await tx.productTypeLabel.update({ where: { productTypeId_labelId: { productTypeId: row.productTypeId, labelId: row.labelId } }, data: { values } });
+    await tx.subgroupLabel.update({ where: { subgroupId_labelId: { subgroupId: row.subgroupId, labelId: row.labelId } }, data: { values } });
   }
-  await tx.productTypeLabel.updateMany({ where: { conditionLabel: from.labelId, conditionValue: from.key }, data: { conditionValue: into.key } });
+  await tx.subgroupLabel.updateMany({ where: { conditionLabel: from.labelId, conditionValue: from.key }, data: { conditionValue: into.key } });
   return tx.labelValue.update({ where: { id: from.id }, data: { status: "retired", mergedIntoId: into.id } });
 }
 
 // ---- Serializers -----------------------------------------------------------------------------
 
-type LabelWithCounts = Label & { _count: { values: number; typeLabels: number } };
-const labelCounts = { _count: { select: { values: true, typeLabels: true } } } as const;
+type LabelWithCounts = Label & { _count: { values: number; subgroupLabels: number } };
+const labelCounts = { _count: { select: { values: true, subgroupLabels: true } } } as const;
 
 function serializeLabel(label: LabelWithCounts): z.input<typeof C.AdminLabel> {
   return {
@@ -83,7 +84,7 @@ function serializeLabel(label: LabelWithCounts): z.input<typeof C.AdminLabel> {
     imported: label.imported,
     needsReview: label.needsReview as Language[],
     valueCount: label._count.values,
-    typeCount: label._count.typeLabels,
+    subgroupCount: label._count.subgroupLabels,
   };
 }
 
@@ -124,7 +125,7 @@ async function labelOr404(labelId: string) {
   return label;
 }
 
-function serializeTypeLabel(row: ProductTypeLabel & { label: Label }): z.input<typeof C.AdminTypeLabel> {
+function serializeSubgroupLabel(row: SubgroupLabel & { label: Label }): z.input<typeof C.AdminSubgroupLabel> {
   return {
     labelId: row.labelId,
     name: text(row.label.name),
@@ -140,10 +141,10 @@ function serializeTypeLabel(row: ProductTypeLabel & { label: Label }): z.input<t
   };
 }
 
-async function productTypeOr404(typeId: string) {
-  const type = await prisma.catalogNode.findUnique({ where: { id: typeId } });
-  if (!type || type.level !== "productType" || type.linkToId) throw notFound("Product type");
-  return type;
+async function subgroupOr404(subgroupId: string) {
+  const subgroup = await prisma.catalogNode.findUnique({ where: { id: subgroupId } });
+  if (!subgroup || subgroup.level !== "subgroup" || subgroup.linkToId) throw notFound("Subgroup");
+  return subgroup;
 }
 
 const handleTaken = (what: string) => (error: unknown) => {
@@ -187,7 +188,7 @@ export function registerCatalogLabelRoutes(api: ApiRouter) {
     errors: [404],
     handler: async ({ params }) => {
       const label = await labelOr404(params.labelId);
-      return { label: serializeLabel(label), values: await valuePayload(label.id), typeCount: label._count.typeLabels };
+      return { label: serializeLabel(label), values: await valuePayload(label.id), subgroupCount: label._count.subgroupLabels };
     },
   });
 
@@ -298,7 +299,7 @@ export function registerCatalogLabelRoutes(api: ApiRouter) {
     path: "/catalog/labels/{labelId}/values/{valueKey}/merge",
     tags: ["Catalog"],
     summary: "Merge a value into another",
-    description: "Products' specs, product types' value lists and conditions move to `into`; this value is retired.",
+    description: "Products' specs, subgroups' value lists and conditions move to `into`; this value is retired.",
     access: ["admin"],
     params: C.ValueParams,
     body: C.MergeRequest,
@@ -312,41 +313,41 @@ export function registerCatalogLabelRoutes(api: ApiRouter) {
     },
   });
 
-  // ---- A product type's labels ---------------------------------------------------------------
+  // ---- A subgroup's labels (its fields) -------------------------------------------------------
 
   api.route({
     method: "get",
-    path: "/catalog/types/{typeId}/labels",
+    path: "/catalog/subgroups/{subgroupId}/labels",
     tags: ["Catalog"],
-    summary: "List a product type's labels",
+    summary: "List a subgroup's labels",
     access: ["admin"],
-    params: C.TypeParams,
-    response: { status: 200, description: "OK, in the type's order.", schema: z.array(C.AdminTypeLabel) },
+    params: C.SubgroupParams,
+    response: { status: 200, description: "OK, in the subgroup's order.", schema: z.array(C.AdminSubgroupLabel) },
     errors: [404],
     handler: async ({ params }) => {
-      const type = await productTypeOr404(params.typeId);
-      const rows = await prisma.productTypeLabel.findMany({
-        where: { productTypeId: type.id },
+      const subgroup = await subgroupOr404(params.subgroupId);
+      const rows = await prisma.subgroupLabel.findMany({
+        where: { subgroupId: subgroup.id },
         include: { label: true },
         orderBy: [{ sortOrder: "asc" }, { labelId: "asc" }],
       });
-      return rows.map(serializeTypeLabel);
+      return rows.map(serializeSubgroupLabel);
     },
   });
 
   api.route({
     method: "put",
-    path: "/catalog/types/{typeId}/labels/{labelId}",
+    path: "/catalog/subgroups/{subgroupId}/labels/{labelId}",
     tags: ["Catalog"],
-    summary: "Add a label to a product type, or change how the type uses it",
-    description: "Products of the type are re-checked; any that become incomplete stay listed.",
+    summary: "Add a label to a subgroup, or change how the subgroup uses it",
+    description: "Products in the subgroup are re-checked; any that become incomplete stay listed.",
     access: ["admin"],
-    params: C.TypeLabelParams,
-    body: C.PutTypeLabelRequest,
-    response: { status: 200, description: "Saved.", schema: C.PutTypeLabelResult },
+    params: C.SubgroupLabelParams,
+    body: C.PutSubgroupLabelRequest,
+    response: { status: 200, description: "Saved.", schema: C.PutSubgroupLabelResult },
     errors: [404, 422],
     handler: async ({ params, body }) => {
-      const type = await productTypeOr404(params.typeId);
+      const subgroup = await subgroupOr404(params.subgroupId);
       const label = await labelOr404(params.labelId);
       const approved = new Set((await prisma.labelValue.findMany({ where: { labelId: label.id, status: "approved" } })).map((v) => v.key));
       if (body.values.some((v) => !approved.has(v))) throw unprocessable("UNKNOWN_VALUE", "Offer approved values of the label.");
@@ -354,12 +355,12 @@ export function registerCatalogLabelRoutes(api: ApiRouter) {
         throw unprocessable("BAD_CONDITION", "A conditional label needs a condition, and only it has one.");
       }
       if (body.condition) {
-        const on = await prisma.productTypeLabel.findUnique({
-          where: { productTypeId_labelId: { productTypeId: type.id, labelId: body.condition.label } },
+        const on = await prisma.subgroupLabel.findUnique({
+          where: { subgroupId_labelId: { subgroupId: subgroup.id, labelId: body.condition.label } },
           include: { label: { include: { values: { where: { key: body.condition.value, status: "approved" } } } } },
         });
         if (!on || on.labelId === label.id || !isChoice(on.label.fieldType) || !on.label.values.length) {
-          throw unprocessable("BAD_CONDITION", "The condition is another choice label of this type and one of its values.");
+          throw unprocessable("BAD_CONDITION", "The condition is another choice label of this subgroup and one of its values.");
         }
       }
       const data = {
@@ -371,50 +372,50 @@ export function registerCatalogLabelRoutes(api: ApiRouter) {
         shownOnPage: body.shownOnPage,
         sortOrder: body.sortOrder,
       };
-      const row = await prisma.productTypeLabel.upsert({
-        where: { productTypeId_labelId: { productTypeId: type.id, labelId: label.id } },
-        create: { productTypeId: type.id, labelId: label.id, ...data },
+      const row = await prisma.subgroupLabel.upsert({
+        where: { subgroupId_labelId: { subgroupId: subgroup.id, labelId: label.id } },
+        create: { subgroupId: subgroup.id, labelId: label.id, ...data },
         update: data,
         include: { label: true },
       });
-      const newlyIncomplete = await recomputeIncomplete({ productTypeId: type.id, active: true });
-      await recomputeIncomplete({ productTypeId: type.id, active: false });
-      return { typeLabel: serializeTypeLabel(row), newlyIncomplete };
+      const newlyIncomplete = await recomputeIncomplete({ subgroupId: subgroup.id, active: true });
+      await recomputeIncomplete({ subgroupId: subgroup.id, active: false });
+      return { subgroupLabel: serializeSubgroupLabel(row), newlyIncomplete };
     },
   });
 
   api.route({
     method: "delete",
-    path: "/catalog/types/{typeId}/labels/{labelId}",
+    path: "/catalog/subgroups/{subgroupId}/labels/{labelId}",
     tags: ["Catalog"],
-    summary: "Take a label off a product type",
+    summary: "Take a label off a subgroup",
     access: ["admin"],
-    params: C.TypeLabelParams,
-    query: C.DeleteTypeLabelQuery,
+    params: C.SubgroupLabelParams,
+    query: C.DeleteSubgroupLabelQuery,
     response: { status: 204, description: "Removed." },
     errors: [404, 409],
     handler: async ({ params, query }) => {
-      const row = await prisma.productTypeLabel.findUnique({
-        where: { productTypeId_labelId: { productTypeId: params.typeId, labelId: params.labelId } },
+      const row = await prisma.subgroupLabel.findUnique({
+        where: { subgroupId_labelId: { subgroupId: params.subgroupId, labelId: params.labelId } },
       });
-      if (!row) throw notFound("Type label");
-      const dependents = await prisma.productTypeLabel.findMany({ where: { productTypeId: row.productTypeId, conditionLabel: row.labelId } });
+      if (!row) throw notFound("Subgroup label");
+      const dependents = await prisma.subgroupLabel.findMany({ where: { subgroupId: row.subgroupId, conditionLabel: row.labelId } });
       if (dependents.length) {
-        throw conflict("LABEL_IS_CONDITION", "Other labels of this type depend on it.", { labels: dependents.map((d) => d.labelId) });
+        throw conflict("LABEL_IS_CONDITION", "Other labels of this subgroup depend on it.", { labels: dependents.map((d) => d.labelId) });
       }
       const n =
         (
           await prisma.$queryRaw<{ n: number }[]>`
-            SELECT count(*)::int AS n FROM "Product" WHERE "productTypeId" = ${row.productTypeId} AND specs -> ${row.labelId} IS NOT NULL`
+            SELECT count(*)::int AS n FROM "Product" WHERE "subgroupId" = ${row.subgroupId} AND specs -> ${row.labelId} IS NOT NULL`
         )[0]?.n ?? 0;
       if (n && !query.confirm) throw conflict("LABEL_IN_USE", `${n} product(s) have a value for it; send confirm=true to remove them.`, { products: n });
       await prisma.$transaction(async (tx) => {
         await tx.$executeRaw`
           UPDATE "Product" SET specs = specs - ${row.labelId}::text
-          WHERE "productTypeId" = ${row.productTypeId} AND specs -> ${row.labelId} IS NOT NULL`;
-        await tx.productTypeLabel.delete({ where: { productTypeId_labelId: { productTypeId: row.productTypeId, labelId: row.labelId } } });
+          WHERE "subgroupId" = ${row.subgroupId} AND specs -> ${row.labelId} IS NOT NULL`;
+        await tx.subgroupLabel.delete({ where: { subgroupId_labelId: { subgroupId: row.subgroupId, labelId: row.labelId } } });
       });
-      await recomputeIncomplete({ productTypeId: row.productTypeId });
+      await recomputeIncomplete({ subgroupId: row.subgroupId });
     },
   });
 
@@ -434,7 +435,7 @@ function registerSuggestionRoutes(api: ApiRouter) {
     method: "get",
     path: "/catalog/suggestions",
     tags: ["Catalog"],
-    summary: "List suppliers' suggested values and products filed under a fallback type",
+    summary: "List suppliers' suggested values and products filed in a catch-all subgroup",
     access: ["admin"],
     response: { status: 200, description: "OK, oldest first; at most 200 of each.", schema: C.Suggestions },
     handler: async () => {
@@ -458,20 +459,20 @@ function registerSuggestionRoutes(api: ApiRouter) {
         });
       }
       const fallbackProducts = await prisma.product.findMany({
-        where: { productType: { fallback: true } },
+        where: { subgroup: { fallback: true } },
         include: { supplier: { select: { id: true, name: true } } },
         orderBy: { createdAt: "asc" },
         take: 200,
       });
       const tree = await loadTree();
       const fallbacks = fallbackProducts.flatMap((p) => {
-        const type = tree.byId.get(p.productTypeId!);
-        if (!type) return [];
+        const subgroup = tree.byId.get(p.subgroupId!);
+        if (!subgroup) return [];
         return [
           {
-            product: { id: p.id, name: text(p.name), typeNote: p.typeNote },
+            product: { id: p.id, name: text(p.name), classNote: p.classNote },
             supplier: p.supplier,
-            productType: { id: type.id, name: text(type.name), path: pathOf(tree, type).map((n) => ({ id: n.id, name: text(n.name) })) },
+            subgroup: { id: subgroup.id, name: text(subgroup.name), path: pathOf(tree, subgroup).map((n) => ({ id: n.id, name: text(n.name) })) },
           },
         ];
       });
@@ -484,7 +485,7 @@ function registerSuggestionRoutes(api: ApiRouter) {
     path: "/catalog/suggestions/{valueId}/approve",
     tags: ["Catalog"],
     summary: "Approve a suggested value",
-    description: "Optionally with a real key and names; products follow the key, and the types they belong to offer it from now on.",
+    description: "Optionally with a real key and names; products follow the key, and the subgroups they sit in offer it from now on.",
     access: ["admin"],
     params: C.SuggestionParams,
     body: C.ApproveSuggestionRequest,
@@ -503,12 +504,12 @@ function registerSuggestionRoutes(api: ApiRouter) {
           data: { key, ...(body.name && { name: body.name }), status: "approved", sortOrder: last + 1, needsReview: [] },
         });
         const used = key === value.key ? await productsUsing(value.labelId, key, tx) : await replaceValue(value.labelId, value.key, key, tx);
-        // Types that offer a chosen few values offer this one too.
-        const typeIds = [...new Set(used.map((u) => u.productTypeId).filter((id): id is string => !!id))];
-        const lists = await tx.productTypeLabel.findMany({ where: { labelId: value.labelId, productTypeId: { in: typeIds } } });
+        // Subgroups that offer a chosen few values offer this one too.
+        const subgroupIds = [...new Set(used.map((u) => u.subgroupId).filter((id): id is string => !!id))];
+        const lists = await tx.subgroupLabel.findMany({ where: { labelId: value.labelId, subgroupId: { in: subgroupIds } } });
         for (const row of lists.filter((r) => r.values.length && !r.values.includes(key))) {
-          await tx.productTypeLabel.update({
-            where: { productTypeId_labelId: { productTypeId: row.productTypeId, labelId: row.labelId } },
+          await tx.subgroupLabel.update({
+            where: { subgroupId_labelId: { subgroupId: row.subgroupId, labelId: row.labelId } },
             data: { values: [...row.values, key] },
           });
         }
@@ -561,8 +562,9 @@ function registerSuggestionRoutes(api: ApiRouter) {
     method: "post",
     path: "/catalog/products/{productId}/move",
     tags: ["Catalog"],
-    summary: "Move a product to another product type",
-    description: "Specs the new type doesn't use are dropped and the type note is cleared; the product stays listed.",
+    summary: "Move a product to another subgroup",
+    description:
+      "It keeps the specs the new subgroup also uses (of a choice label, the values it offers there); the rest are dropped and the class note is cleared. The product stays listed.",
     access: ["admin"],
     params: C.ProductParams,
     body: C.MoveProductRequest,
@@ -571,27 +573,27 @@ function registerSuggestionRoutes(api: ApiRouter) {
     handler: async ({ params, body }) => {
       const product = await prisma.product.findUnique({ where: { id: params.productId } });
       if (!product) throw notFound("Product");
-      const type = await prisma.catalogNode.findUnique({ where: { id: body.productTypeId } });
-      if (!type || type.level !== "productType" || type.linkToId) {
-        throw unprocessable("UNKNOWN_PRODUCT_TYPE", `Product type "${body.productTypeId}" does not exist.`);
+      const subgroup = await prisma.catalogNode.findUnique({ where: { id: body.subgroupId } });
+      if (!subgroup || subgroup.level !== "subgroup" || subgroup.linkToId) {
+        throw unprocessable("UNKNOWN_SUBGROUP", `Subgroup "${body.subgroupId}" does not exist.`);
       }
-      const rules = (await typeLabels(type.id)).map((r) => r.typeLabel);
-      const keep = new Set(rules.map((r) => r.key));
-      const specs = Object.fromEntries(Object.entries(specsOf(product.specs)).filter(([key]) => keep.has(key)));
+      // The product's supplier keeps their own pending values where the new subgroup takes suggestions.
+      const rules = (await subgroupLabels(subgroup.id, { supplierId: product.supplierId })).map((r) => r.field);
+      const specs = specsForMove(specsOf(product.specs), rules);
       const moved = await prisma.product.update({
         where: { id: product.id },
-        data: { productTypeId: type.id, specs, typeNote: null, incomplete: missingRequired(rules, specs).length > 0 },
+        data: { subgroupId: subgroup.id, specs, classNote: null, incomplete: missingRequired(rules, specs).length > 0 },
         include: { supplier: { select: { id: true, name: true } } },
       });
       return {
         id: moved.id,
         name: text(moved.name),
         supplier: moved.supplier,
-        productTypeId: moved.productTypeId,
+        subgroupId: moved.subgroupId,
         specs: specsOf(moved.specs),
         incomplete: moved.incomplete,
         active: moved.active,
-        typeNote: moved.typeNote,
+        classNote: moved.classNote,
         catalogNotice: moved.catalogNotice,
       };
     },
@@ -614,7 +616,7 @@ function registerSuggestionRoutes(api: ApiRouter) {
       });
       const items = [];
       for (const p of products) {
-        items.push({ product: { id: p.id, name: text(p.name), productTypeId: p.productTypeId }, supplier: p.supplier, missing: await missingFor(p) });
+        items.push({ product: { id: p.id, name: text(p.name), subgroupId: p.subgroupId }, supplier: p.supplier, missing: await missingFor(p) });
       }
       return items;
     },

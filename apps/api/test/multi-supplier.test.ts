@@ -12,7 +12,7 @@ beforeEach(async () => {
 
 const t = (en: string) => ({ en, ru: en, tj: en });
 const product = {
-  productTypeId: "hex-bolt",
+  subgroupId: "hex-bolts",
   unitId: "piece",
   specs: { material: "steel", thickness: 10 },
   name: t("Rebar 10 mm"),
@@ -91,13 +91,13 @@ describe("staff of several suppliers in the api", () => {
 describe("the legacy api product writes", () => {
   it("the legacy api POST /products applies the same checks", async () => {
     const b = () => bearer(world.tokens.supplierB);
-    const missing = await http().post("/v1/products").set(b()).send({ ...product, productTypeId: undefined }).expect(422);
-    expect(missing.body.code).toBe("PRODUCT_TYPE_REQUIRED");
+    const missing = await http().post("/v1/products").set(b()).send({ ...product, subgroupId: undefined }).expect(422);
+    expect(missing.body.code).toBe("SUBGROUP_REQUIRED");
     const invalid = await http().post("/v1/products").set(b()).send({ ...product, specs: { material: "gold" } }).expect(422);
     expect(invalid.body).toMatchObject({ code: "INVALID_SPECS", details: { problems: [{ label: "material", code: "UNKNOWN_VALUE" }] } });
 
     const draft = await http().post("/v1/products").set(b()).send({ ...product, specs: { material: "steel" } }).expect(201);
-    expect(draft.body).toMatchObject({ productTypeId: "hex-bolt", unitId: "piece", unit: expect.objectContaining({ en: "Piece" }) });
+    expect(draft.body).toMatchObject({ subgroupId: "hex-bolts", unitId: "piece", unit: expect.objectContaining({ en: "Piece" }) });
     const refused = await http().patch(`/v1/products/${draft.body.id}`).set(b()).send({ active: true }).expect(422);
     expect(refused.body).toMatchObject({ code: "INCOMPLETE", details: { missing: ["thickness"] } });
     const mine = await http().get(`/v1/me/products`).set(b()).expect(200);

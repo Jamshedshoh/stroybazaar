@@ -12,7 +12,7 @@ const Required = z.string().trim().min(1, "Every language needs text.").max(200)
 /** A name in all three languages, none empty. */
 export const CatalogName = z.object({ en: Required, ru: Required, tj: Required }).openapi("CatalogName");
 
-export const CatalogLevel = z.enum(["department", "category", "group", "subgroup", "productType"]).openapi("CatalogLevel");
+export const CatalogLevel = z.enum(["category", "group", "subgroup"]).openapi("CatalogLevel");
 
 const Icon = z
   .string()
@@ -29,7 +29,7 @@ export const AdminNode = z
     hidden: z.boolean().openapi({ description: "Hidden from buyers with everything under it; products stay listed elsewhere." }),
     passThrough: z.boolean().openapi({ description: "Buyers skip this level and see its children." }),
     showOnHome: z.boolean(),
-    fallback: z.boolean().openapi({ description: "The category's catch-all product type." }),
+    fallback: z.boolean().openapi({ description: "The category's catch-all subgroup (\"Other …\")." }),
     linkToId: z.string().nullable().openapi({ description: "Set for a shortcut to another node." }),
     imported: z.boolean().openapi({ description: "Came from the catalog files; can be hidden but not deleted." }),
     needsReview: z.array(Language).openapi({ description: "Languages whose text still needs a check." }),
@@ -51,14 +51,14 @@ export const AdminNodePage = z
 export const NodeParams = z.object({ nodeId: z.string().min(1) });
 
 export const ListNodesQuery = z.object({
-  parentId: z.string().optional().openapi({ description: "Whose children to list; departments without it." }),
+  parentId: z.string().optional().openapi({ description: "Whose children to list; categories without it." }),
   search: z.string().trim().min(1).max(100).optional().openapi({ description: "Up to 50 matches at any level, by name or key." }),
 });
 
 export const CreateNodeRequest = z
   .object({
     id: CatalogKey,
-    parentId: z.string().nullable().openapi({ description: "null for a department." }),
+    parentId: z.string().nullable().openapi({ description: "null for a category." }),
     level: CatalogLevel.openapi({ description: "Exactly one below the parent's (422 `WRONG_LEVEL`)." }),
     name: CatalogName,
     icon: Icon.optional(),
@@ -66,7 +66,7 @@ export const CreateNodeRequest = z
     linkToId: z
       .string()
       .optional()
-      .openapi({ description: "Makes a shortcut to this node (not another shortcut, a department or its own parent; 422 `BAD_SHORTCUT`)." }),
+      .openapi({ description: "Makes a shortcut to this node, in a category or group (not to another shortcut or its own parent; 422 `BAD_SHORTCUT`)." }),
   })
   .openapi("CreateNodeRequest");
 
@@ -78,7 +78,7 @@ export const UpdateNodeRequest = z
     hidden: z.boolean().optional(),
     passThrough: z.boolean().optional().openapi({ description: "Categories, groups and subgroups only." }),
     showOnHome: z.boolean().optional(),
-    fallback: z.boolean().optional().openapi({ description: "Product types only." }),
+    fallback: z.boolean().optional().openapi({ description: "Subgroups only: the category's catch-all." }),
     parentId: z
       .string()
       .optional()
@@ -130,7 +130,7 @@ export const ReviewItem = z
   .openapi("ReviewItem");
 export const ReviewQuery = z.object({ language: Language.optional(), kind: ReviewKind.optional() });
 
-// ---- Labels, values, type labels, suggestions -------------------------------------------------
+// ---- Labels, values, subgroup labels, suggestions -------------------------------------------------
 
 export const LabelFamily = z
   .enum(["P1", "P2", "P3", "P4", "P5", "P6"])
@@ -153,7 +153,7 @@ export const AdminLabel = z
     imported: z.boolean(),
     needsReview: z.array(Language),
     valueCount: z.number().int(),
-    typeCount: z.number().int().openapi({ description: "Product types that use it." }),
+    subgroupCount: z.number().int().openapi({ description: "Subgroups that use it." }),
   })
   .openapi("AdminLabel");
 
@@ -173,7 +173,7 @@ export const AdminValue = z
   .openapi("AdminValue");
 
 export const AdminLabelPage = z
-  .object({ label: AdminLabel, values: z.array(AdminValue), typeCount: z.number().int() })
+  .object({ label: AdminLabel, values: z.array(AdminValue), subgroupCount: z.number().int() })
   .openapi("AdminLabelPage");
 
 export const LabelParams = z.object({ labelId: z.string().min(1) });
@@ -221,7 +221,7 @@ export const MergeRequest = z
   .object({ into: z.string().min(1).openapi({ description: "The key of another approved value of the same label." }) })
   .openapi("MergeRequest");
 
-export const AdminTypeLabel = z
+export const AdminSubgroupLabel = z
   .object({
     labelId: z.string(),
     name: LocalizedText,
@@ -230,38 +230,38 @@ export const AdminTypeLabel = z
     unit: z.string().nullable(),
     requirement: Requirement,
     condition: z.object({ label: z.string(), value: z.string() }).nullable(),
-    values: z.array(z.string()).openapi({ description: "The values this type offers; empty offers all of the label's." }),
+    values: z.array(z.string()).openapi({ description: "The values this subgroup offers; empty offers all of the label's." }),
     filter: z.boolean(),
     shownOnPage: z.boolean(),
     sortOrder: z.number().int(),
   })
-  .openapi("AdminTypeLabel");
+  .openapi("AdminSubgroupLabel");
 
-export const TypeParams = z.object({ typeId: z.string().min(1) });
-export const TypeLabelParams = z.object({ typeId: z.string().min(1), labelId: z.string().min(1) });
+export const SubgroupParams = z.object({ subgroupId: z.string().min(1) });
+export const SubgroupLabelParams = z.object({ subgroupId: z.string().min(1), labelId: z.string().min(1) });
 
-export const PutTypeLabelRequest = z
+export const PutSubgroupLabelRequest = z
   .object({
     requirement: Requirement,
     condition: z
       .object({ label: z.string(), value: z.string() })
       .nullable()
-      .openapi({ description: "For a conditional label: another choice label of the type and one of its values (422 `BAD_CONDITION`)." }),
+      .openapi({ description: "For a conditional label: another choice label of the subgroup and one of its values (422 `BAD_CONDITION`)." }),
     values: z.array(z.string()).openapi({ description: "Approved values of the label (422 `UNKNOWN_VALUE`); empty offers all." }),
     filter: z.boolean(),
     shownOnPage: z.boolean(),
     sortOrder: z.number().int(),
   })
-  .openapi("PutTypeLabelRequest");
+  .openapi("PutSubgroupLabelRequest");
 
-export const PutTypeLabelResult = z
+export const PutSubgroupLabelResult = z
   .object({
-    typeLabel: AdminTypeLabel,
+    subgroupLabel: AdminSubgroupLabel,
     newlyIncomplete: z.number().int().openapi({ description: "Listed products that became incomplete; they stay listed." }),
   })
-  .openapi("PutTypeLabelResult");
+  .openapi("PutSubgroupLabelResult");
 
-export const DeleteTypeLabelQuery = z.object({
+export const DeleteSubgroupLabelQuery = z.object({
   confirm: z
     .enum(["true", "false"])
     .transform((v) => v === "true")
@@ -279,9 +279,9 @@ export const Suggestions = z
     ),
     fallbacks: z.array(
       z.object({
-        product: ProductRef.extend({ typeNote: z.string().nullable() }),
+        product: ProductRef.extend({ classNote: z.string().nullable() }),
         supplier: SupplierRef,
-        productType: z.object({ id: z.string(), name: LocalizedText, path: z.array(AdminNodeRef) }),
+        subgroup: z.object({ id: z.string(), name: LocalizedText, path: z.array(AdminNodeRef) }),
       }),
     ),
   })
@@ -303,21 +303,21 @@ export const AdminCatalogProduct = z
     id: z.string(),
     name: LocalizedText,
     supplier: SupplierRef,
-    productTypeId: z.string().nullable(),
+    subgroupId: z.string().nullable(),
     specs: z.record(z.string(), z.unknown()),
     incomplete: z.boolean(),
     active: z.boolean(),
-    typeNote: z.string().nullable(),
+    classNote: z.string().nullable(),
     catalogNotice: z.string().nullable(),
   })
   .openapi("AdminCatalogProduct");
 
 export const ProductParams = z.object({ productId: z.string().min(1) });
-export const MoveProductRequest = z.object({ productTypeId: z.string().min(1) }).openapi("MoveProductRequest");
+export const MoveProductRequest = z.object({ subgroupId: z.string().min(1) }).openapi("MoveProductRequest");
 
 export const IncompleteProduct = z
   .object({
-    product: ProductRef.extend({ productTypeId: z.string().nullable() }),
+    product: ProductRef.extend({ subgroupId: z.string().nullable() }),
     supplier: SupplierRef,
     missing: z.array(z.string()).openapi({ description: "Required labels without a value." }),
   })

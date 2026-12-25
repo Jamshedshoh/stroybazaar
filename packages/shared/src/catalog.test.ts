@@ -12,11 +12,11 @@ import {
   parseIcon,
   readCatalogQuery,
   type FacetProduct,
-  type TypeLabel,
+  type SubgroupField,
   unitChoices,
 } from "./index";
 
-const label = (key: string, over: Partial<TypeLabel> = {}): TypeLabel => ({
+const label = (key: string, over: Partial<SubgroupField> = {}): SubgroupField => ({
   key,
   family: "P2",
   fieldType: "single",
@@ -31,7 +31,7 @@ const label = (key: string, over: Partial<TypeLabel> = {}): TypeLabel => ({
   ...over,
 });
 
-const tile: TypeLabel[] = [
+const tile: SubgroupField[] = [
   label("finish", { values: ["matte", "polished"], requirement: "required", sortOrder: 1 }),
   label("application", { fieldType: "multi", values: ["floor", "wall"], family: "P3", sortOrder: 2 }),
   label("slip", {
@@ -173,15 +173,15 @@ describe("catalog links", () => {
 });
 
 describe("facets", () => {
-  const labelsByType = new Map<string, TypeLabel[]>([
+  const labelsBySubgroup = new Map<string, SubgroupField[]>([
     ["tile", tile],
     ["bolt", [label("finish", { values: ["matte", "zinc"] }), label("thickness", { fieldType: "number", unit: "mm", family: "P5" })]],
   ]);
   const products: FacetProduct[] = [
-    { productTypeId: "tile", specs: { finish: "matte", application: ["floor"], thickness: 8, frost: true, series: "A" } },
-    { productTypeId: "tile", specs: { finish: "polished", application: ["wall"], thickness: 10 } },
-    { productTypeId: "tile", specs: { finish: "matte", application: ["floor", "wall"], thickness: 12, slip: "r10" } },
-    { productTypeId: "bolt", specs: { finish: "zinc", thickness: 6 } },
+    { subgroupId: "tile", specs: { finish: "matte", application: ["floor"], thickness: 8, frost: true, series: "A" } },
+    { subgroupId: "tile", specs: { finish: "polished", application: ["wall"], thickness: 10 } },
+    { subgroupId: "tile", specs: { finish: "matte", application: ["floor", "wall"], thickness: 12, slip: "r10" } },
+    { subgroupId: "bolt", specs: { finish: "zinc", thickness: 6 } },
   ];
   const approved = (_label: string, value: string) => value !== "polished";
   const byLabel = (facets: ReturnType<typeof computeFacets>["facets"]) => Object.fromEntries(facets.map((f) => [f.label, f]));
@@ -196,7 +196,7 @@ describe("facets", () => {
   });
 
   it("excludes the label's own selection from its counts", () => {
-    const { facets } = computeFacets(products, labelsByType, { finish: ["matte"] }, approved);
+    const { facets } = computeFacets(products, labelsBySubgroup, { finish: ["matte"] }, approved);
     const f = byLabel(facets);
     // finish counts ignore the finish selection: matte 2, zinc 1 (polished is not approved).
     expect(f.finish).toEqual({ label: "finish", kind: "values", options: [{ value: "matte", count: 2 }, { value: "zinc", count: 1 }] });
@@ -207,7 +207,7 @@ describe("facets", () => {
   });
 
   it("drops 0-count and unapproved options and never offers text labels", () => {
-    const { facets, more } = computeFacets(products, labelsByType, {}, approved);
+    const { facets, more } = computeFacets(products, labelsBySubgroup, {}, approved);
     const all = [...facets, ...more];
     expect(all.find((f) => f.label === "series")).toBeUndefined();
     const finish = all.find((f) => f.label === "finish");
@@ -217,16 +217,16 @@ describe("facets", () => {
   });
 
   it("ranks by coverage, then family, and splits after 8", () => {
-    const { facets } = computeFacets(products, labelsByType, {}, () => true);
+    const { facets } = computeFacets(products, labelsBySubgroup, {}, () => true);
     expect(facets.map((f) => f.label)).toEqual(["finish", "thickness", "application", "frost", "slip"]);
     const many = Array.from({ length: 10 }, (_, i) => label(`l${i}`, { fieldType: "boolean", family: "P1" }));
-    const wide = computeFacets([{ productTypeId: "w", specs: Object.fromEntries(many.map((l) => [l.key, true])) }], new Map([["w", many]]), {}, () => true);
+    const wide = computeFacets([{ subgroupId: "w", specs: Object.fromEntries(many.map((l) => [l.key, true])) }], new Map([["w", many]]), {}, () => true);
     expect(wide.facets).toHaveLength(8);
     expect(wide.more.map((f) => f.label)).toEqual(["l8", "l9"]);
   });
 
   it("a boolean facet whose matched products are all false is dropped", () => {
-    const { facets } = computeFacets([{ productTypeId: "tile", specs: { frost: false } }], labelsByType, {}, () => true);
+    const { facets } = computeFacets([{ subgroupId: "tile", specs: { frost: false } }], labelsBySubgroup, {}, () => true);
     expect(facets).toEqual([]);
   });
 });

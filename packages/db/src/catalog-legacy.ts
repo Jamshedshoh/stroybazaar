@@ -1,26 +1,27 @@
 // Products from before the catalog (spec: Changes to existing tables). Every catalog import runs
 // this after inserting: a product whose old flat category or free-text unit has a place in the
-// catalog gets it; one whose has none waits for a later import. Products already moved are never
+// catalog gets it (a subgroup, and a selling unit); one whose has none waits for a later import. Products already moved are never
 // touched again, so running it twice changes nothing.
 import { Prisma } from "@prisma/client";
-import { CATALOG_KEY, missingRequired, type Specs, type TypeLabel } from "@stroybazaar/shared";
+import { CATALOG_KEY, missingRequired, type Specs, type SubgroupField } from "@stroybazaar/shared";
 
 type Tx = Prisma.TransactionClient;
 type Localized = { en: string; ru: string; tj: string };
 
 /**
- * Old category ids whose products have a real product type. Every other old id goes to the
- * fallback type of the category its catalog node sits in, with the product's name as the type
- * note, so the product lands in the admins' fallback queue.
+ * Old category ids whose products have a subgroup of their own: an old id that names a subgroup
+ * goes there, and these name the subgroup for an old id that is a group. Every other old id goes to
+ * the catch-all subgroup of the category its catalog node sits in, with the product's name as the
+ * class note, so the product lands in the catalog team's queue.
  */
-export const LEGACY_TYPE: Record<string, string> = { cement: "portland-cement", rebar: "deformed-rebar" };
+export const LEGACY_SUBGROUP: Record<string, string> = { cement: "cements", rebar: "rebar" };
 
 /**
- * Gives pre-catalog products a product type (from `legacyCategoryId`) and a selling unit (from
- * `legacyUnit`). Returns how many products got a type and how many got a unit.
+ * Gives pre-catalog products a subgroup (from `legacyCategoryId`) and a selling unit (from
+ * `legacyUnit`). Returns how many products got a subgroup and how many got a unit.
  */
 export async function mapLegacyProducts(tx: Tx): Promise<{ products: number; units: number }> {
-  return { products: await mapTypes(tx), units: await mapUnits(tx) };
+  return { products: await mapSubgroups(tx), units: await mapUnits(tx) };
 }
 
 const localized = (value: Prisma.JsonValue): Localized => {
@@ -30,9 +31,9 @@ const localized = (value: Prisma.JsonValue): Localized => {
   return { en: pick("en"), ru: pick("ru"), tj: pick("tj") };
 };
 
-async function mapTypes(tx: Tx): Promise<number> {
+async function mapSubgroups(tx: Tx): Promise<number> {
   const waiting = await tx.product.findMany({
-    where: { productTypeId: null, legacyCategoryId: { not: null } },
+    where: { subgroupId: null, legacyCategoryId: { not: null } },
     select: { id: true, legacyCategoryId: true, name: true, specs: true },
     orderBy: { id: "asc" },
   });
@@ -45,39 +46,43 @@ async function mapTypes(tx: Tx): Promise<number> {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const categoryOf = (node: (typeof nodes)[number]) =>
     node.level === "category" ? node.id : (node.ancestorIds.find((id) => byId.get(id)?.level === "category") ?? null);
-  const fallbackOf = new Map<string, string>();
+  const isSubgroup = (id: string | undefined) => {
+    const node = id ? byId.get(id) : undefined;
+    return !!node && node.level === "subgroup" && !node.linkToId;
+  };
+  const catchAllOf = new Map<string, string>();
   for (const node of nodes) {
-    if (node.level !== "productType" || !node.fallback || node.linkToId) continue;
+    if (!isSubgroup(node.id) || !node.fallback) continue;
     const category = categoryOf(node);
-    if (category && !fallbackOf.has(category)) fallbackOf.set(category, node.id);
+    if (category && !catchAllOf.has(category)) catchAllOf.set(category, node.id);
   }
 
-  const moves: { id: string; productTypeId: string; typeNote: string | null; specs: Specs }[] = [];
+  const moves: { id: string; subgroupId: string; classNote: string | null; specs: Specs }[] = [];
   for (const product of waiting) {
     const old = product.legacyCategoryId!;
     const specs = (product.specs ?? {}) as Specs;
-    const explicit = LEGACY_TYPE[old];
-    if (explicit && byId.get(explicit)?.level === "productType") {
-      moves.push({ id: product.id, productTypeId: explicit, typeNote: null, specs });
+    const own = isSubgroup(old) ? old : isSubgroup(LEGACY_SUBGROUP[old]) ? LEGACY_SUBGROUP[old]! : null;
+    if (own) {
+      moves.push({ id: product.id, subgroupId: own, classNote: null, specs });
       continue;
     }
     const node = byId.get(old);
     const category = node ? categoryOf(node) : null;
-    const fallback = category ? fallbackOf.get(category) : undefined;
-    if (!fallback) continue;
+    const catchAll = category ? catchAllOf.get(category) : undefined;
+    if (!catchAll) continue;
     const name = localized(product.name);
-    moves.push({ id: product.id, productTypeId: fallback, typeNote: name.en || name.ru || name.tj || null, specs });
+    moves.push({ id: product.id, subgroupId: catchAll, classNote: name.en || name.ru || name.tj || null, specs });
   }
   if (!moves.length) return 0;
 
   // `incomplete` as a supplier's save would set it: a required label without a value.
-  const rows = await tx.productTypeLabel.findMany({
-    where: { productTypeId: { in: [...new Set(moves.map((m) => m.productTypeId))] } },
+  const rows = await tx.subgroupLabel.findMany({
+    where: { subgroupId: { in: [...new Set(moves.map((m) => m.subgroupId))] } },
     include: { label: true },
   });
-  const rules = new Map<string, TypeLabel[]>();
+  const rules = new Map<string, SubgroupField[]>();
   for (const row of rows) {
-    const list = rules.get(row.productTypeId) ?? [];
+    const list = rules.get(row.subgroupId) ?? [];
     list.push({
       key: row.labelId,
       family: row.label.family,
@@ -91,13 +96,13 @@ async function mapTypes(tx: Tx): Promise<number> {
       shownOnPage: row.shownOnPage,
       sortOrder: row.sortOrder,
     });
-    rules.set(row.productTypeId, list);
+    rules.set(row.subgroupId, list);
   }
   for (const move of moves) {
-    const incomplete = missingRequired(rules.get(move.productTypeId) ?? [], move.specs).length > 0;
+    const incomplete = missingRequired(rules.get(move.subgroupId) ?? [], move.specs).length > 0;
     await tx.product.update({
       where: { id: move.id },
-      data: { productTypeId: move.productTypeId, typeNote: move.typeNote, incomplete },
+      data: { subgroupId: move.subgroupId, classNote: move.classNote, incomplete },
     });
   }
   return moves.length;

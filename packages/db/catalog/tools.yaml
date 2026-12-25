@@ -2,7 +2,6 @@
 # Multimeters and testers belong to Measuring & Inspecting (batch 3), welding to Fabricating (batch 3),
 # generators and chainsaws to Outdoor Power Equipment (batch 5): see CHANGELOG.md.
 batch: 1
-department: home-improvement
 review: [tj]
 category: { key: tools, n: [Tools, Инструменты, Асбобҳо], icon: hammer }
 groups:
@@ -12,7 +11,7 @@ groups:
     labels:
       - { label: power-source, req: required, filter: true, values: [corded, cordless] }
       - { label: voltage, req: conditional, when: { label: power-source, value: cordless }, filter: true }
-      - { label: battery-platform, req: optional }
+      - { label: battery-platform }
       - { label: configuration, req: conditional, when: { label: power-source, value: cordless }, filter: true, values: [tool-only, kit] }
       - { label: battery-capacity }
       - { label: power, req: recommended, filter: true }
@@ -24,109 +23,29 @@ groups:
         n: [Drills & drivers, Дрели и шуруповёрты, Пармаҳо ва шуруппечакҳо]
         labels:
           - { label: speed }
-        types:
-          - key: drill-driver
-            n: [Drill driver, Дрель-шуруповёрт, Парма-шуруппечак]
-            labels:
-              - { label: torque, req: recommended, filter: true }
-              - { label: chuck-type, req: recommended, filter: true, values: [keyless, keyed] }
-          - key: impact-drill
-            n: [Impact drill, Ударная дрель, Пармаи зарбдор]
-            labels:
-              - { label: chuck-type, req: recommended, filter: true, values: [keyless, keyed] }
-          - key: rotary-hammer
-            n: [Rotary hammer, Перфоратор, Перфоратор]
-            labels:
-              - { label: impact-energy, req: required, filter: true }
-              - { label: chuck-type, req: required, filter: true, values: [sds-plus, sds-max] }
-          - key: demolition-hammer
-            n: [Demolition hammer, Отбойный молоток, Болғаи шикананда]
-            labels:
-              - { label: impact-energy, req: required, filter: true }
-              - { label: chuck-type, req: recommended, filter: true, values: [sds-max, hex] }
-          - key: impact-driver
-            n: [Impact driver, Ударный шуруповёрт (импакт), Шуруппечаки зарбдор]
-            labels:
-              - { label: torque, req: required, filter: true }
-              - { label: chuck-type, req: optional, values: [hex] }
-          - key: impact-wrench
-            n: [Impact wrench, Гайковёрт, Гайкатобак]
-            labels:
-              - { label: torque, req: required, filter: true }
-          - key: drill-mixer
-            n: [Mixer drill, Строительный миксер, Миксери сохтмонӣ]
-            labels:
-              - { label: power, req: required, filter: true }
+          - { label: torque, req: recommended, filter: true }
+          - { label: chuck-type, req: recommended, filter: true, values: [keyless, keyed, sds-plus, sds-max, hex] }
+          - { label: impact-energy, req: recommended, filter: true }
       - key: grinders-sanders
         n: [Grinders & sanders, Шлифовальные машины, Мошинҳои суфтакунӣ]
         labels:
           - { label: speed }
-        types:
-          - key: angle-grinder
-            n: [Angle grinder, Угловая шлифмашина (болгарка), Мошини суфтакунии кунҷӣ (болгарка)]
-            labels:
-              - { label: disc-diameter, req: required, filter: true }
-          - key: orbital-sander
-            n: [Random orbital sander, Эксцентриковая шлифмашина, Мошини суфтакунии эксцентрикӣ]
-            labels:
-              - { label: disc-diameter, req: recommended, filter: true }
-          - key: belt-sander
-            n: [Belt sander, Ленточная шлифмашина, Мошини суфтакунии тасмагӣ]
-            labels:
-              - { label: width, req: recommended, filter: true }
-          - key: bench-grinder
-            n: [Bench grinder, Точильный станок, Дастгоҳи тезкунӣ]
-            labels:
-              - { label: power-source, req: required, filter: true, values: [corded] }
-              - { label: disc-diameter, req: required, filter: true }
+          - { label: disc-diameter, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
       - key: power-saws
         n: [Power saws, Электропилы, Арраҳои барқӣ]
         labels:
+          - { label: power-source, req: required, filter: true, values: [corded, cordless, petrol] }
           - { label: cutting-depth, req: recommended, filter: true }
-        types:
-          - key: circular-saw
-            n: [Circular saw, Дисковая пила, Арраи даврӣ]
-            labels:
-              - { label: disc-diameter, req: required, filter: true }
-          - { key: jigsaw, n: [Jigsaw, Электролобзик, Лобзики барқӣ] }
-          - { key: reciprocating-saw, n: [Reciprocating saw, Сабельная пила, Арраи шамшерӣ] }
-          - key: mitre-saw
-            n: [Mitre saw, Торцовочная пила, Арраи буриши кунҷӣ]
-            labels:
-              - { label: power-source, req: required, filter: true, values: [corded] }
-              - { label: disc-diameter, req: required, filter: true }
-          - key: cut-off-saw
-            n: [Cut-off saw, Монтажная пила и бензорез, Арраи монтажӣ ва бензобур]
-            labels:
-              - { label: power-source, req: required, filter: true, values: [corded, petrol] }
-              - { label: disc-diameter, req: required, filter: true }
-          - key: wall-chaser
-            n: [Wall chaser, Штроборез, Штроборез]
-            labels:
-              - { label: power-source, req: required, filter: true, values: [corded] }
-              - { label: cutting-depth, req: required, filter: true }
-              - { label: disc-diameter, req: recommended }
+          - { label: disc-diameter, req: recommended, filter: true }
       - key: specialty-power-tools
         n: [Other power tools, Другой электроинструмент, Дигар асбобҳои барқӣ]
-        types:
-          - key: heat-gun
-            n: [Heat gun, Строительный фен, Фени сохтмонӣ]
-            labels:
-              - { label: max-temperature, req: required, filter: true }
-          - key: electric-planer
-            n: [Electric planer, Электрорубанок, Рандаи барқӣ]
-            labels:
-              - { label: width, req: recommended, filter: true }
-          - key: router
-            n: [Router, Фрезер, Фрезер]
-            labels:
-              - { label: speed }
-          - { key: multi-tool, n: [Oscillating multi-tool, Реноватор, Асбоби бисёркора (реноватор)] }
-          - key: nail-gun
-            n: [Nail gun, Гвоздезабивной пистолет, Таппончаи мехкӯбӣ]
-            labels:
-              - { label: power-source, req: required, filter: true, values: [pneumatic, cordless] }
-              - { label: length, req: recommended, filter: true }
+        labels:
+          - { label: power-source, req: required, filter: true, values: [corded, cordless, pneumatic] }
+          - { label: max-temperature, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: speed }
+          - { label: length, req: recommended, filter: true }
 
   - key: hand-tools
     n: [Hand tools, Ручной инструмент, Асбобҳои дастӣ]
@@ -136,92 +55,27 @@ groups:
         n: [Hammers & striking tools, Молотки и ударный инструмент, Болғаҳо ва асбобҳои зарбӣ]
         labels:
           - { label: unit-weight, req: recommended, filter: true }
-          - { label: length }
-        types:
-          - { key: hammer, n: [Hammer, Молоток, Болға] }
-          - { key: sledgehammer, n: [Sledgehammer, Кувалда, Пток] }
-          - key: mallet
-            n: [Mallet, Киянка, Тӯқмоқ]
-            labels:
-              - { label: material, req: recommended, filter: true, values: [rubber, wood] }
-          - key: pry-bar
-            n: [Pry bar and crowbar, Гвоздодёр и лом, Мехкашак ва лом]
-            labels:
-              - { label: unit-weight, req: optional, filter: false }
-              - { label: length, req: required, filter: true }
+          - { label: length, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [rubber, wood] }
       - key: wrenches-pliers
         n: ["Wrenches, screwdrivers & pliers", "Ключи, отвёртки и пассатижи", "Калидҳо, мурваттобҳо ва анбӯрҳо"]
         labels:
           - { label: configuration, req: recommended, filter: true, values: [single, set] }
-        types:
-          - key: wrench
-            n: [Spanner, Ключ гаечный, Калиди гайка]
-            labels:
-              - { label: jaw-size, req: conditional, when: { label: configuration, value: single }, filter: true }
-          - key: adjustable-wrench
-            n: [Adjustable wrench, Разводной ключ, Калиди танзимшаванда]
-            labels:
-              - { label: length, req: recommended, filter: true }
-          - key: pipe-wrench
-            n: [Pipe wrench, Трубный ключ, Калиди қубур]
-            labels:
-              - { label: length, req: recommended, filter: true }
-          - { key: socket-set, n: [Socket set, Набор торцевых головок, Маҷмӯи калидҳои каллакдор] }
-          - { key: screwdriver, n: [Screwdriver, Отвёртка, Мурваттоб] }
-          - key: pliers
-            n: [Pliers and cutters, Плоскогубцы и бокорезы, Анбӯр ва симбур]
-            labels:
-              - { label: length, req: recommended, filter: true }
-          - { key: hex-key-set, n: [Hex keys, Шестигранные ключи, Калидҳои шашпаҳлу] }
+          - { label: jaw-size, req: recommended, filter: true }
+          - { label: length, req: recommended, filter: true }
       - key: cutting-hand-tools
         n: [Hand saws & cutting tools, Ножовки и режущий инструмент, Арраҳои дастӣ ва асбобҳои буранда]
-        types:
-          - key: hand-saw
-            n: [Wood saw, Ножовка по дереву, Арраи чӯб]
-            labels:
-              - { label: length, req: recommended, filter: true }
-          - key: hacksaw
-            n: [Hacksaw, Ножовка по металлу, Арраи металл]
-            labels:
-              - { label: length }
-          - { key: utility-knife, n: [Utility knife, Нож строительный, Корди сохтмонӣ] }
-          - { key: tin-snips, n: [Tin snips, Ножницы по металлу, Қайчии металл] }
-          - key: bolt-cutter
-            n: [Bolt cutter, Болторез, Болтбур]
-            labels:
-              - { label: length, req: recommended, filter: true }
-          - key: pipe-cutter
-            n: [Pipe cutter, Труборез, Қубурбур]
-            labels:
-              - { label: outside-diameter, req: recommended, filter: true }
+        labels:
+          - { label: length, req: recommended, filter: true }
+          - { label: outside-diameter, req: recommended, filter: true }
       - key: masonry-plastering-tools
         n: [Masonry & plastering tools, Инструмент для кладки и штукатурки, Асбобҳои девормонӣ ва андова]
         labels:
           - { label: width, req: recommended, filter: true }
-        types:
-          - { key: trowel, n: [Bricklaying trowel, Кельма (мастерок), Каландча (кельма)] }
-          - key: putty-knife
-            n: [Putty knife and notched trowel, Шпатель и зубчатый шпатель, Шпател ва шпатели дандонадор]
-            labels:
-              - { label: material, filter: true, values: [steel, stainless-steel, polymer] }
-          - { key: float, n: [Plastering float, Тёрка и тёрка-полутёрок, Тёркаи андова] }
-          - key: plaster-rule
-            n: [Plaster straightedge, Правило штукатурное, Ҷадвали андова]
-            labels:
-              - { label: width, req: optional, filter: false }
-              - { label: length, req: required, filter: true }
-          - key: tile-cutter
-            n: [Tile cutter, Плиткорез, Сафолбур]
-            labels:
-              - { label: power-source, req: required, filter: true, values: [manual, corded] }
-              - { label: width, req: optional, filter: false }
-              - { label: length, req: recommended, filter: true }
-      - key: tool-kits
-        n: [Tool kits, Наборы инструментов, Маҷмӯаҳои асбобҳо]
-        pass: true
-        types:
-          - { key: tool-kit, n: [Tool kit, Набор инструментов, Маҷмӯи асбобҳо] }
-          - { key: staple-gun, n: [Staple gun, Степлер строительный, Степлери сохтмонӣ] }
+          - { label: material, filter: true, values: [steel, stainless-steel, polymer] }
+          - { label: length, req: recommended, filter: true }
+          - { label: power-source, req: recommended, filter: true, values: [manual, corded] }
+      - { key: tool-kits, n: [Tool kits, Наборы инструментов, Маҷмӯаҳои асбобҳо] }
 
   - key: measuring-layout
     n: [Measuring & layout tools, Измерительный инструмент, Асбобҳои ченкунӣ]
@@ -230,37 +84,14 @@ groups:
       - key: measuring-layout-all
         n: [Measuring & layout tools, Измерительный инструмент, Асбобҳои ченкунӣ]
         pass: true
-        types:
-          - key: tape-measure
-            n: [Tape measure, Рулетка, Рулетка]
-            labels:
-              - { label: measuring-range, req: required, filter: true }
-              - { label: width }
-          - key: spirit-level
-            n: [Spirit level, Строительный уровень, Сатҳсанҷ]
-            labels:
-              - { label: length, req: required, filter: true }
-              - { label: accuracy }
-          - key: laser-level
-            n: [Laser level, Лазерный уровень, Сатҳсанҷи лазерӣ]
-            labels:
-              - { label: measuring-range, req: recommended, filter: true }
-              - { label: accuracy, req: recommended }
-              - { label: beam-color, req: recommended, filter: true }
-              - { label: model }
-          - key: laser-distance-meter
-            n: [Laser distance meter, Лазерный дальномер, Масофасанҷи лазерӣ]
-            labels:
-              - { label: measuring-range, req: required, filter: true }
-              - { label: accuracy }
-          - key: try-square
-            n: [Square, Угольник строительный, Гуниё]
-            labels:
-              - { label: length, req: recommended, filter: true }
-          - key: chalk-line
-            n: [Chalk line, Отбивочный шнур, Ресмони хаткашӣ]
-            labels:
-              - { label: roll-length }
+        labels:
+          - { label: measuring-range, req: recommended, filter: true }
+          - { label: width }
+          - { label: length, req: recommended, filter: true }
+          - { label: accuracy, req: recommended }
+          - { label: beam-color, req: recommended, filter: true }
+          - { label: model }
+          - { label: roll-length }
 
   - key: tool-accessories
     n: [Power tool accessories, Оснастка для инструмента, Лавозимоти асбобҳо]
@@ -269,96 +100,34 @@ groups:
       - key: discs-blades
         n: [Discs & saw blades, Диски и пильные полотна, Дискҳо ва тиғҳои арра]
         labels:
-          - { label: disc-diameter, req: required, filter: true }
+          - { label: disc-diameter, req: recommended, filter: true }
           - { label: thickness, filter: true }
-          - { label: surface-compatibility, req: required, filter: true }
+          - { label: surface-compatibility, req: required, filter: true, values: [metal, concrete, brick, tile, wood, glass, plastic] }
           - { label: configuration, filter: true, values: [single, set] }
-        types:
-          - key: cutting-disc
-            n: [Abrasive cutting disc, Круг отрезной, Чархи буранда]
-            labels:
-              - { label: surface-compatibility, req: required, filter: true, values: [metal, concrete, brick, tile] }
-          - key: grinding-disc
-            n: [Grinding disc, Круг зачистной, Чархи тозакунӣ]
-            labels:
-              - { label: surface-compatibility, req: required, filter: true, values: [metal, concrete] }
-          - key: flap-disc
-            n: [Flap disc, Круг лепестковый, Чархи гулбаргӣ]
-            labels:
-              - { label: surface-compatibility, req: required, filter: true, values: [metal, wood] }
-              - { label: grit, req: recommended, filter: true }
-          - key: diamond-blade
-            n: [Diamond blade, Алмазный диск, Диски алмосӣ]
-            labels:
-              - { label: surface-compatibility, req: required, filter: true, values: [concrete, brick, tile, glass] }
-              - { label: rim-type, req: recommended, filter: true }
-          - key: saw-blade
-            n: [Circular saw blade, Пильный диск, Диски арра]
-            labels:
-              - { label: surface-compatibility, req: required, filter: true, values: [wood, metal, plastic] }
-          - key: jigsaw-blade
-            n: [Jigsaw and reciprocating saw blades, Пилки для лобзика и сабельной пилы, Тиғҳои лобзик ва арраи шамшерӣ]
-            labels:
-              - { label: disc-diameter, req: optional, filter: false, page: false }
-              - { label: surface-compatibility, req: required, filter: true, values: [wood, metal, plastic] }
-              - { label: length }
+          - { label: grit, req: recommended, filter: true }
+          - { label: rim-type, req: recommended, filter: true }
+          - { label: length }
       - key: drill-bits
         n: [Drill bits & chisels, "Свёрла, буры и зубила", "Пармаҳо, буруҳо ва исканаҳо"]
         labels:
-          - { label: diameter, req: required, filter: true }
+          - { label: diameter, req: recommended, filter: true }
           - { label: length, req: recommended, filter: true }
           - { label: chuck-type, req: recommended, filter: true }
-          - { label: surface-compatibility, req: required, filter: true }
+          - { label: surface-compatibility, req: recommended, filter: true }
           - { label: configuration, filter: true, values: [single, set] }
-        types:
-          - key: drill-bit
-            n: [Drill bit, Сверло, Парма]
-            labels:
-              - { label: chuck-type, req: recommended, filter: true, values: [round, hex, sds-plus] }
-              - { label: surface-compatibility, req: required, filter: true, values: [metal, wood, concrete, tile, glass] }
-          - key: sds-drill-bit
-            n: [Hammer drill bit (SDS), Бур для перфоратора (SDS), Буруи перфоратор (SDS)]
-            labels:
-              - { label: chuck-type, req: required, filter: true, values: [sds-plus, sds-max] }
-              - { label: surface-compatibility, req: required, filter: true, values: [concrete, brick] }
-          - key: core-bit
-            n: [Core bit, Коронка, Коронка]
-            labels:
-              - { label: surface-compatibility, req: required, filter: true, values: [concrete, brick, tile, wood, metal] }
-          - key: chisel
-            n: [Hammer chisel and point, Зубило и пика для перфоратора, Искана ва пикаи перфоратор]
-            labels:
-              - { label: diameter, req: optional, filter: false, page: false }
-              - { label: chuck-type, req: required, filter: true, values: [sds-plus, sds-max, hex] }
-              - { label: surface-compatibility, req: optional, values: [concrete, brick] }
-          - key: screwdriver-bit
-            n: [Screwdriver bits, Биты, Битҳо]
-            labels:
-              - { label: diameter, req: optional, filter: false, page: false }
-              - { label: chuck-type, req: optional, values: [hex] }
-              - { label: surface-compatibility, req: optional, filter: false, page: false }
       - key: abrasives
         n: [Sanding sheets & discs, Шлифовальные листы и круги, Варақҳо ва дискҳои суфтакунӣ]
-        pass: true
-        types:
-          - key: sanding-sheet
-            n: [Sandpaper and sanding discs, Наждачная бумага и шлифовальные круги, Коғази сунбода ва дискҳои суфтакунӣ]
-            labels:
-              - { label: grit, req: required, filter: true }
-              - { label: product-form, req: recommended, filter: true, values: [sheet, roll] }
-              - { label: disc-diameter, filter: true }
-              - { label: surface-compatibility, filter: true, values: [wood, metal, plaster, drywall] }
+        labels:
+          - { label: grit, req: required, filter: true }
+          - { label: product-form, req: recommended, filter: true, values: [sheet, roll] }
+          - { label: disc-diameter, filter: true }
+          - { label: surface-compatibility, filter: true, values: [wood, metal, plaster, drywall] }
       - key: batteries-chargers
         n: [Batteries & chargers, Аккумуляторы и зарядные устройства, Аккумуляторҳо ва барқгиракҳо]
         labels:
           - { label: voltage, req: required, filter: true }
           - { label: battery-platform, req: recommended }
-        types:
-          - key: tool-battery
-            n: [Tool battery, Аккумулятор для инструмента, Аккумулятори асбоб]
-            labels:
-              - { label: battery-capacity, req: required, filter: true }
-          - { key: tool-charger, n: [Tool battery charger, Зарядное устройство для аккумуляторов, Барқгираки аккумулятор] }
+          - { label: battery-capacity, req: recommended, filter: true }
 
   - key: site-equipment
     n: [Building site equipment, Строительное оборудование, Таҷҳизоти сохтмонӣ]
@@ -369,47 +138,21 @@ groups:
         labels:
           - { label: power, req: recommended, filter: true }
           - { label: model }
-        types:
-          - key: concrete-mixer
-            n: [Concrete mixer, Бетономешалка, Бетономиксер]
-            labels:
-              - { label: capacity, req: required, filter: true }
-              - { label: voltage }
-          - key: plate-compactor
-            n: [Plate compactor, Виброплита, Виброплита]
-            labels:
-              - { label: power-source, req: required, filter: true, values: [petrol, corded] }
-              - { label: unit-weight, req: recommended, filter: true }
-          - key: concrete-vibrator
-            n: [Concrete vibrator, Глубинный вибратор для бетона, Вибратори бетон]
-            labels:
-              - { label: diameter, req: recommended, filter: true }
-          - key: air-compressor
-            n: [Air compressor, Воздушный компрессор, Компрессори ҳавоӣ]
-            labels:
-              - { label: capacity, req: required, filter: true }
-              - { label: pressure-rating, req: recommended, filter: true }
-              - { label: flow-rate, req: recommended, filter: true }
+          - { label: capacity, req: recommended, filter: true }
+          - { label: voltage }
+          - { label: power-source, req: recommended, filter: true, values: [petrol, corded] }
+          - { label: unit-weight, req: recommended, filter: true }
+          - { label: diameter, req: recommended, filter: true }
+          - { label: pressure-rating, req: recommended, filter: true }
+          - { label: flow-rate, req: recommended, filter: true }
       - key: wheelbarrows-ladders
         n: [Wheelbarrows & ladders, Тачки и лестницы, Аробачаҳо ва нардбонҳо]
         labels:
           - { label: load-capacity, req: recommended, filter: true }
-        types:
-          - key: wheelbarrow
-            n: [Wheelbarrow, Строительная тачка, Аробачаи сохтмонӣ]
-            labels:
-              - { label: capacity, req: required, filter: true }
-          - key: stepladder
-            n: [Stepladder, Стремянка, Нардбони дутарафа]
-            labels:
-              - { label: steps, req: required, filter: true }
-              - { label: material, req: recommended, filter: true, values: [aluminium, steel, fibreglass] }
-              - { label: height }
-          - key: ladder
-            n: [Extension and combination ladder, Лестница приставная и трансформер, Нардбони дарозшаванда ва трансформер]
-            labels:
-              - { label: steps, req: required, filter: true }
-              - { label: material, req: recommended, filter: true, values: [aluminium, steel, fibreglass] }
+          - { label: capacity, req: recommended, filter: true }
+          - { label: steps, req: recommended, filter: true }
+          - { label: material, req: recommended, filter: true, values: [aluminium, steel, fibreglass] }
+          - { label: height }
 
   - key: tool-storage
     n: [Tool storage, Хранение инструмента, Нигоҳдории асбобҳо]
@@ -422,15 +165,7 @@ groups:
           - { label: length, req: recommended, filter: true }
           - { label: width }
           - { label: height }
-        types:
-          - key: toolbox
-            n: [Toolbox and organiser, Ящик и органайзер для инструмента, Қуттӣ ва органайзери асбобҳо]
-            labels:
-              - { label: material, req: recommended, filter: true, values: [pp, abs, steel, aluminium] }
-          - key: tool-bag
-            n: [Tool bag and belt, Сумка и пояс для инструмента, Ҷузвдон ва камарбанди асбобҳо]
-            labels:
-              - { label: material, req: recommended, filter: true, values: [polyester, nylon] }
+          - { label: material, req: recommended, filter: true, values: [pp, abs, steel, aluminium, polyester, nylon] }
 
   - key: tools-other
     n: [Other tools, Другой инструмент, Дигар асбобҳо]
@@ -439,9 +174,6 @@ groups:
       - key: tools-other-all
         n: [Other tools, Другой инструмент, Дигар асбобҳо]
         pass: true
-        types:
-          - key: other-tool
-            n: [Other tool, Другой инструмент, Дигар асбоб]
-            fallback: true
-            labels:
-              - { label: configuration, filter: true }
+        fallback: true
+        labels:
+          - { label: configuration, filter: true }

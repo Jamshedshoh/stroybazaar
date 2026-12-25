@@ -18,22 +18,24 @@ export const SPEC_TEXT_MAX = 200;
 /**
  * The units number labels may use: metric only. Past the basic ones, the units the catalog's specs need:
  * cable cross-section, density, thermal conductivity, setting, drying and recoat times, paint coverage,
- * pump flow, and a power tool's speed, torque, impact energy and battery capacity.
+ * pump flow, a power tool's speed, torque, impact energy and battery capacity, and the heating, airflow, noise
+ * and light output of appliances and fixtures.
  */
 export const LABEL_UNITS = [
   "mm", "m", "m²", "m³", "kg", "t", "L", "V", "A", "W", "°C", "bar", "MPa", "%",
   "mm²", "kg/m³", "W/(m·K)", "min", "h", "m²/L", "L/min", "rpm", "N·m", "J", "Ah",
+  "kW", "m³/h", "dB", "lm",
 ] as const;
 
-/** One label as one product type uses it. */
-export type TypeLabel = {
+/** One label as one subgroup uses it: a field its products fill in. */
+export type SubgroupField = {
   key: string;
   family: Family;
   fieldType: FieldType;
   unit: string | null;
   requirement: Requirement;
   condition: { label: string; value: string } | null;
-  /** Value keys this product type offers (for a supplier: approved ones plus their own pending ones). */
+  /** Value keys this subgroup offers (for a supplier: approved ones plus their own pending ones). */
   values: string[];
   allowSuggestions: boolean;
   filter: boolean;
@@ -57,10 +59,10 @@ export function parseDecimal(text: string): number | null {
 }
 
 /**
- * Checks what a supplier sent for a product type's labels. Returns the cleaned specs (empty values
+ * Checks what a supplier sent for a subgroup's labels. Returns the cleaned specs (empty values
  * dropped, numbers coerced, choices de-duplicated) and one problem per label that is wrong.
  */
-export function checkSpecs(labels: TypeLabel[], input: Record<string, unknown>): { specs: Specs; problems: SpecProblem[] } {
+export function checkSpecs(labels: SubgroupField[], input: Record<string, unknown>): { specs: Specs; problems: SpecProblem[] } {
   const byKey = new Map(labels.map((l) => [l.key, l]));
   const specs: Specs = {};
   const problems: SpecProblem[] = [];
@@ -110,14 +112,14 @@ export function checkSpecs(labels: TypeLabel[], input: Record<string, unknown>):
 
 const hasValue = (specs: Specs, key: string) => !isEmpty(specs[key]);
 
-const conditionHolds = (condition: TypeLabel["condition"], specs: Specs) => {
+const conditionHolds = (condition: SubgroupField["condition"], specs: Specs) => {
   if (!condition) return false;
   const value = specs[condition.label];
   return Array.isArray(value) ? value.includes(condition.value) : value === condition.value;
 };
 
 /** The required labels (and conditional ones whose condition holds) that have no value, in order. */
-export function missingRequired(labels: TypeLabel[], specs: Specs): string[] {
+export function missingRequired(labels: SubgroupField[], specs: Specs): string[] {
   return [...labels]
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .filter((l) => (l.requirement === "required" || (l.requirement === "conditional" && conditionHolds(l.condition, specs))) && !hasValue(specs, l.key))
@@ -144,13 +146,13 @@ export function unitChoices<U extends { id: string }>(units: U[], current: U | n
 }
 
 /**
- * Reads a type's labels from form fields. Empty fields are left out; a number is read with a
+ * Reads a subgroup's labels from form fields. Empty fields are left out; a number is read with a
  * decimal comma or point, and one that isn't a number is kept as typed so the API names the label.
  * A suggestion replaces a single choice and joins several choices. Fields of other labels are ignored.
  */
 export function specsFromFields(
   fields: SpecFields,
-  labels: Pick<TypeLabel, "key" | "fieldType" | "allowSuggestions">[],
+  labels: Pick<SubgroupField, "key" | "fieldType" | "allowSuggestions">[],
 ): { specs: Record<string, unknown>; suggestions: SpecSuggestion[] } {
   const specs: Record<string, unknown> = {};
   const suggestions: SpecSuggestion[] = [];
@@ -188,7 +190,7 @@ export function specsFromFields(
  * The required labels still empty, as the API will count them: a suggested value fills its label.
  * For marking a form before it is sent.
  */
-export function missingSpecs(labels: TypeLabel[], read: { specs: Record<string, unknown>; suggestions: SpecSuggestion[] }): string[] {
+export function missingSpecs(labels: SubgroupField[], read: { specs: Record<string, unknown>; suggestions: SpecSuggestion[] }): string[] {
   const filled: Record<string, unknown> = { ...read.specs };
   for (const s of read.suggestions) filled[s.label] ??= s.text;
   return missingRequired(labels, filled as Specs);
@@ -308,7 +310,7 @@ export function catalogQueryFromFields(entries: Iterable<[string, string]>): Cat
  * retired ones from an old link) are ignored; a known label needs a matching value. Values in one
  * label are alternatives; labels must all match.
  */
-export function matchesFilters(specs: Specs, selection: FilterSelection, labels: Map<string, Pick<TypeLabel, "key">>): boolean {
+export function matchesFilters(specs: Specs, selection: FilterSelection, labels: Map<string, Pick<SubgroupField, "key">>): boolean {
   for (const [key, wanted] of Object.entries(selection)) {
     if (!labels.has(key)) continue;
     const value = specs[key];
@@ -330,7 +332,7 @@ export function matchesFilters(specs: Specs, selection: FilterSelection, labels:
 // ---------------------------------------------------------------------------------------------
 // Facets: the filters that matter for the products a buyer is looking at.
 
-export type FacetProduct = { productTypeId: string; specs: Specs };
+export type FacetProduct = { subgroupId: string; specs: Specs };
 export type Facet =
   | { label: string; kind: "values"; options: { value: string; count: number }[] }
   | { label: string; kind: "range"; min: number; max: number; unit: string | null }
@@ -339,7 +341,7 @@ export type Facet =
 export const FACETS_SHOWN = 8;
 
 /**
- * A label becomes a facet when it is a buyer filter on the type of at least one product and some
+ * A label becomes a facet when it is a buyer filter in the subgroup of at least one product and some
  * product has a value for it (text labels never do). Each facet is counted over the products that
  * match every other selected filter, so its own options stay visible while one is ticked. Only
  * approved values with matches are offered. Facets are ranked by how many products have a value,
@@ -347,31 +349,31 @@ export const FACETS_SHOWN = 8;
  */
 export function computeFacets(
   products: FacetProduct[],
-  labelsByType: Map<string, TypeLabel[]>,
+  labelsBySubgroup: Map<string, SubgroupField[]>,
   selection: FilterSelection,
   isApproved: (label: string, value: string) => boolean,
 ): { facets: Facet[]; more: Facet[] } {
-  // Every filter label across the products' types, with the value order its types offer.
-  const known = new Map<string, TypeLabel>();
+  // Every filter label across the products' subgroups, with the value order its subgroups offer.
+  const known = new Map<string, SubgroupField>();
   const valueOrder = new Map<string, string[]>();
-  const filterTypes = new Map<string, Set<string>>();
-  for (const typeId of new Set(products.map((p) => p.productTypeId))) {
-    for (const l of labelsByType.get(typeId) ?? []) {
+  const filterSubgroups = new Map<string, Set<string>>();
+  for (const subgroupId of new Set(products.map((p) => p.subgroupId))) {
+    for (const l of labelsBySubgroup.get(subgroupId) ?? []) {
       if (!known.has(l.key)) known.set(l.key, l);
       const order = valueOrder.get(l.key) ?? [];
       for (const v of l.values) if (!order.includes(v)) order.push(v);
       valueOrder.set(l.key, order);
       if (l.filter && l.fieldType !== "text") {
-        filterTypes.set(l.key, (filterTypes.get(l.key) ?? new Set()).add(typeId));
+        filterSubgroups.set(l.key, (filterSubgroups.get(l.key) ?? new Set()).add(subgroupId));
       }
     }
   }
 
   const ranked: { facet: Facet; coverage: number; family: Family }[] = [];
-  for (const [key, types] of filterTypes) {
+  for (const [key, subgroups] of filterSubgroups) {
     const label = known.get(key)!;
     const others = Object.fromEntries(Object.entries(selection).filter(([k]) => k !== key));
-    const pool = products.filter((p) => types.has(p.productTypeId) && matchesFilters(p.specs, others, known));
+    const pool = products.filter((p) => subgroups.has(p.subgroupId) && matchesFilters(p.specs, others, known));
     const withValue = pool.filter((p) => hasValue(p.specs, key));
     if (!withValue.length) continue;
 

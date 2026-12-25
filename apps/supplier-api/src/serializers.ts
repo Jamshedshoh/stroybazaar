@@ -65,11 +65,11 @@ export function serializeProduct(
     name: text(product.name),
     price: num(product.price),
     unit: text(unitNameOf(product)),
-    productTypeId: product.productTypeId,
+    subgroupId: product.subgroupId,
     unitId: product.unitId,
     specs: specsOf(product.specs),
     incomplete: product.incomplete,
-    typeNote: product.typeNote,
+    classNote: product.classNote,
     catalogNotice: product.catalogNotice,
     image: product.imageUrl,
     media: product.media && {

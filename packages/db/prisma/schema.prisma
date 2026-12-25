@@ -151,7 +151,7 @@ model AuthSettings {
 /// Catalog switches admins set in admin-app. One row (id 1); a missing row means the defaults.
 model CatalogSettings {
   id                Int      @id @default(1)
-  /// Buyers see every department, category, group and type, empty ones with a count of 0. Off: branches with
+  /// Buyers see every category, group and subgroup, empty ones with a count of 0. Off: branches with
   /// nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way.
   showEmptyBranches Boolean  @default(true)
   updatedAt         DateTime @updatedAt
@@ -201,16 +201,14 @@ model Supplier {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The catalog: Department → Category → Group → Subgroup → Product Type, the labels (P1–P6) that
-// describe products of each type, and the units products are sold in. Loaded from
+// The catalog: Category → Group → Subgroup (a product sits in a subgroup), the labels (P1–P6) that
+// describe products of each subgroup, and the units products are sold in. Loaded from
 // packages/db/catalog by an add-only import, then owned by admins.
 
 enum CatalogLevel {
-  department
   category
   group
   subgroup
-  productType
 }
 
 enum LabelFamily {
@@ -244,9 +242,10 @@ enum LabelValueStatus {
 }
 
 model CatalogNode {
-  // The stable key, e.g. "portland-cement"; unique across the whole tree.
+  // The stable key, e.g. "cements"; unique across the whole tree.
   id          String        @id
   level       CatalogLevel
+  // null for categories, the top of the tree.
   parentId    String?
   parent      CatalogNode?  @relation("CatalogTree", fields: [parentId], references: [id])
   children    CatalogNode[] @relation("CatalogTree")
@@ -261,7 +260,8 @@ model CatalogNode {
   // A level that adds nothing: navigation and breadcrumbs skip it.
   passThrough Boolean       @default(false)
   showOnHome  Boolean       @default(false)
-  // The category's controlled "Other / not listed" product type.
+  // The category's catch-all subgroup ("Other / not listed"): a product there carries the supplier's
+  // classNote for the catalog team.
   fallback    Boolean       @default(false)
   // A shortcut: this node only points at a branch elsewhere in the tree.
   linkToId    String?
@@ -274,8 +274,8 @@ model CatalogNode {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  products   Product[]
-  typeLabels ProductTypeLabel[]
+  products       Product[]
+  subgroupLabels SubgroupLabel[]
 
   @@index([parentId])
   @@index([level])
@@ -295,8 +295,8 @@ model Label {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  values     LabelValue[]
-  typeLabels ProductTypeLabel[]
+  values         LabelValue[]
+  subgroupLabels SubgroupLabel[]
 }
 
 model LabelValue {
@@ -323,24 +323,25 @@ model LabelValue {
 }
 
 /**
- * Which labels a product type uses, and how.
+ * Which labels a subgroup's products use, and how: the merge of the labels its category, group and
+ * the subgroup itself name in the catalog files.
  */
-model ProductTypeLabel {
-  productTypeId  String
-  productType    CatalogNode      @relation(fields: [productTypeId], references: [id], onDelete: Cascade)
+model SubgroupLabel {
+  subgroupId     String
+  subgroup       CatalogNode      @relation(fields: [subgroupId], references: [id], onDelete: Cascade)
   labelId        String
   label          Label            @relation(fields: [labelId], references: [id], onDelete: Cascade)
   requirement    LabelRequirement @default(optional)
-  // A conditional label is required when another label of the type has this value.
+  // A conditional label is required when another label of the subgroup has this value.
   conditionLabel String?
   conditionValue String?
-  // The label's value keys this type offers; empty means all of them.
+  // The label's value keys this subgroup offers; empty means all of them.
   values         String[]
   filter         Boolean          @default(false)
   shownOnPage    Boolean          @default(true)
   sortOrder      Int              @default(0)
 
-  @@id([productTypeId, labelId])
+  @@id([subgroupId, labelId])
   @@index([labelId])
 }
 
@@ -362,19 +363,19 @@ model SellUnit {
 model Product {
   id               String       @id @default(cuid())
   // The flat category the product had before the catalog (e.g. "cement"). The catalog import uses
-  // it to give the product a type; kept for reference.
+  // it to give the product a subgroup; kept for reference.
   legacyCategoryId String?
-  productTypeId    String?
-  productType      CatalogNode? @relation(fields: [productTypeId], references: [id])
+  subgroupId       String?
+  subgroup         CatalogNode? @relation(fields: [subgroupId], references: [id])
   unitId           String?
   sellUnit         SellUnit?    @relation(fields: [unitId], references: [id])
   // The product's label values, keyed by label id: a value key, a list of value keys, a number in
   // the label's unit, a boolean or a short text.
   specs            Json         @default("{}")
-  // A required label is empty. Stored; recomputed whenever the product or its type's labels change.
+  // A required label is empty. Stored; recomputed whenever the product or its subgroup's labels change.
   incomplete       Boolean      @default(false)
-  // What the supplier wrote when choosing a category's fallback type.
-  typeNote         String?
+  // What the product is, as the supplier wrote it when choosing a category's catch-all subgroup.
+  classNote        String?
   // Why an admin changed this product's classification (e.g. a rejected suggestion).
   catalogNotice    String?
   supplierId       String
@@ -398,7 +399,7 @@ model Product {
   rfqItems       RfqItem[]
   orderLines     OrderLine[]
 
-  @@index([productTypeId])
+  @@index([subgroupId])
   @@index([unitId])
   @@index([supplierId])
   @@index([mediaId])

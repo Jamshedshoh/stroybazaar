@@ -1,5 +1,12 @@
 review: [tj]
 labels:
+  - key: cement-type
+    family: P1
+    type: single
+    n: [Cement type, Вид цемента, Навъи семент]
+    values:
+      - { key: portland, n: [Portland cement, Портландцемент, Сементи портланд] }
+      - { key: white, n: [White cement, Белый цемент, Сементи сафед] }
   - key: grade
     family: P1
     type: single

@@ -10,7 +10,7 @@ import {
   nextActive,
   notFound,
   specsOf,
-  typeIdsOf,
+  subgroupIdsOf,
   z,
   type ApiRouter,
   type AuthUser,
@@ -26,7 +26,7 @@ export const CatalogSearch = z
   .min(1)
   .max(100)
   .optional()
-  .openapi({ description: "Case-insensitive search across names, attributes, product type names and spec value names." });
+  .openapi({ description: "Case-insensitive search across names, attributes, subgroup names and spec value names." });
 
 export const CatalogFilters = z
   .string()
@@ -72,7 +72,7 @@ export function registerCatalogRoutes(api: ApiRouter) {
       const where = await catalogProductWhere(rest);
       if (!where) return [];
       const products = await prisma.product.findMany({ where, include: productInclude, orderBy: { createdAt: "desc" } });
-      const { selection, labels } = await cleanFilters(filters, typeIdsOf(products));
+      const { selection, labels } = await cleanFilters(filters, subgroupIdsOf(products));
       const matched = products.filter((p) => matchesFilters(specsOf(p.specs), selection, labels));
       return (await forDisplay(matched)).map(serializeProduct);
     },
@@ -128,10 +128,10 @@ export function registerCatalogRoutes(api: ApiRouter) {
     response: { status: 201, description: "Created; unlisted when required specs are missing.", schema: S.SupplierProduct },
     errors: [403, 422],
     handler: async ({ user, body }) => {
-      const { supplierId: chosen, wholesaleTiers, image, active, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
+      const { supplierId: chosen, wholesaleTiers, image, active, subgroupId, unitId, specs, suggestions, classNote, ...data } = body;
       const supplierId = requireSupplierId(user, chosen);
       const product = await prisma.$transaction(async (tx) => {
-        const { missing: _missing, ...catalog } = await catalogFieldsForCreate({ productTypeId, unitId, specs, suggestions, typeNote }, supplierId, tx);
+        const { missing: _missing, ...catalog } = await catalogFieldsForCreate({ subgroupId, unitId, specs, suggestions, classNote }, supplierId, tx);
         return tx.product.create({
           data: {
             ...data,
@@ -161,9 +161,9 @@ export function registerCatalogRoutes(api: ApiRouter) {
     errors: [403, 404, 422],
     handler: async ({ user, params, body }) => {
       const stored = await ownedProduct(user, params.productId);
-      const { wholesaleTiers, image, active, productTypeId, unitId, specs, suggestions, typeNote, ...data } = body;
+      const { wholesaleTiers, image, active, subgroupId, unitId, specs, suggestions, classNote, ...data } = body;
       const product = await prisma.$transaction(async (tx) => {
-        const catalog = await catalogFieldsForUpdate({ productTypeId, unitId, specs, suggestions, typeNote }, stored, stored.supplierId, tx);
+        const catalog = await catalogFieldsForUpdate({ subgroupId, unitId, specs, suggestions, classNote }, stored, stored.supplierId, tx);
         const { missing, ...fields } = catalog ?? { missing: undefined };
         const nowActive = nextActive(active, stored.active, active && !stored.active ? (missing ?? (await missingFor(stored))) : []);
         return tx.product.update({
@@ -188,7 +188,7 @@ function serializeOwnProduct(product: Parameters<typeof serializeProduct>[0]) {
     ...serializeProduct(product),
     active: product.active,
     incomplete: product.incomplete,
-    typeNote: product.typeNote,
+    classNote: product.classNote,
     catalogNotice: product.catalogNotice,
   };
 }
