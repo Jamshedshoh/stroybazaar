@@ -242,6 +242,8 @@ groups:
           - { label: diameter }
       - { shortcut: wrenches-pliers, key: plumbing-wrenches, n: [Pipe wrenches & keys, Трубные и разводные ключи, Калидҳои қубур ва танзимшаванда] }
 
+  - { shortcut: pressure-gauges, key: plumbing-gauges, n: [Pressure gauges & thermometers, Манометры и термометры, Манометрҳо ва ҳароратсанҷҳо], batch: 3 }
+
   - key: plumbing-other
     n: [Other plumbing, Другая сантехника, Дигар сантехника]
     icon: package

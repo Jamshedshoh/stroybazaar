@@ -2035,6 +2035,242 @@ labels:
       - { key: ball-knob, n: [Ball knob, Шаровая рукоятка, Дастаки соқмагӣ] }
       - { key: handwheel, n: [Handwheel, Маховик, Маховик] }
       - { key: machine-pull, n: [Machine pull handle, Скобовая ручка, Дастаки скобагӣ] }
+  - key: contactor-kind
+    family: P1
+    type: single
+    n: [Kind of device, Вид аппарата, Навъи дастгоҳ]
+    values:
+      - { key: contactor, n: [Contactor, Контактор, Контактор] }
+      - { key: magnetic-starter, n: [Magnetic starter, Магнитный пускатель, Оғозкунаки магнитӣ] }
+      - { key: motor-breaker, n: [Motor protection breaker, Автомат защиты двигателя, Автомати муҳофизати муҳаррик] }
+      - { key: thermal-relay, n: [Thermal overload relay, Тепловое реле, Релеи гармӣ] }
+  - key: drive-kind
+    family: P1
+    type: single
+    n: [Drive or soft starter, Преобразователь или УПП, Табдилдиҳанда ё оғозкунак]
+    values:
+      - { key: vfd, n: [Variable frequency drive, Частотный преобразователь, Табдилдиҳандаи басомад] }
+      - { key: soft-starter, n: [Soft starter, Устройство плавного пуска, Оғозкунаки нарм] }
+  - key: relay-kind
+    family: P1
+    type: single
+    n: [Kind of relay, Вид реле, Навъи реле]
+    values:
+      - { key: control-relay, n: [Control relay, Промежуточное реле, Релеи мобайнӣ] }
+      - { key: time-relay, n: [Time relay & timer, Реле времени и таймер, Релеи вақт ва таймер] }
+      - { key: voltage-relay, n: [Voltage monitoring relay, Реле напряжения, Релеи шиддат] }
+      - { key: phase-relay, n: [Phase monitoring relay, Реле контроля фаз, Релеи назорати фаза] }
+      - { key: solid-state-relay, n: [Solid state relay, Твердотельное реле, Релеи сахтҷисм] }
+  - key: control-device-kind
+    family: P1
+    type: single
+    n: [Kind of device, Вид устройства, Навъи дастгоҳ]
+    values:
+      - { key: push-button, n: [Push button, Кнопка, Тугма] }
+      - { key: emergency-stop, n: [Emergency stop, Аварийная кнопка (грибок), Тугмаи садамавӣ] }
+      - { key: pilot-light, n: [Pilot light, Сигнальная лампа, Лампаи сигналӣ] }
+      - { key: selector-switch, n: [Selector switch, Переключатель, Гузаронак] }
+      - { key: limit-switch, n: [Limit switch, Концевой выключатель, Хомӯшкунаки охирин] }
+      - { key: control-station, n: [Control station (enclosure), Кнопочный пост, Пости тугмадор] }
+  - key: sensor-kind
+    family: P1
+    type: single
+    n: [Kind of sensor, Вид датчика, Навъи датчик]
+    values:
+      - { key: inductive-sensor, n: [Inductive, Индуктивный, Индуктивӣ] }
+      - { key: capacitive-sensor, n: [Capacitive, Ёмкостный, Ғунҷоишӣ] }
+      - { key: photoelectric-sensor, n: [Photoelectric, Оптический, Оптикӣ] }
+      - { key: magnetic-sensor, n: [Magnetic (reed), Герконовый, Герконӣ] }
+  - key: transformer-kind
+    family: P1
+    type: single
+    n: [Kind of transformer, Вид трансформатора, Навъи трансформатор]
+    values:
+      - { key: control-transformer, n: [Control & step-down transformer, Понижающий трансформатор, Трансформатори пасткунанда] }
+      - { key: current-transformer, n: [Current transformer, Трансформатор тока, Трансформатори ҷараён] }
+      - { key: autotransformer, n: [Autotransformer (variac), Автотрансформатор (ЛАТР), Автотрансформатор (ЛАТР)] }
+  - key: industrial-plug-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: power-plug, n: [Plug, Вилка, Васлак] }
+      - { key: power-socket, n: [Wall socket, Розетка, Розетка] }
+      - { key: inline-socket, n: [Inline socket, Переносная розетка, Розеткаи сайёр] }
+      - { key: socket-box, n: [Socket distribution box, Щиток с розетками, Щити розеткадор] }
+  - key: process-valve-kind
+    family: P1
+    type: single
+    n: [Kind of valve, Вид арматуры, Навъи арматура]
+    values:
+      - { key: flanged-ball-valve, n: [Ball valve, Шаровой кран, Крани соқмагӣ] }
+      - { key: butterfly-valve, n: [Butterfly valve, Дисковый затвор, Затвори дискӣ] }
+      - { key: process-gate-valve, n: [Gate valve, Задвижка, Задвижка] }
+      - { key: globe-valve, n: [Globe valve, Вентиль, Вентил] }
+      - { key: process-check-valve, n: [Check valve, Обратный клапан, Клапани баргашт] }
+      - { key: safety-valve, n: [Safety relief valve, Предохранительный клапан, Клапани эҳтиётӣ] }
+  - key: actuated-valve-kind
+    family: P1
+    type: single
+    n: [Kind of valve, Вид клапана, Навъи клапан]
+    values:
+      - { key: solenoid-valve, n: [Solenoid valve, Электромагнитный клапан, Клапани электромагнитӣ] }
+      - { key: motorised-valve, n: [Motorised valve, Кран с электроприводом, Крани барқгардон] }
+      - { key: pneumatic-valve, n: [Pneumatic actuated valve, Кран с пневмоприводом, Крани пневматикӣ] }
+  - key: process-pump-kind
+    family: P1
+    type: single
+    n: [Kind of pump, Вид насоса, Навъи насос]
+    values:
+      - { key: centrifugal-pump, n: [Centrifugal pump, Центробежный насос, Насоси марказгурез] }
+      - { key: diaphragm-pump, n: [Diaphragm pump, Мембранный насос, Насоси мембранӣ] }
+      - { key: gear-pump, n: [Gear pump, Шестерённый насос, Насоси шестернадор] }
+      - { key: dosing-pump, n: [Dosing pump, Дозирующий насос, Насоси меъёрӣ] }
+      - { key: fuel-pump, n: [Fuel transfer pump, Насос для перекачки топлива, Насоси интиқоли сӯзишворӣ] }
+      - { key: sludge-pump, n: [Sludge & slurry pump, Фекальный и шламовый насос, Насоси лойобкашак] }
+  - key: flow-meter-kind
+    family: P1
+    type: single
+    n: [Kind of meter, Вид прибора, Навъи асбоб]
+    values:
+      - { key: water-meter, n: [Water meter, Счётчик воды, Ҳисобкунаки об] }
+      - { key: flow-meter, n: [Flow meter, Расходомер, Ҷараёнсанҷ] }
+      - { key: flow-switch, n: [Flow switch, Реле протока, Релеи ҷараён] }
+  - key: level-sensor-kind
+    family: P1
+    type: single
+    n: [Kind of device, Вид устройства, Навъи дастгоҳ]
+    values:
+      - { key: float-switch, n: [Float switch, Поплавковый выключатель, Хомӯшкунаки шинокӣ] }
+      - { key: level-sensor, n: [Level sensor, Датчик уровня, Датчики сатҳ] }
+      - { key: level-relay, n: [Level control relay, Реле контроля уровня, Релеи назорати сатҳ] }
+  - key: gauge-kind
+    family: P1
+    type: single
+    n: [Kind of gauge, Вид манометра, Навъи манометр]
+    values:
+      - { key: pressure-gauge, n: [Pressure gauge, Манометр, Манометр] }
+      - { key: vacuum-gauge, n: [Vacuum & compound gauge, Вакуумметр и мановакуумметр, Вакуумметр] }
+      - { key: thermo-manometer, n: [Thermo-manometer, Термоманометр, Термоманометр] }
+      - { key: refrigerant-gauge, n: [Refrigerant manifold gauge, Манометрический коллектор, Коллектори манометрӣ] }
+  - key: regulator-kind
+    family: P1
+    type: single
+    n: [Kind of regulator, Вид редуктора, Навъи редуктор]
+    values:
+      - { key: gas-regulator, n: [Gas cylinder regulator, Газовый баллонный редуктор, Редуктори баллони газ] }
+      - { key: air-regulator, n: [Air pressure regulator, Регулятор давления воздуха, Танзимкунаки фишори ҳаво] }
+      - { key: filter-regulator, n: [Filter-regulator-lubricator, Блок подготовки воздуха, Блоки омодасозии ҳаво] }
+  - key: temperature-device-kind
+    family: P1
+    type: single
+    n: [Kind of device, Вид устройства, Навъи дастгоҳ]
+    values:
+      - { key: thermocouple, n: [Thermocouple, Термопара, Термопара] }
+      - { key: rtd-sensor, n: [Resistance sensor (Pt100), Термосопротивление (Pt100), Термомуқовимат (Pt100)] }
+      - { key: temperature-controller, n: [Temperature controller, Терморегулятор (контроллер), Терморегулятор (контроллер)] }
+      - { key: capillary-thermostat, n: [Capillary thermostat, Капиллярный термостат, Термостати капиллярӣ] }
+  - key: bearing-kind
+    family: P1
+    type: single
+    n: [Kind of bearing, Вид подшипника, Навъи подшипник]
+    values:
+      - { key: ball-bearing, n: [Ball bearing, Шариковый, Соқмагӣ] }
+      - { key: roller-bearing, n: [Cylindrical roller bearing, Роликовый, Ғалтакӣ] }
+      - { key: tapered-bearing, n: [Tapered roller bearing, Конический, Конусӣ] }
+      - { key: needle-bearing, n: [Needle bearing, Игольчатый, Сӯзанӣ] }
+      - { key: thrust-bearing, n: [Thrust bearing, Упорный, Такягоҳӣ] }
+      - { key: self-aligning-bearing, n: [Self-aligning bearing, Сферический, Сферикӣ] }
+  - key: belt-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: v-belt, n: [V-belt, Клиновой ремень, Тасмаи понагӣ] }
+      - { key: poly-v-belt, n: [Poly-V belt, Поликлиновой ремень, Тасмаи бисёрпонагӣ] }
+      - { key: timing-belt, n: [Timing belt, Зубчатый ремень, Тасмаи дандонадор] }
+      - { key: pulley, n: [Pulley, Шкив, Шкив] }
+  - key: chain-drive-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: roller-chain, n: [Roller chain, Приводная роликовая цепь, Занҷири ғалтакдор] }
+      - { key: sprocket, n: [Sprocket, Звёздочка, Ситорача] }
+      - { key: chain-link, n: [Connecting link, Соединительное звено, Ҳалқаи пайвасткунанда] }
+  - key: motor-kind
+    family: P1
+    type: single
+    n: [Kind of motor, Вид двигателя, Навъи муҳаррик]
+    values:
+      - { key: three-phase-motor, n: [Three-phase induction motor, Асинхронный трёхфазный, Асинхронии сефазагӣ] }
+      - { key: single-phase-motor, n: [Single-phase motor, Однофазный, Якфазагӣ] }
+      - { key: brake-motor, n: [Brake motor, С тормозом, Бо тормоз] }
+      - { key: dc-motor, n: [DC motor, Постоянного тока, Ҷараёни доимӣ] }
+  - key: gearbox-kind
+    family: P1
+    type: single
+    n: [Kind of gearbox, Вид редуктора, Навъи редуктор]
+    values:
+      - { key: worm-gearbox, n: [Worm gearbox, Червячный редуктор, Редуктори кирмакӣ] }
+      - { key: helical-gearbox, n: [Helical gearbox, Цилиндрический редуктор, Редуктори силиндрӣ] }
+      - { key: planetary-gearbox, n: [Planetary gearbox, Планетарный редуктор, Редуктори планетарӣ] }
+      - { key: geared-motor, n: [Geared motor, Мотор-редуктор, Мотор-редуктор] }
+  - key: coupling-kind
+    family: P1
+    type: single
+    n: [Kind of coupling, Вид муфты, Навъи муфта]
+    values:
+      - { key: jaw-coupling, n: [Jaw coupling, Кулачковая муфта, Муфтаи кулачокдор] }
+      - { key: pin-coupling, n: [Pin & bush coupling, Втулочно-пальцевая муфта (МУВП), Муфтаи втулкаю ангуштӣ (МУВП)] }
+      - { key: gear-coupling, n: [Gear coupling, Зубчатая муфта, Муфтаи дандонадор] }
+      - { key: rigid-coupling, n: [Rigid coupling, Жёсткая муфта, Муфтаи сахт] }
+  - key: unit-heater-kind
+    family: P1
+    type: single
+    n: [Kind of unit, Вид оборудования, Навъи таҷҳизот]
+    values:
+      - { key: water-unit-heater, n: [Water unit heater, Водяной тепловентилятор (калорифер), Калорифери обӣ] }
+      - { key: gas-radiant-heater, n: [Gas radiant heater, Газовый инфракрасный обогреватель, Гармкунаки инфрасурхи газӣ] }
+      - { key: air-curtain, n: [Air curtain, Тепловая завеса, Пардаи гармӣ] }
+  - key: industrial-fan-kind
+    family: P1
+    type: single
+    n: [Kind of fan, Вид вентилятора, Навъи вентилятор]
+    values:
+      - { key: axial-fan, n: [Axial fan, Осевой вентилятор, Вентилятори меҳварӣ] }
+      - { key: centrifugal-fan, n: [Centrifugal fan, Радиальный вентилятор (улитка), Вентилятори радиалӣ] }
+      - { key: blower, n: [Blower, Воздуходувка, Ҳавокашак] }
+      - { key: ex-proof-fan, n: [Explosion-proof fan, Взрывозащищённый вентилятор, Вентилятори зидди таркиш] }
+  - key: refrigerant-kind
+    family: P1
+    type: single
+    n: [Refrigerant, Хладагент, Хладагент]
+    values:
+      - { key: r410a, n: [R410A, R410A, R410A] }
+      - { key: r32, n: [R32, R32, R32] }
+      - { key: r22, n: [R22, R22, R22] }
+      - { key: r134a, n: [R134a, R134a, R134a] }
+      - { key: r404a, n: [R404A, R404A, R404A] }
+      - { key: r600a, n: [R600a, R600a, R600a] }
+  - key: hvac-part-kind
+    family: P1
+    type: single
+    n: [Kind of part, Вид запчасти, Навъи қисм]
+    values:
+      - { key: refrigeration-compressor, n: [Compressor, Компрессор, Компрессор] }
+      - { key: run-capacitor, n: [Run capacitor, Пусковой конденсатор, Конденсатори оғоз] }
+      - { key: fan-motor, n: [Fan motor, Двигатель вентилятора, Муҳаррики вентилятор] }
+      - { key: expansion-valve, n: [Expansion valve, Терморегулирующий вентиль (ТРВ), Вентили терморегулирӣ (ТРВ)] }
+      - { key: filter-drier, n: [Filter drier, Фильтр-осушитель, Филтр-хушккунак] }
+  - key: emergency-light-kind
+    family: P1
+    type: single
+    n: [Kind of light, Вид светильника, Навъи чароғ]
+    values:
+      - { key: exit-sign, n: [Exit sign, Указатель выхода, Нишондиҳандаи баромад] }
+      - { key: emergency-luminaire, n: [Emergency luminaire, Аварийный светильник, Чароғи садамавӣ] }
+      - { key: emergency-module, n: [Emergency module, Блок аварийного питания, Блоки барқи садамавӣ] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -3078,6 +3314,82 @@ labels:
       - { key: 400n, n: [400 N, 400 Н, 400 Н] }
       - { key: 500n, n: [500 N, 500 Н, 500 Н] }
       - { key: 800n, n: [800 N, 800 Н, 800 Н] }
+  - key: bearing-seal
+    family: P5
+    type: single
+    n: [Shields & seals, Защита, Муҳофизат]
+    values:
+      - { key: open, n: [Open, Открытый, Кушода] }
+      - { key: zz, n: [ZZ (metal shields), ZZ (металлические шайбы), ZZ (шайбаҳои металлӣ)] }
+      - { key: 2rs, n: [2RS (rubber seals), 2RS (резиновые уплотнения), 2RS (зичкунакҳои резинӣ)] }
+  - key: belt-profile
+    family: P5
+    type: single
+    n: [Belt profile, Профиль ремня, Профили тасма]
+    values:
+      - { key: z, n: [Z (O), Z (O), Z (O)] }
+      - { key: a, n: [A, A, A] }
+      - { key: b, n: [B, B, B] }
+      - { key: c, n: [C, C, C] }
+      - { key: spz, n: [SPZ, SPZ, SPZ] }
+      - { key: spa, n: [SPA, SPA, SPA] }
+      - { key: spb, n: [SPB, SPB, SPB] }
+      - { key: pj, n: [PJ (poly-V), PJ (poly-V), PJ (poly-V)] }
+      - { key: pk, n: [PK (poly-V), PK (poly-V), PK (poly-V)] }
+  - key: chain-pitch
+    family: P5
+    type: single
+    n: [Chain pitch, Шаг цепи, Қадами занҷир]
+    values:
+      - { key: 06b, n: [06B (9.525 mm), 06B (9.525 mm), 06B (9.525 mm)] }
+      - { key: 08b, n: [08B (12.7 mm), 08B (12.7 mm), 08B (12.7 mm)] }
+      - { key: 10b, n: [10B (15.875 mm), 10B (15.875 mm), 10B (15.875 mm)] }
+      - { key: 12b, n: [12B (19.05 mm), 12B (19.05 mm), 12B (19.05 mm)] }
+      - { key: 16b, n: [16B (25.4 mm), 16B (25.4 mm), 16B (25.4 mm)] }
+  - key: gear-ratio
+    family: P5
+    type: single
+    n: [Ratio, Передаточное число, Таносуби интиқол]
+    values:
+      - { key: ratio-10, n: [1:10, 1:10, 1:10] }
+      - { key: ratio-20, n: [1:20, 1:20, 1:20] }
+      - { key: ratio-30, n: [1:30, 1:30, 1:30] }
+      - { key: ratio-40, n: [1:40, 1:40, 1:40] }
+      - { key: ratio-50, n: [1:50, 1:50, 1:50] }
+      - { key: ratio-60, n: [1:60, 1:60, 1:60] }
+      - { key: ratio-80, n: [1:80, 1:80, 1:80] }
+      - { key: ratio-100, n: [1:100, 1:100, 1:100] }
+  - key: motor-mounting
+    family: P5
+    type: single
+    n: [Mounting, Исполнение, Тарзи насб]
+    values:
+      - { key: foot, n: [Foot (IM1081), На лапах (IM1081), Бо пояҳо (IM1081)] }
+      - { key: flange, n: [Flange (IM3081), Фланцевое (IM3081), Фланесӣ (IM3081)] }
+      - { key: foot-flange, n: [Foot and flange (IM2081), Лапы и фланец (IM2081), Пояҳо ва фланес (IM2081)] }
+  - key: scale-range
+    family: P5
+    type: single
+    n: [Scale, Шкала, Шкала]
+    values:
+      - { key: 0-1, n: [0–1 bar, 0–1 бар, 0–1 бар] }
+      - { key: 0-4, n: [0–4 bar, 0–4 бар, 0–4 бар] }
+      - { key: 0-6, n: [0–6 bar, 0–6 бар, 0–6 бар] }
+      - { key: 0-10, n: [0–10 bar, 0–10 бар, 0–10 бар] }
+      - { key: 0-16, n: [0–16 bar, 0–16 бар, 0–16 бар] }
+      - { key: 0-25, n: [0–25 bar, 0–25 бар, 0–25 бар] }
+  - key: valve-state
+    family: P5
+    type: single
+    n: [At rest, Нормальное положение, Ҳолати муқаррарӣ]
+    values:
+      - { key: normally-closed, n: [Normally closed (NC), Нормально закрытый (НЗ), Муқаррарӣ пӯшида (NC)] }
+      - { key: normally-open, n: [Normally open (NO), Нормально открытый (НО), Муқаррарӣ кушода (NO)] }
+  - key: backup-time
+    family: P5
+    type: number
+    unit: h
+    n: [Backup time, Время автономной работы, Вақти кори мустақил]
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard

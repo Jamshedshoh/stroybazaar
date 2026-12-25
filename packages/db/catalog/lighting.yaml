@@ -146,6 +146,32 @@ groups:
           - { label: power }
           - { label: voltage }
 
+  - key: industrial-lighting
+    n: [Industrial lighting, Промышленное освещение, Равшанидиҳии саноатӣ]
+    icon: factory
+    batch: 3
+    subgroups:
+      - key: high-bay-lights
+        n: [High-bay lights, Светильники для высоких пролётов, Чароғҳои ошёнаҳои баланд]
+        labels:
+          - { label: power, req: required, filter: true }
+          - { label: luminous-flux, req: recommended, filter: true }
+          - { label: color-temperature, filter: true }
+          - { label: ip-rating, filter: true, values: [ip54, ip65, ip66] }
+      - key: explosion-proof-lights
+        n: [Explosion-proof lights, Взрывозащищённые светильники, Чароғҳои зидди таркиш]
+        labels:
+          - { label: power, req: required, filter: true }
+          - { label: ip-rating, req: recommended, filter: true, values: [ip65, ip66, ip67] }
+          - { label: luminous-flux }
+      - key: emergency-lights
+        n: [Emergency & exit lights, Аварийные светильники и указатели выхода, Чароғҳои садамавӣ ва нишондиҳандаҳои баромад]
+        labels:
+          - { label: emergency-light-kind, req: recommended, filter: true }
+          - { label: backup-time, req: recommended, filter: true }
+          - { label: power }
+          - { label: ip-rating, filter: true, values: [ip20, ip44, ip65] }
+
   - key: lighting-other
     n: [Other lighting, Другое освещение, Дигар равшанидиҳӣ]
     icon: package

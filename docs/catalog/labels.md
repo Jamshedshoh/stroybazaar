@@ -229,6 +229,32 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of latch | `latch-kind` | single choice | — | Toggle latch, Cam lock, Spring plunger & index pin, Magnetic catch | no | 0 | 0 |  |
 | Kind of magnet | `magnet-kind` | single choice | — | Neodymium magnet, Ferrite magnet, Magnetic base, Pot magnet with hook | no | 0 | 0 |  |
 | Kind of handle | `machine-handle-kind` | single choice | — | Star knob, Ball knob, Handwheel, Machine pull handle | no | 0 | 0 |  |
+| Kind of device | `contactor-kind` | single choice | — | Contactor, Magnetic starter, Motor protection breaker, Thermal overload relay | no | 0 | 0 |  |
+| Drive or soft starter | `drive-kind` | single choice | — | Variable frequency drive, Soft starter | no | 0 | 0 |  |
+| Kind of relay | `relay-kind` | single choice | — | Control relay, Time relay & timer, Voltage monitoring relay, Phase monitoring relay, Solid state relay | no | 0 | 0 |  |
+| Kind of device | `control-device-kind` | single choice | — | Push button, Emergency stop, Pilot light, Selector switch, Limit switch, Control station (enclosure) | no | 0 | 0 |  |
+| Kind of sensor | `sensor-kind` | single choice | — | Inductive, Capacitive, Photoelectric, Magnetic (reed) | no | 0 | 0 |  |
+| Kind of transformer | `transformer-kind` | single choice | — | Control & step-down transformer, Current transformer, Autotransformer (variac) | no | 0 | 0 |  |
+| Kind of item | `industrial-plug-kind` | single choice | — | Plug, Wall socket, Inline socket, Socket distribution box | no | 0 | 0 |  |
+| Kind of valve | `process-valve-kind` | single choice | — | Ball valve, Butterfly valve, Gate valve, Globe valve, Check valve, Safety relief valve | no | 0 | 0 |  |
+| Kind of valve | `actuated-valve-kind` | single choice | — | Solenoid valve, Motorised valve, Pneumatic actuated valve | no | 0 | 0 |  |
+| Kind of pump | `process-pump-kind` | single choice | — | Centrifugal pump, Diaphragm pump, Gear pump, Dosing pump, Fuel transfer pump, Sludge & slurry pump | no | 0 | 0 |  |
+| Kind of meter | `flow-meter-kind` | single choice | — | Water meter, Flow meter, Flow switch | no | 0 | 0 |  |
+| Kind of device | `level-sensor-kind` | single choice | — | Float switch, Level sensor, Level control relay | no | 0 | 0 |  |
+| Kind of gauge | `gauge-kind` | single choice | — | Pressure gauge, Vacuum & compound gauge, Thermo-manometer, Refrigerant manifold gauge | no | 0 | 0 |  |
+| Kind of regulator | `regulator-kind` | single choice | — | Gas cylinder regulator, Air pressure regulator, Filter-regulator-lubricator | no | 0 | 0 |  |
+| Kind of device | `temperature-device-kind` | single choice | — | Thermocouple, Resistance sensor (Pt100), Temperature controller, Capillary thermostat | no | 0 | 0 |  |
+| Kind of bearing | `bearing-kind` | single choice | — | Ball bearing, Cylindrical roller bearing, Tapered roller bearing, Needle bearing, Thrust bearing, Self-aligning bearing | no | 0 | 0 |  |
+| Kind of item | `belt-kind` | single choice | — | V-belt, Poly-V belt, Timing belt, Pulley | no | 0 | 0 |  |
+| Kind of item | `chain-drive-kind` | single choice | — | Roller chain, Sprocket, Connecting link | no | 0 | 0 |  |
+| Kind of motor | `motor-kind` | single choice | — | Three-phase induction motor, Single-phase motor, Brake motor, DC motor | no | 0 | 0 |  |
+| Kind of gearbox | `gearbox-kind` | single choice | — | Worm gearbox, Helical gearbox, Planetary gearbox, Geared motor | no | 0 | 0 |  |
+| Kind of coupling | `coupling-kind` | single choice | — | Jaw coupling, Pin & bush coupling, Gear coupling, Rigid coupling | no | 0 | 0 |  |
+| Kind of unit | `unit-heater-kind` | single choice | — | Water unit heater, Gas radiant heater, Air curtain | no | 0 | 0 |  |
+| Kind of fan | `industrial-fan-kind` | single choice | — | Axial fan, Centrifugal fan, Blower, Explosion-proof fan | no | 0 | 0 |  |
+| Refrigerant | `refrigerant-kind` | single choice | — | R410A, R32, R22, R134a, R404A, R600a | no | 0 | 0 |  |
+| Kind of part | `hvac-part-kind` | single choice | — | Compressor, Run capacitor, Fan motor, Expansion valve, Filter drier | no | 0 | 0 |  |
+| Kind of light | `emergency-light-kind` | single choice | — | Exit sign, Emergency luminaire, Emergency module | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
@@ -396,6 +422,14 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Thread | `metric-thread` | single choice | — | M3, M4, M5, M6, M8, M10, M12, M14, M16, M20, M24, M30 | no | 0 | 0 |  |
 | Inside diameter | `inside-diameter` | number | mm | — | no | 0 | 0 |  |
 | Force | `gas-spring-force` | single choice | — | 100 N, 150 N, 200 N, 300 N, 400 N, 500 N, 800 N | no | 0 | 0 |  |
+| Shields & seals | `bearing-seal` | single choice | — | Open, ZZ (metal shields), 2RS (rubber seals) | no | 0 | 0 |  |
+| Belt profile | `belt-profile` | single choice | — | Z (O), A, B, C, SPZ, SPA, SPB, PJ (poly-V), PK (poly-V) | no | 0 | 0 |  |
+| Chain pitch | `chain-pitch` | single choice | — | 06B (9.525 mm), 08B (12.7 mm), 10B (15.875 mm), 12B (19.05 mm), 16B (25.4 mm) | no | 0 | 0 |  |
+| Ratio | `gear-ratio` | single choice | — | 1:10, 1:20, 1:30, 1:40, 1:50, 1:60, 1:80, 1:100 | no | 0 | 0 |  |
+| Mounting | `motor-mounting` | single choice | — | Foot (IM1081), Flange (IM3081), Foot and flange (IM2081) | no | 0 | 0 |  |
+| Scale | `scale-range` | single choice | — | 0–1 bar, 0–4 bar, 0–6 bar, 0–10 bar, 0–16 bar, 0–25 bar | no | 0 | 0 |  |
+| At rest | `valve-state` | single choice | — | Normally closed (NC), Normally open (NO) | no | 0 | 0 |  |
+| Backup time | `backup-time` | number | h | — | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 

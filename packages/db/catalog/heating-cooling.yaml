@@ -175,6 +175,41 @@ groups:
           - { label: noise-level }
       - { shortcut: ceiling-fans, key: heating-ceiling-fans, n: [Ceiling fans, Потолочные вентиляторы, Вентиляторҳои шифтӣ] }
 
+  - key: industrial-heating-cooling
+    n: ["Industrial heating, fans & HVAC parts", Промышленный климат и запчасти, Иқлими саноатӣ ва қисмҳо]
+    icon: factory
+    batch: 3
+    subgroups:
+      - key: unit-heaters
+        n: [Unit heaters & air curtains, Калориферы и тепловые завесы, Калориферҳо ва пардаҳои гармӣ]
+        labels:
+          - { label: unit-heater-kind, req: recommended, filter: true }
+          - { label: heat-output, req: required, filter: true }
+          - { label: airflow, filter: true }
+          - { label: fuel-type, filter: true, values: [electricity, natural-gas, lpg] }
+          - { label: phase, filter: true }
+      - key: industrial-fans
+        n: [Industrial fans & blowers, Промышленные вентиляторы, Вентиляторҳои саноатӣ]
+        labels:
+          - { label: industrial-fan-kind, req: recommended, filter: true }
+          - { label: airflow, req: required, filter: true }
+          - { label: power, req: recommended, filter: true }
+          - { label: diameter, filter: true }
+          - { label: phase, filter: true }
+          - { label: noise-level }
+      - key: refrigerants
+        n: [Refrigerants, Хладагенты (фреон), Хладагентҳо (фреон)]
+        labels:
+          - { label: refrigerant-kind, req: recommended, filter: true }
+          - { label: package-weight, req: required, filter: true }
+      - key: hvac-parts
+        n: [HVAC & refrigeration parts, Запчасти для холодильной техники и кондиционеров, Қисмҳои эҳтиётии техникаи хунуккунӣ]
+        labels:
+          - { label: hvac-part-kind, req: recommended, filter: true }
+          - { label: power, filter: true }
+          - { label: voltage, filter: true }
+          - { label: model }
+
   - key: heating-cooling-other
     n: [Other heating & cooling, Другое отопление и климат, Дигар гармидиҳӣ ва иқлим]
     icon: package

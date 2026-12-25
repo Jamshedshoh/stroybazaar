@@ -1,7 +1,7 @@
 # Coverage and gaps
 
-Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 11 written and
-awaiting approval, 32 planned for a later batch (the gaps). Batches and placement are in changelog.md.
+Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 15 written and
+awaiting approval, 28 planned for a later batch (the gaps). Batches and placement are in changelog.md.
 A category in both source lists is counted once per list it appears in.
 
 ## A. Industrial & MRO Supplies
@@ -9,25 +9,25 @@ A category in both source lists is counted once per list it appears in.
 | Source category | Catalog id | Batch | Subgroups | Status |
 | --- | --- | --- | --- | --- |
 | Abrading & Polishing | — | planned, batch 3 | 0 | planned |
-| Electrical Power & Control | — | planned, batch 3 | 0 | planned |
+| Electrical Power & Control | `electrical-power-control` | 3 | 8 | written, awaiting approval |
 | Fabricating | — | planned, batch 3 | 0 | planned |
 | Facility & Grounds | — | planned, batch 4 | 0 | planned |
 | Fastening & Joining | `fastening-joining` | 3 | 11 | written, awaiting approval |
 | Filtering | — | planned, batch 4 | 0 | planned |
-| Flow & Level Control | — | planned, batch 3 | 0 | planned |
+| Flow & Level Control | `flow-level-control` | 3 | 6 | written, awaiting approval |
 | Furniture & Storage | — | planned, batch 4 | 0 | planned |
 | Hand Tools | `tools` | 1 (merge); planned, batch 3 (industrial groups) | 24 | in the catalog |
 | Hardware | — | 3 (industrial groups) | 0 | planned |
-| Heating & Cooling | — | planned, batch 3 (industrial groups) | 0 | planned |
-| Lighting | — | planned, batch 3 (industrial groups) | 0 | planned |
+| Heating & Cooling | — | 3 (industrial groups) | 0 | planned |
+| Lighting | — | 3 (industrial groups) | 0 | planned |
 | Lubricating | `lubricating` | 3 | 5 | written, awaiting approval |
 | Material Handling | — | planned, batch 4 | 0 | planned |
 | Measuring & Inspecting | — | planned, batch 3 | 0 | planned |
 | Office Supplies & Signs | — | planned, batch 4 | 0 | planned |
 | Pipe, Tubing, Hose & Fittings | `pipe-tubing-hose` | 3 | 5 | written, awaiting approval |
 | Plumbing & Janitorial | `plumbing` | 1 (plumbing); planned, batch 5 (janitorial, with Cleaning) | 22 | in the catalog |
-| Power Transmission | — | planned, batch 3 | 0 | planned |
-| Pressure & Temperature Control | — | planned, batch 3 | 0 | planned |
+| Power Transmission | `power-transmission` | 3 | 8 | written, awaiting approval |
+| Pressure & Temperature Control | `pressure-temperature-control` | 3 | 6 | written, awaiting approval |
 | Pulling & Lifting | — | planned, batch 4 | 0 | planned |
 | Raw Materials | `raw-materials` | 3 | 7 | written, awaiting approval |
 | Safety Supplies | — | planned, batch 4 | 0 | planned |
@@ -51,10 +51,10 @@ A category in both source lists is counted once per list it appears in.
 | Electrical | `electrical` | 1 | 20 | in the catalog |
 | Floors & Area Rugs | `floors` | 1 | 11 | in the catalog |
 | Hardware | `hardware` | 2 | 20 | written, awaiting approval |
-| Heating & Cooling | `heating-cooling` | 2 | 17 | written, awaiting approval |
+| Heating & Cooling | `heating-cooling` | 2 | 21 | written, awaiting approval |
 | Kitchen | `kitchen` | 2 | 6 | written, awaiting approval |
 | Lawn & Garden Centre | — | planned, batch 5 | 0 | planned |
-| Lighting & Ceiling Fans | `lighting` | 2 | 13 | written, awaiting approval |
+| Lighting & Ceiling Fans | `lighting` | 2 | 16 | written, awaiting approval |
 | Lumber & Composites | `timber` | 1 | 8 | in the catalog |
 | Outdoor Living & Patio | — | planned, batch 5 | 0 | planned |
 | Outdoor Power Equipment | — | planned, batch 5 | 0 | planned |

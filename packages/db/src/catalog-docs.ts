@@ -41,7 +41,7 @@ const EXAMPLES: { name: string; subgroup?: string; note?: string; planned?: { ba
   { name: "Work gloves", planned: { batch: 4, category: "Safety Supplies" } },
   { name: "Ladders", subgroup: "wheelbarrows-ladders" },
   { name: "Pumps", subgroup: "pumps" },
-  { name: "Industrial bearings", planned: { batch: 3, category: "Power Transmission" } },
+  { name: "Industrial bearings", subgroup: "bearings-all", planned: { batch: 3, category: "Power Transmission" } },
 ];
 
 const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\n/g, " ");

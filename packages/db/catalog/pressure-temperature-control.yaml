@@ -1,0 +1,66 @@
+# Pressure & Temperature Control (batch 3). Gauges and thermometers, regulators, pressure switches, temperature sensors
+# and controllers. Room thermostats are Heating & Cooling's (a shortcut).
+batch: 3
+review: [tj]
+category: { key: pressure-temperature-control, n: [Pressure & Temperature Control, Контроль давления и температуры, Назорати фишор ва ҳарорат], icon: thermometer }
+groups:
+  - key: gauges
+    n: [Gauges & thermometers, Манометры и термометры, Манометрҳо ва ҳароратсанҷҳо]
+    icon: gauge
+    subgroups:
+      - key: pressure-gauges
+        n: [Pressure gauges, Манометры, Манометрҳо]
+        labels:
+          - { label: gauge-kind, req: recommended, filter: true }
+          - { label: scale-range, req: recommended, filter: true }
+          - { label: diameter, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: fluid-compatibility, filter: true, values: [cold-water, hot-water, heating, gas, compressed-air] }
+      - key: dial-thermometers
+        n: [Dial & immersion thermometers, Технические термометры, Ҳароратсанҷҳои техникӣ]
+        labels:
+          - { label: max-temperature, req: recommended, filter: true }
+          - { label: diameter, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: length }
+
+  - key: regulators
+    n: [Pressure regulators, Редукторы и регуляторы давления, Редукторҳо ва танзимкунакҳои фишор]
+    icon: settings
+    subgroups:
+      - key: regulators-all
+        n: [Pressure regulators, Редукторы и регуляторы давления, Редукторҳо ва танзимкунакҳои фишор]
+        pass: true
+        labels:
+          - { label: regulator-kind, req: recommended, filter: true }
+          - { label: pressure-rating, req: recommended, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: fluid-compatibility, filter: true, values: [gas, compressed-air] }
+
+  - key: switches-controllers
+    n: ["Switches, sensors & controllers", "Реле, датчики и контроллеры", "Релеҳо, датчикҳо ва контроллерҳо"]
+    icon: thermometer
+    subgroups:
+      - key: pressure-switches
+        n: [Pressure switches, Реле давления, Релеҳои фишор]
+        labels:
+          - { label: pressure-rating, req: recommended, filter: true }
+          - { label: thread-size, filter: true }
+          - { label: current }
+          - { label: voltage }
+      - key: temperature-sensors
+        n: [Temperature sensors & controllers, Датчики и регуляторы температуры, Датчикҳо ва танзимкунакҳои ҳарорат]
+        labels:
+          - { label: temperature-device-kind, req: recommended, filter: true }
+          - { label: max-temperature, req: recommended, filter: true }
+          - { label: voltage, filter: true }
+          - { label: length }
+          - { label: thread-size }
+
+  - { shortcut: thermostats, key: industrial-room-thermostats, n: [Room thermostats, Комнатные термостаты, Термостатҳои ҳуҷра] }
+
+  - key: pressure-temperature-control-other
+    n: [Other pressure & temperature, Другие приборы давления и температуры, Дигар асбобҳои фишор ва ҳарорат]
+    icon: package
+    subgroups:
+      - { key: pressure-temperature-control-other-all, n: [Other pressure & temperature, Другие приборы давления и температуры, Дигар асбобҳои фишор ва ҳарорат], pass: true, fallback: true }
