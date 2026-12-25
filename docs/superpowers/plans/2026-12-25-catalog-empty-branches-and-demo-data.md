@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** An admin switch decides whether buyers see empty catalog branches (on by default), and local demo data fills all 7 catalog categories in both regions.
+**Goal:** An admin switch decides whether buyers see empty catalog branches (on by default); the catalog gains the owner's 18 missing Home Improvement categories (batches 2 and 5) and the missing subcategories of the live 7; demo data fills every category in both regions.
 
 **Architecture:** A one-row `CatalogSettings` table read by the single buyer visibility filter in `@stroybazaar/server` (`childrenOf`) and by `/catalog/home`; admin-api writes it, admin-app shows it beside the sign-in switches. Demo data is an idempotent `addDemoData(prisma)` in `@stroybazaar/db`, called by the seed's empty-database branch and by `pnpm db:demo`.
 
@@ -74,7 +74,37 @@
 - [ ] **Step 3: Run** `pnpm typecheck && pnpm test`, then `pnpm --filter @stroybazaar/app build && pnpm --filter @stroybazaar/admin-app build`. Expected: PASS.
 - [ ] **Step 4: Commit** `Catalog switch in admin-app; empty levels say there are no offers yet`.
 
-### Task 3: Demo data across the catalog
+### Task 3: Entries that join a live category in a later batch
+
+**Files:**
+- Modify: `packages/db/src/catalog-files.ts` (format comment, `GroupEntry`/`SubgroupEntry`/`TypeEntry`/`Shortcut`, `walk`, shortcut check), `packages/db/src/catalog-docs.ts` (show an entry's batch where it differs from its category's)
+- Test: `apps/api/test/catalog-files.test.ts` (or the file that tests `readCatalog` today), `apps/api/test/catalog-content.test.ts`
+
+**Interfaces:**
+- Produces: optional `batch: <n>` on any group, subgroup, type or shortcut entry; default its parent's; must be ≥ the parent's. An entry whose batch is not approved is left out with everything under it.
+- Produces: a shortcut whose target is left out because its batch is not approved fails with `shortcut "<key>" points at "<target>" in batch <n>, which is not approved`; a shortcut into a later batch than its own fails in every read.
+
+- [ ] **Step 1: Write the failing tests**: `holds back an entry from a later batch until that batch is approved` (fixture dir with a batch-1 category whose group has `batch: 2`: absent with `[1]`, present with `[1, 2]` and `"all"`); `refuses an entry whose batch is earlier than its parent's`; `refuses a shortcut into a later batch`; in catalog-content: `loads the approved batches on their own` (`readCatalog(dir)` with the manifest's list).
+- [ ] **Step 2: Run** them. Expected: FAIL (`batch` is an unknown key).
+- [ ] **Step 3: Implement**; document the field in the format comment and in `docs/development.md` (the product catalog section).
+- [ ] **Step 4: Run** the api tests. Expected: PASS.
+- [ ] **Step 5: Commit** `Catalog files: entries can join a live category in a later batch`.
+
+### Task 4: Batch 2 (six categories, and the additions to the live seven)
+
+**Files:** Create `packages/db/catalog/{bath,kitchen,doors-windows,hardware,heating-cooling,lighting}.yaml`; modify `labels.yaml`, `units.yaml` (only if a new selling unit is needed), the seven batch-1 files (entries with `batch: 2`), `CHANGELOG.md`; regenerate `docs/catalog` with `pnpm catalog:docs`.
+
+**Interfaces:** Consumes Task 3's entry `batch`. Content rules (enforced by `catalog-content.test.ts`): names in en, ru, tj with `review: [tj]`; icons from `CATALOG_ICONS`; number labels with a unit from `LABEL_UNITS`; exactly one fallback type per category (an `<category>-other` group, as in batch 1); every label and value used; every source name traced in the change log.
+
+- [ ] **Step 1:** Write the categories from the owner's list (spec, "Added during the build"), market-normal for Tajikistan as batch 1 is (GOST where a standard applies, Russian trade names); shared subcategories become shortcuts to batch-1 owners (Bath → Plumbing's fixtures; Kitchen → sinks, mixers, filters; Heating & Cooling → water heaters, pumps).
+- [ ] **Step 2: Run** `cd apps/api && npx vitest run test/catalog-content.test.ts test/catalog-docs.test.ts test/catalog-search.test.ts` after each category. Expected: PASS once the docs are regenerated.
+- [ ] **Step 3: Commit** in three parts: Bath, Kitchen, Doors & Windows; Hardware, Heating & Cooling, Lighting; the additions to the seven.
+
+### Task 5: Batch 5 (twelve categories)
+
+Same files, rules and checks as Task 4, for Appliances, Blinds & Window Coverings, Christmas, Cleaning, Décor & Furniture, Lawn & Garden, Outdoor Living & Patio, Outdoor Power Equipment, Sheds & Outdoor Structures, Storage & Organization, Smart Home, Snow & Ice Removal. Commit in three parts of four categories.
+
+### Task 6: Demo data across the catalog
 
 **Files:**
 - Create: `packages/db/src/demo-data.ts` (exported from `packages/db/src/index.ts`), `packages/db/prisma/demo.ts` (CLI)
@@ -82,13 +112,14 @@
 - Test: `apps/api/test/demo-data.test.ts`
 
 **Interfaces:**
-- Produces: `addDemoData(prisma: PrismaClient): Promise<{ suppliers: number; products: number }>` — adds each demo supplier (name, status `verified`, cities, location, phones, languages) with its products only when no supplier of that name exists; returns what it added.
-- Consumes: the real catalog's product types, units and labels (`packages/db/catalog`, see `docs/catalog/types/*.md` for each type's required labels).
+- Produces: `addDemoData(prisma: PrismaClient): Promise<{ suppliers: number; products: number; skipped: number }>` — adds each demo supplier (name, status `verified`, cities, location, phones, languages) when none of that name exists, and each of its products that it lacks; returns what it added and how many products wait for their batch.
+- Consumes: the real catalog's product types, units and labels, all batches (`packages/db/catalog`, see `docs/catalog/types/*.md` for each type's required labels).
+- Idempotent per product (a supplier's product of the same name is not added twice), and a product whose type is not imported is skipped and counted, so a later run adds it once its batch is approved.
 
 - [ ] **Step 1: Write the failing test** `apps/api/test/demo-data.test.ts` (beforeAll: `resetDatabase()`, `importCatalog(prisma, { dir: <real catalog> })`):
-  - `adds demo products with complete, valid specs in every category, in both regions` — after `addDemoData(prisma)`: at least 30 products; every one has a product type and unit that exist, `active: true`, `incomplete: false`, `missingFor(product)` empty and specs that pass `checkSpecs` against the type's labels; for each of `dushanbe` and `khujand`, the categories with a listed product from a supplier serving that city are all 7; the products span at least 10 distinct groups.
-  - `adds nothing the second time` (Review Focus 5) — a second `addDemoData` returns `{ suppliers: 0, products: 0 }` and the counts are unchanged.
+  - `adds demo products with complete, valid specs in every category, in both regions` — after `addDemoData(prisma)`: at least 30 products; every one has a product type and unit that exist, `active: true`, `incomplete: false`, `missingFor(product)` empty and specs that pass `checkSpecs` against the type's labels; with every batch imported, for each of `dushanbe` and `khujand` every category has a listed product from a supplier serving that city; with only batch 1 imported, the batch-1 categories are covered and `skipped` counts the rest.
+  - `adds nothing the second time` (Review Focus 5) — a second `addDemoData` returns `{ suppliers: 0, products: 0, skipped: 0 }` with all batches imported, and the counts are unchanged.
 - [ ] **Step 2: Run** `cd apps/api && npx vitest run test/demo-data.test.ts`. Expected: FAIL (`addDemoData` is not exported).
-- [ ] **Step 3: Implement** about 30 products from 5–6 new demo suppliers, at least two serving Dushanbe and two serving Khujand, so that each city covers all 7 categories; names in en/ru/tj, realistic prices, stock and wholesale tiers; real spec values (no invented standards: use only values the catalog lists). The seed calls `addDemoData` inside its empty-database branch only; `prisma/demo.ts` runs it and prints the result. Document `pnpm db:demo` in `docs/development.md` (section 6).
+- [ ] **Step 3: Implement** about 2 products per category from 6–8 new demo suppliers (some serving both regions), so that each city covers every category; names in en/ru/tj, realistic prices, stock and wholesale tiers; real spec values (no invented standards: use only values the catalog lists). The seed calls `addDemoData` inside its empty-database branch only; `prisma/demo.ts` runs it and prints the result. Document `pnpm db:demo` in `docs/development.md` (section 6).
 - [ ] **Step 4: Run** the test, then `pnpm test && pnpm typecheck`. Expected: PASS. Then `pnpm db:demo` on the local database twice: the first run adds the suppliers and products, the second adds nothing.
-- [ ] **Step 5: Commit** `Demo data in all 7 catalog categories, for both regions`.
+- [ ] **Step 5: Commit** `Demo data in every catalog category, for both regions`.
