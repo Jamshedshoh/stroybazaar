@@ -34,7 +34,7 @@ export default async function IncompletePage({ searchParams }: { searchParams: P
         />
       </FilterBar>
 
-      <Table head={[t("incomplete.product"), t("incomplete.supplier"), t("incomplete.type"), t("incomplete.missing")]}>
+      <Table head={[t("incomplete.product"), t("incomplete.supplier"), t("incomplete.subgroup"), t("incomplete.missing")]}>
         {items.length === 0 && <EmptyRow colSpan={4} t={t} />}
         {items.map(({ product, supplier, missing }) => (
           <tr key={product.id}>
@@ -45,9 +45,9 @@ export default async function IncompletePage({ searchParams }: { searchParams: P
               </Link>
             </Td>
             <Td>
-              {product.productTypeId && (
-                <Link href={`/admin/catalog/${product.productTypeId}/labels`} className="text-stone-600 hover:underline">
-                  {product.productTypeId}
+              {product.subgroupId && (
+                <Link href={`/admin/catalog/${product.subgroupId}/labels`} className="text-stone-600 hover:underline">
+                  {product.subgroupId}
                 </Link>
               )}
             </Td>

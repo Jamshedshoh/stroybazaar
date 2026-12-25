@@ -437,8 +437,8 @@ export async function mergeValue(_prev: ActionState, form: FormData): Promise<Ac
  * Adds a label to a product type or changes its rule. When products become incomplete (they stay
  * listed), the message says how many.
  */
-export async function saveTypeLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const typeId = text(form, "typeId");
+export async function saveSubgroupLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const subgroupId = text(form, "subgroupId");
   const labelId = text(form, "labelId");
   const requirement = text(form, "requirement") as Admin["Requirement"];
   const [conditionLabel, conditionValue] = text(form, "condition").split("=");
@@ -453,26 +453,26 @@ export async function saveTypeLabel(_prev: ActionState, form: FormData): Promise
   };
   let newlyIncomplete = 0;
   const state = await mutateCatalog(async () => {
-    ({ newlyIncomplete } = await unwrap((await admin()).PUT("/catalog/types/{typeId}/labels/{labelId}", { params: { path: { typeId, labelId } }, body })));
+    ({ newlyIncomplete } = await unwrap((await admin()).PUT("/catalog/subgroups/{subgroupId}/labels/{labelId}", { params: { path: { subgroupId, labelId } }, body })));
   });
   if (!state.ok || newlyIncomplete === 0) return state;
-  return { ok: true, message: (await getI18n()).t("typeLabels.newlyIncomplete", { n: newlyIncomplete }) };
+  return { ok: true, message: (await getI18n()).t("subgroupLabels.newlyIncomplete", { n: newlyIncomplete }) };
 }
 
-/** Takes a label off a product type. If products have a value for it, asks first; confirming removes those values. */
-export async function removeTypeLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const typeId = text(form, "typeId");
+/** Takes a label off a subgroup. If products have a value for it, asks first; confirming removes those values. */
+export async function removeSubgroupLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const subgroupId = text(form, "subgroupId");
   const labelId = text(form, "labelId");
   const confirm = form.get("confirm") === "true";
   try {
     await unwrap(
-      (await admin()).DELETE("/catalog/types/{typeId}/labels/{labelId}", {
-        params: { path: { typeId, labelId }, query: confirm ? { confirm: "true" } : {} },
+      (await admin()).DELETE("/catalog/subgroups/{subgroupId}/labels/{labelId}", {
+        params: { path: { subgroupId, labelId }, query: confirm ? { confirm: "true" } : {} },
       }),
     );
   } catch (error) {
     if (error instanceof ApiRequestError && error.code === "LABEL_IN_USE") {
-      return { confirm: (await getI18n()).t("typeLabels.inUse", { n: Number(error.details?.products ?? 0) }) };
+      return { confirm: (await getI18n()).t("subgroupLabels.inUse", { n: Number(error.details?.products ?? 0) }) };
     }
     return { error: await errorMessage(error) };
   }
@@ -509,10 +509,10 @@ export async function rejectSuggestion(_prev: ActionState, form: FormData): Prom
   );
 }
 
-/** Moves a product to another product type, such as out of a category's "Other" type. */
+/** Moves a product to another subgroup, such as out of a category's "Other" subgroup. */
 export async function moveProduct(_prev: ActionState, form: FormData): Promise<ActionState> {
   const productId = text(form, "productId");
   return mutateCatalog(async () =>
-    unwrap((await admin()).POST("/catalog/products/{productId}/move", { params: { path: { productId } }, body: { productTypeId: text(form, "productTypeId") } })),
+    unwrap((await admin()).POST("/catalog/products/{productId}/move", { params: { path: { productId } }, body: { subgroupId: text(form, "subgroupId") } })),
   );
 }

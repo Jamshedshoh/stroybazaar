@@ -21,40 +21,35 @@ export async function libraryImages(): Promise<{ items: MediaApi["Media"][]; url
 
 export interface CatalogChoice {
   node: Admin["AdminNode"];
-  depth: 0 | 1 | 2;
+  depth: 0 | 1;
 }
 
 /**
- * Each department with its categories and their groups, in catalog order, for choosing a place
- * (such as a library image's suggested category). Shortcuts are left out.
+ * Each category with its groups, in catalog order, for choosing a place (such as a library image's
+ * suggested category). Shortcuts are left out.
  */
-export async function catalogChoices(): Promise<{ department: Admin["AdminNode"]; choices: CatalogChoice[] }[]> {
+export async function catalogChoices(): Promise<{ category: Admin["AdminNode"]; choices: CatalogChoice[] }[]> {
   const client = await admin();
   const list = async (parentId?: string) =>
     (await unwrap(client.GET("/catalog/nodes", { params: { query: parentId ? { parentId } : {} } }))).filter((node) => !node.linkToId);
-  const departments = await list();
+  const categories = await list();
   return Promise.all(
-    departments.map(async (department) => {
-      const categories = await list(department.id);
-      const groups = await Promise.all(categories.map((category) => list(category.id)));
-      const choices: CatalogChoice[] = [{ node: department, depth: 0 }];
-      categories.forEach((category, i) => {
-        choices.push({ node: category, depth: 1 });
-        for (const group of groups[i]!.filter((node) => node.level === "group")) choices.push({ node: group, depth: 2 });
-      });
-      return { department, choices };
+    categories.map(async (category) => {
+      const groups = (await list(category.id)).filter((node) => node.level === "group");
+      return { category, choices: [{ node: category, depth: 0 as const }, ...groups.map((node) => ({ node, depth: 1 as const }))] };
     }),
   );
 }
 
 /**
- * The product types a product can be filed under below a node (not shortcuts or "Other" types),
- * walking down level by level: a category has a few groups and subgroups.
+ * The subgroups a product can be filed under below a category (not shortcuts or the catch-all),
+ * from its groups.
  */
-export async function productTypesUnder(nodeId: string): Promise<Admin["AdminNode"][]> {
+export async function subgroupsUnder(categoryId: string): Promise<Admin["AdminNode"][]> {
   const client = await admin();
-  const children = await unwrap(client.GET("/catalog/nodes", { params: { query: { parentId: nodeId } } }));
-  const own = children.filter((node) => !node.linkToId);
-  const below = await Promise.all(own.filter((node) => node.level !== "productType").map((node) => productTypesUnder(node.id)));
-  return [...own.filter((node) => node.level === "productType" && !node.fallback), ...below.flat()];
+  const list = async (parentId: string) =>
+    (await unwrap(client.GET("/catalog/nodes", { params: { query: { parentId } } }))).filter((node) => !node.linkToId);
+  const children = await list(categoryId);
+  const below = await Promise.all(children.filter((node) => node.level === "group").map((group) => list(group.id)));
+  return [...children, ...below.flat()].filter((node) => node.level === "subgroup" && !node.fallback);
 }

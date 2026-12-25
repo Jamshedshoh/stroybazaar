@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ labelId: 
 }
 
 export default async function LabelPage({ params }: { params: Promise<{ labelId: string }> }) {
-  const [{ t, text }, { label, values, typeCount }] = await Promise.all([getI18n(), loadLabel((await params).labelId)]);
+  const [{ t, text }, { label, values, subgroupCount }] = await Promise.all([getI18n(), loadLabel((await params).labelId)]);
   const used = values.some((v) => v.productCount > 0);
   const approved = values.filter((v) => v.status === "approved");
 
@@ -97,7 +97,7 @@ export default async function LabelPage({ params }: { params: Promise<{ labelId:
     <div className="max-w-5xl space-y-6">
       <PageHeader
         title={text(label.name)}
-        subtitle={`${label.id} · ${t(`family.${label.family}`)} · ${t(`fieldType.${label.fieldType}`)}${label.unit ? `, ${label.unit}` : ""} · ${t("labels.typeCount", { n: typeCount })}`}
+        subtitle={`${label.id} · ${t(`family.${label.family}`)} · ${t(`fieldType.${label.fieldType}`)}${label.unit ? `, ${label.unit}` : ""} · ${t("labels.subgroupCount", { n: subgroupCount })}`}
       />
 
       <Card className="p-6">

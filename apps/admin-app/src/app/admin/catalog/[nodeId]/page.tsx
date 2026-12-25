@@ -13,7 +13,7 @@ import type { AdminDictionary } from "@/lib/dictionaries";
 import { getI18n } from "@/lib/i18n";
 
 type Level = Admin["CatalogLevel"];
-const LEVELS: Level[] = ["department", "category", "group", "subgroup", "productType"];
+const LEVELS: Level[] = ["category", "group", "subgroup"];
 const below = (level: Level) => LEVELS[LEVELS.indexOf(level) + 1];
 const above = (level: Level) => LEVELS[LEVELS.indexOf(level) - 1];
 
@@ -65,9 +65,9 @@ export default async function CatalogNodePage({ params }: { params: Promise<{ no
           action={
             <div className="flex flex-wrap items-center gap-2">
               <NodeFlags node={node} t={t} />
-              {node.level === "productType" && !node.linkToId && (
+              {node.level === "subgroup" && !node.linkToId && (
                 <Link href={`/admin/catalog/${node.id}/labels`} className={buttonClass("secondary", "sm")}>
-                  {t("typeLabels.title")}
+                  {t("subgroupLabels.title")}
                 </Link>
               )}
             </div>
@@ -98,8 +98,8 @@ export default async function CatalogNodePage({ params }: { params: Promise<{ no
           <div className="grid gap-3 sm:grid-cols-2">
             {flag("hidden", "catalog.hidden", "catalog.hiddenHint")}
             {flag("showOnHome", "catalog.showOnHome", "catalog.showOnHomeHint")}
-            {["category", "group", "subgroup"].includes(node.level) && flag("passThrough", "catalog.passThrough", "catalog.passThroughHint")}
-            {node.level === "productType" && flag("fallback", "catalog.fallback", "catalog.fallbackHint")}
+            {flag("passThrough", "catalog.passThrough", "catalog.passThroughHint")}
+            {node.level === "subgroup" && !node.linkToId && flag("fallback", "catalog.fallback", "catalog.fallbackHint")}
           </div>
           <SubmitButton>{t("common.save")}</SubmitButton>
         </ActionForm>

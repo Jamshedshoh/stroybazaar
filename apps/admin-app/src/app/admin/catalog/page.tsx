@@ -42,9 +42,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
 
       {!q && (
         <Card className="p-6">
-          <h2 className="mb-4 font-semibold">{t("catalog.addDepartment")}</h2>
+          <h2 className="mb-4 font-semibold">{t("catalog.addCategory")}</h2>
           <ActionForm action={createNode} className="space-y-4">
-            <input type="hidden" name="level" value="department" />
+            <input type="hidden" name="level" value="category" />
             <Field label={t("field.slug")} hint={t("catalog.keyHint")}>
               <input name="id" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className={inputClass} />
             </Field>

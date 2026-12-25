@@ -36,7 +36,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
         )}
       </form>
 
-      <Table head={[t("field.name"), t("labels.family"), t("labels.fieldType"), t("labels.values"), t("labels.types"), ""]}>
+      <Table head={[t("field.name"), t("labels.family"), t("labels.fieldType"), t("labels.values"), t("labels.subgroups"), ""]}>
         {labels.length === 0 && <EmptyRow colSpan={6} t={t} />}
         {labels.map((label) => (
           <tr key={label.id}>
@@ -52,7 +52,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
               {label.unit && `, ${label.unit}`}
             </Td>
             <Td className="tabular-nums">{label.valueCount}</Td>
-            <Td className="tabular-nums">{label.typeCount}</Td>
+            <Td className="tabular-nums">{label.subgroupCount}</Td>
             <Td>
               <span className="flex flex-wrap gap-1">
                 {label.allowSuggestions && <Badge tone="info">{t("labels.suggestionsOn")}</Badge>}

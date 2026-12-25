@@ -13,21 +13,21 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LibraryPage() {
-  const [{ t, text }, departments, library] = await Promise.all([
+  const [{ t, text }, categories, library] = await Promise.all([
     getI18n(),
     catalogChoices(),
     unwrap((await media()).GET("/library", { params: { query: { pageSize: 100 } } })),
   ]);
-  const nodeName = new Map(departments.flatMap(({ choices }) => choices.map(({ node }) => [node.id, text(node.name)])));
+  const nodeName = new Map(categories.flatMap(({ choices }) => choices.map(({ node }) => [node.id, text(node.name)])));
 
-  // A suggested place in the catalog: a department, category or group, grouped by department.
+  // A suggested place in the catalog: a category or group, grouped by category.
   const categorySelect = (value?: string | null) => (
     <Field label={t("field.category")} hint={t("library.categoryHint")}>
       <select name="categoryId" defaultValue={value ?? ""} className={inputClass}>
         <option value="">{t("common.none")}</option>
         {value && !nodeName.has(value) && <option value={value}>{value}</option>}
-        {departments.map(({ department, choices }) => (
-          <optgroup key={department.id} label={text(department.name)}>
+        {categories.map(({ category, choices }) => (
+          <optgroup key={category.id} label={text(category.name)}>
             {choices.map(({ node, depth }) => (
               <option key={node.id} value={node.id}>
                 {`${"\u00a0\u00a0".repeat(depth * 2)}${text(node.name)}`}
