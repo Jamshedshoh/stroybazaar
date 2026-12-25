@@ -15,6 +15,10 @@ import { clearToken, getToken, setToken } from "./session";
 export interface ActionState {
   ok?: boolean;
   error?: string;
+  /** Shown instead of "Saved" on success. */
+  message?: string;
+  /** Asks before going on: shown with a button that sends the form again with confirm=true. */
+  confirm?: string;
 }
 
 /** Where a sign-in (or adding an email) has got to; shared with the form in @stroybazaar/ui. */
@@ -225,13 +229,19 @@ const reviewed = (form: FormData) => form.getAll("reviewed").filter((l): l is La
 const shownFlag = (form: FormData, name: string) => (form.has(`${name}.shown`) ? form.get(name) === "on" : undefined);
 const aliases = (form: FormData) => text(form, "aliases").split(/[,\n]/).map((a) => a.trim()).filter(Boolean);
 
+const CATALOG_PAGES = ["units", "review", "labels", "suggestions", "incomplete"].map((page) => `/admin/catalog/${page}`);
+const CATALOG_PATTERNS = ["/admin/catalog/[nodeId]", "/admin/catalog/[nodeId]/labels", "/admin/catalog/labels/[labelId]"];
+
+/** Every catalog page shows counts or names another one changes, so all of them refresh. */
+function revalidateCatalog() {
+  for (const path of ["/admin/catalog", ...CATALOG_PAGES]) revalidatePath(path);
+  for (const pattern of CATALOG_PATTERNS) revalidatePath(pattern, "page");
+}
+
 /** Runs a catalog change, then refreshes every catalog page. */
 async function mutateCatalog(run: () => Promise<unknown>): Promise<ActionState> {
   const state = await mutate([], run);
-  if (state.ok) {
-    for (const path of ["/admin/catalog", "/admin/catalog/units", "/admin/catalog/review"]) revalidatePath(path);
-    revalidatePath("/admin/catalog/[nodeId]", "page");
-  }
+  if (state.ok) revalidateCatalog();
   return state;
 }
 
@@ -352,4 +362,151 @@ export async function saveReviewText(_prev: ActionState, form: FormData): Promis
         );
     }
   });
+}
+
+// Admin: labels, values, type labels and suggestions
+
+const labelFields = (form: FormData) => ({
+  family: text(form, "family") as Admin["LabelFamily"],
+  fieldType: text(form, "fieldType") as Admin["LabelFieldType"],
+  unit: text(form, "unit") || null,
+  allowSuggestions: form.get("allowSuggestions") === "on",
+});
+
+export async function createLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/labels", { body: { id: text(form, "id"), name: localized(form, "name"), ...labelFields(form) } })),
+  );
+}
+
+/** Saves a label; its field type only changes while no product has a value for it (the API answers 409). */
+export async function saveLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const labelId = text(form, "labelId");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).PATCH("/catalog/labels/{labelId}", {
+        params: { path: { labelId } },
+        body: { name: localized(form, "name"), description: localizedOrNull(form, "description"), ...labelFields(form), reviewed: reviewed(form) },
+      }),
+    ),
+  );
+}
+
+export async function createValue(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const labelId = text(form, "labelId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/labels/{labelId}/values", { params: { path: { labelId } }, body: { key: text(form, "key"), name: localized(form, "name") } })),
+  );
+}
+
+/** Renames, reorders, retires or brings back a value. A retired value stays on products but is no longer offered. */
+export async function saveValue(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const labelId = text(form, "labelId");
+  const valueKey = text(form, "valueKey");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).PATCH("/catalog/labels/{labelId}/values/{valueKey}", {
+        params: { path: { labelId, valueKey } },
+        body: {
+          name: localized(form, "name"),
+          sortOrder: Number(text(form, "sortOrder") || 0),
+          status: text(form, "status") === "retired" ? "retired" : "approved",
+          reviewed: reviewed(form),
+        },
+      }),
+    ),
+  );
+}
+
+/** Merges a value into another: products and product types move to it, and this one is retired. */
+export async function mergeValue(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const labelId = text(form, "labelId");
+  const valueKey = text(form, "valueKey");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/labels/{labelId}/values/{valueKey}/merge", { params: { path: { labelId, valueKey } }, body: { into: text(form, "into") } })),
+  );
+}
+
+/**
+ * Adds a label to a product type or changes its rule. When products become incomplete (they stay
+ * listed), the message says how many.
+ */
+export async function saveTypeLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const typeId = text(form, "typeId");
+  const labelId = text(form, "labelId");
+  const requirement = text(form, "requirement") as Admin["Requirement"];
+  const [conditionLabel, conditionValue] = text(form, "condition").split("=");
+  const body = {
+    requirement,
+    // A condition only counts for a conditional label, so a leftover choice is dropped.
+    condition: requirement === "conditional" && conditionLabel && conditionValue ? { label: conditionLabel, value: conditionValue } : null,
+    values: form.getAll("values").map(String),
+    filter: form.get("filter") === "on",
+    shownOnPage: form.get("shownOnPage") === "on",
+    sortOrder: Number(text(form, "sortOrder") || 0),
+  };
+  let newlyIncomplete = 0;
+  const state = await mutateCatalog(async () => {
+    ({ newlyIncomplete } = await unwrap((await admin()).PUT("/catalog/types/{typeId}/labels/{labelId}", { params: { path: { typeId, labelId } }, body })));
+  });
+  if (!state.ok || newlyIncomplete === 0) return state;
+  return { ok: true, message: (await getI18n()).t("typeLabels.newlyIncomplete", { n: newlyIncomplete }) };
+}
+
+/** Takes a label off a product type. If products have a value for it, asks first; confirming removes those values. */
+export async function removeTypeLabel(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const typeId = text(form, "typeId");
+  const labelId = text(form, "labelId");
+  const confirm = form.get("confirm") === "true";
+  try {
+    await unwrap(
+      (await admin()).DELETE("/catalog/types/{typeId}/labels/{labelId}", {
+        params: { path: { typeId, labelId }, query: confirm ? { confirm: "true" } : {} },
+      }),
+    );
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.code === "LABEL_IN_USE") {
+      return { confirm: (await getI18n()).t("typeLabels.inUse", { n: Number(error.details?.products ?? 0) }) };
+    }
+    return { error: await errorMessage(error) };
+  }
+  revalidateCatalog();
+  return { ok: true };
+}
+
+/** Approves a supplier's value, optionally with a real key and checked names; everyone is offered it from now on. */
+export async function approveSuggestion(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const valueId = text(form, "valueId");
+  const key = text(form, "key");
+  return mutateCatalog(async () =>
+    unwrap(
+      (await admin()).POST("/catalog/suggestions/{valueId}/approve", {
+        params: { path: { valueId } },
+        body: { ...(key && { key }), name: localized(form, "name") },
+      }),
+    ),
+  );
+}
+
+export async function mergeSuggestion(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const valueId = text(form, "valueId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/suggestions/{valueId}/merge", { params: { path: { valueId } }, body: { into: text(form, "into") } })),
+  );
+}
+
+/** Rejects a suggested value: it leaves the products that used it, and their supplier sees the reason. */
+export async function rejectSuggestion(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const valueId = text(form, "valueId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/suggestions/{valueId}/reject", { params: { path: { valueId } }, body: { reason: text(form, "reason") } })),
+  );
+}
+
+/** Moves a product to another product type, such as out of a category's "Other" type. */
+export async function moveProduct(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const productId = text(form, "productId");
+  return mutateCatalog(async () =>
+    unwrap((await admin()).POST("/catalog/products/{productId}/move", { params: { path: { productId } }, body: { productTypeId: text(form, "productTypeId") } })),
+  );
 }

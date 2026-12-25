@@ -101,6 +101,20 @@ describe("media-api", () => {
       }
     });
 
+    it("takes a catalog node at any level as its suggested category", async () => {
+      await prisma.catalogNode.createMany({
+        data: [
+          { id: "home", level: "department", name: t("Home"), ancestorIds: [] },
+          { id: "floors", level: "category", parentId: "home", name: t("Floors"), ancestorIds: ["home"] },
+        ],
+      });
+      const added = await addToLibrary({ categoryId: "floors" }).expect(201);
+      expect(added.body.categoryId).toBe("floors");
+      await http().patch(`/v1/media/${added.body.id}`).set(bearer(tokens.admin)).send({ categoryId: "home" }).expect(200);
+      const refused = await addToLibrary({ categoryId: "nowhere" }).expect(422);
+      expect(refused.body.code).toBe("UNKNOWN_CATEGORY");
+    });
+
     it("is closed to buyers, and only moderators add to it", async () => {
       const buyer = await http().get("/v1/library").set(bearer(tokens.buyer)).expect(403);
       expect(buyer.body.code).toBe("NO_SUPPLIER");

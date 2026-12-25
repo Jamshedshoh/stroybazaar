@@ -1,6 +1,5 @@
 import { Badge, Card, Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { CatalogNameInputs } from "@/components/catalog-ui";
 import { createUnit, saveUnit } from "@/lib/actions";
@@ -16,12 +15,7 @@ export default async function UnitsPage() {
 
   return (
     <div className="max-w-4xl space-y-6">
-      <div className="space-y-2">
-        <Link href="/admin/catalog" className="text-sm text-stone-500 hover:text-stone-900 hover:underline">
-          ‹ {t("catalog.title")}
-        </Link>
-        <PageHeader title={t("catalog.units")} subtitle={t("units.intro")} />
-      </div>
+      <PageHeader title={t("catalog.units")} subtitle={t("units.intro")} />
 
       <Card className="p-6">
         <h2 className="mb-4 font-semibold">{t("units.new")}</h2>

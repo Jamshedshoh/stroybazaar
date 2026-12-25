@@ -1,5 +1,5 @@
 import { ApiRequestError, type Admin } from "@stroybazaar/api-client";
-import { Alert, Card, Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
+import { Alert, buttonClass, Card, Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -62,7 +62,16 @@ export default async function CatalogNodePage({ params }: { params: Promise<{ no
         <PageHeader
           title={text(node.name)}
           subtitle={`${t(`level.${node.level}`)} · ${node.id} · ${t("catalog.productCount", { n: node.productCount })}`}
-          action={<NodeFlags node={node} t={t} />}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <NodeFlags node={node} t={t} />
+              {node.level === "productType" && !node.linkToId && (
+                <Link href={`/admin/catalog/${node.id}/labels`} className={buttonClass("secondary", "sm")}>
+                  {t("typeLabels.title")}
+                </Link>
+              )}
+            </div>
+          }
         />
       </div>
 

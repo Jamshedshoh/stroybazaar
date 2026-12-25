@@ -4,7 +4,8 @@ import { ActionForm } from "@/components/action-form";
 import { LocalizedInputs } from "@/components/console-ui";
 import { MediaThumb } from "@/components/media-thumb";
 import { addLibraryImage, deleteMedia, saveMedia } from "@/lib/actions";
-import { admin, media, unwrap } from "@/lib/api";
+import { media, unwrap } from "@/lib/api";
+import { catalogChoices } from "@/lib/catalog";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,20 +13,27 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LibraryPage() {
-  const [{ t, text }, categories, library] = await Promise.all([
+  const [{ t, text }, departments, library] = await Promise.all([
     getI18n(),
-    unwrap((await admin()).GET("/categories")),
+    catalogChoices(),
     unwrap((await media()).GET("/library", { params: { query: { pageSize: 100 } } })),
   ]);
+  const nodeName = new Map(departments.flatMap(({ choices }) => choices.map(({ node }) => [node.id, text(node.name)])));
 
+  // A suggested place in the catalog: a department, category or group, grouped by department.
   const categorySelect = (value?: string | null) => (
-    <Field label={t("field.category")}>
+    <Field label={t("field.category")} hint={t("library.categoryHint")}>
       <select name="categoryId" defaultValue={value ?? ""} className={inputClass}>
         <option value="">{t("common.none")}</option>
-        {categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {text(c.name)}
-          </option>
+        {value && !nodeName.has(value) && <option value={value}>{value}</option>}
+        {departments.map(({ department, choices }) => (
+          <optgroup key={department.id} label={text(department.name)}>
+            {choices.map(({ node, depth }) => (
+              <option key={node.id} value={node.id}>
+                {`${"\u00a0\u00a0".repeat(depth * 2)}${text(node.name)}`}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
     </Field>
@@ -65,7 +73,7 @@ export default async function LibraryPage() {
                 <MediaThumb url={item.url} alt={item.caption ? text(item.caption) : ""} size="h-16 w-16" />
                 <span className="font-medium">{item.caption ? text(item.caption) : "—"}</span>
                 <span className="ml-auto text-sm text-stone-500">
-                  {text(categories.find((c) => c.id === item.categoryId)?.name ?? { en: "", ru: "", tj: "" })}
+                  {item.categoryId && (nodeName.get(item.categoryId) ?? item.categoryId)}
                 </span>
               </summary>
               <div className="space-y-4 border-t border-stone-200 p-5">

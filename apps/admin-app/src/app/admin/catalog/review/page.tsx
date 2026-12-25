@@ -30,12 +30,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="max-w-5xl space-y-6">
-      <div className="space-y-2">
-        <Link href="/admin/catalog" className="text-sm text-stone-500 hover:text-stone-900 hover:underline">
-          ‹ {t("catalog.title")}
-        </Link>
-        <PageHeader title={t("catalog.review")} subtitle={t("review.intro")} />
-      </div>
+      <PageHeader title={t("catalog.review")} subtitle={t("review.intro")} />
 
       <FilterBar t={t}>
         <FilterSelect

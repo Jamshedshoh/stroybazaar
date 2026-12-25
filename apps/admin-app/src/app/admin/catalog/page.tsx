@@ -24,20 +24,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-5xl space-y-6">
-      <PageHeader
-        title={t("catalog.title")}
-        subtitle={t("catalog.intro")}
-        action={
-          <div className="flex gap-2">
-            <Link href="/admin/catalog/review" className={buttonClass("secondary", "sm")}>
-              {t("catalog.review")}
-            </Link>
-            <Link href="/admin/catalog/units" className={buttonClass("secondary", "sm")}>
-              {t("catalog.units")}
-            </Link>
-          </div>
-        }
-      />
+      <PageHeader title={t("catalog.title")} subtitle={t("catalog.intro")} />
 
       <form className="flex flex-wrap items-end gap-3">
         <Field label={t("catalog.search")}>
