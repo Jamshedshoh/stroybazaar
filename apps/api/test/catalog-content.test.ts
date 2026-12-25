@@ -121,6 +121,16 @@ describe("the catalog content", () => {
     });
   });
 
+  it("files each kind of product under one kind field, so a supplier's search does not offer it in two places", () => {
+    const kindLabels = new Set(catalog().labels.filter((l) => l.id.endsWith("-kind")).map((l) => l.id));
+    const fields = new Map<string, Set<string>>();
+    for (const value of catalog().values.filter((v) => kindLabels.has(v.labelId))) {
+      const name = value.name.en.toLowerCase();
+      fields.set(name, (fields.get(name) ?? new Set()).add(value.labelId));
+    }
+    expect([...fields].filter(([, labels]) => labels.size > 1).map(([name, labels]) => `${name}: ${[...labels].join(", ")}`)).toEqual([]);
+  });
+
   it("uses every label and value key", () => {
     const { labels, values, subgroupLabels } = catalog();
     const usedLabels = new Set(subgroupLabels.map((t) => t.labelId));

@@ -9,7 +9,7 @@ groups:
     icon: gauge
     subgroups:
       - key: process-valves
-        n: [Valves, "Краны, задвижки и затворы", "Кранҳо, задвижкаҳо ва затворҳо"]
+        n: [Industrial valves, "Промышленные краны, задвижки и затворы", "Кранҳо, задвижкаҳо ва затворҳои саноатӣ"]
         labels:
           - { label: process-valve-kind, req: recommended, filter: true }
           - { label: nominal-diameter, req: required, filter: true }

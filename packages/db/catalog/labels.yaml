@@ -1267,7 +1267,7 @@ labels:
     values:
       - { key: lever-handle, n: [Lever on rose, Ручка на розетке, Дастаки розеткадор] }
       - { key: plate-handle, n: [Lever on plate, Ручка на планке, Дастаки планкадор] }
-      - { key: door-knob, n: [Knob, Ручка-кноб, Дастаки гирд] }
+      - { key: door-knob, n: [Door knob, Ручка-кноб, Дастаки гирд] }
       - { key: pull-handle, n: [Pull handle, Ручка-скоба, Дастаки скобагӣ] }
       - { key: sliding-door-handle, n: [Sliding door handle, Ручка для раздвижной двери, Дастаки дари лағжанда] }
   - key: lock-kind
@@ -1314,7 +1314,7 @@ labels:
     values:
       - { key: bar-handle, n: [Bar handle, Ручка-рейлинг, Дастаки рейлингӣ] }
       - { key: bow-handle, n: [Bow handle, Ручка-скоба, Дастаки скобагӣ] }
-      - { key: cabinet-knob, n: [Knob, Ручка-кнопка, Тугмадастак] }
+      - { key: cabinet-knob, n: [Cabinet knob, Ручка-кнопка, Тугмадастак] }
       - { key: profile-handle, n: [Profile handle, Профильная ручка, Дастаки профилӣ] }
   - key: furniture-hinge-kind
     family: P1
@@ -1604,7 +1604,7 @@ labels:
       - { key: garden-light, n: [Garden & path light, Садовый светильник, Чароғи боғ] }
       - { key: bollard-light, n: [Bollard, Светильник-столбик, Чароғи сутунча] }
       - { key: street-light, n: [Street light, Уличный консольный светильник, Чароғи кӯча] }
-      - { key: string-lights, n: [String lights, Гирлянда, Гирлянда] }
+      - { key: string-lights, n: [Outdoor festoon lights, Уличная гирлянда (белт-лайт), Гирляндаи берунӣ] }
   - key: ceiling-fan-kind
     family: P1
     type: single
@@ -2058,7 +2058,6 @@ labels:
     values:
       - { key: control-relay, n: [Control relay, Промежуточное реле, Релеи мобайнӣ] }
       - { key: time-relay, n: [Time relay & timer, Реле времени и таймер, Релеи вақт ва таймер] }
-      - { key: voltage-relay, n: [Voltage monitoring relay, Реле напряжения, Релеи шиддат] }
       - { key: phase-relay, n: [Phase monitoring relay, Реле контроля фаз, Релеи назорати фаза] }
       - { key: solid-state-relay, n: [Solid state relay, Твердотельное реле, Релеи сахтҷисм] }
   - key: control-device-kind
@@ -2103,11 +2102,11 @@ labels:
     type: single
     n: [Kind of valve, Вид арматуры, Навъи арматура]
     values:
-      - { key: flanged-ball-valve, n: [Ball valve, Шаровой кран, Крани соқмагӣ] }
+      - { key: flanged-ball-valve, n: [Flanged ball valve, Шаровой кран фланцевый, Крани соқмагии фланецдор] }
       - { key: butterfly-valve, n: [Butterfly valve, Дисковый затвор, Затвори дискӣ] }
-      - { key: process-gate-valve, n: [Gate valve, Задвижка, Задвижка] }
+      - { key: process-gate-valve, n: [Flanged gate valve, Задвижка фланцевая, Задвижкаи фланецдор] }
       - { key: globe-valve, n: [Globe valve, Вентиль, Вентил] }
-      - { key: process-check-valve, n: [Check valve, Обратный клапан, Клапани баргашт] }
+      - { key: process-check-valve, n: [Flanged check valve, Обратный клапан фланцевый, Клапани баргашти фланецдор] }
       - { key: safety-valve, n: [Safety relief valve, Предохранительный клапан, Клапани эҳтиётӣ] }
   - key: actuated-valve-kind
     family: P1
@@ -2429,7 +2428,7 @@ labels:
     n: [Kind of tool, Вид инструмента, Навъи асбоб]
     values:
       - { key: non-sparking-wrench, n: [Wrench, Ключ, Калид] }
-      - { key: non-sparking-hammer, n: [Hammer, Молоток, Болға] }
+      - { key: non-sparking-hammer, n: [Non-sparking hammer, Молоток искробезопасный, Болғаи бешарора] }
       - { key: non-sparking-chisel, n: [Chisel & scraper, Зубило и скребок, Искана ва харошак] }
   - key: puller-kind
     family: P1
@@ -2543,7 +2542,7 @@ labels:
     n: [Kind of filter, Вид фильтра, Навъи филтр]
     values:
       - { key: filter-bag, n: [Filter bag, Фильтровальный мешок, Халтаи филтр] }
-      - { key: filter-cartridge, n: [Filter cartridge, Фильтрующий картридж, Картриҷи филтр] }
+      - { key: filter-cartridge, n: [Industrial filter cartridge, Промышленный фильтрующий картридж, Картриҷи филтри саноатӣ] }
       - { key: filter-housing, n: [Filter housing, Корпус фильтра, Корпуси филтр] }
       - { key: oil-filter, n: [Oil & fuel filter, Масляный и топливный фильтр, Филтри равған ва сӯзишворӣ] }
   - key: entrance-mat-kind
@@ -2740,7 +2739,7 @@ labels:
       - { key: stretch-film, n: [Stretch film, Стрейч-плёнка, Пардаи стрейч] }
       - { key: bubble-wrap, n: [Bubble wrap, Воздушно-пузырчатая плёнка, Пардаи ҳубобдор] }
       - { key: protective-film, n: [Protective film, Защитная плёнка, Пардаи муҳофизатӣ] }
-      - { key: pe-film, n: [Polyethylene film, Полиэтиленовая плёнка, Пардаи полиэтиленӣ] }
+      - { key: pe-film, n: [Polyethylene packaging film, Полиэтиленовая упаковочная плёнка, Пардаи полиэтилении бастабандӣ] }
   - key: packing-tape-kind
     family: P1
     type: single
@@ -2947,7 +2946,7 @@ labels:
     n: [Kind of sensor, Вид датчика, Навъи датчик]
     values:
       - { key: door-window-sensor, n: [Door & window sensor, Датчик открытия, Датчики кушодашавӣ] }
-      - { key: smart-motion-sensor, n: [Motion sensor, Датчик движения, Датчики ҳаракат] }
+      - { key: smart-motion-sensor, n: [Smart motion sensor, Умный датчик движения, Датчики ҳушманди ҳаракат] }
       - { key: leak-sensor, n: [Water leak sensor, Датчик протечки, Датчики обравӣ] }
       - { key: temp-humidity-sensor, n: [Temperature & humidity sensor, Датчик температуры и влажности, Датчики ҳарорат ва намӣ] }
       - { key: leak-protection-kit, n: [Leak protection kit (with valves), Система защиты от протечек, Системаи ҳифз аз обравӣ] }

@@ -145,12 +145,12 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of tool | `joinery-tool-kind` | single choice | — | Wood chisels, Hand plane, Rasps & files | no | 0 | 0 |  |
 | Kind of jack | `jack-kind` | single choice | — | Bottle jack, Trolley jack, Scissor jack, Axle stand | no | 0 | 0 |  |
 | Kind of device | `car-power-kind` | single choice | — | Jump starter, Car battery charger, Tyre inflator | no | 0 | 0 |  |
-| Kind of handle | `door-handle-kind` | single choice | — | Lever on rose, Lever on plate, Knob, Pull handle, Sliding door handle | no | 0 | 0 |  |
+| Kind of handle | `door-handle-kind` | single choice | — | Lever on rose, Lever on plate, Door knob, Pull handle, Sliding door handle | no | 0 | 0 |  |
 | Kind of lock | `lock-kind` | single choice | — | Mortise lock, Rim lock, Cylinder, Latch, Smart lock | no | 0 | 0 |  |
 | Kind of hinge | `hinge-kind` | single choice | — | Butterfly hinge, Butt hinge, Concealed hinge, Lift-off hinge | no | 0 | 0 |  |
 | Kind of item | `door-control-kind` | single choice | — | Door closer, Door stop, Door viewer, Door chain | no | 0 | 0 |  |
 | Kind of item | `window-hardware-kind` | single choice | — | Window handle, Tilt-and-turn fittings, Child lock, Opening limiter | no | 0 | 0 |  |
-| Kind of handle | `cabinet-handle-kind` | single choice | — | Bar handle, Bow handle, Knob, Profile handle | no | 0 | 0 |  |
+| Kind of handle | `cabinet-handle-kind` | single choice | — | Bar handle, Bow handle, Cabinet knob, Profile handle | no | 0 | 0 |  |
 | Kind of hinge | `furniture-hinge-kind` | single choice | — | Full overlay, Half overlay, Inset, Angle hinge | no | 0 | 0 |  |
 | Kind of slide | `slide-kind` | single choice | — | Ball-bearing slide, Roller slide, Concealed (undermount) slide, Drawer system | no | 0 | 0 |  |
 | Kind of item | `furniture-fitting-kind` | single choice | — | Furniture leg, Lift mechanism (gas strut), Shelf support, Cabinet connector | no | 0 | 0 |  |
@@ -181,7 +181,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of lamp | `lamp-kind` | single choice | — | Table lamp, Desk lamp, Floor lamp, Night light, Lampshade | no | 0 | 0 |  |
 | Kind of light | `commercial-light-kind` | single choice | — | LED panel (600×600), Linear & batten light, Damp-proof light | no | 0 | 0 |  |
 | Kind of item | `led-strip-kind` | single choice | — | LED strip, Power supply (driver), Aluminium profile, Controller & dimmer | no | 0 | 0 |  |
-| Kind of light | `outdoor-light-kind` | single choice | — | Outdoor wall light, Garden & path light, Bollard, Street light, String lights | no | 0 | 0 |  |
+| Kind of light | `outdoor-light-kind` | single choice | — | Outdoor wall light, Garden & path light, Bollard, Street light, Outdoor festoon lights | no | 0 | 0 |  |
 | With or without light | `ceiling-fan-kind` | single choice | — | With light, Without light | no | 0 | 0 |  |
 | Kind of part | `lighting-part-kind` | single choice | — | Lampholder, Transformer & driver, Motion & light sensor, Ceiling hook & canopy | no | 0 | 0 |  |
 | Kind of vanity | `vanity-kind` | single choice | — | Floor-standing, Wall-hung, Without basin | no | 0 | 0 |  |
@@ -231,12 +231,12 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of handle | `machine-handle-kind` | single choice | — | Star knob, Ball knob, Handwheel, Machine pull handle | no | 0 | 0 |  |
 | Kind of device | `contactor-kind` | single choice | — | Contactor, Magnetic starter, Motor protection breaker, Thermal overload relay | no | 0 | 0 |  |
 | Drive or soft starter | `drive-kind` | single choice | — | Variable frequency drive, Soft starter | no | 0 | 0 |  |
-| Kind of relay | `relay-kind` | single choice | — | Control relay, Time relay & timer, Voltage monitoring relay, Phase monitoring relay, Solid state relay | no | 0 | 0 |  |
+| Kind of relay | `relay-kind` | single choice | — | Control relay, Time relay & timer, Phase monitoring relay, Solid state relay | no | 0 | 0 |  |
 | Kind of device | `control-device-kind` | single choice | — | Push button, Emergency stop, Pilot light, Selector switch, Limit switch, Control station (enclosure) | no | 0 | 0 |  |
 | Kind of sensor | `sensor-kind` | single choice | — | Inductive, Capacitive, Photoelectric, Magnetic (reed) | no | 0 | 0 |  |
 | Kind of transformer | `transformer-kind` | single choice | — | Control & step-down transformer, Current transformer, Autotransformer (variac) | no | 0 | 0 |  |
 | Kind of item | `industrial-plug-kind` | single choice | — | Plug, Wall socket, Inline socket, Socket distribution box | no | 0 | 0 |  |
-| Kind of valve | `process-valve-kind` | single choice | — | Ball valve, Butterfly valve, Gate valve, Globe valve, Check valve, Safety relief valve | no | 0 | 0 |  |
+| Kind of valve | `process-valve-kind` | single choice | — | Flanged ball valve, Butterfly valve, Flanged gate valve, Globe valve, Flanged check valve, Safety relief valve | no | 0 | 0 |  |
 | Kind of valve | `actuated-valve-kind` | single choice | — | Solenoid valve, Motorised valve, Pneumatic actuated valve | no | 0 | 0 |  |
 | Kind of pump | `process-pump-kind` | single choice | — | Centrifugal pump, Diaphragm pump, Gear pump, Dosing pump, Fuel transfer pump, Sludge & slurry pump | no | 0 | 0 |  |
 | Kind of meter | `flow-meter-kind` | single choice | — | Water meter, Flow meter, Flow switch | no | 0 | 0 |  |
@@ -271,7 +271,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of item | `soldering-kind` | single choice | — | Soldering iron, Soldering station, Solder wire, Flux | no | 0 | 0 |  |
 | Kind of item | `welding-accessory-kind` | single choice | — | Welding helmet, Welding gloves (gauntlets), Welding apron & jacket, Welding curtain & blanket, Electrode holder & earth clamp, Welding magnet | no | 0 | 0 |  |
 | Kind of tool | `torque-tool-kind` | single choice | — | Click torque wrench, Digital torque wrench, Torque screwdriver, Torque multiplier | no | 0 | 0 |  |
-| Kind of tool | `non-sparking-tool-kind` | single choice | — | Wrench, Hammer, Chisel & scraper | no | 0 | 0 |  |
+| Kind of tool | `non-sparking-tool-kind` | single choice | — | Wrench, Non-sparking hammer, Chisel & scraper | no | 0 | 0 |  |
 | Kind of tool | `puller-kind` | single choice | — | Gear & bearing puller, Bolt & stud extractor, Slide hammer | no | 0 | 0 |  |
 | Hard hat or bump cap | `hard-hat-kind` | single choice | — | Hard hat, Bump cap, Liner & chin strap | no | 0 | 0 |  |
 | Kind of protection | `eye-protection-kind` | single choice | — | Safety glasses, Goggles, Face shield | no | 0 | 0 |  |
@@ -284,7 +284,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of item | `first-aid-kind` | single choice | — | First aid kit, Eye wash, Burn care | no | 0 | 0 |  |
 | Kind of filter | `hvac-filter-kind` | single choice | — | Panel filter, Bag (pocket) filter, Filter media roll, HEPA filter, Carbon filter | no | 0 | 0 |  |
 | Filter or element | `air-line-filter-kind` | single choice | — | In-line filter, Filter element | no | 0 | 0 |  |
-| Kind of filter | `liquid-filter-kind` | single choice | — | Filter bag, Filter cartridge, Filter housing, Oil & fuel filter | no | 0 | 0 |  |
+| Kind of filter | `liquid-filter-kind` | single choice | — | Filter bag, Industrial filter cartridge, Filter housing, Oil & fuel filter | no | 0 | 0 |  |
 | Kind of mat | `entrance-mat-kind` | single choice | — | Scraper mat, Textile mat, Rubber mat, Modular grille | no | 0 | 0 |  |
 | Kind of item | `traffic-item-kind` | single choice | — | Traffic cone, Road barrier, Speed bump, Parking wheel stop, Traffic mirror, Barrier & warning tape | no | 0 | 0 |  |
 | Kind of item | `spill-kind` | single choice | — | Absorbent pads & rolls, Spill kit, Absorbent granules | no | 0 | 0 |  |
@@ -306,7 +306,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of rope | `rope-kind` | single choice | — | Polypropylene rope, Polyamide (nylon) rope, Polyester rope, Jute & sisal rope, Cotton cord | no | 0 | 0 |  |
 | Kind of sling | `sling-kind` | single choice | — | Webbing sling, Round sling, Chain sling, Wire rope sling | no | 0 | 0 |  |
 | Kind of item | `rigging-kind` | single choice | — | Shackle, Lifting hook, Wire rope clip, Thimble, Turnbuckle, Carabiner | no | 0 | 0 |  |
-| Kind of film | `packaging-film-kind` | single choice | — | Stretch film, Bubble wrap, Protective film, Polyethylene film | no | 0 | 0 |  |
+| Kind of film | `packaging-film-kind` | single choice | — | Stretch film, Bubble wrap, Protective film, Polyethylene packaging film | no | 0 | 0 |  |
 | Kind of tape | `packing-tape-kind` | single choice | — | Packing tape, Duct tape, Double-sided tape, Aluminium tape | no | 0 | 0 |  |
 | Kind of item | `box-sack-kind` | single choice | — | Cardboard box, Woven PP sack, Rubble bag, Bulk bag (big bag), Mailing bag | no | 0 | 0 |  |
 | Kind of item | `strapping-kind` | single choice | — | PP strapping, PET strapping, Steel strapping, Seals & buckles, Tensioner & sealer, Tape & film dispenser | no | 0 | 0 |  |
@@ -327,7 +327,7 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of item | `waste-kind` | single choice | — | Pedal & kitchen bin, Outdoor bin & wheelie bin, Recycling bin, Bin bags | no | 0 | 0 |  |
 | Kind of device | `smart-switch-kind` | single choice | — | Smart switch, Smart plug, Smart relay module, Curtain & blind motor | no | 0 | 0 |  |
 | Kind of device | `smart-hub-kind` | single choice | — | Hub (gateway), Smart speaker, Smart display & control panel, Universal IR remote | no | 0 | 0 |  |
-| Kind of sensor | `smart-sensor-kind` | single choice | — | Door & window sensor, Motion sensor, Water leak sensor, Temperature & humidity sensor, Leak protection kit (with valves) | no | 0 | 0 |  |
+| Kind of sensor | `smart-sensor-kind` | single choice | — | Door & window sensor, Smart motion sensor, Water leak sensor, Temperature & humidity sensor, Leak protection kit (with valves) | no | 0 | 0 |  |
 | Kind of item | `storage-box-kind` | single choice | — | Plastic box with lid, Vacuum storage bag, Basket, Drawer unit, Tool box & organiser | no | 0 | 0 |  |
 | Kind of item | `closet-kind` | single choice | — | Wardrobe system, Clothes rail, Shoe rack, Hangers | no | 0 | 0 |  |
 | Kind of item | `wall-storage-kind` | single choice | — | Wall shelf & bracket, Tool & garden rack, Bike hook & rack, Ceiling storage rack | no | 0 | 0 |  |
