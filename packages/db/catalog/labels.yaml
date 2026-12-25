@@ -155,6 +155,39 @@ labels:
       - { key: osb-2, n: [OSB/2 (dry conditions), OSB-2 (сухие условия), OSB-2 (шароити хушк)] }
       - { key: osb-3, n: [OSB/3 (humid conditions), OSB-3 (влажные условия), OSB-3 (шароити намнок)] }
       - { key: osb-4, n: [OSB/4 (heavy-duty humid), OSB-4 (повышенная нагрузка), OSB-4 (сарбории баланд)] }
+  - key: fitting-type
+    family: P1
+    type: single
+    n: [Fitting type, Вид фитинга, Навъи фитинг]
+    values:
+      - { key: elbow-90, n: [Elbow 90°, Угольник 90°, Зонуча 90°] }
+      - { key: elbow-45, n: [Elbow 45°, Отвод 45°, Зонуча 45°] }
+      - { key: tee, n: [Tee, Тройник, Сешоха] }
+      - { key: cross, n: [Cross, Крестовина, Чоршоха] }
+      - { key: coupling, n: [Coupling, Муфта, Муфта] }
+      - { key: reducer, n: [Reducer, Переходник, Гузаранда] }
+      - { key: adapter, n: [Threaded adapter, Муфта комбинированная (с резьбой), Адаптери резбадор] }
+      - { key: union, n: [Union, Американка, Американка] }
+      - { key: cap, n: [Cap or plug, Заглушка, Сарпӯш] }
+      - { key: crossover, n: [Crossover bend, Обводное колено, Каҷаки гузар] }
+  - key: mixer-control
+    family: P1
+    type: single
+    n: [Control, Тип управления, Навъи идоракунӣ]
+    values:
+      - { key: single-lever, n: [Single lever, Однорычажный, Якдаста] }
+      - { key: two-handle, n: [Two handles, Двухвентильный, Дудаста] }
+      - { key: thermostatic, n: [Thermostatic, Термостатический, Термостатӣ] }
+      - { key: sensor, n: [Touch-free (sensor), Сенсорный, Сенсорӣ] }
+  - key: stabilizer-type
+    family: P1
+    type: single
+    n: [Stabilizer type, Тип стабилизатора, Навъи мӯътадилкунанда]
+    values:
+      - { key: relay, n: [Relay, Релейный, Релеӣ] }
+      - { key: thyristor, n: [Electronic (thyristor), Электронный (тиристорный), Электронӣ (тиристорӣ)] }
+      - { key: servo, n: [Servo (electromechanical), Электромеханический (сервопривод), Электромеханикӣ] }
+      - { key: inverter, n: [Inverter (double conversion), Инверторный, Инверторӣ] }
   - key: tile-shape
     family: P1
     type: single
@@ -251,6 +284,9 @@ labels:
       - { key: polycarbonate, n: [Polycarbonate, Поликарбонат, Поликарбонат] }
       - { key: fibreglass, n: [Fibreglass, Стеклопластик, Шишапластик] }
       - { key: polymer, n: [Polymer, Полимер, Полимер] }
+      - { key: acrylic, n: [Acrylic, Акрил, Акрил] }
+      - { key: artificial-stone, n: [Artificial stone (composite), Искусственный камень, Санги сунъӣ] }
+      - { key: zinc-alloy, n: [Zinc alloy (silumin), Цинковый сплав (силумин), Хӯлаи руҳ (силумин)] }
       - { key: paper, n: [Paper, Бумага, Коғаз] }
       - { key: wool, n: [Wool, Шерсть, Пашм] }
       - { key: nylon, n: [Nylon (polyamide), Полиамид, Нейлон (полиамид)] }
@@ -277,6 +313,7 @@ labels:
     n: [Composition, Состав, Таркиб]
     values:
       - { key: solid, n: [Solid, Цельный, Яклухт] }
+      - { key: unreinforced, n: [Unreinforced, Без армирования, Бе арматура] }
       - { key: composite, n: [Composite, Композитный, Композитӣ] }
       - { key: reinforced, n: [Reinforced, Армированный, Арматурадор] }
       - { key: fibreglass-reinforced, n: [Fibreglass-reinforced, Армированный стекловолокном, Бо шишанах арматурашуда] }
@@ -737,6 +774,7 @@ labels:
     values:
       - { key: copper, n: [Copper, Медь, Мис] }
       - { key: aluminium, n: [Aluminium, Алюминий, Алюминий] }
+      - { key: cca, n: [Copper-clad aluminium (CCA), Омеднённый алюминий (CCA), Алюминийи мисандуд (CCA)] }
   - key: conductor-type
     family: P5
     type: single
@@ -798,6 +836,8 @@ labels:
       - { key: "2", n: ["2", "2", "2"] }
       - { key: "3", n: ["3", "3", "3"] }
       - { key: "4", n: ["4", "4", "4"] }
+      - { key: "5", n: ["5", "5", "5"] }
+      - { key: "6", n: ["6", "6", "6"] }
   - { key: grounding, family: P5, type: boolean, n: [Earth contact, С заземлением, Бо заминкунӣ] }
   - key: mounting-type
     family: P5
@@ -809,6 +849,44 @@ labels:
       - { key: din-rail, n: [DIN rail, На DIN-рейку, Ба DIN-рейка] }
       - { key: wall, n: [Wall-mounted, Настенный, Деворӣ] }
       - { key: floor, n: [Floor-standing, Напольный, Фаршӣ] }
+  - key: toilet-outlet
+    family: P5
+    type: single
+    n: [Outlet, Выпуск, Баромад]
+    values:
+      - { key: horizontal, n: [Horizontal, Горизонтальный, Уфуқӣ] }
+      - { key: oblique, n: [Oblique, Косой, Моил] }
+      - { key: vertical, n: [Vertical, Вертикальный, Амудӣ] }
+  - key: bowls
+    family: P5
+    type: single
+    n: [Number of bowls, Количество чаш, Шумораи косаҳо]
+    values:
+      - { key: "1", n: ["1", "1", "1"] }
+      - { key: 1-5, n: ["1.5", "1,5", "1,5"] }
+      - { key: "2", n: ["2", "2", "2"] }
+  - key: cable-category
+    family: P5
+    type: single
+    n: [Cable category, Категория кабеля, Категорияи кабел]
+    values:
+      - { key: cat5e, n: [Cat 5e, Cat 5e, Cat 5e] }
+      - { key: cat6, n: [Cat 6, Cat 6, Cat 6] }
+      - { key: cat6a, n: [Cat 6A, Cat 6A, Cat 6A] }
+  - key: din-modules
+    family: P5
+    type: single
+    n: [DIN modules, Количество модулей, Шумораи модулҳо]
+    values:
+      - { key: "4", n: ["4", "4", "4"] }
+      - { key: "6", n: ["6", "6", "6"] }
+      - { key: "8", n: ["8", "8", "8"] }
+      - { key: "12", n: ["12", "12", "12"] }
+      - { key: "18", n: ["18", "18", "18"] }
+      - { key: "24", n: ["24", "24", "24"] }
+      - { key: "36", n: ["36", "36", "36"] }
+      - { key: "48", n: ["48", "48", "48"] }
+  - { key: cord-length, family: P5, type: number, unit: m, n: [Cord length, Длина шнура, Дарозии сим] }
   - { key: battery-capacity, family: P5, type: number, unit: Ah, n: [Battery capacity, Ёмкость аккумулятора, Иқтидори аккумулятор] }
   - { key: unit-weight, family: P5, type: number, unit: kg, n: [Weight, Вес, Вазн], description: ["Weight of one item.", "Вес одного изделия.", "Вазни як дона."] }
   - { key: package-weight, family: P5, type: number, unit: kg, n: [Package weight, Вес упаковки, Вазни баста] }
@@ -919,12 +997,15 @@ labels:
       - { key: gost-4598, n: [GOST 4598 (hardboard), ГОСТ 4598, ГОСТ 4598] }
       - { key: gost-26816, n: [GOST 26816 (cement-bonded particle board), ГОСТ 26816, ГОСТ 26816] }
       - { key: gost-32415, n: [GOST 32415 (plastic pressure pipes), ГОСТ 32415, ГОСТ 32415] }
+      - { key: iso-15874, n: [ISO 15874 (polypropylene hot and cold water pipes), ISO 15874, ISO 15874] }
       - { key: gost-18599, n: [GOST 18599 (polyethylene pressure pipes), ГОСТ 18599, ГОСТ 18599] }
       - { key: gost-3262, n: [GOST 3262 (steel water and gas pipes), ГОСТ 3262, ГОСТ 3262] }
       - { key: gost-31996, n: [GOST 31996 (power cables), ГОСТ 31996, ГОСТ 31996] }
       - { key: iec-60227, n: [IEC 60227 (PVC-insulated cables), IEC 60227, IEC 60227] }
       - { key: iec-60898-1, n: [IEC 60898-1 (circuit breakers), IEC 60898-1, IEC 60898-1] }
       - { key: iec-61008-1, n: [IEC 61008-1 (RCDs), IEC 61008-1, IEC 61008-1] }
+      - { key: iec-61009-1, n: [IEC 61009-1 (RCBOs), IEC 61009-1, IEC 61009-1] }
+      - { key: iec-61643-11, n: [IEC 61643-11 (surge protective devices), IEC 61643-11, IEC 61643-11] }
       - { key: iec-60884-1, n: [IEC 60884-1 (plugs and sockets), IEC 60884-1, IEC 60884-1] }
       - { key: iec-60669-1, n: [IEC 60669-1 (switches), IEC 60669-1, IEC 60669-1] }
       - { key: iec-62841, n: [IEC 62841 (power tool safety), IEC 62841, IEC 62841] }

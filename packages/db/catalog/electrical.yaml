@@ -1,0 +1,266 @@
+# Electrical (batch 1). The old Electrical category (`electrical`). Lamps and fixtures go to
+# Lighting & Ceiling Fans (batch 2); motor control goes to Electrical Power & Control (batch 3).
+batch: 1
+department: home-improvement
+review: [tj]
+category: { key: electrical, n: [Electrical, Электрика, Барқ], icon: zap }
+groups:
+  - key: wire-cable
+    n: [Wire & cable, Кабель и провод, Кабел ва сим]
+    icon: cable
+    subgroups:
+      - key: power-cable
+        n: [Power cable & wire, Силовой кабель и провод, Кабел ва сими қувва]
+        labels:
+          - { label: cable-type, req: recommended, filter: true }
+          - { label: conductors, req: required, filter: true }
+          - { label: cross-section, req: required, filter: true }
+          - { label: conductor-material, req: required, filter: true, values: [copper, aluminium] }
+          - { label: conductor-type, req: recommended, filter: true }
+          - { label: insulation-type, filter: true }
+          - { label: voltage }
+          - { label: roll-length, req: recommended, filter: true }
+          - { label: packaging-type, values: [coil] }
+          - { label: installation-location, filter: true, values: [indoor, outdoor, underground, both] }
+          - { label: standard, req: recommended, values: [gost-31996, iec-60227] }
+        types:
+          - key: installation-cable
+            n: ["Installation cable (VVG, NYM)", "Кабель монтажный (ВВГ, NYM)", "Кабели насбӣ (ВВГ, NYM)"]
+            labels:
+              - { label: cable-type, req: recommended, filter: true, values: [vvg, vvgng, vvgng-ls, nym, avvg] }
+              - { label: conductor-type, req: recommended, filter: true, values: [solid] }
+          - key: flexible-cord
+            n: ["Flexible cord (PVS, ShVVP, KG)", "Провод гибкий (ПВС, ШВВП, КГ)", "Сими чандир (ПВС, ШВВП, КГ)"]
+            labels:
+              - { label: cable-type, req: recommended, filter: true, values: [pvs, shvvp, kg] }
+              - { label: conductor-type, req: recommended, filter: true, values: [stranded] }
+              - { label: conductor-material, req: required, filter: true, values: [copper] }
+          - key: single-core-wire
+            n: [Single-core wire (PuGV), Провод одножильный (ПуГВ), Сими якноқила (ПуГВ)]
+            labels:
+              - { label: cable-type, req: recommended, filter: true, values: [pugv] }
+              - { label: conductors, req: required, filter: true, values: ["1"] }
+          - key: aerial-cable
+            n: [Self-supporting aerial cable (SIP), Самонесущий изолированный провод (СИП), Сими худборбардори изолятсияшуда (СИП)]
+            labels:
+              - { label: cable-type, req: recommended, filter: true, values: [sip] }
+              - { label: conductor-material, req: required, filter: true, values: [aluminium] }
+              - { label: insulation-type, filter: true, values: [xlpe, pvc] }
+      - key: data-cable
+        n: [Data & signal cable, Кабели связи, Кабелҳои алоқа]
+        labels:
+          - { label: roll-length, req: recommended, filter: true }
+          - { label: conductor-material, req: recommended, filter: true, values: [copper, cca] }
+          - { label: installation-location, filter: true, values: [indoor, outdoor] }
+        types:
+          - key: twisted-pair
+            n: ["Twisted pair (UTP, FTP)", "Витая пара (UTP, FTP)", "Ҷуфти тобдода (UTP, FTP)"]
+            labels:
+              - { label: cable-category, req: required, filter: true }
+          - { key: coaxial-cable, n: [Coaxial cable, Коаксиальный кабель, Кабели коаксиалӣ] }
+
+  - key: wiring-devices
+    n: [Sockets & switches, Розетки и выключатели, Розеткаҳо ва калидҳо]
+    icon: plug
+    subgroups:
+      - key: wiring-devices-all
+        n: [Sockets & switches, Розетки и выключатели, Розеткаҳо ва калидҳо]
+        pass: true
+        labels:
+          - { label: mounting-type, req: required, filter: true, values: [flush, surface] }
+          - { label: color, req: recommended, filter: true, values: [white, black, gray, beige, silver, gold, brown] }
+          - { label: series, req: recommended }
+          - { label: ip-rating, filter: true, values: [ip20, ip44, ip54] }
+        types:
+          - key: power-socket
+            n: [Power socket, Розетка, Розетка]
+            labels:
+              - { label: gangs, req: recommended, filter: true, values: ["1", "2", "3", "4"] }
+              - { label: grounding, req: recommended, filter: true }
+              - { label: current }
+              - { label: standard, req: recommended, values: [iec-60884-1] }
+          - key: light-switch
+            n: [Light switch, Выключатель, Калиди барқ]
+            labels:
+              - { label: gangs, req: recommended, filter: true, values: ["1", "2", "3"] }
+              - { label: standard, req: recommended, values: [iec-60669-1] }
+          - key: dimmer
+            n: [Dimmer, Диммер (светорегулятор), Диммер]
+            labels:
+              - { label: power }
+          - { key: data-socket, n: [Data and TV socket, Розетка компьютерная и ТВ, Розеткаи компютерӣ ва ТВ] }
+          - key: cover-frame
+            n: [Cover frame, Рамка для розеток и выключателей, Чорчӯбаи розетка ва калид]
+            labels:
+              - { label: gangs, req: required, filter: true }
+              - { label: ip-rating, page: false }
+
+  - key: circuit-protection
+    n: [Circuit protection & distribution, Защита и распределение, Муҳофизат ва тақсимот]
+    icon: shield
+    subgroups:
+      - key: protective-devices
+        n: ["Breakers, RCDs & relays", "Автоматы, УЗО и реле", "Автоматҳо, УЗО ва релеҳо"]
+        labels:
+          - { label: current, req: required, filter: true }
+          - { label: poles, req: required, filter: true }
+          - { label: mounting-type, values: [din-rail] }
+          - { label: breaking-capacity, req: recommended, filter: true }
+          - { label: series }
+        types:
+          - key: circuit-breaker
+            n: [Circuit breaker, Автоматический выключатель, Автомати барқӣ]
+            labels:
+              - { label: trip-curve, req: required, filter: true }
+              - { label: standard, req: recommended, values: [iec-60898-1] }
+          - key: rcd
+            n: [Residual current device (RCD), УЗО (выключатель дифференциального тока), УЗО]
+            labels:
+              - { label: residual-current, req: required, filter: true }
+              - { label: rcd-type, req: recommended, filter: true }
+              - { label: breaking-capacity, page: false }
+              - { label: standard, req: recommended, values: [iec-61008-1] }
+          - key: rcbo
+            n: [RCBO (combined breaker and RCD), Дифференциальный автомат, Автомати дифференсиалӣ]
+            labels:
+              - { label: trip-curve, req: required, filter: true }
+              - { label: residual-current, req: required, filter: true }
+              - { label: rcd-type, req: recommended, filter: true }
+              - { label: standard, req: recommended, values: [iec-61009-1] }
+          - key: surge-protector
+            n: [Surge protective device, Ограничитель перенапряжения (УЗИП), Муҳофизаткунанда аз изофашиддат (УЗИП)]
+            labels:
+              - { label: current, req: recommended, filter: true }
+              - { label: breaking-capacity, page: false }
+              - { label: standard, req: recommended, values: [iec-61643-11] }
+          - key: voltage-relay
+            n: [Voltage monitoring relay, Реле напряжения, Релеи шиддат]
+            labels:
+              - { label: poles, req: recommended, filter: true, values: [1p-n, 3p-n] }
+              - { label: breaking-capacity, page: false }
+      - key: distribution
+        n: [Boards & meters, Щиты и счётчики, Щитҳо ва ҳисобкунакҳо]
+        types:
+          - key: distribution-board
+            n: [Distribution board, Щит распределительный (бокс), Щити тақсимотӣ]
+            labels:
+              - { label: din-modules, req: required, filter: true }
+              - { label: mounting-type, req: required, filter: true, values: [flush, surface] }
+              - { label: material, req: recommended, filter: true, values: [steel, abs, pvc] }
+              - { label: ip-rating, filter: true }
+          - key: electricity-meter
+            n: [Electricity meter, Счётчик электроэнергии, Ҳисобкунаки барқ]
+            labels:
+              - { label: phase, req: required, filter: true }
+              - { label: current }
+              - { label: mounting-type, filter: true, values: [din-rail, surface] }
+
+  - key: cable-management
+    n: [Cable management & installation, Кабель-каналы и электромонтаж, Каналҳои кабел ва насби барқ]
+    icon: cog
+    subgroups:
+      - key: cable-management-all
+        n: [Cable management & installation, Кабель-каналы и электромонтаж, Каналҳои кабел ва насби барқ]
+        pass: true
+        types:
+          - key: cable-trunking
+            n: [Cable trunking, Кабель-канал, Канали кабел]
+            labels:
+              - { label: width, req: required, filter: true }
+              - { label: height, req: required, filter: true }
+              - { label: piece-length }
+              - { label: color, filter: true, values: [white, gray, brown, black] }
+          - key: corrugated-conduit
+            n: [Corrugated conduit, Гофротруба, Қубури гофрадор]
+            labels:
+              - { label: outside-diameter, req: required, filter: true }
+              - { label: material, filter: true, values: [pvc, pe, pp] }
+              - { label: roll-length }
+              - { label: color, filter: true, values: [gray, black, white, orange, blue] }
+          - key: rigid-conduit
+            n: [Rigid conduit, Труба жёсткая ПВХ, Қубури сахти ПВХ]
+            labels:
+              - { label: outside-diameter, req: required, filter: true }
+              - { label: piece-length }
+          - key: flush-box
+            n: [Flush box, Подрозетник, Қуттии зери розетка]
+            labels:
+              - { label: diameter, req: recommended, filter: true }
+              - { label: height }
+              - { label: surface-compatibility, req: recommended, filter: true, values: [concrete, brick, drywall] }
+          - key: junction-box
+            n: [Junction box, Распределительная коробка, Қуттии пайвасткунӣ]
+            labels:
+              - { label: mounting-type, req: recommended, filter: true, values: [flush, surface] }
+              - { label: ip-rating, filter: true }
+          - key: cable-ties
+            n: [Cable ties, Хомуты (стяжки) кабельные, Хомутҳои кабелӣ]
+            labels:
+              - { label: length, req: required, filter: true }
+              - { label: width }
+              - { label: color, values: [white, black] }
+          - key: wire-connectors
+            n: [Wire connectors, Клеммы и соединители проводов, Клеммаҳо ва пайвасткунакҳо]
+            labels:
+              - { label: cross-section, req: recommended, filter: true }
+              - { label: current }
+          - key: insulating-tape
+            n: [Insulating tape, Изолента, Изолента]
+            labels:
+              - { label: width }
+              - { label: roll-length }
+              - { label: color, filter: true, values: [black, blue, red, yellow, green, white] }
+
+  - key: extension-power
+    n: [Extension leads & power supply, Удлинители и электропитание, Дарозкунакҳо ва таъминоти барқ]
+    icon: battery-charging
+    subgroups:
+      - key: extension-leads
+        n: [Extension leads & adapters, Удлинители и переходники, Дарозкунакҳо ва адаптерҳо]
+        labels:
+          - { label: grounding, filter: true }
+          - { label: current }
+        types:
+          - key: extension-lead
+            n: [Extension lead, Удлинитель, Дарозкунак]
+            labels:
+              - { label: gangs, req: required, filter: true }
+              - { label: cord-length, req: required, filter: true }
+              - { label: cross-section }
+          - key: cable-reel
+            n: [Cable reel, Удлинитель на катушке, Дарозкунаки ғалтакдор]
+            labels:
+              - { label: cord-length, req: required, filter: true }
+              - { label: gangs, filter: true }
+              - { label: cross-section, req: recommended }
+          - key: surge-strip
+            n: [Surge-protected power strip, Сетевой фильтр, Филтри шабака]
+            labels:
+              - { label: gangs, req: required, filter: true }
+              - { label: cord-length, req: recommended, filter: true }
+          - { key: plug-adapter, n: [Plug adapter, Переходник (адаптер), Адаптер] }
+      - key: power-quality
+        n: [Voltage stabilizers & UPS, Стабилизаторы напряжения и ИБП, Мӯътадилкунандаҳои шиддат ва ИБП]
+        labels:
+          - { label: power, req: required, filter: true }
+          - { label: phase, req: recommended, filter: true }
+        types:
+          - key: voltage-stabilizer
+            n: [Voltage stabilizer, Стабилизатор напряжения, Мӯътадилкунандаи шиддат]
+            labels:
+              - { label: stabilizer-type, req: recommended, filter: true }
+              - { label: mounting-type, filter: true, values: [wall, floor] }
+          - key: ups
+            n: [Uninterruptible power supply (UPS), Источник бесперебойного питания (ИБП), Манбаи барқи беқатъ (ИБП)]
+            labels:
+              - { label: battery-capacity }
+
+  - key: electrical-other
+    n: [Other electrical, Другая электрика, Дигар маҳсулоти барқӣ]
+    icon: package
+    subgroups:
+      - key: electrical-other-all
+        n: [Other electrical, Другая электрика, Дигар маҳсулоти барқӣ]
+        pass: true
+        types:
+          - { key: other-electrical-product, n: [Other electrical product, Другой электротовар, Дигар маҳсулоти барқӣ], fallback: true }

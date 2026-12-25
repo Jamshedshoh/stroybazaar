@@ -1,0 +1,368 @@
+# Plumbing (batch 1). The old Plumbing category (`plumbing`) plus the plumbing half of Industrial
+# "Plumbing & Janitorial". Fixtures live here: "сантехника" covers fixtures and pipes alike (CHANGELOG.md).
+batch: 1
+department: home-improvement
+review: [tj]
+category: { key: plumbing, n: [Plumbing, Сантехника, Сантехника], icon: wrench }
+groups:
+  - key: pipes-fittings
+    n: [Pipes & fittings, Трубы и фитинги, Қубурҳо ва фитингҳо]
+    icon: cylinder
+    subgroups:
+      - key: pressure-pipes
+        n: [Water & heating pipes, Трубы для водоснабжения и отопления, Қубурҳо барои обтаъминкунӣ ва гармидиҳӣ]
+        labels:
+          - { label: outside-diameter, req: required, filter: true }
+          - { label: wall-thickness, req: recommended, filter: true }
+          - { label: piece-length, req: recommended, filter: true }
+          - { label: pressure-rating, req: recommended, filter: true }
+          - { label: max-temperature, req: recommended, filter: true }
+          - { label: fluid-compatibility, req: recommended, filter: true, values: [cold-water, hot-water, drinking-water, heating] }
+          - { label: color, filter: true, values: [white, gray, green, black, blue] }
+        types:
+          - key: ppr-pipe
+            n: [PP-R pipe, Полипропиленовая труба (PPR), Қубури полипропиленӣ (PPR)]
+            labels:
+              - { label: composition, req: required, filter: true, values: [unreinforced, fibreglass-reinforced, aluminium-reinforced] }
+              - { label: standard, req: recommended, values: [gost-32415, iso-15874] }
+          - key: pe-pipe
+            n: [Polyethylene water pipe, Полиэтиленовая труба (ПНД), Қубури полиэтиленӣ (ПНД)]
+            labels:
+              - { label: max-temperature, req: optional, filter: false }
+              - { label: roll-length }
+              - { label: standard, req: recommended, values: [gost-18599] }
+          - key: metal-plastic-pipe
+            n: [Metal-plastic pipe (PEX-AL-PEX), Металлопластиковая труба, Қубури металлопластикӣ]
+            labels:
+              - { label: piece-length, page: false }
+              - { label: roll-length, req: recommended, filter: true }
+          - key: pex-pipe
+            n: [PEX pipe, Труба из сшитого полиэтилена (PEX), Қубури PEX]
+            labels:
+              - { label: piece-length, page: false }
+              - { label: roll-length, req: recommended, filter: true }
+              - { label: standard, req: recommended, values: [gost-32415] }
+          - key: steel-water-pipe
+            n: [Steel water and gas pipe, Труба стальная водогазопроводная (ВГП), Қубури пӯлодии обу газ]
+            labels:
+              - { label: nominal-diameter, req: required, filter: true }
+              - { label: outside-diameter, req: recommended, filter: true }
+              - { label: coating, req: recommended, filter: true, values: [uncoated, galvanized] }
+              - { label: fluid-compatibility, req: recommended, filter: true, values: [cold-water, hot-water, heating, gas] }
+              - { label: color, page: false }
+              - { label: standard, req: recommended, values: [gost-3262] }
+      - key: drain-pipes
+        n: [Drain & sewer pipes, Канализационные трубы, Қубурҳои канализатсия]
+        labels:
+          - { label: outside-diameter, req: required, filter: true }
+          - { label: piece-length, req: recommended, filter: true }
+          - { label: wall-thickness }
+          - { label: material, req: recommended, filter: true, values: [pp, pvc] }
+          - { label: fluid-compatibility, values: [sewage] }
+        types:
+          - { key: indoor-drain-pipe, n: [Indoor drain pipe, Труба канализационная внутренняя, Қубури канализатсияи дохилӣ] }
+          - { key: outdoor-sewer-pipe, n: [Outdoor sewer pipe, Труба канализационная наружная, Қубури канализатсияи берунӣ] }
+          - key: corrugated-sewer-pipe
+            n: [Twin-wall corrugated sewer pipe, Труба гофрированная двухслойная, Қубури гофрадори дуқабата]
+            labels:
+              - { label: material, req: recommended, filter: true, values: [pe, pp] }
+      - key: fittings
+        n: [Pipe fittings, Фитинги, Фитингҳо]
+        labels:
+          - { label: fitting-type, req: required, filter: true }
+          - { label: outside-diameter, req: required, filter: true }
+          - { label: connection-type, req: recommended, filter: true }
+          - { label: thread-size, req: conditional, when: { label: connection-type, value: threaded }, filter: true }
+        types:
+          - key: ppr-fitting
+            n: [PP-R fitting, Фитинг полипропиленовый, Фитинги полипропиленӣ]
+            labels:
+              - { label: connection-type, req: required, filter: true, values: [socket-fusion, threaded] }
+              - { label: color, filter: true, values: [white, gray, green] }
+          - key: metal-plastic-fitting
+            n: [Metal-plastic pipe fitting, Фитинг для металлопластиковых труб, Фитинги қубурҳои металлопластикӣ]
+            labels:
+              - { label: connection-type, req: required, filter: true, values: [press-fit, compression, threaded] }
+          - key: brass-fitting
+            n: [Brass threaded fitting, Фитинг латунный резьбовой, Фитинги биринҷии резбадор]
+            labels:
+              - { label: outside-diameter, req: optional, filter: false }
+              - { label: connection-type, req: required, filter: true, values: [threaded, compression, push-fit] }
+              - { label: coating, filter: true, values: [uncoated, nickel-plated, chrome-plated] }
+          - key: pe-compression-fitting
+            n: [Polyethylene compression fitting, Компрессионный фитинг ПНД, Фитинги компрессионии ПНД]
+            labels:
+              - { label: connection-type, req: required, filter: true, values: [compression, threaded] }
+          - key: drain-fitting
+            n: [Drain and sewer fitting, Фитинг канализационный, Фитинги канализатсия]
+            labels:
+              - { label: fitting-type, req: required, filter: true, values: [elbow-90, elbow-45, tee, cross, reducer, coupling, cap] }
+              - { label: connection-type, req: optional, values: [socket-seal] }
+              - { label: material, req: recommended, filter: true, values: [pp, pvc] }
+      - key: pipe-accessories
+        n: ["Pipe clips, insulation & thread sealing", "Крепёж и изоляция труб, уплотнение резьбы", "Маҳкамкунак ва изолятсияи қубур, зичкунандаи резба"]
+        types:
+          - key: pipe-clip
+            n: [Pipe clip, Хомут (клипса) для труб, Хомут барои қубур]
+            labels:
+              - { label: outside-diameter, req: required, filter: true }
+              - { label: material, req: recommended, filter: true, values: [pp, steel] }
+          - key: pipe-insulation
+            n: [Pipe insulation, Теплоизоляция для труб, Гармигоҳдории қубур]
+            labels:
+              - { label: outside-diameter, req: required, filter: true }
+              - { label: thickness, req: required, filter: true }
+              - { label: material, values: [pe, mineral-wool, rubber] }
+              - { label: piece-length }
+          - key: thread-sealant
+            n: [Thread sealing, "Уплотнение резьбы (ФУМ, лён, паста)", "Зичкунандаи резба (ФУМ, зағир, паста)"]
+            labels:
+              - { label: product-form, req: recommended, filter: true, values: [roll, paste] }
+              - { label: fluid-compatibility, values: [cold-water, hot-water, heating, gas] }
+
+  - key: valves
+    n: [Valves, Краны и запорная арматура, Кранҳо ва арматураи қулфкунанда]
+    icon: gauge
+    subgroups:
+      - key: valves-all
+        n: [Valves, Краны и запорная арматура, Кранҳо ва арматураи қулфкунанда]
+        pass: true
+        labels:
+          - { label: connection-type, req: required, filter: true, values: [threaded, socket-fusion, press-fit, compression, flanged] }
+          - { label: thread-size, req: conditional, when: { label: connection-type, value: threaded }, filter: true }
+          - { label: nominal-diameter, filter: true }
+          - { label: material, req: recommended, filter: true, values: [brass, stainless-steel, ppr, cast-iron, steel] }
+          - { label: pressure-rating, req: recommended, filter: true }
+          - { label: max-temperature }
+          - { label: fluid-compatibility, req: recommended, filter: true, values: [cold-water, hot-water, drinking-water, heating, gas] }
+        types:
+          - { key: ball-valve, n: [Ball valve, Кран шаровой, Крани шарӣ] }
+          - { key: check-valve, n: [Check valve, Обратный клапан, Клапани баргашт] }
+          - { key: gate-valve, n: [Gate valve, Задвижка, Задвижка] }
+          - { key: pressure-reducing-valve, n: [Pressure-reducing valve, Редуктор давления, Редуктори фишор] }
+          - { key: strainer, n: [Y-strainer, Фильтр сетчатый (грязевик), Филтри тӯрӣ] }
+          - { key: thermostatic-mixing-valve, n: [Thermostatic mixing valve, Термосмесительный клапан, Клапани омехтакунандаи термостатӣ] }
+          - key: radiator-valve
+            n: [Radiator valve, Радиаторный кран, Крани радиатор]
+            labels:
+              - { label: fluid-compatibility, req: optional, values: [heating] }
+
+  - key: fixtures
+    n: [Plumbing fixtures, Сантехнические приборы, Асбобҳои сантехникӣ]
+    icon: bath
+    subgroups:
+      - key: toilets
+        n: [Toilets, Унитазы и инсталляции, Унитазҳо ва инсталятсияҳо]
+        types:
+          - key: toilet
+            n: [Toilet, Унитаз, Унитаз]
+            labels:
+              - { label: mounting-type, req: required, filter: true, values: [floor, wall] }
+              - { label: toilet-outlet, req: recommended, filter: true }
+              - { label: material, values: [ceramic] }
+              - { label: color, filter: true, values: [white, black, beige, gray] }
+              - { label: length }
+              - { label: width }
+              - { label: height }
+          - key: squat-toilet
+            n: [Squat toilet, Напольная чаша (Генуя), Ҳоҷатхонаи фаршӣ]
+            labels:
+              - { label: material, req: recommended, values: [ceramic, stainless-steel] }
+              - { label: length }
+              - { label: width }
+          - key: toilet-frame
+            n: [Concealed toilet frame, Инсталляция для унитаза, Инсталятсия барои унитаз]
+            labels:
+              - { label: height, req: recommended }
+              - { label: configuration, filter: true, values: [single, set] }
+          - key: toilet-cistern
+            n: [Toilet cistern, Бачок для унитаза, Бачоки унитаз]
+            labels:
+              - { label: mounting-type, filter: true, values: [floor, wall] }
+              - { label: capacity }
+          - key: toilet-seat
+            n: [Toilet seat, Сиденье для унитаза, Нишастгоҳи унитаз]
+            labels:
+              - { label: material, values: [pp, polymer] }
+              - { label: color, values: [white, black, beige] }
+      - key: sinks
+        n: [Sinks & washbasins, Раковины и мойки, Дастшӯякҳо ва раковинаҳо]
+        labels:
+          - { label: length, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: color, filter: true }
+        types:
+          - key: washbasin
+            n: [Washbasin, Раковина (умывальник), Дастшӯяк]
+            labels:
+              - { label: material, req: recommended, filter: true, values: [ceramic, glass, artificial-stone, natural-stone] }
+              - { label: mounting-type, req: required, filter: true, values: [wall, floor, flush, surface] }
+          - key: kitchen-sink
+            n: [Kitchen sink, Кухонная мойка, Раковинаи ошхона]
+            labels:
+              - { label: material, req: required, filter: true, values: [stainless-steel, artificial-stone, ceramic] }
+              - { label: material-grade, filter: true, values: [aisi-201, aisi-304, aisi-430] }
+              - { label: bowls, req: recommended, filter: true }
+              - { label: mounting-type, req: recommended, filter: true, values: [flush, surface] }
+      - key: bathtubs-showers
+        n: [Bathtubs & showers, Ванны и душевые, Ваннаҳо ва душҳо]
+        types:
+          - key: bathtub
+            n: [Bathtub, Ванна, Ванна]
+            labels:
+              - { label: material, req: required, filter: true, values: [acrylic, cast-iron, steel] }
+              - { label: length, req: required, filter: true }
+              - { label: width, req: recommended, filter: true }
+          - key: shower-enclosure
+            n: [Shower enclosure, Душевая кабина, Кабинаи душ]
+            labels:
+              - { label: length, req: required, filter: true }
+              - { label: width, req: required, filter: true }
+              - { label: height }
+          - key: shower-tray
+            n: [Shower tray, Душевой поддон, Поддони душ]
+            labels:
+              - { label: material, req: recommended, filter: true, values: [acrylic, artificial-stone, ceramic, steel] }
+              - { label: length, req: required, filter: true }
+              - { label: width, req: required, filter: true }
+          - key: shower-set
+            n: [Shower set, Душевой гарнитур, Маҷмӯи душ]
+            labels:
+              - { label: configuration, filter: true, values: [single, set] }
+              - { label: material, filter: true, values: [brass, stainless-steel, abs] }
+              - { label: coating, filter: true, values: [chrome-plated, nickel-plated, powder-coated] }
+      - key: taps-mixers
+        n: [Taps & mixers, Смесители, Омехтакунакҳо]
+        labels:
+          - { label: mixer-control, req: required, filter: true }
+          - { label: material, req: recommended, filter: true, values: [brass, stainless-steel, zinc-alloy, abs] }
+          - { label: coating, req: recommended, filter: true, values: [chrome-plated, nickel-plated, powder-coated] }
+          - { label: color, filter: true, values: [silver, black, gold, white] }
+          - { label: mounting-type, filter: true, values: [surface, wall] }
+          - { label: series }
+        types:
+          - { key: basin-mixer, n: [Basin mixer, Смеситель для раковины, Омехтакунаки дастшӯяк] }
+          - { key: kitchen-mixer, n: [Kitchen mixer, Смеситель для кухни, Омехтакунаки ошхона] }
+          - { key: bath-shower-mixer, n: [Bath and shower mixer, Смеситель для ванны и душа, Омехтакунаки ванна ва душ] }
+          - { key: hygienic-shower, n: [Hygienic shower, Гигиенический душ, Души гигиенӣ] }
+      - key: drains-connectors
+        n: ["Siphons, drains & connectors", "Сифоны, трапы и подводка", "Сифонҳо, трапҳо ва шлангҳо"]
+        types:
+          - key: siphon
+            n: [Siphon (trap), Сифон, Сифон]
+            labels:
+              - { label: outside-diameter, req: recommended, filter: true }
+              - { label: material, filter: true, values: [pp, brass, stainless-steel] }
+          - key: floor-drain
+            n: [Floor drain, Трап для душа, Трапи фарш]
+            labels:
+              - { label: material, req: recommended, filter: true, values: [stainless-steel, pp, pvc] }
+              - { label: outside-diameter, filter: true }
+              - { label: length }
+          - key: flexible-hose
+            n: [Flexible connector hose, Гибкая подводка, Шланги чандири пайвасткунанда]
+            labels:
+              - { label: length, req: required, filter: true }
+              - { label: thread-size, req: required, filter: true }
+              - { label: material, filter: true, values: [stainless-steel, nylon, aluminium] }
+              - { label: fluid-compatibility, req: recommended, filter: true, values: [cold-water, hot-water, gas] }
+          - key: toilet-connector
+            n: [Toilet pan connector, Гофра для унитаза, Гофраи унитаз]
+            labels:
+              - { label: outside-diameter, req: recommended }
+              - { label: length }
+
+  - key: water-heating-pumps
+    n: ["Water heaters, pumps & tanks", "Водонагреватели, насосы и баки", "Обгармкунакҳо, насосҳо ва бакҳо"]
+    icon: flame
+    subgroups:
+      - key: water-heaters
+        n: [Water heaters, Водонагреватели, Обгармкунакҳо]
+        types:
+          - key: storage-water-heater
+            n: [Electric storage water heater, Накопительный водонагреватель (бойлер), Обгармкунаки барқии захиравӣ]
+            labels:
+              - { label: capacity, req: required, filter: true }
+              - { label: power, req: recommended, filter: true }
+              - { label: voltage }
+              - { label: mounting-type, filter: true, values: [wall, floor] }
+              - { label: max-temperature }
+          - key: instant-water-heater
+            n: [Instant electric water heater, Проточный электрический водонагреватель, Обгармкунаки барқии ҷорӣ]
+            labels:
+              - { label: power, req: required, filter: true }
+              - { label: voltage }
+              - { label: phase, filter: true }
+          - key: gas-water-heater
+            n: [Gas water heater, Газовая колонка, Колонкаи газӣ]
+            labels:
+              - { label: flow-rate, req: recommended, filter: true }
+              - { label: power, req: recommended }
+      - key: pumps
+        n: [Water pumps, Насосы для воды, Насосҳои об]
+        labels:
+          - { label: power, req: recommended, filter: true }
+          - { label: head, req: recommended, filter: true }
+          - { label: flow-rate, req: recommended, filter: true }
+          - { label: voltage }
+          - { label: phase, filter: true }
+        types:
+          - key: circulation-pump
+            n: [Circulation pump, Циркуляционный насос, Насоси гардишӣ]
+            labels:
+              - { label: length, filter: true }
+              - { label: thread-size, filter: true }
+          - { key: surface-pump, n: [Surface pump, Поверхностный насос, Насоси рӯизаминӣ] }
+          - { key: submersible-pump, n: [Submersible well pump, Погружной скважинный насос, Насоси ғӯтавари чоҳ] }
+          - { key: booster-pump, n: [Pressure booster pump, Насос для повышения давления, Насоси баландкунандаи фишор] }
+          - key: pumping-station
+            n: [Pumping station, Насосная станция, Стансияи насос]
+            labels:
+              - { label: capacity, req: recommended, filter: true }
+          - { key: drainage-pump, n: [Drainage pump, Дренажный насос, Насоси дренажӣ] }
+      - key: water-tanks
+        n: [Tanks & septic tanks, Баки и септики, Бакҳо ва септикҳо]
+        labels:
+          - { label: capacity, req: required, filter: true }
+        types:
+          - key: water-tank
+            n: [Water storage tank, Бак для воды, Бак барои об]
+            labels:
+              - { label: material, req: recommended, filter: true, values: [pe, stainless-steel, steel] }
+              - { label: installation-location, filter: true, values: [indoor, outdoor, underground] }
+          - key: expansion-vessel
+            n: [Expansion vessel, Расширительный бак (гидроаккумулятор), Баки васеъшавӣ (гидроаккумулятор)]
+            labels:
+              - { label: pressure-rating, req: recommended }
+              - { label: fluid-compatibility, filter: true, values: [heating, cold-water] }
+          - key: septic-tank
+            n: [Septic tank, Септик, Септик]
+            labels:
+              - { label: material, req: recommended, filter: true, values: [pe, concrete] }
+
+  - key: water-treatment
+    n: [Water filters, Фильтры для воды, Филтрҳои об]
+    icon: filter
+    subgroups:
+      - key: water-treatment-all
+        n: [Water filters, Фильтры для воды, Филтрҳои об]
+        pass: true
+        types:
+          - { key: under-sink-filter, n: [Under-sink water filter, Фильтр под мойку, Филтри зери раковина] }
+          - { key: reverse-osmosis, n: [Reverse osmosis system, Система обратного осмоса, Системаи осмоси баръакс] }
+          - key: mains-filter
+            n: [Mains water filter, Магистральный фильтр, Филтри асосии об]
+            labels:
+              - { label: thread-size, req: required, filter: true }
+              - { label: flow-rate }
+          - { key: filter-cartridge, n: [Filter cartridge, Картридж для фильтра, Картриҷи филтр] }
+
+  - key: plumbing-other
+    n: [Other plumbing, Другая сантехника, Дигар сантехника]
+    icon: package
+    subgroups:
+      - key: plumbing-other-all
+        n: [Other plumbing, Другая сантехника, Дигар сантехника]
+        pass: true
+        types:
+          - { key: other-plumbing-product, n: [Other plumbing product, Другой сантехнический товар, Дигар маҳсулоти сантехникӣ], fallback: true }
