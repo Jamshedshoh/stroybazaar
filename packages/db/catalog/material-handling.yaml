@@ -1,0 +1,72 @@
+# Material Handling (batch 4). Hand trucks and carts, pallet trucks and stackers, containers, crates and pallets.
+# Wheelbarrows and concrete mixers are Tools' (shortcuts): they are bought with the site tools.
+batch: 4
+review: [tj]
+category: { key: material-handling, n: [Material Handling, Складская техника и тара, Техникаи анбор ва зарфҳо], icon: forklift }
+groups:
+  - key: trucks-carts
+    n: [Hand trucks & carts, Тележки, Аробачаҳо]
+    icon: truck
+    subgroups:
+      - key: hand-trucks
+        n: [Hand trucks, Ручные тележки, Аробачаҳои дастӣ]
+        labels:
+          - { label: hand-truck-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: required, filter: true }
+          - { label: diameter, filter: true }
+          - { label: height }
+      - key: platform-carts
+        n: [Platform & shelf trolleys, Платформенные и полочные тележки, Аробачаҳои платформагӣ ва рафдор]
+        labels:
+          - { label: trolley-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: required, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: diameter }
+
+  - key: pallet-handling
+    n: [Pallet trucks & stackers, Гидравлические тележки и штабелёры, Аробачаҳои гидравликӣ ва штабелёрҳо]
+    icon: forklift
+    subgroups:
+      - key: pallet-trucks
+        n: [Pallet trucks & stackers, Гидравлические тележки и штабелёры, Аробачаҳои гидравликӣ ва штабелёрҳо]
+        pass: true
+        labels:
+          - { label: pallet-truck-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: required, filter: true }
+          - { label: lift-height, filter: true }
+          - { label: length }
+
+  - key: containers-pallets
+    n: ["Containers, crates & pallets", "Ящики, контейнеры и поддоны", "Қуттиҳо, контейнерҳо ва поддонҳо"]
+    icon: container
+    subgroups:
+      - key: containers-bins
+        n: [Containers & bins, Ящики и контейнеры, Қуттиҳо ва контейнерҳо]
+        labels:
+          - { label: container-kind, req: recommended, filter: true }
+          - { label: capacity, req: recommended, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: height }
+          - { label: material, filter: true, values: [pp, pe, steel, wood] }
+      - key: pallets
+        n: [Pallets, Поддоны, Поддонҳо]
+        labels:
+          - { label: material, req: required, filter: true, values: [wood, pp, pe] }
+          - { label: length, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: load-capacity }
+
+  - key: site-handling-links
+    n: [Wheelbarrows & mixers, Тачки и бетономешалки, Аробачаҳо ва бетономехелкаҳо]
+    icon: construction
+    subgroups:
+      - { shortcut: wheelbarrows-ladders, key: handling-wheelbarrows, n: [Wheelbarrows, Тачки, Аробачаҳои яккачарха] }
+      - { shortcut: site-machines, key: handling-site-machines, n: [Concrete mixers & site machines, Бетономешалки и строительная техника, Бетономехелкаҳо ва техникаи сохтмонӣ] }
+
+  - key: material-handling-other
+    n: [Other material handling, Другая складская техника, Дигар техникаи анбор]
+    icon: package
+    subgroups:
+      - { key: material-handling-other-all, n: [Other material handling, Другая складская техника, Дигар техникаи анбор], pass: true, fallback: true }

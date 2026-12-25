@@ -198,6 +198,8 @@ groups:
 
   - { shortcut: fastening-joining, key: hardware-fasteners, n: [Fasteners, Крепёж, Маҳкамкунакҳо], batch: 3 }
 
+  - { shortcut: suspending, key: hardware-chains-ropes, n: [Chains & ropes, Цепи и верёвки, Занҷирҳо ва ресмонҳо], batch: 4 }
+
   - key: hardware-other
     n: [Other hardware, Другая фурнитура, Дигар фурнитура]
     icon: package

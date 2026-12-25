@@ -1,0 +1,49 @@
+# Shipping & Packaging (batch 4; the brief's "Shipping"). Films and wraps, tapes, boxes and sacks, strapping, packaging tools.
+# Masking tape is Paint's.
+batch: 4
+review: [tj]
+category: { key: packaging, n: [Shipping & Packaging, Упаковка, Бастабандӣ], icon: package }
+groups:
+  - key: films-tapes
+    n: [Films & tapes, Плёнки и ленты, Пардаҳо ва лентаҳо]
+    icon: layers
+    subgroups:
+      - key: packaging-films
+        n: [Stretch film & bubble wrap, Стрейч-плёнка и пузырчатая плёнка, Пардаи стрейч ва пардаи ҳубобдор]
+        labels:
+          - { label: packaging-film-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: thickness }
+          - { label: roll-length }
+      - key: packing-tapes
+        n: [Packing & duct tape, Скотч и армированная лента, Скотч ва лентаи арматурадор]
+        labels:
+          - { label: packing-tape-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: roll-length }
+          - { label: color, filter: true, values: [transparent, brown, white, gray, silver] }
+
+  - key: boxes-strapping
+    n: ["Boxes, sacks & strapping", "Коробки, мешки и стреппинг", "Қуттиҳо, халтаҳо ва стреппинг"]
+    icon: boxes
+    subgroups:
+      - key: boxes-sacks
+        n: [Boxes & sacks, Коробки и мешки, Қуттиҳо ва халтаҳо]
+        labels:
+          - { label: box-sack-kind, req: recommended, filter: true }
+          - { label: length }
+          - { label: width }
+          - { label: height }
+          - { label: load-capacity }
+      - key: strapping
+        n: [Strapping & tools, Стреппинг-лента и инструмент, Лентаи стреппинг ва асбобҳо]
+        labels:
+          - { label: strapping-kind, req: recommended, filter: true }
+          - { label: width, req: recommended, filter: true }
+          - { label: roll-length }
+
+  - key: packaging-other
+    n: [Other packaging, Другая упаковка, Дигар бастабандӣ]
+    icon: package
+    subgroups:
+      - { key: packaging-other-all, n: [Other packaging, Другая упаковка, Дигар бастабандӣ], pass: true, fallback: true }

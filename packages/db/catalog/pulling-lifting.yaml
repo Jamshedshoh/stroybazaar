@@ -1,0 +1,45 @@
+# Pulling & Lifting (batch 4). Hoists, winches, lifting clamps and trolleys. Jacks are Tools' (a shortcut); chain, rope and
+# slings are Suspending's.
+batch: 4
+review: [tj]
+category: { key: pulling-lifting, n: [Pulling & Lifting, Грузоподъёмное оборудование, Таҷҳизоти борбардорӣ], icon: weight }
+groups:
+  - key: hoists-winches
+    n: [Hoists & winches, Тали и лебёдки, Талҳо ва лебёдкаҳо]
+    icon: anchor
+    subgroups:
+      - key: hoists
+        n: [Hoists, Тали и тельферы, Талҳо ва телферҳо]
+        labels:
+          - { label: hoist-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: required, filter: true }
+          - { label: lift-height, req: recommended, filter: true }
+          - { label: power }
+          - { label: phase, filter: true }
+      - key: winches
+        n: [Winches, Лебёдки, Лебёдкаҳо]
+        labels:
+          - { label: winch-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: required, filter: true }
+          - { label: roll-length }
+          - { label: power }
+          - { label: voltage }
+
+  - key: lifting-accessories
+    n: [Lifting clamps & trolleys, Захваты и тележки для балок, Гирандаҳо ва аробачаҳои болор]
+    icon: magnet
+    subgroups:
+      - key: lifting-accessories-all
+        n: [Lifting clamps & trolleys, Захваты и тележки для балок, Гирандаҳо ва аробачаҳои болор]
+        pass: true
+        labels:
+          - { label: lifting-accessory-kind, req: recommended, filter: true }
+          - { label: load-capacity, req: required, filter: true }
+
+  - { shortcut: jacks-stands, key: lifting-jacks, n: [Jacks, Домкраты, Домкратҳо] }
+
+  - key: pulling-lifting-other
+    n: [Other lifting equipment, Другое грузоподъёмное оборудование, Дигар таҷҳизоти борбардорӣ]
+    icon: package
+    subgroups:
+      - { key: pulling-lifting-other-all, n: [Other lifting equipment, Другое грузоподъёмное оборудование, Дигар таҷҳизоти борбардорӣ], pass: true, fallback: true }

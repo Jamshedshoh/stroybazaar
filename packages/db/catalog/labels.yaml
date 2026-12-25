@@ -2634,6 +2634,171 @@ labels:
       - { key: urinal, n: [Urinal, Писсуар, Писсуар] }
       - { key: urinal-flush-valve, n: [Urinal flush valve, Смывное устройство для писсуара, Клапани обрези писсуар] }
       - { key: toilet-flush-valve, n: [Toilet flush valve, Смывной кран для унитаза, Крани обрези унитаз] }
+  - key: hand-truck-kind
+    family: P1
+    type: single
+    n: [Kind of truck, Вид тележки, Навъи аробача]
+    values:
+      - { key: two-wheel-truck, n: [Two-wheel hand truck, Двухколёсная тележка, Аробачаи дучарха] }
+      - { key: convertible-truck, n: [Convertible hand truck, Тележка-трансформер, Аробачаи табдилшаванда] }
+      - { key: stair-climber, n: [Stair-climbing truck, Тележка для лестниц, Аробачаи зинапоя] }
+  - key: trolley-kind
+    family: P1
+    type: single
+    n: [Kind of trolley, Вид тележки, Навъи аробача]
+    values:
+      - { key: platform-trolley, n: [Platform trolley, Платформенная тележка, Аробачаи платформагӣ] }
+      - { key: shelf-trolley, n: [Shelf trolley, Полочная тележка, Аробачаи рафдор] }
+      - { key: dolly, n: [Furniture dolly, Мебельная подкатная тележка, Аробачаи мебел] }
+  - key: pallet-truck-kind
+    family: P1
+    type: single
+    n: [Kind of machine, Вид техники, Навъи техника]
+    values:
+      - { key: hand-pallet-truck, n: [Hand pallet truck, Гидравлическая тележка (рохля), Аробачаи гидравликӣ (рохля)] }
+      - { key: electric-pallet-truck, n: [Electric pallet truck, Электрическая тележка, Аробачаи барқӣ] }
+      - { key: manual-stacker, n: [Manual stacker, Ручной штабелёр, Штабелёри дастӣ] }
+      - { key: lift-table, n: [Lift table, Подъёмный стол, Мизи бардоранда] }
+  - key: container-kind
+    family: P1
+    type: single
+    n: [Kind of container, Вид тары, Навъи зарф]
+    values:
+      - { key: stacking-bin, n: [Stacking bin, Складской лоток, Лаваки анбор] }
+      - { key: crate, n: [Crate, Ящик, Қуттӣ] }
+      - { key: drum, n: [Drum & barrel, Бочка, Бочка] }
+      - { key: ibc-tank, n: [IBC tank, Еврокуб, Еврокуб] }
+  - key: hoist-kind
+    family: P1
+    type: single
+    n: [Kind of hoist, Вид тали, Навъи тал]
+    values:
+      - { key: chain-hoist, n: [Manual chain hoist, Таль ручная цепная, Тали дастии занҷирӣ] }
+      - { key: lever-hoist, n: [Lever hoist, Таль рычажная, Тали фишангӣ] }
+      - { key: electric-hoist, n: [Electric hoist, Тельфер (электроталь), Телфер (тали барқӣ)] }
+      - { key: mini-hoist, n: [Mini electric hoist, Электролебёдка подвесная, Лебёдкаи барқии овезон] }
+  - key: winch-kind
+    family: P1
+    type: single
+    n: [Kind of winch, Вид лебёдки, Навъи лебёдка]
+    values:
+      - { key: hand-winch, n: [Hand winch, Ручная лебёдка, Лебёдкаи дастӣ] }
+      - { key: electric-winch, n: [Electric winch, Электрическая лебёдка, Лебёдкаи барқӣ] }
+      - { key: cable-puller, n: [Cable puller (come-along), Лебёдка рычажная (монтажная), Лебёдкаи фишангӣ] }
+  - key: lifting-accessory-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: plate-clamp, n: [Plate clamp, Захват для листов, Гирандаи варақ] }
+      - { key: beam-clamp, n: [Beam clamp, Захват для балки, Гирандаи болор] }
+      - { key: beam-trolley, n: [Beam trolley, Тележка для тали, Аробачаи тал] }
+      - { key: lifting-magnet, n: [Lifting magnet, Грузоподъёмный магнит, Магнити борбардор] }
+  - key: chain-kind
+    family: P1
+    type: single
+    n: [Kind of chain, Вид цепи, Навъи занҷир]
+    values:
+      - { key: link-chain, n: [Link chain, Цепь сварная, Занҷири кафшерӣ] }
+      - { key: lifting-chain, n: [Lifting chain (grade 80), Цепь грузовая (класс 80), Занҷири борбардор (синфи 80)] }
+      - { key: decorative-chain, n: [Decorative chain, Декоративная цепь, Занҷири ороишӣ] }
+  - key: rope-kind
+    family: P1
+    type: single
+    n: [Kind of rope, Вид верёвки, Навъи ресмон]
+    values:
+      - { key: pp-rope, n: [Polypropylene rope, Полипропиленовая верёвка, Ресмони полипропиленӣ] }
+      - { key: polyamide-rope, n: [Polyamide (nylon) rope, Полиамидная верёвка, Ресмони полиамидӣ] }
+      - { key: polyester-rope, n: [Polyester rope, Полиэфирная верёвка, Ресмони полиэфирӣ] }
+      - { key: jute-rope, n: [Jute & sisal rope, Джутовая и сизалевая верёвка, Ресмони ҷутӣ] }
+      - { key: cotton-cord, n: [Cotton cord, Хлопковый шнур, Шнури пахтагӣ] }
+  - key: sling-kind
+    family: P1
+    type: single
+    n: [Kind of sling, Вид стропа, Навъи строп]
+    values:
+      - { key: webbing-sling, n: [Webbing sling, Текстильный ленточный строп, Стропи лентагии бофта] }
+      - { key: round-sling, n: [Round sling, Круглопрядный строп, Стропи гирд] }
+      - { key: chain-sling, n: [Chain sling, Цепной строп, Стропи занҷирӣ] }
+      - { key: wire-rope-sling, n: [Wire rope sling, Канатный строп, Стропи тросӣ] }
+  - key: rigging-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: shackle, n: [Shackle, Скоба такелажная, Скобаи такелажӣ] }
+      - { key: lifting-hook, n: [Lifting hook, Грузовой крюк, Қалмоқи бор] }
+      - { key: wire-rope-clip, n: [Wire rope clip, Зажим для троса, Гиребони трос] }
+      - { key: thimble, n: [Thimble, Коуш, Коуш] }
+      - { key: turnbuckle, n: [Turnbuckle, Талреп, Талреп] }
+      - { key: carabiner, n: [Carabiner, Карабин, Карабин] }
+  - key: packaging-film-kind
+    family: P1
+    type: single
+    n: [Kind of film, Вид плёнки, Навъи парда]
+    values:
+      - { key: stretch-film, n: [Stretch film, Стрейч-плёнка, Пардаи стрейч] }
+      - { key: bubble-wrap, n: [Bubble wrap, Воздушно-пузырчатая плёнка, Пардаи ҳубобдор] }
+      - { key: protective-film, n: [Protective film, Защитная плёнка, Пардаи муҳофизатӣ] }
+      - { key: pe-film, n: [Polyethylene film, Полиэтиленовая плёнка, Пардаи полиэтиленӣ] }
+  - key: packing-tape-kind
+    family: P1
+    type: single
+    n: [Kind of tape, Вид ленты, Навъи лента]
+    values:
+      - { key: packing-tape, n: [Packing tape, Упаковочный скотч, Скотчи бастабандӣ] }
+      - { key: duct-tape, n: [Duct tape, Армированная лента, Лентаи арматурадор] }
+      - { key: double-sided-tape, n: [Double-sided tape, Двусторонний скотч, Скотчи дутарафа] }
+      - { key: aluminium-tape, n: [Aluminium tape, Алюминиевый скотч, Скотчи алюминӣ] }
+  - key: box-sack-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: cardboard-box, n: [Cardboard box, Картонная коробка, Қуттии картонӣ] }
+      - { key: pp-sack, n: [Woven PP sack, Мешок полипропиленовый, Халтаи полипропиленӣ] }
+      - { key: debris-bag, n: [Rubble bag, Мешок для строительного мусора, Халтаи партови сохтмонӣ] }
+      - { key: big-bag-container, n: [Bulk bag (big bag), Биг-бэг, Биг-бэг] }
+      - { key: mailing-bag, n: [Mailing bag, Курьерский пакет, Бастаи почта] }
+  - key: strapping-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: pp-strap, n: [PP strapping, Полипропиленовая лента, Лентаи полипропиленӣ] }
+      - { key: pet-strap, n: [PET strapping, Полиэстерная лента, Лентаи полиэстерӣ] }
+      - { key: steel-strap, n: [Steel strapping, Стальная лента, Лентаи пӯлодӣ] }
+      - { key: strap-seal, n: [Seals & buckles, Скобы и пряжки, Скобаҳо ва сагакҳо] }
+      - { key: strapping-tool, n: [Tensioner & sealer, Натяжитель и стяжка, Кашанда ва пайвасткунак] }
+      - { key: tape-dispenser, n: [Tape & film dispenser, Диспенсер для скотча и плёнки, Диспенсери скотч ва парда] }
+  - key: shelving-kind
+    family: P1
+    type: single
+    n: [Kind of shelving, Вид стеллажа, Навъи раф]
+    values:
+      - { key: metal-shelving, n: [Metal shelving unit, Металлический стеллаж, Рафи металлӣ] }
+      - { key: pallet-racking, n: [Pallet racking, Паллетный стеллаж, Рафи поддонӣ] }
+      - { key: cantilever-racking, n: [Cantilever racking, Консольный стеллаж, Рафи консолӣ] }
+      - { key: wall-shelving, n: [Wall shelving system, Настенная система хранения, Системаи деворӣ] }
+  - key: workbench-kind
+    family: P1
+    type: single
+    n: [Kind of item, Вид изделия, Навъи маҳсулот]
+    values:
+      - { key: workbench, n: [Workbench, Верстак, Дастгоҳи корӣ] }
+      - { key: workbench-drawers, n: [Workbench with drawers, Верстак с ящиками, Дастгоҳ бо қуттиҳо] }
+      - { key: folding-workbench, n: [Folding workbench, Складной верстак, Дастгоҳи қатшаванда] }
+      - { key: pegboard, n: [Pegboard tool wall, Перфорированная панель, Панели сӯрохдор] }
+  - key: cabinet-kind
+    family: P1
+    type: single
+    n: [Kind of cabinet, Вид шкафа, Навъи ҷевон]
+    values:
+      - { key: tool-cabinet, n: [Tool cabinet, Инструментальный шкаф, Ҷевони асбоб] }
+      - { key: roller-cabinet, n: [Tool trolley (roller cabinet), Инструментальная тележка, Аробачаи асбоб] }
+      - { key: metal-cupboard, n: [Metal cupboard, Шкаф металлический, Ҷевони металлӣ] }
+      - { key: parts-cabinet, n: [Small parts cabinet, Шкаф для метизов, Ҷевони қисмҳои хурд] }
+      - { key: flammables-cabinet, n: [Flammables cabinet, Шкаф для ЛВЖ, Ҷевони моеъҳои сӯзанда] }
 
   # ---- P2 Material and composition -------------------------------------------------------------
   - key: material
@@ -3913,6 +4078,20 @@ labels:
     values:
       - { key: push-button, n: [Push button, Кнопка, Тугма] }
       - { key: sensor-flush, n: [Sensor, Сенсорное, Сенсорӣ] }
+  - key: shelf-count
+    family: P5
+    type: single
+    n: [Shelves, Количество полок, Шумораи рафҳо]
+    values:
+      - { key: "3", n: [3 shelves, 3 полки, 3 раф] }
+      - { key: "4", n: [4 shelves, 4 полки, 4 раф] }
+      - { key: "5", n: [5 shelves, 5 полки, 5 раф] }
+      - { key: "6", n: [6 shelves, 6 полки, 6 раф] }
+  - key: lift-height
+    family: P5
+    type: number
+    unit: m
+    n: [Lifting height, Высота подъёма, Баландии бардоштан]
 
   # ---- P6 Standards ----------------------------------------------------------------------------
   - key: standard

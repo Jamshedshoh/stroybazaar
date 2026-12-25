@@ -295,6 +295,24 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Kind of item | `writing-kind` | single choice | — | Pen, Pencil, Permanent marker, Paint marker, Marking crayon & chalk | no | 0 | 0 |  |
 | Kind of item | `office-accessory-kind` | single choice | — | Files & folders, Stapler & punch, Clipboard, Desk organiser | no | 0 | 0 |  |
 | Kind of item | `urinal-kind` | single choice | — | Urinal, Urinal flush valve, Toilet flush valve | no | 0 | 0 |  |
+| Kind of truck | `hand-truck-kind` | single choice | — | Two-wheel hand truck, Convertible hand truck, Stair-climbing truck | no | 0 | 0 |  |
+| Kind of trolley | `trolley-kind` | single choice | — | Platform trolley, Shelf trolley, Furniture dolly | no | 0 | 0 |  |
+| Kind of machine | `pallet-truck-kind` | single choice | — | Hand pallet truck, Electric pallet truck, Manual stacker, Lift table | no | 0 | 0 |  |
+| Kind of container | `container-kind` | single choice | — | Stacking bin, Crate, Drum & barrel, IBC tank | no | 0 | 0 |  |
+| Kind of hoist | `hoist-kind` | single choice | — | Manual chain hoist, Lever hoist, Electric hoist, Mini electric hoist | no | 0 | 0 |  |
+| Kind of winch | `winch-kind` | single choice | — | Hand winch, Electric winch, Cable puller (come-along) | no | 0 | 0 |  |
+| Kind of item | `lifting-accessory-kind` | single choice | — | Plate clamp, Beam clamp, Beam trolley, Lifting magnet | no | 0 | 0 |  |
+| Kind of chain | `chain-kind` | single choice | — | Link chain, Lifting chain (grade 80), Decorative chain | no | 0 | 0 |  |
+| Kind of rope | `rope-kind` | single choice | — | Polypropylene rope, Polyamide (nylon) rope, Polyester rope, Jute & sisal rope, Cotton cord | no | 0 | 0 |  |
+| Kind of sling | `sling-kind` | single choice | — | Webbing sling, Round sling, Chain sling, Wire rope sling | no | 0 | 0 |  |
+| Kind of item | `rigging-kind` | single choice | — | Shackle, Lifting hook, Wire rope clip, Thimble, Turnbuckle, Carabiner | no | 0 | 0 |  |
+| Kind of film | `packaging-film-kind` | single choice | — | Stretch film, Bubble wrap, Protective film, Polyethylene film | no | 0 | 0 |  |
+| Kind of tape | `packing-tape-kind` | single choice | — | Packing tape, Duct tape, Double-sided tape, Aluminium tape | no | 0 | 0 |  |
+| Kind of item | `box-sack-kind` | single choice | — | Cardboard box, Woven PP sack, Rubble bag, Bulk bag (big bag), Mailing bag | no | 0 | 0 |  |
+| Kind of item | `strapping-kind` | single choice | — | PP strapping, PET strapping, Steel strapping, Seals & buckles, Tensioner & sealer, Tape & film dispenser | no | 0 | 0 |  |
+| Kind of shelving | `shelving-kind` | single choice | — | Metal shelving unit, Pallet racking, Cantilever racking, Wall shelving system | no | 0 | 0 |  |
+| Kind of item | `workbench-kind` | single choice | — | Workbench, Workbench with drawers, Folding workbench, Pegboard tool wall | no | 0 | 0 |  |
+| Kind of cabinet | `cabinet-kind` | single choice | — | Tool cabinet, Tool trolley (roller cabinet), Metal cupboard, Small parts cabinet, Flammables cabinet | no | 0 | 0 |  |
 
 ## P2 Material & composition
 
@@ -489,6 +507,8 @@ the catalog team). Subgroups: how many subgroups use the label; Filter in: in ho
 | Filtration rating | `micron-rating` | single choice | — | 1 µm, 5 µm, 10 µm, 25 µm, 50 µm, 100 µm | no | 0 | 0 |  |
 | Paper size | `paper-size` | single choice | — | A3, A4, A5 | no | 0 | 0 |  |
 | Flush control | `flush-control` | single choice | — | Push button, Sensor | no | 0 | 0 |  |
+| Shelves | `shelf-count` | single choice | — | 3 shelves, 4 shelves, 5 shelves, 6 shelves | no | 0 | 0 |  |
+| Lifting height | `lift-height` | number | m | — | no | 0 | 0 |  |
 
 ## P6 Standards & certification
 

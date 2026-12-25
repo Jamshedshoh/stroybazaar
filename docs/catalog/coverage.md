@@ -1,7 +1,7 @@
 # Coverage and gaps
 
-Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 23 written and
-awaiting approval, 20 planned for a later batch (the gaps). Batches and placement are in changelog.md.
+Every source category of the brief (Part 1) and where it stands: 9 in the catalog, 28 written and
+awaiting approval, 15 planned for a later batch (the gaps). Batches and placement are in changelog.md.
 A category in both source lists is counted once per list it appears in.
 
 ## A. Industrial & MRO Supplies
@@ -15,26 +15,26 @@ A category in both source lists is counted once per list it appears in.
 | Fastening & Joining | `fastening-joining` | 3 | 11 | written, awaiting approval |
 | Filtering | `filtering` | 4 | 4 | written, awaiting approval |
 | Flow & Level Control | `flow-level-control` | 3 | 6 | written, awaiting approval |
-| Furniture & Storage | — | planned, batch 4 | 0 | planned |
+| Furniture & Storage | `furniture-storage` | 4 | 5 | written, awaiting approval |
 | Hand Tools | `tools` | 1 (merge); 3 (industrial groups) | 27 | in the catalog |
 | Hardware | — | 3 (industrial groups) | 0 | planned |
 | Heating & Cooling | — | 3 (industrial groups) | 0 | planned |
 | Lighting | — | 3 (industrial groups) | 0 | planned |
 | Lubricating | `lubricating` | 3 | 5 | written, awaiting approval |
-| Material Handling | — | planned, batch 4 | 0 | planned |
+| Material Handling | `material-handling` | 4 | 6 | written, awaiting approval |
 | Measuring & Inspecting | `measuring-inspecting` | 3 | 4 | written, awaiting approval |
 | Office Supplies & Signs | `office-supplies-signs` | 4 | 6 | written, awaiting approval |
 | Pipe, Tubing, Hose & Fittings | `pipe-tubing-hose` | 3 | 5 | written, awaiting approval |
 | Plumbing & Janitorial | `plumbing` | 1 (plumbing); 4 (restroom fixtures); planned, batch 5 (janitorial, with Cleaning) | 23 | in the catalog |
 | Power Transmission | `power-transmission` | 3 | 8 | written, awaiting approval |
 | Pressure & Temperature Control | `pressure-temperature-control` | 3 | 6 | written, awaiting approval |
-| Pulling & Lifting | — | planned, batch 4 | 0 | planned |
+| Pulling & Lifting | `pulling-lifting` | 4 | 4 | written, awaiting approval |
 | Raw Materials | `raw-materials` | 3 | 7 | written, awaiting approval |
 | Safety Supplies | `safety-supplies` | 4 | 10 | written, awaiting approval |
 | Sawing & Cutting | `sawing-cutting` | 3 | 6 | written, awaiting approval |
 | Sealing | `sealing` | 3 | 5 | written, awaiting approval |
-| Shipping | — | planned, batch 4 | 0 | planned |
-| Suspending | — | planned, batch 4 | 0 | planned |
+| Shipping | `packaging` | 4 | 5 | written, awaiting approval |
+| Suspending | `suspending` | 4 | 6 | written, awaiting approval |
 
 ## B. Home Improvement & Building Supplies
 
