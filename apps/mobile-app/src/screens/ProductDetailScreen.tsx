@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { fetchProduct, fetchSupplier } from '@/api/client';
 import ProductImage from '@/components/ProductImage';
+import SpecList from '@/components/SpecList';
 import { Badge, Button, Card, ErrorState, LoadingState, SectionHeader, StarRating, Stepper, VerifiedBadge } from '@/components/ui';
+import { useNode } from '@/hooks/useCatalog';
 import { useStore } from '@/store/useStore';
 import type { RootProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
@@ -27,6 +29,8 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
     queryFn: () => fetchSupplier(product!.supplierId),
     enabled: Boolean(product),
   });
+  // The product type's card, for its icon (its own or the nearest above it).
+  const { data: type } = useNode(product?.productTypeId);
 
   useEffect(() => {
     if (product) navigation.setOptions({ title: localize(product.name) });
@@ -49,7 +53,7 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <ProductImage product={product} iconSize={84} style={[styles.hero, caption ? styles.heroWithCaption : null]}>
+      <ProductImage product={product} icon={type?.node.icon} iconSize={84} style={[styles.hero, caption ? styles.heroWithCaption : null]}>
         {product.wholesaleTiers.length > 0 ? (
           <View style={styles.heroBadge}>
             <Badge label={t('common.wholesale')} tone="primary" />
@@ -58,6 +62,18 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
       </ProductImage>
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
 
+      {product.productTypePath.length > 0 ? (
+        <View style={styles.path}>
+          {product.productTypePath.map((node, index) => (
+            <React.Fragment key={node.id}>
+              {index > 0 ? <Ionicons name="chevron-forward" size={12} color={colors.muted} /> : null}
+              <Pressable onPress={() => navigation.navigate('Tabs', { screen: 'Catalog', params: { nodeId: node.id } })} hitSlop={4} accessibilityRole="link">
+                <Text style={styles.pathText}>{localize(node.name)}</Text>
+              </Pressable>
+            </React.Fragment>
+          ))}
+        </View>
+      ) : null}
       <Text style={styles.name}>{localize(product.name)}</Text>
       <Text style={styles.attributes}>{localize(product.attributes)}</Text>
 
@@ -116,11 +132,18 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
         </>
       ) : null}
 
-      <SectionHeader title={t('product.details')} />
+      <SectionHeader title={t('product.description')} />
       <Card>
         <Text style={styles.detailText}>{localize(product.attributes)}</Text>
         <Text style={styles.stockText}>{t('product.stock', { count: product.stock })}</Text>
       </Card>
+
+      {product.specs.length > 0 ? (
+        <>
+          <SectionHeader title={t('product.details')} />
+          <SpecList specs={product.specs} />
+        </>
+      ) : null}
 
       {!servesCity ? (
         <Card style={styles.notice}>
@@ -156,6 +179,8 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, paddingBottom: 120 },
   hero: { height: 240, borderRadius: radius.lg, marginBottom: spacing.lg },
   heroWithCaption: { marginBottom: spacing.sm },
+  path: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginBottom: 6 },
+  pathText: { fontSize: 12, color: colors.primaryDark },
   caption: { fontSize: 12, color: colors.muted, textAlign: 'center', marginBottom: spacing.lg },
   notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl },
   noticeText: { flex: 1, fontSize: 14, color: colors.ink },

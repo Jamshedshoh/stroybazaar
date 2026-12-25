@@ -1,20 +1,29 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import CatalogIconView from '@/components/CatalogIconView';
 import { colors, radius, shadow, spacing } from '@/theme';
+import type { CatalogIcon } from '@/types';
 
-/** A category as an icon card, for the horizontal category rows on Home and Catalog. */
+/**
+ * A catalog level as an icon card, for the horizontal rows on Home and Catalog. `icon` is the node's
+ * icon, or an Ionicons name for cards that are not nodes; `count` is how many products it holds.
+ */
 export default function CategoryCard({
   label,
   icon,
+  count,
   selected = false,
   onPress,
 }: {
   label: string;
-  icon: string;
+  icon: CatalogIcon | string;
+  count?: number;
   selected?: boolean;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
+  const color = selected ? colors.white : colors.primaryDark;
   return (
     <Pressable
       style={[styles.card, selected && styles.cardSelected]}
@@ -23,11 +32,12 @@ export default function CategoryCard({
       accessibilityState={{ selected }}
     >
       <View style={[styles.icon, selected && styles.iconSelected]}>
-        <Ionicons name={icon as never} size={24} color={selected ? colors.white : colors.primaryDark} />
+        {typeof icon === 'string' ? <CatalogIconView icon={null} fallback={icon} size={24} color={color} /> : <CatalogIconView icon={icon} size={24} color={color} />}
       </View>
       <Text style={styles.name} numberOfLines={2}>
         {label}
       </Text>
+      {count !== undefined ? <Text style={styles.count}>{t('catalog.found', { count })}</Text> : null}
     </Pressable>
   );
 }
@@ -55,4 +65,5 @@ const styles = StyleSheet.create({
   },
   iconSelected: { backgroundColor: colors.primary },
   name: { fontSize: 11, fontWeight: '700', color: colors.ink, textAlign: 'center', marginTop: 8 },
+  count: { fontSize: 10, color: colors.muted, textAlign: 'center', marginTop: 2 },
 });

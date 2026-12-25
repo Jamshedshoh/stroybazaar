@@ -9,7 +9,7 @@ import ProductCard from '@/components/ProductCard';
 import SupplierCard from '@/components/SupplierCard';
 import { EmptyState, ErrorState, LoadingState, SectionHeader } from '@/components/ui';
 import { fetchProducts, fetchSuppliers } from '@/api/client';
-import { ionicon, useCategories } from '@/hooks/useCatalog';
+import { useHomeNodes, useRootNodes } from '@/hooks/useCatalog';
 import type { TabProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
 import { colors, radius, shadow, spacing } from '@/theme';
@@ -20,7 +20,10 @@ export default function HomeScreen({ navigation }: TabProps<'Home'>) {
   const { width } = useWindowDimensions();
   const cardWidth = (width - spacing.lg * 2 - spacing.md) / 2;
   const city = useStore((state) => state.city);
-  const { data: categories } = useCategories();
+  const home = useHomeNodes();
+  const departments = useRootNodes();
+  // Until moderators choose home cards, the departments stand in (as on the website).
+  const cards = home.data?.length ? home.data : departments.data ?? [];
   const { data: products, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['products', { city }],
     queryFn: () => fetchProducts({ city }),
@@ -62,21 +65,26 @@ export default function HomeScreen({ navigation }: TabProps<'Home'>) {
         </Pressable>
       </View>
 
-      <SectionHeader
-        title={t('home.shopByCategory')}
-        actionLabel={t('home.viewAll')}
-        onAction={() => navigation.navigate('Catalog')}
-      />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categories}>
-        {categories?.map((category) => (
-          <CategoryCard
-            key={category.id}
-            label={localize(category.name)}
-            icon={ionicon(category.icon)}
-            onPress={() => navigation.navigate('Catalog', { categoryId: category.id })}
+      {cards.length > 0 ? (
+        <>
+          <SectionHeader
+            title={t('home.shopByCategory')}
+            actionLabel={t('home.viewAll')}
+            onAction={() => navigation.navigate('Catalog')}
           />
-        ))}
-      </ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categories}>
+            {cards.map((node) => (
+              <CategoryCard
+                key={node.id}
+                label={localize(node.name)}
+                icon={node.icon}
+                count={node.count}
+                onPress={() => navigation.navigate('Catalog', { nodeId: node.linkToId ?? node.id })}
+              />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
 
       <SectionHeader
         title={t('home.featuredProducts')}
