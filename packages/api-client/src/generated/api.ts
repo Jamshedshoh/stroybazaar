@@ -1455,7 +1455,7 @@ export interface components {
         /** @enum {string} */
         CatalogLevel: "department" | "category" | "group" | "subgroup" | "productType";
         /** @description The node's icon, or its nearest ancestor's. */
-        CatalogIcon: {
+        CatalogIcon: ({
             /** @enum {string} */
             kind: "builtin";
             /**
@@ -1468,7 +1468,7 @@ export interface components {
             kind: "image";
             /** Format: uri */
             url: string;
-        } | unknown;
+        }) | null;
         CatalogNodePage: {
             node: components["schemas"]["CatalogNodeCard"];
             /** @description Root first, ending with this node; pass-through levels are left out. */

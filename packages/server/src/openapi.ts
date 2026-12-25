@@ -152,12 +152,35 @@ export class ApiRouter {
   }
 
   document(config: Omit<OpenAPIObjectConfig, "openapi" | "security">) {
-    return new OpenApiGeneratorV3(this.registry.definitions).generateDocument({
+    const document = new OpenApiGeneratorV3(this.registry.definitions).generateDocument({
       openapi: "3.0.3",
       security: [{ bearerAuth: [] }],
       ...config,
     });
+    liftNullableMembers(document);
+    return document;
   }
+}
+
+const isBareNullable = (member: unknown) =>
+  !!member && typeof member === "object" && Object.keys(member).length === 1 && (member as { nullable?: unknown }).nullable === true;
+
+/**
+ * zod-to-openapi writes a nullable union for OpenAPI 3.0 as an extra `{ nullable: true }` member,
+ * which client generators read as "anything". This moves it onto the union itself.
+ */
+function liftNullableMembers(node: unknown): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) return node.forEach(liftNullableMembers);
+  const schema = node as Record<string, unknown>;
+  for (const key of ["oneOf", "anyOf"]) {
+    const members = schema[key];
+    if (Array.isArray(members) && members.some(isBareNullable)) {
+      schema[key] = members.filter((member) => !isBareNullable(member));
+      schema.nullable = true;
+    }
+  }
+  Object.values(schema).forEach(liftNullableMembers);
 }
 
 /** Parses one file from `multipart/form-data` into memory, refusing oversized or extra files with 422. */
