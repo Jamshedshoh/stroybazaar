@@ -1,5 +1,5 @@
 import type { SupplierApi } from '@stroybazaar/api-client';
-import { LOCALES, missingSpecs, specsFromFields, type LocalizedText, type SubgroupField } from '@stroybazaar/shared';
+import { LOCALES, missingSpecs, specsForMove, specsFromFields, type LocalizedText, type SubgroupField } from '@stroybazaar/shared';
 import { parseNumber } from './numbers';
 
 export type TierDraft = { minQty: string; pricePerUnit: string };
@@ -63,16 +63,25 @@ const isLink = (value: string) => /^https?:\/\/\S+$/i.test(value);
 
 export const toSubgroupField = (label: SupplierApi['SupplierSubgroupField']): SubgroupField => ({ ...label, values: label.values.map((v) => v.key) });
 
+/**
+ * The draft's specs as they apply in `subgroup`. In the product's own subgroup, all of them: a value
+ * it no longer offers stays until changed, as the API keeps it. In another subgroup (or for a new
+ * product), only what that subgroup also uses and offers, which is what the API keeps on a move.
+ */
+export const specsIn = (draft: ProductDraft, subgroup: Subgroup, original?: Product) =>
+  original?.subgroupId === subgroup.id ? draft.specs : specsForMove(draft.specs, subgroup.labels.map(toSubgroupField));
+
 /** The specs and suggestions as the API takes them, read with the same rules as the website's form. */
-export function readSpecs(draft: ProductDraft, subgroup: Subgroup) {
+export function readSpecs(draft: ProductDraft, subgroup: Subgroup, original?: Product) {
   const fields: Record<string, string | string[]> = {};
-  for (const [key, value] of Object.entries(draft.specs)) fields[`spec.${key}`] = typeof value === 'boolean' ? String(value) : value;
+  for (const [key, value] of Object.entries(specsIn(draft, subgroup, original))) fields[`spec.${key}`] = typeof value === 'boolean' ? String(value) : value;
   for (const [key, text] of Object.entries(draft.suggestions)) fields[`suggest.${key}`] = text;
   return specsFromFields(fields, subgroup.labels);
 }
 
 /** The required labels still empty (a suggested value fills its label). */
-export const missingFor = (draft: ProductDraft, subgroup: Subgroup) => missingSpecs(subgroup.labels.map(toSubgroupField), readSpecs(draft, subgroup));
+export const missingFor = (draft: ProductDraft, subgroup: Subgroup, original?: Product) =>
+  missingSpecs(subgroup.labels.map(toSubgroupField), readSpecs(draft, subgroup, original));
 
 /** The catalog part, compared without empty values or key order. */
 const catalogKey = (draft: ProductDraft) => {
@@ -100,7 +109,7 @@ export function toProductRequest(draft: ProductDraft, subgroup: Subgroup | null,
     if (!draft.unitId) return fail('unitId', 'form.required');
     const classNote = draft.classNote.trim();
     if (subgroup.fallback && !classNote) return fail('classNote', 'form.required');
-    const read = readSpecs(draft, subgroup);
+    const read = readSpecs(draft, subgroup, original);
     const notNumber = subgroup.labels.find((l) => l.fieldType === 'number' && typeof read.specs[l.key] === 'string');
     if (notNumber) return fail(`spec.${notNumber.key}`, 'specs.notNumber');
     catalog = { subgroupId: subgroup.id, unitId: draft.unitId, specs: read.specs, suggestions: read.suggestions, classNote: subgroup.fallback ? classNote : null };
@@ -130,7 +139,7 @@ export function toProductRequest(draft: ProductDraft, subgroup: Subgroup | null,
 
   // Only switching on is checked, as the API does: a listed product stays listed while it is completed.
   if (draft.active && !original?.active && subgroup && subgroup.id === draft.subgroupId) {
-    const missing = missingFor(draft, subgroup);
+    const missing = missingFor(draft, subgroup, original);
     if (missing.length) return fail(`spec.${missing[0]}`, 'form.required');
   }
 

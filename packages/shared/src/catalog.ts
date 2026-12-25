@@ -110,6 +110,31 @@ export function checkSpecs(labels: SubgroupField[], input: Record<string, unknow
   return { specs, problems };
 }
 
+/**
+ * The specs a product keeps when it moves to another subgroup: the labels the new subgroup also
+ * uses, and of a choice label only the values it offers there (`offered`: the subgroup's fields,
+ * with the supplier's own pending values when a supplier moves it). The rest is dropped. The API
+ * applies it to a move; the supplier forms apply it to what they carry into another subgroup.
+ */
+export function specsForMove<V>(specs: Record<string, V>, offered: SubgroupField[]): Record<string, V> {
+  const fields = new Map(offered.map((f) => [f.key, f]));
+  const kept: Record<string, V> = {};
+  for (const [key, value] of Object.entries(specs)) {
+    const field = fields.get(key);
+    if (!field) continue;
+    if (field.fieldType !== "single" && field.fieldType !== "multi") {
+      kept[key] = value;
+      continue;
+    }
+    const allowed = new Set(field.values);
+    if (Array.isArray(value)) {
+      const list = value.filter((v) => typeof v === "string" && allowed.has(v));
+      if (list.length) kept[key] = list as V;
+    } else if (typeof value === "string" && allowed.has(value)) kept[key] = value;
+  }
+  return kept;
+}
+
 const hasValue = (specs: Specs, key: string) => !isEmpty(specs[key]);
 
 const conditionHolds = (condition: SubgroupField["condition"], specs: Specs) => {

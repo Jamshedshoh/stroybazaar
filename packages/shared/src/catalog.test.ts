@@ -11,6 +11,7 @@ import {
   parseFilters,
   parseIcon,
   readCatalogQuery,
+  specsForMove,
   type FacetProduct,
   type SubgroupField,
   unitChoices,
@@ -96,6 +97,23 @@ describe("missingRequired", () => {
     const labels = [label("type", { values: ["a", "b"] }), label("extra", { requirement: "conditional", condition: { label: "type", value: "b" } })];
     expect(missingRequired(labels, { type: "a" })).toEqual([]);
     expect(missingRequired(labels, { type: "b" })).toEqual(["extra"]);
+  });
+});
+
+describe("specsForMove", () => {
+  it("keeps the labels the new subgroup also uses, and of a choice label only the values it offers", () => {
+    const stored = { finish: "glossy", application: ["floor", "roof"], thickness: 8, colour: "white", frost: true };
+    const mosaic = [
+      label("finish", { values: ["matte", "polished"] }),
+      label("application", { fieldType: "multi", values: ["floor", "wall"] }),
+      label("thickness", { fieldType: "number" }),
+      label("frost", { fieldType: "boolean" }),
+    ];
+    expect(specsForMove(stored, mosaic)).toEqual({ application: ["floor"], thickness: 8, frost: true });
+  });
+
+  it("drops a list none of whose values the new subgroup offers", () => {
+    expect(specsForMove({ application: ["roof"] }, [label("application", { fieldType: "multi", values: ["floor"] })])).toEqual({});
   });
 });
 

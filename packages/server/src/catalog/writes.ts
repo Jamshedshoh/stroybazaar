@@ -2,7 +2,7 @@
 // older api product routes go through these, so they can't drift apart.
 import { randomUUID } from "node:crypto";
 import { prisma, type Prisma, type PrismaClient } from "@stroybazaar/db";
-import { checkSpecs, missingRequired, type SpecProblem, type Specs, type SubgroupField } from "@stroybazaar/shared";
+import { checkSpecs, missingRequired, specsForMove, type SpecProblem, type Specs, type SubgroupField } from "@stroybazaar/shared";
 import { unprocessable } from "../errors";
 import { specsOf } from "./products";
 import { subgroupLabels, type SubgroupFieldRow } from "./subgroups";
@@ -133,30 +133,6 @@ function requireSubgroupAndUnit(subgroupId: string | null | undefined, unitId: s
   if (!subgroupId) throw unprocessable("SUBGROUP_REQUIRED", "Choose where the product belongs (its subgroup).");
   if (!unitId) throw unprocessable("UNIT_REQUIRED", "Choose the unit it is sold in.");
   return { subgroupId, unitId };
-}
-
-/**
- * The specs a product keeps when it moves to another subgroup: the labels the new subgroup also
- * uses, and of a choice label only the values it offers there (`offered`: the subgroup's fields,
- * with the supplier's own pending values when a supplier moves it). The rest is dropped.
- */
-export function specsForMove(specs: Specs, offered: SubgroupField[]): Specs {
-  const fields = new Map(offered.map((f) => [f.key, f]));
-  const kept: Specs = {};
-  for (const [key, value] of Object.entries(specs)) {
-    const field = fields.get(key);
-    if (!field) continue;
-    if (field.fieldType !== "single" && field.fieldType !== "multi") {
-      kept[key] = value;
-      continue;
-    }
-    const allowed = new Set(field.values);
-    if (Array.isArray(value)) {
-      const list = value.filter((v) => typeof v === "string" && allowed.has(v));
-      if (list.length) kept[key] = list;
-    } else if (typeof value === "string" && allowed.has(value)) kept[key] = value;
-  }
-  return kept;
 }
 
 /** Catalog fields for a new product: subgroup and unit are required. */

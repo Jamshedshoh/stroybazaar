@@ -6,14 +6,13 @@ import {
   notFound,
   pathOf,
   recomputeIncomplete,
-  specsForMove,
   specsOf,
   subgroupLabels,
   unprocessable,
   z,
   type ApiRouter,
 } from "@stroybazaar/server";
-import { LABEL_UNITS, missingRequired } from "@stroybazaar/shared";
+import { LABEL_UNITS, missingRequired, specsForMove } from "@stroybazaar/shared";
 import * as C from "../catalog-schemas";
 
 type Tx = Prisma.TransactionClient;

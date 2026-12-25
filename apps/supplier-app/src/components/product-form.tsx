@@ -1,8 +1,8 @@
 "use client";
 
-import { missingSpecs, specsFromForm, type SupplierApi } from "@stroybazaar/api-client";
+import { missingSpecs, specsFromForm, toSubgroupField, type SupplierApi } from "@stroybazaar/api-client";
 import { Alert, buttonClass, Card, Field, inputClass } from "@stroybazaar/ui";
-import { unitChoices } from "@stroybazaar/shared";
+import { specsForMove, unitChoices } from "@stroybazaar/shared";
 import { Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { saveProduct, type SpecProblem } from "@/lib/actions";
@@ -156,7 +156,13 @@ export function ProductForm({
               <h3 className="font-semibold">{t("specs.title")}</h3>
               <p className="text-sm text-stone-500">{t("specs.intro")}</p>
             </div>
-            <SpecFields key={subgroup.id} labels={subgroup.labels} initial={product?.specs ?? {}} problems={problems} />
+            {/* In another subgroup the form starts from the values it also uses and offers, as the API keeps on a move. */}
+            <SpecFields
+              key={subgroup.id}
+              labels={subgroup.labels}
+              initial={product?.subgroupId === subgroup.id ? product.specs : specsForMove(product?.specs ?? {}, subgroup.labels.map(toSubgroupField))}
+              problems={problems}
+            />
           </div>
         )}
       </Card>

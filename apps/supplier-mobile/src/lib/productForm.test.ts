@@ -1,6 +1,6 @@
 import type { SupplierApi } from '@stroybazaar/api-client';
 import { describe, expect, it } from 'vitest';
-import { draftFrom, toProductRequest, validate, type ProductDraft } from './productForm';
+import { draftFrom, missingFor, toProductRequest, validate, type ProductDraft } from './productForm';
 
 const t = (en: string) => ({ en, ru: `${en} ru`, tj: `${en} tj` });
 type Label = SupplierApi['SupplierSubgroupField'];
@@ -154,6 +154,22 @@ describe('toProductRequest', () => {
     // A changed spec sends them all.
     const changed = { ...draftFrom(existing), specs: { ...draftFrom(existing).specs, thickness: '9' } };
     expect(toProductRequest(changed, tiles, existing)).toMatchObject({ ok: true, body: { subgroupId: 'ceramic-porcelain', specs: { finish: 'matte', thickness: 9 } } });
+  });
+
+  it('carries into another subgroup only the values it also offers, as the API does on a move', () => {
+    const mosaic: SupplierApi['SupplierSubgroup'] = {
+      ...tiles,
+      id: 'mosaic',
+      labels: [label('finish', 'single', { requirement: 'required', values: [{ key: 'matte', name: t('matte'), status: 'approved' }] }), label('thickness', 'number')],
+    };
+    const existing = product({ specs: { finish: 'polished', thickness: 8.5 } });
+    const moved = { ...draftFrom(existing), subgroupId: 'mosaic' };
+    const result = toProductRequest(moved, mosaic, existing);
+    expect(result.ok && result.body.specs).toEqual({ thickness: 8.5 });
+    expect(missingFor(moved, mosaic, existing)).toEqual(['finish']);
+    // A new product (saved as a draft, so its missing finish is allowed): what was set in the subgroup chosen first.
+    const fresh = toProductRequest(draft({ subgroupId: 'mosaic', specs: { finish: 'polished', thickness: '9' }, active: false }), mosaic);
+    expect(fresh.ok && fresh.body.specs).toEqual({ thickness: 9 });
   });
 
   it("edits an older product's price without catalog fields (it has no subgroup yet)", () => {

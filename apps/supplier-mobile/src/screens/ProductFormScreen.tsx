@@ -12,7 +12,7 @@ import { SubgroupSearch } from '@/components/SubgroupSearch';
 import { Button, Card, Chip, ErrorState, LoadingState } from '@/components/ui';
 import { useProduct, useSubgroup, useUnits } from '@/hooks/useProducts';
 import { useT, type TextKey } from '@/i18n';
-import { draftFrom, missingFor, toProductRequest, type FieldError, type ProductDraft, type ProductField } from '@/lib/productForm';
+import { draftFrom, missingFor, specsIn, toProductRequest, type FieldError, type ProductDraft, type ProductField } from '@/lib/productForm';
 import type { Nav, RootStackParamList } from '@/navigation/types';
 import { colors, spacing } from '@/theme';
 
@@ -122,9 +122,9 @@ export default function ProductFormScreen() {
               <SpecFields
                 key={chosen.id}
                 labels={chosen.labels}
-                specs={draft.specs}
+                specs={specsIn(draft, chosen, saved)}
                 suggestions={draft.suggestions}
-                missing={missingFor(draft, chosen)}
+                missing={missingFor(draft, chosen, saved)}
                 errorFor={(key) => error(`spec.${key}`)}
                 onSpec={(key, value) => set({ specs: { ...draft.specs, [key]: value } })}
                 onSuggest={(key, value) => set({ suggestions: { ...draft.suggestions, [key]: value } })}
