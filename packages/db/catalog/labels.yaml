@@ -1,0 +1,760 @@
+# The shared P1–P6 label library (brief Parts 3 and 6). A label is defined once and reused by every
+# product type that needs it; each type lists the values it offers. Batch 1 covers building materials,
+# floors and tile, paint, lumber, plumbing, electrical and tools; later batches add to this file.
+#
+# Left out on purpose: the brief's P5 "Sold By" and "Unit of Measure" (a product's selling unit comes
+# from units.yaml) and P6 "Certification Evidence" (certificates come later). Standards are plain
+# values: real GOST, EN, ISO and IEC documents that apply to what is sold in Tajikistan.
+review: [tj]
+labels:
+  # ---- P1 Product identity ---------------------------------------------------------------------
+  - key: product-form
+    family: P1
+    type: single
+    n: [Product form, Форма продукта, Шакли маҳсулот]
+    values:
+      - { key: powder, n: [Powder, Порошок, Хока] }
+      - { key: liquid, n: [Liquid, Жидкость, Моеъ] }
+      - { key: paste, n: [Paste, Паста, Паста] }
+      - { key: granules, n: [Granules, Гранулы, Донача] }
+      - { key: sheet, n: [Sheet, Лист, Варақ] }
+      - { key: roll, n: [Roll, Рулон, Рулон] }
+      - { key: coil, n: [Coil, Бухта, Калава] }
+      - { key: board, n: [Board, Плита, Тахта] }
+      - { key: panel, n: [Panel, Панель, Панел] }
+      - { key: block, n: [Block, Блок, Блок] }
+      - { key: bar, n: [Bar, Пруток, Чӯбча] }
+      - { key: mesh, n: [Mesh, Сетка, Тӯр] }
+      - { key: aerosol, n: [Aerosol, Аэрозоль, Аэрозол] }
+  - key: configuration
+    family: P1
+    type: single
+    n: [Configuration, Комплектация, Маҷмӯъ]
+    values:
+      - { key: single, n: [Single item, Отдельный товар, Як дона] }
+      - { key: tool-only, n: [Tool only (no battery), Без аккумулятора и зарядного, Бе аккумулятор ва барқдиҳак] }
+      - { key: kit, n: [Kit, Комплект, Комплект] }
+      - { key: set, n: [Set, Набор, Маҷмӯа] }
+      - { key: replacement-part, n: [Replacement part, Запасная часть, Қисми эҳтиётӣ] }
+      - { key: accessory, n: [Accessory, Аксессуар, Лавозимот] }
+  - { key: series, family: P1, type: text, n: [Series, Серия, Силсила], description: ["The maker's product line or series.", "Линейка или серия производителя.", "Силсила ё хатти маҳсулоти истеҳсолкунанда."] }
+  - { key: model, family: P1, type: text, n: [Model, Модель, Модел], description: ["The maker's model designation.", "Обозначение модели производителя.", "Номи модели истеҳсолкунанда."] }
+  - key: cement-type
+    family: P1
+    type: single
+    n: [Cement type, Вид цемента, Навъи семент]
+    description: ["Cement type as GOST 31108 and EN 197-1 name it.", "Вид цемента по ГОСТ 31108 и EN 197-1.", "Навъи семент тибқи ГОСТ 31108 ва EN 197-1."]
+    values:
+      - { key: cem-i, n: [CEM I Portland cement, ЦЕМ I портландцемент, ЦЕМ I портландсемент] }
+      - { key: cem-ii, n: [CEM II Portland-composite cement, ЦЕМ II портландцемент с минеральными добавками, ЦЕМ II портландсемент бо иловаҳои минералӣ] }
+      - { key: cem-iii, n: [CEM III Blast-furnace cement, ЦЕМ III шлакопортландцемент, ЦЕМ III шлакопортландсемент] }
+      - { key: cem-iv, n: [CEM IV Pozzolanic cement, ЦЕМ IV пуццолановый цемент, ЦЕМ IV сементи пуссоланӣ] }
+      - { key: cem-v, n: [CEM V Composite cement, ЦЕМ V композиционный цемент, ЦЕМ V сементи таркибӣ] }
+  - key: cement-grade
+    family: P1
+    type: single
+    n: [Cement grade, Марка цемента, Тамғаи семент]
+    description: ["Strength grade as GOST 10178 names it.", "Марка по прочности по ГОСТ 10178.", "Тамғаи мустаҳкамӣ тибқи ГОСТ 10178."]
+    values:
+      - { key: m300, n: [M300, М300, М300] }
+      - { key: m400, n: [M400, М400, М400] }
+      - { key: m500, n: [M500, М500, М500] }
+      - { key: m550, n: [M550, М550, М550] }
+      - { key: m600, n: [M600, М600, М600] }
+  - key: strength-class
+    family: P1
+    type: single
+    n: [Strength class, Класс прочности, Синфи мустаҳкамӣ]
+    description: ["Cement strength class as GOST 31108 and EN 197-1 name it (N normal, R rapid early strength).", "Класс прочности цемента по ГОСТ 31108 и EN 197-1 (Н — нормальнотвердеющий, Б — быстротвердеющий).", "Синфи мустаҳкамии семент тибқи ГОСТ 31108 ва EN 197-1 (Н — муқаррарӣ, Б — зудсахтшаванда)."]
+    values:
+      - { key: 32-5n, n: [32.5N, "32,5Н", "32,5Н"] }
+      - { key: 32-5r, n: [32.5R, "32,5Б", "32,5Б"] }
+      - { key: 42-5n, n: [42.5N, "42,5Н", "42,5Н"] }
+      - { key: 42-5r, n: [42.5R, "42,5Б", "42,5Б"] }
+      - { key: 52-5n, n: [52.5N, "52,5Н", "52,5Н"] }
+      - { key: 52-5r, n: [52.5R, "52,5Б", "52,5Б"] }
+  - key: concrete-grade
+    family: P1
+    type: single
+    n: [Concrete or mortar grade, Марка бетона или раствора, Тамғаи бетон ё маҳлул]
+    description: ["Strength grade of concrete, mortar or a dry mix, with the matching concrete class where there is one.", "Марка по прочности бетона, раствора или сухой смеси и соответствующий класс бетона, где он есть.", "Тамғаи мустаҳкамии бетон, маҳлул ё омехтаи хушк ва синфи мувофиқи бетон, агар бошад."]
+    values:
+      - { key: m50, n: [M50, М50, М50] }
+      - { key: m75, n: [M75, М75, М75] }
+      - { key: m100, n: [M100 (B7.5), "М100 (B7,5)", "М100 (B7,5)"] }
+      - { key: m150, n: [M150 (B12.5), "М150 (B12,5)", "М150 (B12,5)"] }
+      - { key: m200, n: [M200 (B15), М200 (B15), М200 (B15)] }
+      - { key: m250, n: [M250 (B20), М250 (B20), М250 (B20)] }
+      - { key: m300, n: [M300 (B22.5), "М300 (B22,5)", "М300 (B22,5)"] }
+      - { key: m350, n: [M350 (B25), М350 (B25), М350 (B25)] }
+      - { key: m400, n: [M400 (B30), М400 (B30), М400 (B30)] }
+  - key: rebar-class
+    family: P1
+    type: single
+    n: [Rebar class, Класс арматуры, Синфи арматура]
+    description: ["Class as GOST 34028 names it; the old GOST 5781 name in brackets.", "Класс по ГОСТ 34028; в скобках прежнее обозначение по ГОСТ 5781.", "Синф тибқи ГОСТ 34028; дар қавс номи пешина тибқи ГОСТ 5781."]
+    values:
+      - { key: a240, n: [A240 (A-I), А240 (А-I), А240 (А-I)] }
+      - { key: a300, n: [A300 (A-II), А300 (А-II), А300 (А-II)] }
+      - { key: a400, n: [A400 (A-III), А400 (А-III), А400 (А-III)] }
+      - { key: a500, n: [A500, А500, А500] }
+      - { key: a500c, n: [A500C, А500С, А500С] }
+      - { key: a600, n: [A600, А600, А600] }
+  - key: rebar-profile
+    family: P1
+    type: single
+    n: [Profile, Профиль, Профил]
+    values:
+      - { key: ribbed, n: [Ribbed, Периодический, Даврӣ] }
+      - { key: smooth, n: [Smooth, Гладкий, Ҳамвор] }
+  - key: structure
+    family: P1
+    type: single
+    n: [Structure, Структура, Сохтор]
+    values:
+      - { key: solid, n: [Solid, Полнотелый, Пурра] }
+      - { key: hollow, n: [Hollow, Пустотелый, Ковок] }
+  - key: tile-shape
+    family: P1
+    type: single
+    suggestions: true
+    n: [Tile shape, Форма плитки, Шакли сафол]
+    values:
+      - { key: square, n: [Square, Квадрат, Мураббаъ] }
+      - { key: rectangle, n: [Rectangle, Прямоугольник, Росткунҷа] }
+      - { key: hexagon, n: [Hexagon, Шестигранник, Шашкунҷа] }
+  - key: cable-type
+    family: P1
+    type: single
+    suggestions: true
+    n: [Cable type, Марка кабеля, Тамғаи кабел]
+    values:
+      - { key: vvg, n: [VVG, ВВГ, ВВГ] }
+      - { key: vvgng, n: [VVGng, ВВГнг, ВВГнг] }
+      - { key: vvgng-ls, n: [VVGng-LS, ВВГнг-LS, ВВГнг-LS] }
+      - { key: nym, n: [NYM, NYM, NYM] }
+      - { key: avvg, n: [AVVG, АВВГ, АВВГ] }
+      - { key: pvs, n: [PVS, ПВС, ПВС] }
+      - { key: shvvp, n: [ShVVP, ШВВП, ШВВП] }
+      - { key: kg, n: [KG, КГ, КГ] }
+      - { key: pugv, n: [PuGV, ПуГВ, ПуГВ] }
+      - { key: sip, n: [SIP, СИП, СИП] }
+  - key: power-source
+    family: P1
+    type: single
+    n: [Power source, Тип питания, Манбаи нерӯ]
+    values:
+      - { key: corded, n: [Corded (mains), Сетевой, Аз шабакаи барқ] }
+      - { key: cordless, n: [Cordless (battery), Аккумуляторный, Аккумуляторӣ] }
+      - { key: petrol, n: [Petrol, Бензиновый, Бензинӣ] }
+      - { key: pneumatic, n: [Pneumatic, Пневматический, Пневматикӣ] }
+      - { key: manual, n: [Manual, Ручной, Дастӣ] }
+  - key: tool-class
+    family: P1
+    type: single
+    n: [Tool class, Класс инструмента, Синфи асбоб]
+    values:
+      - { key: household, n: [Household, Бытовой, Маишӣ] }
+      - { key: professional, n: [Professional, Профессиональный, Касбӣ] }
+
+  # ---- P2 Material and composition -------------------------------------------------------------
+  - key: material
+    family: P2
+    type: single
+    suggestions: true
+    n: [Material, Материал, Мавод]
+    values:
+      - { key: steel, n: [Steel, Сталь, Пӯлод] }
+      - { key: stainless-steel, n: [Stainless steel, Нержавеющая сталь, Пӯлоди зангногир] }
+      - { key: cast-iron, n: [Cast iron, Чугун, Чӯян] }
+      - { key: aluminium, n: [Aluminium, Алюминий, Алюминий] }
+      - { key: copper, n: [Copper, Медь, Мис] }
+      - { key: brass, n: [Brass, Латунь, Биринҷ] }
+      - { key: bronze, n: [Bronze, Бронза, Буринҷ] }
+      - { key: ppr, n: [PP-R polypropylene, Полипропилен PP-R, Полипропилени PP-R] }
+      - { key: pp, n: [Polypropylene (PP), Полипропилен (ПП), Полипропилен (ПП)] }
+      - { key: pe, n: [Polyethylene (PE), Полиэтилен (ПЭ), Полиэтилен (ПЭ)] }
+      - { key: pex, n: [Cross-linked polyethylene (PEX), Сшитый полиэтилен (PEX), Полиэтилени дӯхташуда (PEX)] }
+      - { key: metal-plastic, n: [Metal-plastic (PEX-AL-PEX), Металлопластик, Металлопластик] }
+      - { key: pvc, n: [PVC, ПВХ, ПВХ] }
+      - { key: abs, n: [ABS plastic, ABS-пластик, Пластики ABS] }
+      - { key: rubber, n: [Rubber, Резина, Резина] }
+      - { key: silicone, n: [Silicone, Силикон, Силикон] }
+      - { key: concrete, n: [Concrete, Бетон, Бетон] }
+      - { key: aerated-concrete, n: [Aerated concrete, Газобетон, Газобетон] }
+      - { key: expanded-clay-concrete, n: [Expanded-clay concrete, Керамзитобетон, Керамзитобетон] }
+      - { key: clay, n: [Fired clay (ceramic), Керамика (обожжённая глина), Гили пухта (сафолӣ)] }
+      - { key: sand-lime, n: [Sand-lime (silicate), Силикат, Силикат] }
+      - { key: natural-stone, n: [Natural stone, Натуральный камень, Санги табиӣ] }
+      - { key: gypsum, n: [Gypsum, Гипс, Гаҷ] }
+      - { key: cement, n: [Cement, Цемент, Семент] }
+      - { key: fibre-cement, n: [Fibre cement, Фиброцемент, Фибросемент] }
+      - { key: ceramic, n: [Ceramic, Керамика, Сафол] }
+      - { key: porcelain, n: [Porcelain stoneware, Керамогранит, Керамогранит] }
+      - { key: glass, n: [Glass, Стекло, Шиша] }
+      - { key: wood, n: [Solid wood, Массив дерева, Чӯби яклухт] }
+      - { key: plywood, n: [Plywood, Фанера, Фанер] }
+      - { key: osb, n: [OSB, OSB, OSB] }
+      - { key: mdf, n: [MDF, МДФ, МДФ] }
+      - { key: chipboard, n: [Chipboard, ДСП, ДСП] }
+      - { key: mineral-wool, n: [Stone (mineral) wool, Минеральная (каменная) вата, Пахтаи минералӣ (сангӣ)] }
+      - { key: glass-wool, n: [Glass wool, Стекловата, Пахтаи шишагӣ] }
+      - { key: eps, n: [Expanded polystyrene (EPS), Пенополистирол (пенопласт), Пенополистирол (пенопласт)] }
+      - { key: xps, n: [Extruded polystyrene (XPS), Экструдированный пенополистирол, Пенополистироли экструдӣ] }
+      - { key: polyurethane, n: [Polyurethane, Полиуретан, Полиуретан] }
+      - { key: bitumen, n: [Bitumen, Битум, Битум] }
+      - { key: polycarbonate, n: [Polycarbonate, Поликарбонат, Поликарбонат] }
+  - key: material-grade
+    family: P2
+    type: single
+    suggestions: true
+    n: [Steel grade, Марка стали, Тамғаи пӯлод]
+    values:
+      - { key: st3, n: [St3, Ст3, Ст3] }
+      - { key: 25g2s, n: [25G2S, 25Г2С, 25Г2С] }
+      - { key: 35gs, n: [35GS, 35ГС, 35ГС] }
+      - { key: aisi-201, n: [AISI 201, AISI 201, AISI 201] }
+      - { key: aisi-304, n: [AISI 304, AISI 304, AISI 304] }
+      - { key: aisi-316, n: [AISI 316, AISI 316, AISI 316] }
+      - { key: aisi-430, n: [AISI 430, AISI 430, AISI 430] }
+  - key: composition
+    family: P2
+    type: single
+    n: [Composition, Состав, Таркиб]
+    values:
+      - { key: solid, n: [Solid, Цельный, Яклухт] }
+      - { key: composite, n: [Composite, Композитный, Композитӣ] }
+      - { key: reinforced, n: [Reinforced, Армированный, Арматурадор] }
+      - { key: fibreglass-reinforced, n: [Fibreglass-reinforced, Армированный стекловолокном, Бо шишанах арматурашуда] }
+      - { key: aluminium-reinforced, n: [Aluminium-reinforced, Армированный алюминием, Бо алюминий арматурашуда] }
+  - key: cement-additives
+    family: P2
+    type: single
+    n: [Mineral additives, Минеральные добавки, Иловаҳои минералӣ]
+    description: ["Share of mineral additives as GOST 10178 marks it (D0 is none).", "Доля минеральных добавок по ГОСТ 10178 (Д0 — без добавок).", "Ҳиссаи иловаҳои минералӣ тибқи ГОСТ 10178 (Д0 — бе илова)."]
+    values:
+      - { key: d0, n: [None (D0), Без добавок (Д0), Бе илова (Д0)] }
+      - { key: d5, n: [Up to 5% (D5), До 5% (Д5), То 5% (Д5)] }
+      - { key: d20, n: [Up to 20% (D20), До 20% (Д20), То 20% (Д20)] }
+  - key: coating
+    family: P2
+    type: single
+    n: [Coating, Покрытие, Рӯйпӯш]
+    values:
+      - { key: uncoated, n: [Uncoated, Без покрытия, Бе рӯйпӯш] }
+      - { key: galvanized, n: [Galvanized, Оцинкованное, Руҳандуд] }
+      - { key: hot-dip-galvanized, n: [Hot-dip galvanized, Горячее цинкование, Руҳандуди гарм] }
+      - { key: zinc-plated, n: [Zinc-plated, Гальваническое цинкование, Руҳандуди галваникӣ] }
+      - { key: polymer-coated, n: [Polymer-coated, Полимерное покрытие, Рӯйпӯши полимерӣ] }
+      - { key: powder-coated, n: [Powder-coated, Порошковая окраска, Ранги хокагӣ] }
+      - { key: painted, n: [Painted, Окрашенное, Рангкардашуда] }
+      - { key: epoxy-coated, n: [Epoxy-coated, Эпоксидное покрытие, Рӯйпӯши эпоксидӣ] }
+      - { key: chrome-plated, n: [Chrome-plated, Хромированное, Хромдор] }
+      - { key: nickel-plated, n: [Nickel-plated, Никелированное, Никелдор] }
+      - { key: anodized, n: [Anodized, Анодированное, Анодшуда] }
+  - key: finish
+    family: P2
+    type: single
+    n: [Finish, Поверхность, Сатҳ]
+    values:
+      - { key: matte, n: [Matte, Матовая, Хира] }
+      - { key: semi-matte, n: [Semi-matte, Полуматовая, Нимхира] }
+      - { key: satin, n: [Satin, Шелковисто-матовая, Абрешимӣ] }
+      - { key: semi-gloss, n: [Semi-gloss, Полуглянцевая, Нимҷилодор] }
+      - { key: glossy, n: [Glossy, Глянцевая, Ҷилодор] }
+      - { key: polished, n: [Polished, Полированная, Сайқалёфта] }
+      - { key: lappato, n: [Lappato (semi-polished), Лаппатированная, Лаппато] }
+      - { key: textured, n: [Textured, Структурированная, Релефдор] }
+      - { key: brushed, n: [Brushed, Брашированная, Чӯткакорӣ] }
+  - key: color
+    family: P2
+    type: single
+    suggestions: true
+    n: [Colour, Цвет, Ранг]
+    values:
+      - { key: white, n: [White, Белый, Сафед] }
+      - { key: black, n: [Black, Чёрный, Сиёҳ] }
+      - { key: gray, n: [Grey, Серый, Хокистарӣ] }
+      - { key: beige, n: [Beige, Бежевый, Беж] }
+      - { key: brown, n: [Brown, Коричневый, Қаҳваранг] }
+      - { key: red, n: [Red, Красный, Сурх] }
+      - { key: terracotta, n: [Terracotta, Терракотовый, Терракота] }
+      - { key: yellow, n: [Yellow, Жёлтый, Зард] }
+      - { key: orange, n: [Orange, Оранжевый, Норинҷӣ] }
+      - { key: green, n: [Green, Зелёный, Сабз] }
+      - { key: blue, n: [Blue, Синий, Кабуд] }
+      - { key: silver, n: [Silver, Серебристый, Нуқрагун] }
+      - { key: gold, n: [Gold, Золотистый, Тиллоранг] }
+      - { key: transparent, n: [Transparent, Прозрачный, Шаффоф] }
+      - { key: natural, n: [Natural, Натуральный, Табиӣ] }
+      - { key: multicolour, n: [Multicolour, Многоцветный, Рангоранг] }
+  - key: wood-species
+    family: P2
+    type: single
+    suggestions: true
+    n: [Wood species, Порода дерева, Навъи дарахт]
+    values:
+      - { key: pine, n: [Pine, Сосна, Санавбар] }
+      - { key: spruce, n: [Spruce, Ель, Коҷ] }
+      - { key: larch, n: [Larch, Лиственница, Лиственница] }
+      - { key: birch, n: [Birch, Берёза, Тӯс] }
+      - { key: oak, n: [Oak, Дуб, Булут] }
+      - { key: beech, n: [Beech, Бук, Олаш] }
+      - { key: ash, n: [Ash, Ясень, Шумтол] }
+      - { key: poplar, n: [Poplar, Тополь, Сафедор] }
+      - { key: walnut, n: [Walnut, Орех, Чормағз] }
+  - key: wood-treatment
+    family: P2
+    type: single
+    n: [Treatment, Обработка, Коркард]
+    values:
+      - { key: untreated, n: [Untreated, Без обработки, Бе коркард] }
+      - { key: antiseptic, n: [Antiseptic-treated, Антисептированная, Бо антисептик коркардшуда] }
+      - { key: fire-retardant, n: [Fire-retardant treated, Огнебиозащитная пропитка, Бо маҳлули зидди сӯхтор коркардшуда] }
+      - { key: heat-treated, n: [Heat-treated (thermowood), Термодревесина, Бо гармӣ коркардшуда] }
+  - key: paint-base
+    family: P2
+    type: single
+    n: [Base, Основа, Асос]
+    values:
+      - { key: acrylic, n: [Acrylic (water-based), Акриловая (водно-дисперсионная), Акрилӣ (обӣ)] }
+      - { key: latex, n: [Latex (water-based), Латексная, Латексӣ] }
+      - { key: pva, n: [PVA (water-based), Водоэмульсионная ПВА, ПВА (обӣ)] }
+      - { key: alkyd, n: [Alkyd, Алкидная, Алкидӣ] }
+      - { key: oil, n: [Oil, Масляная, Равғанӣ] }
+      - { key: epoxy, n: [Epoxy, Эпоксидная, Эпоксидӣ] }
+      - { key: polyurethane, n: [Polyurethane, Полиуретановая, Полиуретанӣ] }
+      - { key: silicone, n: [Silicone, Силиконовая, Силиконӣ] }
+      - { key: silicate, n: [Silicate, Силикатная, Силикатӣ] }
+      - { key: nitro, n: [Nitrocellulose, Нитроцеллюлозная, Нитроселлюлозӣ] }
+
+  # ---- P3 Application and usage ----------------------------------------------------------------
+  - key: application
+    family: P3
+    type: multi
+    n: [Application, Применение, Истифода]
+    values:
+      - { key: general-construction, n: [General construction, Общестроительные работы, Корҳои умумии сохтмонӣ] }
+      - { key: concrete-work, n: [Concrete work, Бетонные работы, Корҳои бетонӣ] }
+      - { key: masonry, n: [Masonry, Кладка, Девор чидан] }
+      - { key: plastering, n: [Plastering, Штукатурка, Андовакорӣ] }
+      - { key: screed, n: [Floor screed, Стяжка пола, Стяжкаи фарш] }
+      - { key: foundation, n: [Foundation, Фундамент, Таҳкурсӣ] }
+      - { key: structural, n: [Load-bearing structures, Несущие конструкции, Конструксияҳои борбардор] }
+      - { key: floor, n: [Floor, Пол, Фарш] }
+      - { key: wall, n: [Wall, Стена, Девор] }
+      - { key: ceiling, n: [Ceiling, Потолок, Шифт] }
+      - { key: facade, n: [Facade, Фасад, Намо] }
+      - { key: roofing, n: [Roofing, Кровля, Бом] }
+      - { key: insulation, n: [Insulation, Утепление, Гармигоҳдорӣ] }
+      - { key: waterproofing, n: [Waterproofing, Гидроизоляция, Гидроизолятсия] }
+      - { key: water-supply, n: [Water supply, Водоснабжение, Обтаъминкунӣ] }
+      - { key: heating, n: [Heating, Отопление, Гармидиҳӣ] }
+      - { key: sewerage, n: [Drainage and sewerage, Канализация, Канализатсия] }
+      - { key: electrical, n: [Electrical installation, Электромонтаж, Насби барқ] }
+      - { key: paving, n: [Paving, Мощение, Сангфаршкунӣ] }
+      - { key: landscaping, n: [Landscaping, Благоустройство, Ободонӣ] }
+      - { key: fencing, n: [Fencing, Ограждения, Ихота] }
+      - { key: repair, n: [Maintenance and repair, Ремонт и обслуживание, Таъмир ва нигоҳубин] }
+  - key: installation-location
+    family: P3
+    type: single
+    n: [Where it is used, Место применения, Ҷойи истифода]
+    values:
+      - { key: indoor, n: [Indoor, Внутри помещений, Дар дохили бино] }
+      - { key: outdoor, n: [Outdoor, Снаружи, Дар берун] }
+      - { key: both, n: [Indoor and outdoor, Внутри и снаружи, Дар дохил ва берун] }
+      - { key: underground, n: [Underground, Под землёй, Зеризаминӣ] }
+  - key: project-type
+    family: P3
+    type: multi
+    n: [Project type, Тип объекта, Навъи иншоот]
+    values:
+      - { key: residential, n: [Residential, Жилые здания, Биноҳои истиқоматӣ] }
+      - { key: commercial, n: [Commercial, Коммерческие объекты, Иншооти тиҷоратӣ] }
+      - { key: industrial, n: [Industrial, Промышленные объекты, Иншооти саноатӣ] }
+      - { key: institutional, n: [Public buildings, Общественные здания, Биноҳои ҷамъиятӣ] }
+      - { key: infrastructure, n: [Infrastructure, Инфраструктура, Инфрасохтор] }
+      - { key: agricultural, n: [Agricultural, Сельскохозяйственные объекты, Иншооти кишоварзӣ] }
+  - key: use-environment
+    family: P3
+    type: multi
+    n: [Conditions of use, Условия эксплуатации, Шароити истифода]
+    values:
+      - { key: general-purpose, n: [General purpose, Общего назначения, Таъиноти умумӣ] }
+      - { key: heavy-duty, n: [Heavy duty, Тяжёлые условия, Шароити вазнин] }
+      - { key: high-humidity, n: [Wet and humid rooms, Влажные помещения, Ҷойҳои намнок] }
+      - { key: high-traffic, n: [High foot traffic, Высокая проходимость, Серрафтуомад] }
+      - { key: chemical, n: [Chemical exposure, Агрессивные среды, Муҳити кимиёвии хашин] }
+  - key: installation-method
+    family: P3
+    type: multi
+    n: [Installation method, Способ монтажа, Усули насб]
+    values:
+      - { key: adhesive, n: [Adhesive, На клей, Бо ширеш] }
+      - { key: mortar, n: [Mortar bed, На раствор, Бо маҳлул] }
+      - { key: mechanical-fastening, n: [Mechanical fastening, Механическое крепление, Маҳкамкунии механикӣ] }
+      - { key: click-lock, n: [Click lock, Замковое соединение, Пайвасти қулфӣ] }
+      - { key: floating, n: [Floating, Плавающий монтаж, Насби озод] }
+      - { key: nail-down, n: [Nail-down, На гвозди, Бо мех] }
+      - { key: torch-applied, n: [Torch-applied, Наплавляемый, Бо гудохтан] }
+      - { key: self-adhesive, n: [Self-adhesive, Самоклеящийся, Худчаспак] }
+  - key: surface-compatibility
+    family: P3
+    type: multi
+    n: [Suitable surfaces, Подходящие основания, Асосҳои мувофиқ]
+    values:
+      - { key: concrete, n: [Concrete, Бетон, Бетон] }
+      - { key: plaster, n: [Plaster, Штукатурка, Андова] }
+      - { key: drywall, n: [Drywall, Гипсокартон, Гипсокартон] }
+      - { key: brick, n: [Brick, Кирпич, Хишт] }
+      - { key: wood, n: [Wood, Дерево, Чӯб] }
+      - { key: metal, n: [Metal, Металл, Металл] }
+      - { key: tile, n: [Tile, Плитка, Сафол] }
+      - { key: glass, n: [Glass, Стекло, Шиша] }
+      - { key: plastic, n: [Plastic, Пластик, Пластик] }
+  - key: fluid-compatibility
+    family: P3
+    type: multi
+    n: [Medium, Рабочая среда, Муҳити корӣ]
+    values:
+      - { key: cold-water, n: [Cold water, Холодная вода, Оби хунук] }
+      - { key: hot-water, n: [Hot water, Горячая вода, Оби гарм] }
+      - { key: drinking-water, n: [Drinking water, Питьевая вода, Оби нӯшокӣ] }
+      - { key: heating, n: [Heating systems, Системы отопления, Системаҳои гармидиҳӣ] }
+      - { key: sewage, n: [Waste water, Сточные воды, Оби партов] }
+      - { key: gas, n: [Gas, Газ, Газ] }
+      - { key: compressed-air, n: [Compressed air, Сжатый воздух, Ҳавои фишурда] }
+  - key: application-method
+    family: P3
+    type: multi
+    n: [Application method, Способ нанесения, Усули молидан]
+    values:
+      - { key: brush, n: [Brush, Кисть, Мӯқалам] }
+      - { key: roller, n: [Roller, Валик, Ғалтак] }
+      - { key: spray, n: [Spray, Распыление, Пошидан] }
+      - { key: trowel, n: [Trowel, Шпатель, Кафгир] }
+  - { key: battery-platform, family: P3, type: text, n: [Battery platform, Аккумуляторная платформа, Платформаи аккумулятор], description: ["The maker's battery system the tool works with.", "Аккумуляторная система производителя.", "Системаи аккумулятории истеҳсолкунанда."] }
+
+  # ---- P4 Performance and properties -----------------------------------------------------------
+  - { key: compressive-strength, family: P4, type: number, unit: MPa, n: [Compressive strength, Прочность на сжатие, Мустаҳкамӣ ба фишор] }
+  - key: masonry-grade
+    family: P4
+    type: single
+    n: [Strength grade, Марка по прочности, Тамғаи мустаҳкамӣ]
+    description: ["Brick and block strength grade as GOST 530 names it.", "Марка кирпича и камня по прочности по ГОСТ 530.", "Тамғаи мустаҳкамии хишт ва блок тибқи ГОСТ 530."]
+    values:
+      - { key: m75, n: [M75, М75, М75] }
+      - { key: m100, n: [M100, М100, М100] }
+      - { key: m125, n: [M125, М125, М125] }
+      - { key: m150, n: [M150, М150, М150] }
+      - { key: m175, n: [M175, М175, М175] }
+      - { key: m200, n: [M200, М200, М200] }
+      - { key: m250, n: [M250, М250, М250] }
+      - { key: m300, n: [M300, М300, М300] }
+  - key: frost-resistance
+    family: P4
+    type: single
+    n: [Frost resistance grade, Марка по морозостойкости, Тамғаи тобоварӣ ба сармо]
+    description: ["Freeze-thaw cycles the product withstands (F grade).", "Число циклов замораживания и оттаивания (марка F).", "Шумораи давраҳои яхбандӣ ва обшавӣ (тамғаи F)."]
+    values:
+      - { key: f25, n: [F25, F25, F25] }
+      - { key: f35, n: [F35, F35, F35] }
+      - { key: f50, n: [F50, F50, F50] }
+      - { key: f75, n: [F75, F75, F75] }
+      - { key: f100, n: [F100, F100, F100] }
+      - { key: f150, n: [F150, F150, F150] }
+      - { key: f200, n: [F200, F200, F200] }
+      - { key: f300, n: [F300, F300, F300] }
+  - { key: frost-resistant, family: P4, type: boolean, n: [Frost resistant, Морозостойкий, Ба сармо тобовар], description: ["Yes when the maker states the product is frost resistant.", "Да, если производитель заявляет морозостойкость.", "Ҳа, агар истеҳсолкунанда тобоварӣ ба сарморо эълон кунад."] }
+  - { key: moisture-resistant, family: P4, type: boolean, n: [Moisture resistant, Влагостойкий, Ба намӣ тобовар] }
+  - { key: water-absorption, family: P4, type: number, unit: "%", n: [Water absorption, Водопоглощение, Обҷаббӣ] }
+  - { key: density, family: P4, type: number, unit: kg/m³, n: [Density, Плотность, Зичӣ] }
+  - { key: thermal-conductivity, family: P4, type: number, unit: W/(m·K), n: [Thermal conductivity, Теплопроводность, Гармигузаронӣ] }
+  - { key: setting-time, family: P4, type: number, unit: min, n: [Initial setting time, Начало схватывания, Оғози сахтшавӣ] }
+  - key: slip-resistance
+    family: P4
+    type: single
+    n: [Slip resistance, Класс противоскольжения, Синфи зидди лағжиш]
+    values:
+      - { key: r9, n: [R9, R9, R9] }
+      - { key: r10, n: [R10, R10, R10] }
+      - { key: r11, n: [R11, R11, R11] }
+      - { key: r12, n: [R12, R12, R12] }
+      - { key: r13, n: [R13, R13, R13] }
+  - key: pei-class
+    family: P4
+    type: single
+    n: [Abrasion resistance (PEI), Износостойкость (PEI), Тобоварӣ ба соиш (PEI)]
+    values:
+      - { key: pei-1, n: [PEI I, PEI I, PEI I] }
+      - { key: pei-2, n: [PEI II, PEI II, PEI II] }
+      - { key: pei-3, n: [PEI III, PEI III, PEI III] }
+      - { key: pei-4, n: [PEI IV, PEI IV, PEI IV] }
+      - { key: pei-5, n: [PEI V, PEI V, PEI V] }
+  - key: wear-class
+    family: P4
+    type: single
+    n: [Wear class (AC), Класс истираемости (AC), Синфи соиш (AC)]
+    values:
+      - { key: ac3, n: [AC3, AC3, AC3] }
+      - { key: ac4, n: [AC4, AC4, AC4] }
+      - { key: ac5, n: [AC5, AC5, AC5] }
+      - { key: ac6, n: [AC6, AC6, AC6] }
+  - { key: underfloor-heating, family: P4, type: boolean, n: [Suits underfloor heating, Совместим с тёплым полом, Барои фарши гарм мувофиқ] }
+  - { key: coverage, family: P4, type: number, unit: m²/L, n: [Coverage, Площадь покрытия, Масоҳати рӯйпӯш], description: ["Area one litre covers in one coat.", "Площадь, которую покрывает один литр в один слой.", "Масоҳате, ки як литр дар як қабат мепӯшонад."] }
+  - { key: drying-time, family: P4, type: number, unit: h, n: [Drying time, Время высыхания, Вақти хушкшавӣ], description: ["Until dry to the touch at 20 °C.", "До высыхания на ощупь при 20 °C.", "То хушк шудан ҳангоми ламс дар 20 °C."] }
+  - { key: recoat-time, family: P4, type: number, unit: h, n: [Recoat time, Время до нанесения следующего слоя, Вақт то қабати навбатӣ] }
+  - { key: tintable, family: P4, type: boolean, n: [Tintable, Колеруется, Рангомезишаванда] }
+  - { key: min-application-temperature, family: P4, type: number, unit: °C, n: [Lowest application temperature, Минимальная температура нанесения, Ҳарорати ҳадди ақалли молидан] }
+  - { key: max-temperature, family: P4, type: number, unit: °C, n: [Highest operating temperature, Максимальная рабочая температура, Ҳарорати ҳадди аксари корӣ] }
+  - key: ip-rating
+    family: P4
+    type: single
+    n: [Ingress protection (IP), Степень защиты (IP), Дараҷаи муҳофизат (IP)]
+    values:
+      - { key: ip20, n: [IP20, IP20, IP20] }
+      - { key: ip44, n: [IP44, IP44, IP44] }
+      - { key: ip54, n: [IP54, IP54, IP54] }
+      - { key: ip55, n: [IP55, IP55, IP55] }
+      - { key: ip65, n: [IP65, IP65, IP65] }
+      - { key: ip66, n: [IP66, IP66, IP66] }
+      - { key: ip67, n: [IP67, IP67, IP67] }
+      - { key: ip68, n: [IP68, IP68, IP68] }
+  - key: breaking-capacity
+    family: P4
+    type: single
+    n: [Breaking capacity, Отключающая способность, Қобилияти қатъкунӣ]
+    values:
+      - { key: 4-5ka, n: [4.5 kA, "4,5 кА", "4,5 кА"] }
+      - { key: 6ka, n: [6 kA, 6 кА, 6 кА] }
+      - { key: 10ka, n: [10 kA, 10 кА, 10 кА] }
+  - { key: impact-energy, family: P4, type: number, unit: J, n: [Impact energy, Энергия удара, Энергияи зарба] }
+  - { key: torque, family: P4, type: number, unit: N·m, n: [Maximum torque, Максимальный крутящий момент, Моменти гардиши ҳадди аксар] }
+  - { key: speed, family: P4, type: number, unit: rpm, n: [No-load speed, Частота вращения без нагрузки, Басомади гардиш бе сарборӣ] }
+  - { key: head, family: P4, type: number, unit: m, n: [Maximum head, Максимальный напор, Фишори ҳадди аксар] }
+
+  # ---- P5 Technical specifications -------------------------------------------------------------
+  - { key: length, family: P5, type: number, unit: mm, n: [Length, Длина, Дарозӣ] }
+  - { key: width, family: P5, type: number, unit: mm, n: [Width, Ширина, Бар] }
+  - { key: height, family: P5, type: number, unit: mm, n: [Height, Высота, Баландӣ] }
+  - { key: thickness, family: P5, type: number, unit: mm, n: [Thickness, Толщина, Ғафсӣ] }
+  - { key: diameter, family: P5, type: number, unit: mm, n: [Diameter, Диаметр, Қутр] }
+  - { key: outside-diameter, family: P5, type: number, unit: mm, n: [Outside diameter, Наружный диаметр, Қутри берунӣ] }
+  - { key: nominal-diameter, family: P5, type: number, unit: mm, n: [Nominal diameter (DN), Условный проход (DN), Қутри шартӣ (DN)] }
+  - { key: wall-thickness, family: P5, type: number, unit: mm, n: [Wall thickness, Толщина стенки, Ғафсии девора] }
+  - { key: piece-length, family: P5, type: number, unit: m, n: [Piece length, Длина изделия, Дарозии дона], description: ["Length of one bar, pipe, board or profile.", "Длина одного прутка, трубы, доски или профиля.", "Дарозии як чӯбча, қубур, тахта ё профил."] }
+  - { key: roll-length, family: P5, type: number, unit: m, n: [Length in roll or coil, Длина в рулоне или бухте, Дарозӣ дар рулон ё калава] }
+  - key: thread-size
+    family: P5
+    type: single
+    n: [Thread size, Размер резьбы, Андозаи резба]
+    description: ["Pipe thread size (G series, ISO 228).", "Размер трубной резьбы (G, ISO 228).", "Андозаи резбаи қубур (G, ISO 228)."]
+    values:
+      - { key: g-1-4, n: ['G 1/4"', 'G 1/4"', 'G 1/4"'] }
+      - { key: g-3-8, n: ['G 3/8"', 'G 3/8"', 'G 3/8"'] }
+      - { key: g-1-2, n: ['G 1/2"', 'G 1/2"', 'G 1/2"'] }
+      - { key: g-3-4, n: ['G 3/4"', 'G 3/4"', 'G 3/4"'] }
+      - { key: g-1, n: ['G 1"', 'G 1"', 'G 1"'] }
+      - { key: g-1-1-4, n: ['G 1 1/4"', 'G 1 1/4"', 'G 1 1/4"'] }
+      - { key: g-1-1-2, n: ['G 1 1/2"', 'G 1 1/2"', 'G 1 1/2"'] }
+      - { key: g-2, n: ['G 2"', 'G 2"', 'G 2"'] }
+  - key: connection-type
+    family: P5
+    type: single
+    n: [Connection, Тип соединения, Навъи пайваст]
+    values:
+      - { key: threaded, n: [Threaded, Резьбовое, Резбадор] }
+      - { key: socket-fusion, n: [Socket fusion (welded), Сварка (пайка) враструб, Кафшерӣ] }
+      - { key: press-fit, n: [Press fit, Пресс-фитинг, Пресс-фитинг] }
+      - { key: compression, n: [Compression, Обжимное (цанговое), Фишорӣ] }
+      - { key: push-fit, n: [Push fit, Пуш-фит, Пуш-фит] }
+      - { key: socket-seal, n: [Socket with seal, Раструб с уплотнителем, Раструб бо зичкунак] }
+      - { key: flanged, n: [Flanged, Фланцевое, Фланесӣ] }
+      - { key: soldered, n: [Soldered, Пайка, Лаҳимкорӣ] }
+  - { key: pressure-rating, family: P5, type: number, unit: bar, n: [Nominal pressure (PN), Номинальное давление (PN), Фишори номиналӣ (PN)] }
+  - { key: flow-rate, family: P5, type: number, unit: L/min, n: [Maximum flow, Максимальная производительность, Сарфи ҳадди аксар] }
+  - { key: voltage, family: P5, type: number, unit: V, n: [Voltage, Напряжение, Шиддат] }
+  - { key: current, family: P5, type: number, unit: A, n: [Rated current, Номинальный ток, Ҷараёни номиналӣ] }
+  - { key: power, family: P5, type: number, unit: W, n: [Power, Мощность, Тавоноӣ] }
+  - key: phase
+    family: P5
+    type: single
+    n: [Phases, Число фаз, Шумораи фазаҳо]
+    values:
+      - { key: single-phase, n: [Single-phase, Однофазный, Якфазагӣ] }
+      - { key: three-phase, n: [Three-phase, Трёхфазный, Сефазагӣ] }
+  - { key: cross-section, family: P5, type: number, unit: mm², n: [Conductor cross-section, Сечение жилы, Буриши ноқил] }
+  - key: conductors
+    family: P5
+    type: single
+    n: [Number of cores, Количество жил, Шумораи ноқилҳо]
+    values:
+      - { key: "1", n: ["1", "1", "1"] }
+      - { key: "2", n: ["2", "2", "2"] }
+      - { key: "3", n: ["3", "3", "3"] }
+      - { key: "4", n: ["4", "4", "4"] }
+      - { key: "5", n: ["5", "5", "5"] }
+  - key: conductor-material
+    family: P5
+    type: single
+    n: [Conductor material, Материал жилы, Маводи ноқил]
+    values:
+      - { key: copper, n: [Copper, Медь, Мис] }
+      - { key: aluminium, n: [Aluminium, Алюминий, Алюминий] }
+  - key: conductor-type
+    family: P5
+    type: single
+    n: [Conductor, Тип жилы, Навъи ноқил]
+    values:
+      - { key: solid, n: [Solid, Однопроволочная, Яксима] }
+      - { key: stranded, n: [Stranded (flexible), Многопроволочная (гибкая), Бисёрсима (чандир)] }
+  - key: insulation-type
+    family: P5
+    type: single
+    n: [Insulation, Изоляция, Изолятсия]
+    values:
+      - { key: pvc, n: [PVC, ПВХ, ПВХ] }
+      - { key: xlpe, n: [Cross-linked polyethylene (XLPE), Сшитый полиэтилен, Полиэтилени дӯхташуда] }
+      - { key: rubber, n: [Rubber, Резина, Резина] }
+      - { key: silicone, n: [Silicone, Силикон, Силикон] }
+  - key: poles
+    family: P5
+    type: single
+    n: [Poles, Число полюсов, Шумораи қутбҳо]
+    values:
+      - { key: 1p, n: [1P, 1P, 1P] }
+      - { key: 1p-n, n: [1P+N, 1P+N, 1P+N] }
+      - { key: 2p, n: [2P, 2P, 2P] }
+      - { key: 3p, n: [3P, 3P, 3P] }
+      - { key: 3p-n, n: [3P+N, 3P+N, 3P+N] }
+      - { key: 4p, n: [4P, 4P, 4P] }
+  - key: trip-curve
+    family: P5
+    type: single
+    n: [Tripping curve, Характеристика срабатывания, Тавсифи кор]
+    values:
+      - { key: b, n: [B, B, B] }
+      - { key: c, n: [C, C, C] }
+      - { key: d, n: [D, D, D] }
+  - key: residual-current
+    family: P5
+    type: single
+    n: [Rated residual current, Номинальный дифференциальный ток, Ҷараёни номиналии фарқиятӣ]
+    values:
+      - { key: 10ma, n: [10 mA, 10 мА, 10 мА] }
+      - { key: 30ma, n: [30 mA, 30 мА, 30 мА] }
+      - { key: 100ma, n: [100 mA, 100 мА, 100 мА] }
+      - { key: 300ma, n: [300 mA, 300 мА, 300 мА] }
+  - key: rcd-type
+    family: P5
+    type: single
+    n: [RCD type, Тип УЗО, Навъи УЗО]
+    values:
+      - { key: ac, n: [AC, AC, AC] }
+      - { key: a, n: [A, A, A] }
+      - { key: b, n: [B, B, B] }
+  - key: gangs
+    family: P5
+    type: single
+    n: [Number of gangs, Количество постов, Шумораи постҳо]
+    values:
+      - { key: "1", n: ["1", "1", "1"] }
+      - { key: "2", n: ["2", "2", "2"] }
+      - { key: "3", n: ["3", "3", "3"] }
+      - { key: "4", n: ["4", "4", "4"] }
+  - { key: grounding, family: P5, type: boolean, n: [Earth contact, С заземлением, Бо заминкунӣ] }
+  - key: mounting-type
+    family: P5
+    type: single
+    n: [Mounting, Тип монтажа, Навъи насб]
+    values:
+      - { key: flush, n: [Flush (concealed), Скрытый, Пинҳонӣ] }
+      - { key: surface, n: [Surface, Накладной, Болоӣ] }
+      - { key: din-rail, n: [DIN rail, На DIN-рейку, Ба DIN-рейка] }
+      - { key: wall, n: [Wall-mounted, Настенный, Деворӣ] }
+      - { key: floor, n: [Floor-standing, Напольный, Фаршӣ] }
+  - { key: battery-capacity, family: P5, type: number, unit: Ah, n: [Battery capacity, Ёмкость аккумулятора, Иқтидори аккумулятор] }
+  - { key: unit-weight, family: P5, type: number, unit: kg, n: [Weight, Вес, Вазн], description: ["Weight of one item.", "Вес одного изделия.", "Вазни як дона."] }
+  - { key: package-weight, family: P5, type: number, unit: kg, n: [Package weight, Вес упаковки, Вазни баста] }
+  - { key: volume, family: P5, type: number, unit: L, n: [Volume, Объём, Ҳаҷм], description: ["Volume of the contents.", "Объём содержимого.", "Ҳаҷми дохили баста."] }
+  - { key: capacity, family: P5, type: number, unit: L, n: [Capacity, Вместимость, Гунҷоиш], description: ["How much a tank or container holds.", "Сколько вмещает бак или ёмкость.", "Чӣ қадар зарф ё бак ҷой медиҳад."] }
+  - { key: coverage-per-package, family: P5, type: number, unit: m², n: [Area per package, Площадь в упаковке, Масоҳат дар як баста] }
+  - { key: moisture-content, family: P5, type: number, unit: "%", n: [Moisture content, Влажность, Намнокӣ] }
+  - key: packaging-type
+    family: P5
+    type: single
+    n: [Packaging, Упаковка, Баста]
+    values:
+      - { key: bag, n: [Bag, Мешок, Халта] }
+      - { key: big-bag, n: [Big bag, Биг-бэг, Биг-бэг] }
+      - { key: bulk, n: [Bulk, Навалом, Бебаста] }
+      - { key: pallet, n: [Pallet, Поддон, Поддон] }
+      - { key: bundle, n: [Bundle, Пачка (связка), Даста] }
+      - { key: coil, n: [Coil, Бухта, Калава] }
+      - { key: box, n: [Box, Коробка, Қуттӣ] }
+      - { key: bucket, n: [Bucket, Ведро, Сатил] }
+      - { key: can, n: [Can, Банка, Банка] }
+      - { key: cartridge, n: [Cartridge, Картридж (туба), Картриҷ] }
+  - key: lumber-grade
+    family: P5
+    type: single
+    n: [Lumber grade, Сорт пиломатериала, Навъи тахта]
+    description: ["Grade as GOST 8486 names it.", "Сорт по ГОСТ 8486.", "Навъ тибқи ГОСТ 8486."]
+    values:
+      - { key: select, n: [Select, Отборный, Интихобӣ] }
+      - { key: "1", n: [Grade 1, 1-й сорт, Навъи 1] }
+      - { key: "2", n: [Grade 2, 2-й сорт, Навъи 2] }
+      - { key: "3", n: [Grade 3, 3-й сорт, Навъи 3] }
+      - { key: "4", n: [Grade 4, 4-й сорт, Навъи 4] }
+
+  # ---- P6 Standards ----------------------------------------------------------------------------
+  - key: standard
+    family: P6
+    type: multi
+    suggestions: true
+    n: [Standard, Стандарт, Стандарт]
+    description: ["The standards the maker states the product complies with. Not a certification.", "Стандарты, которым, по заявлению производителя, соответствует товар. Не сертификат.", "Стандартҳое, ки истеҳсолкунанда мувофиқати маҳсулотро ба онҳо эълон мекунад. Сертификат нест."]
+    values:
+      - { key: gost-31108, n: [GOST 31108 (common cements), ГОСТ 31108, ГОСТ 31108] }
+      - { key: gost-10178, n: [GOST 10178 (Portland cement), ГОСТ 10178, ГОСТ 10178] }
+      - { key: en-197-1, n: [EN 197-1 (cement), EN 197-1, EN 197-1] }
+      - { key: gost-26633, n: [GOST 26633 (concrete), ГОСТ 26633, ГОСТ 26633] }
+      - { key: gost-7473, n: [GOST 7473 (ready-mixed concrete), ГОСТ 7473, ГОСТ 7473] }
+      - { key: gost-34028, n: [GOST 34028 (rebar), ГОСТ 34028, ГОСТ 34028] }
+      - { key: gost-5781, n: [GOST 5781 (rebar), ГОСТ 5781, ГОСТ 5781] }
+      - { key: gost-530, n: [GOST 530 (ceramic bricks and blocks), ГОСТ 530, ГОСТ 530] }
+      - { key: gost-379, n: [GOST 379 (sand-lime bricks and blocks), ГОСТ 379, ГОСТ 379] }
+      - { key: gost-31360, n: [GOST 31360 (autoclaved aerated concrete blocks), ГОСТ 31360, ГОСТ 31360] }
+      - { key: gost-32614, n: [GOST 32614 (gypsum boards), ГОСТ 32614, ГОСТ 32614] }
+      - { key: gost-9573, n: [GOST 9573 (mineral wool boards), ГОСТ 9573, ГОСТ 9573] }
+      - { key: gost-15588, n: [GOST 15588 (polystyrene boards), ГОСТ 15588, ГОСТ 15588] }
+      - { key: iso-13006, n: [ISO 13006 (ceramic tiles), ISO 13006, ISO 13006] }
+      - { key: en-14411, n: [EN 14411 (ceramic tiles), EN 14411, EN 14411] }
+      - { key: en-13329, n: [EN 13329 (laminate flooring), EN 13329, EN 13329] }
+      - { key: gost-28196, n: [GOST 28196 (water-dispersion paints), ГОСТ 28196, ГОСТ 28196] }
+      - { key: gost-6465, n: [GOST 6465 (PF-115 enamels), ГОСТ 6465, ГОСТ 6465] }
+      - { key: gost-8486, n: [GOST 8486 (softwood lumber), ГОСТ 8486, ГОСТ 8486] }
+      - { key: gost-3916, n: [GOST 3916 (plywood), ГОСТ 3916, ГОСТ 3916] }
+      - { key: en-300, n: [EN 300 (OSB), EN 300, EN 300] }
+      - { key: gost-32415, n: [GOST 32415 (plastic pressure pipes), ГОСТ 32415, ГОСТ 32415] }
+      - { key: gost-18599, n: [GOST 18599 (polyethylene pressure pipes), ГОСТ 18599, ГОСТ 18599] }
+      - { key: gost-3262, n: [GOST 3262 (steel water and gas pipes), ГОСТ 3262, ГОСТ 3262] }
+      - { key: gost-31996, n: [GOST 31996 (power cables), ГОСТ 31996, ГОСТ 31996] }
+      - { key: iec-60227, n: [IEC 60227 (PVC-insulated cables), IEC 60227, IEC 60227] }
+      - { key: iec-60898-1, n: [IEC 60898-1 (circuit breakers), IEC 60898-1, IEC 60898-1] }
+      - { key: iec-61008-1, n: [IEC 61008-1 (RCDs), IEC 61008-1, IEC 61008-1] }
+      - { key: iec-60884-1, n: [IEC 60884-1 (plugs and sockets), IEC 60884-1, IEC 60884-1] }
+      - { key: iec-60669-1, n: [IEC 60669-1 (switches), IEC 60669-1, IEC 60669-1] }
+      - { key: iec-62841, n: [IEC 62841 (power tool safety), IEC 62841, IEC 62841] }
+  - key: flammability
+    family: P6
+    type: single
+    n: [Flammability group, Группа горючести, Гурӯҳи сӯзишпазирӣ]
+    description: ["Combustibility group as GOST 30244 names it.", "Группа горючести по ГОСТ 30244.", "Гурӯҳи сӯзишпазирӣ тибқи ГОСТ 30244."]
+    values:
+      - { key: ng, n: [Non-combustible (NG), Негорючий (НГ), Сӯзишнопазир (НГ)] }
+      - { key: g1, n: [G1 (low combustibility), Г1 (слабогорючий), Г1 (камсӯз)] }
+      - { key: g2, n: [G2 (moderately combustible), Г2 (умеренногорючий), Г2 (миёнасӯз)] }
+      - { key: g3, n: [G3 (normally combustible), Г3 (нормальногорючий), Г3 (муқаррарӣ сӯзанда)] }
+      - { key: g4, n: [G4 (highly combustible), Г4 (сильногорючий), Г4 (сахт сӯзанда)] }

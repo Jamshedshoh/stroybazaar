@@ -2279,7 +2279,7 @@ export interface components {
             family: components["schemas"]["LabelFamily"];
             fieldType: components["schemas"]["LabelFieldType"];
             /**
-             * @description For number labels only: mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa or %.
+             * @description For number labels only: one of mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa, %, mm², kg/m³, W/(m·K), min, h, m²/L, L/min, rpm, N·m, J, Ah.
              * @example mm
              */
             unit?: string | null;
@@ -2295,7 +2295,7 @@ export interface components {
             description?: components["schemas"]["CatalogName"] | null;
             family?: components["schemas"]["LabelFamily"];
             /**
-             * @description For number labels only: mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa or %.
+             * @description For number labels only: one of mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa, %, mm², kg/m³, W/(m·K), min, h, m²/L, L/min, rpm, N·m, J, Ah.
              * @example mm
              */
             unit?: string | null;

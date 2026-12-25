@@ -15,8 +15,15 @@ export const REQUIREMENTS: readonly Requirement[] = ["required", "conditional", 
 /** Node, label, value and unit keys. */
 export const CATALOG_KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const SPEC_TEXT_MAX = 200;
-/** The units number labels may use: metric only. */
-export const LABEL_UNITS = ["mm", "m", "m²", "m³", "kg", "t", "L", "V", "A", "W", "°C", "bar", "MPa", "%"] as const;
+/**
+ * The units number labels may use: metric only. Past the basic ones, the units the catalog's specs need:
+ * cable cross-section, density, thermal conductivity, setting, drying and recoat times, paint coverage,
+ * pump flow, and a power tool's speed, torque, impact energy and battery capacity.
+ */
+export const LABEL_UNITS = [
+  "mm", "m", "m²", "m³", "kg", "t", "L", "V", "A", "W", "°C", "bar", "MPa", "%",
+  "mm²", "kg/m³", "W/(m·K)", "min", "h", "m²/L", "L/min", "rpm", "N·m", "J", "Ah",
+] as const;
 
 /** One label as one product type uses it. */
 export type TypeLabel = {

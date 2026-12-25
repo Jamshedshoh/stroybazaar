@@ -1,5 +1,5 @@
 import { z } from "@stroybazaar/server";
-import { CATALOG_KEY } from "@stroybazaar/shared";
+import { CATALOG_KEY, LABEL_UNITS } from "@stroybazaar/shared";
 import { Language, LocalizedText } from "./schemas";
 
 export const CatalogKey = z
@@ -139,7 +139,7 @@ export const LabelFieldType = z.enum(["single", "multi", "number", "boolean", "t
 export const Requirement = z.enum(["required", "conditional", "recommended", "optional"]).openapi("Requirement");
 export const ValueStatus = z.enum(["approved", "pending", "retired"]).openapi("ValueStatus");
 
-const LabelUnit = z.string().nullable().openapi({ example: "mm", description: "For number labels only: mm, m, m², m³, kg, t, L, V, A, W, °C, bar, MPa or %." });
+const LabelUnit = z.string().nullable().openapi({ example: "mm", description: `For number labels only: one of ${LABEL_UNITS.join(", ")}.` });
 
 export const AdminLabel = z
   .object({
