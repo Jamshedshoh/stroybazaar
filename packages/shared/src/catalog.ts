@@ -229,6 +229,65 @@ export function formatFilters(selection: FilterSelection): string {
   return parts.join(";");
 }
 
+/** What a buyer's catalog link carries besides the node: spec filters, a price range and a search. */
+export type CatalogQuery = { filters?: string; priceMin?: number; priceMax?: number; q?: string };
+
+/** The longest filter string and search the API takes. */
+export const CATALOG_FILTERS_MAX = 2000;
+export const CATALOG_SEARCH_MAX = 100;
+
+const priceFrom = (text: string | undefined) => {
+  const value = text === undefined ? null : parseDecimal(text);
+  return value !== null && value >= 0 ? value : undefined;
+};
+
+/**
+ * A catalog query read from a link, leaving out what the API would refuse: the filter string in
+ * canonical form with bad parts dropped, prices that are numbers of zero or more (a decimal comma
+ * is fine), and a search cut to the length the API takes. Old or hand-edited links still open.
+ */
+export function readCatalogQuery(params: { filters?: string; priceMin?: string; priceMax?: string; q?: string }): CatalogQuery {
+  const filters = formatFilters(parseFilters(params.filters));
+  const q = params.q?.trim().slice(0, CATALOG_SEARCH_MAX);
+  return {
+    filters: filters && filters.length <= CATALOG_FILTERS_MAX ? filters : undefined,
+    priceMin: priceFrom(params.priceMin),
+    priceMax: priceFrom(params.priceMax),
+    q: q || undefined,
+  };
+}
+
+/**
+ * A filters form's fields as a catalog query: `v.<label>` for each ticked value, `min.<label>` and
+ * `max.<label>` for a range, `b.<label>` = "true" for yes, and `priceMin`, `priceMax`, `q`. Other
+ * fields are ignored, and so are labels the API doesn't know.
+ */
+export function catalogQueryFromFields(entries: Iterable<[string, string]>): CatalogQuery {
+  const selection: FilterSelection = {};
+  const plain: Record<string, string> = {};
+  for (const [name, raw] of entries) {
+    const value = raw.trim();
+    const dot = name.indexOf(".");
+    if (!value) continue;
+    if (dot < 0) {
+      plain[name] = value;
+      continue;
+    }
+    const kind = name.slice(0, dot);
+    const key = name.slice(dot + 1);
+    const current = selection[key];
+    if (kind === "v") {
+      selection[key] = [...(Array.isArray(current) ? current : []), value];
+    } else if (kind === "min" || kind === "max") {
+      const number = parseDecimal(value);
+      if (number !== null) selection[key] = { ...(current && isRange(current) ? current : {}), [kind]: number };
+    } else if (kind === "b" && value === "true") {
+      selection[key] = true;
+    }
+  }
+  return readCatalogQuery({ filters: formatFilters(selection), priceMin: plain.priceMin, priceMax: plain.priceMax, q: plain.q });
+}
+
 /**
  * Whether a product's specs match a selection. Labels missing from `labels` (unknown, renamed or
  * retired ones from an old link) are ignored; a known label needs a matching value. Values in one

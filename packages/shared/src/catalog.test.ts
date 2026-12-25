@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CATALOG_ICONS,
+  catalogQueryFromFields,
   checkSpecs,
   computeFacets,
   formatFilters,
@@ -9,6 +10,7 @@ import {
   parseDecimal,
   parseFilters,
   parseIcon,
+  readCatalogQuery,
   type FacetProduct,
   type TypeLabel,
 } from "./index";
@@ -126,6 +128,46 @@ describe("filters string", () => {
     expect(a).toBe("finish:matte,polished;frost:true;len:..200;thickness:8..12");
     expect(parseFilters(a)).toEqual({ finish: ["matte", "polished"], frost: true, len: { max: 200 }, thickness: { min: 8, max: 12 } });
     expect(formatFilters({ finish: [], w: {} })).toBe("");
+  });
+});
+
+describe("catalog links", () => {
+  it("readCatalogQuery drops what the API would refuse, so a bad link still opens", () => {
+    expect(readCatalogQuery({ filters: "thickness:12..8x;finish:matte;;Bad:x", priceMin: "abc", priceMax: "-5", q: "  " })).toEqual({
+      filters: "finish:matte",
+      priceMin: undefined,
+      priceMax: undefined,
+      q: undefined,
+    });
+    expect(readCatalogQuery({ filters: "%%%", priceMin: "12,5", priceMax: "40", q: " tile " })).toEqual({
+      filters: undefined,
+      priceMin: 12.5,
+      priceMax: 40,
+      q: "tile",
+    });
+    expect(readCatalogQuery({}).filters).toBeUndefined();
+    expect(readCatalogQuery({ q: "x".repeat(150) }).q).toHaveLength(100);
+    const long = Array.from({ length: 200 }, (_, i) => `label-${i}:value-${i}`).join(";");
+    expect(readCatalogQuery({ filters: long }).filters).toBeUndefined();
+  });
+
+  it("catalogQueryFromFields reads the filters form, decimal commas included", () => {
+    expect(
+      catalogQueryFromFields([
+        ["v.finish", "polished"],
+        ["v.finish", "matte"],
+        ["min.thickness", "12,5"],
+        ["max.thickness", ""],
+        ["min.width", "wide"],
+        ["b.frost-resistant", "true"],
+        ["b.heated", ""],
+        ["priceMin", "100"],
+        ["priceMax", "2,5"],
+        ["q", " grey "],
+        ["apply", "1"],
+      ]),
+    ).toEqual({ filters: "finish:matte,polished;frost-resistant:true;thickness:12.5..", priceMin: 100, priceMax: 2.5, q: "grey" });
+    expect(catalogQueryFromFields([["v.finish", ""]])).toEqual({ filters: undefined, priceMin: undefined, priceMax: undefined, q: undefined });
   });
 });
 

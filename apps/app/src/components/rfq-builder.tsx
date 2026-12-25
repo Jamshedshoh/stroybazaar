@@ -15,15 +15,16 @@ interface Line {
 
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
+/** The group a product is listed under: the first catalog level below its department. */
+const groupOf = (product: Api["Product"]) => product.productTypePath[1] ?? product.productTypePath[0] ?? null;
+
 export function RfqBuilder({
   products,
-  categories,
   supplierNames,
   initialProductId,
   cityLabel,
 }: {
   products: Api["Product"][];
-  categories: Api["Category"][];
   supplierNames: Record<string, string>;
   initialProductId?: string;
   /** The buyer's chosen city; the request goes to suppliers serving it. */
@@ -39,6 +40,15 @@ export function RfqBuilder({
   const [pending, startTransition] = useTransition();
 
   const available = products.filter((p) => !lines.some((l) => l.productId === p.id));
+  // Groups by name; products not yet given a type come last, under "Other".
+  const byGroup = new Map<string, { id: string; name: string; items: Api["Product"][] }>();
+  for (const product of available) {
+    const group = groupOf(product);
+    const id = group?.id ?? "";
+    if (!byGroup.has(id)) byGroup.set(id, { id, name: group ? text(group.name) : t("rfq.form.otherGroup"), items: [] });
+    byGroup.get(id)!.items.push(product);
+  }
+  const groups = [...byGroup.values()].sort((a, b) => Number(!a.id) - Number(!b.id) || a.name.localeCompare(b.name));
 
   const addLine = () => {
     if (!picked) return;
@@ -70,19 +80,15 @@ export function RfqBuilder({
         <div className="flex gap-2">
           <select value={picked} onChange={(e) => setPicked(e.target.value)} className={inputClass}>
             <option value="">{t("rfq.form.pick")}</option>
-            {categories.map((category) => {
-              const options = available.filter((p) => p.categoryId === category.id);
-              if (options.length === 0) return null;
-              return (
-                <optgroup key={category.id} label={text(category.name)}>
-                  {options.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {text(p.name)} · {supplierNames[p.supplierId]}
-                    </option>
-                  ))}
-                </optgroup>
-              );
-            })}
+            {groups.map((group) => (
+              <optgroup key={group.id || "other"} label={group.name}>
+                {group.items.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {text(p.name)} · {supplierNames[p.supplierId]}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
           </select>
           <button type="button" onClick={addLine} disabled={!picked} className={buttonClass("secondary")}>
             <Plus className="h-4 w-4" /> {t("rfq.form.add")}
