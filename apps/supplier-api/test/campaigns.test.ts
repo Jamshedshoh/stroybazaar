@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { addDays, saveFeatureFlags, savePromotionSettings, signAccessToken, tajikToday } from "@stroybazaar/server";
+import { addDays, dateOf, lockSupplierCampaigns, saveFeatureFlags, savePromotionSettings, signAccessToken, tajikToday } from "@stroybazaar/server";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
@@ -10,6 +10,7 @@ const http = () => request(app);
 const t = (en: string) => ({ en, ru: en, tj: en });
 
 let staff: { Authorization: string };
+let mineId: string;
 let adminId: string;
 let cement: { id: string };
 let blocks: { id: string };
@@ -29,6 +30,7 @@ beforeEach(async () => {
   const supplierData = { location: t("Khujand"), phones: [], languages: ["ru" as const] };
   const mine = await prisma.supplier.create({ data: { ...supplierData, name: "Mine", status: "verified" } });
   const other = await prisma.supplier.create({ data: { ...supplierData, name: "Other", status: "verified" } });
+  mineId = mine.id;
   const user = await prisma.user.create({ data: { phone: "+992900000001", memberships: { create: { supplierId: mine.id } } } });
   staff = { Authorization: `Bearer ${(await signAccessToken(user.id)).token}` };
   adminId = (await prisma.user.create({ data: { phone: "+992900000009", role: "admin" } })).id;
@@ -108,10 +110,63 @@ describe("campaigns", () => {
     await create({ kind: "fixedPrice", startsOn: addDays(today, 7), endsOn: addDays(today, 8), products: [{ productId: cement.id, salePrice: 70 }] }).expect(201);
   });
 
-  it("creates only one of two campaigns sent at once for the same product", async () => {
-    const body = { kind: "percent", percent: 10, startsOn: today, endsOn: today, products: [{ productId: blocks.id }] };
-    const codes = (await Promise.all([create(body), create(body)])).map((r) => r.status).sort();
-    expect(codes).toEqual([201, 409]);
+  /**
+   * Another write holds the supplier's campaign lock and adds a campaign with the product, not yet
+   * committed; a request sent meanwhile must wait for it and then see that campaign. The holder
+   * commits once the request is queued on the lock in Postgres, or once it has already answered:
+   * without the lock (or without checking under it) it answers first, and wins.
+   */
+  const whileAnotherWriteHoldsTheLock = async (status: "pending" | "approved", send: () => Promise<request.Response>) => {
+    let sent: Promise<request.Response> | undefined;
+    let answered = false;
+    await prisma.$transaction(
+      async (tx) => {
+        await lockSupplierCampaigns(tx, mineId);
+        await tx.campaign.create({
+          data: { supplierId: mineId, title: t("Held"), kind: "percent", percent: 10, startsOn: dateOf(today), endsOn: dateOf(today), status, products: { create: [{ productId: blocks.id }] } },
+        });
+        sent = send();
+        void sent.finally(() => (answered = true));
+        for (let waited = 0; !answered && waited < 8000; waited += 25) {
+          const [row] = await prisma.$queryRaw<{ waiting: number }[]>`
+            SELECT count(*)::int AS waiting FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`;
+          if (row && row.waiting > 0) break;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+      },
+      { timeout: 15_000 },
+    );
+    return sent!;
+  };
+
+  it("a campaign sent while another write holds the lock waits for it, then refuses the overlap", async () => {
+    const response = await whileAnotherWriteHoldsTheLock("approved", () =>
+      create({ kind: "percent", percent: 10, startsOn: today, endsOn: today, products: [{ productId: blocks.id }] }).then((r) => r),
+    );
+    expect([response.status, response.body.code]).toEqual([409, "PRODUCT_IN_CAMPAIGN"]);
+  });
+
+  it("a price change sent while a campaign is being created waits for it, then refuses", async () => {
+    const response = await whileAnotherWriteHoldsTheLock("pending", () =>
+      http().patch(`/v1/products/${blocks.id}`).set(staff).send({ price: 12 }).then((r) => r),
+    );
+    expect([response.status, response.body.code]).toEqual([409, "IN_CAMPAIGN"]);
+  });
+
+  it("with campaigns switched off, /me still reports the supplier's open campaigns so they can end them", async () => {
+    await savePromotionSettings({ maxDiscountPercent: 50, campaignsNeedApproval: false }, adminId);
+    const me = async () => (await http().get("/v1/me").set(staff).expect(200)).body.supplier;
+    expect((await me()).hasOpenCampaigns).toBe(false);
+    const running = (await create({ kind: "percent", percent: 10, startsOn: today, endsOn: addDays(today, 3), products: [{ productId: blocks.id }] }).expect(201)).body;
+    expect((await me()).hasOpenCampaigns).toBe(true);
+
+    await saveFeatureFlags([{ key: "campaigns", mode: "off", supplierIds: [] }], adminId);
+    expect(await me()).toMatchObject({ features: [], hasOpenCampaigns: true });
+    expect((await http().get(`/v1/campaigns/${running.id}`).set(staff).expect(200)).body.state).toBe("paused");
+    await http().patch(`/v1/products/${blocks.id}`).set(staff).send({ price: 12 }).expect(409);
+    await http().post(`/v1/campaigns/${running.id}/end`).set(staff).expect(200);
+    expect((await me()).hasOpenCampaigns).toBe(false);
+    await http().patch(`/v1/products/${blocks.id}`).set(staff).send({ price: 12 }).expect(200);
   });
 
   it("cancels before the start and ends early while running; turning the kind off pauses it", async () => {

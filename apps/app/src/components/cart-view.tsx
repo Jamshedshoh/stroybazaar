@@ -52,6 +52,14 @@ function useCartPricing(items: CartItem[]) {
   }, [key, asked]);
 
   const refresh = useCallback(() => setAsked((n) => n + 1), []);
+
+  // A failed check is asked again every few seconds (each failed retry schedules the next), so a
+  // network blip or an API restart doesn't leave the cart unable to order.
+  useEffect(() => {
+    if (!failed) return;
+    const timer = setTimeout(refresh, 4000);
+    return () => clearTimeout(timer);
+  }, [failed, asked, refresh]);
   // After a refused order (`refresh`), the old answer is no longer current even for the same cart.
   const current = answer?.key === key && answer.asked === asked ? answer.pricing : null;
   return { current, shown: answer?.pricing ?? null, failed, refresh };
@@ -88,7 +96,14 @@ export function CartView({
   return (
     <div className="space-y-6">
       {groups.length > 1 && <p className="text-sm text-stone-600">{t("cart.oneOrderPerSupplier")}</p>}
-      {failed && <Alert tone="warning">{t("cart.pricingFailed")}</Alert>}
+      {failed && (
+        <Alert tone="warning">
+          {t("cart.pricingFailed")}{" "}
+          <button type="button" onClick={refresh} className="font-medium underline">
+            {t("cart.retry")}
+          </button>
+        </Alert>
+      )}
       {groups.map(([supplierId, groupItems]) => (
         <SupplierOrder
           key={supplierId}

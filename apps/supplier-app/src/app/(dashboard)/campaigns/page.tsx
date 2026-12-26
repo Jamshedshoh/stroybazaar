@@ -1,5 +1,5 @@
 import type { SupplierApi } from "@stroybazaar/api-client";
-import { Badge, ButtonLink, Card, EmptyState, PageHeader, SubmitButton } from "@stroybazaar/ui";
+import { Alert, Badge, ButtonLink, Card, EmptyState, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { stopCampaign } from "@/lib/actions";
@@ -25,7 +25,9 @@ const withPercent = (price: number, percent: number) => Math.round(price * (100 
 export default async function CampaignsPage() {
   const { supplier } = await requireSupplier("/campaigns");
   const { t, text, money, day } = await getI18n();
-  if (!supplier.features.includes("campaigns")) {
+  const switchedOn = supplier.features.includes("campaigns");
+  // Switched off with campaigns still open: list them, so the supplier can end them and free their prices.
+  if (!switchedOn && !supplier.hasOpenCampaigns) {
     return (
       <>
         <PageHeader title={t("campaigns.title")} />
@@ -43,6 +45,11 @@ export default async function CampaignsPage() {
         subtitle={t("campaigns.intro")}
         action={canCreate && <ButtonLink href="/campaigns/new">{t("campaigns.new")}</ButtonLink>}
       />
+      {!switchedOn && (
+        <div className="mb-4">
+          <Alert tone="warning">{t("campaigns.offOpen")}</Alert>
+        </div>
+      )}
       {campaigns.length === 0 ? (
         <EmptyState>{t("campaigns.empty")}</EmptyState>
       ) : (

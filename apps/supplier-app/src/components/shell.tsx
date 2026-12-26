@@ -57,7 +57,8 @@ export async function Shell({ me, children }: { me: Extract<Viewer, { status: "o
           </form>
         )}
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-1 lg:flex-col lg:overflow-visible">
-          {NAV.filter((item) => !item.feature || me.supplier.features.includes(item.feature)).map((item) => (
+          {/* Open campaigns lock prices even when campaigns are switched off, so their menu stays until they end. */}
+          {NAV.filter((item) => !item.feature || me.supplier.features.includes(item.feature) || me.supplier.hasOpenCampaigns).map((item) => (
             <NavLink key={item.href} href={item.href} exact={item.exact}>
               {item.icon}
               {t(item.label)}

@@ -56,6 +56,15 @@ export async function lockingCampaignIds(productId: string, today: string, db: P
 }
 
 /**
+ * Whether the supplier has campaigns waiting for review or not yet over. They lock their products'
+ * prices whatever the feature switches say, so the supplier must be able to reach them to end them.
+ */
+export async function hasOpenCampaigns(supplierId: string, today: string, db: Prisma.TransactionClient = prisma): Promise<boolean> {
+  const open = await db.campaign.count({ where: { supplierId, status: { in: ["pending", "approved"] }, endsOn: { gte: dateOf(today) } } });
+  return open > 0;
+}
+
+/**
  * Serializes campaign writes for one supplier (creating a campaign, changing a product's price):
  * held until the transaction ends, so an overlap or lock check can't race another write.
  */
