@@ -1,3 +1,4 @@
+export { Stat } from "@stroybazaar/ui";
 import type { Admin, Api } from "@stroybazaar/api-client";
 import type { Translator } from "@stroybazaar/shared";
 import { Badge, buttonClass, cx, Field, inputClass } from "@stroybazaar/ui";
@@ -8,9 +9,9 @@ type T = Translator<AdminDictionary>;
 
 export function Table({ head, children }: { head: React.ReactNode[]; children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-stone-200 bg-stone-50 text-xs tracking-wide text-stone-500 uppercase">
+    <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-xs">
+      <table className="w-full text-left text-sm tabular-nums">
+        <thead className="border-b border-stone-200 bg-stone-100 text-xs tracking-wide text-stone-700 uppercase">
           <tr>
             {head.map((cell, i) => (
               <th key={i} className="px-4 py-3 font-medium whitespace-nowrap">
@@ -19,14 +20,14 @@ export function Table({ head, children }: { head: React.ReactNode[]; children: R
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-stone-100">{children}</tbody>
+        <tbody className="divide-y divide-stone-100 [&>tr:hover]:bg-amber-50/60">{children}</tbody>
       </table>
     </div>
   );
 }
 
 export function Td({ children, className }: { children?: React.ReactNode; className?: string }) {
-  return <td className={cx("px-4 py-3 align-middle", className)}>{children}</td>;
+  return <td className={cx("px-4 py-4 align-middle", className)}>{children}</td>;
 }
 
 export function EmptyRow({ colSpan, t }: { colSpan: number; t: T["t"] }) {
@@ -116,16 +117,6 @@ export function LocalizedInputs({
   );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
-  return (
-    <div className="rounded-xl border border-stone-200 bg-white p-5">
-      <p className="text-sm text-stone-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold">{value}</p>
-      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
-    </div>
-  );
-}
-
 const SUPPLIER_TONES = { pending: "warning", verified: "success", suspended: "danger" } as const;
 export function SupplierStatusBadge({ status, t }: { status: Admin["SupplierStatus"]; t: T["t"] }) {
   return <Badge tone={SUPPLIER_TONES[status]}>{t(`supplierStatus.${status}`)}</Badge>;
@@ -141,7 +132,6 @@ const ORDER_TONES = {
 export function OrderStatusBadge({ status, t }: { status: Api["OrderStatus"]; t: T["t"] }) {
   return <Badge tone={ORDER_TONES[status]}>{t(`orderStatus.${status}`)}</Badge>;
 }
-
 
 /** A GET form for list filters. */
 export function FilterBar({ children, t }: { children: React.ReactNode; t: T["t"] }) {

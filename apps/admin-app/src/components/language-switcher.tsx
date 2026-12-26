@@ -8,7 +8,7 @@ const LABELS = { tj: "Тоҷ", ru: "Рус", en: "Eng" } as const;
 export async function LanguageSwitcher() {
   const { locale } = await getI18n();
   return (
-    <form action={setLocale} className="flex rounded-lg border border-stone-200 bg-white p-0.5">
+    <form action={setLocale} className="inline-flex rounded-xl border border-stone-200 bg-white p-0.5">
       {LOCALES.map((code) => (
         <button
           key={code}
@@ -16,7 +16,7 @@ export async function LanguageSwitcher() {
           value={code}
           aria-pressed={code === locale}
           className={cx(
-            "rounded-md px-2 py-1 text-xs font-medium",
+            "min-h-9 min-w-10 rounded-lg px-2 py-1 text-xs font-medium",
             code === locale ? "bg-stone-900 text-white" : "text-stone-600 hover:bg-stone-100",
           )}
         >

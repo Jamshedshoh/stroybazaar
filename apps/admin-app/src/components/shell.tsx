@@ -1,3 +1,4 @@
+import { BrandMark } from "@stroybazaar/ui";
 import type { Api } from "@stroybazaar/api-client";
 import { buttonClass } from "@stroybazaar/ui";
 import { BarChart3, Coins, FolderTree, Images, LogOut, Megaphone, MessageSquareWarning, Percent, Receipt, Settings, Store, Users } from "lucide-react";
@@ -9,7 +10,7 @@ import { NavLink } from "./nav-link";
 
 type NavItem = { href: string; label: keyof AdminDictionary; icon: React.ReactNode; exact?: boolean };
 
-const ICON = "h-4 w-4";
+const ICON = "size-[18px] shrink-0";
 
 const NAV: NavItem[] = [
   { href: "/admin", label: "nav.dashboard", icon: <BarChart3 className={ICON} />, exact: true },
@@ -30,16 +31,16 @@ export async function Shell({ viewer, children }: { viewer: Api["User"]; childre
   const { t } = await getI18n();
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="border-b border-stone-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-r lg:border-b-0">
-        <div className="flex items-center gap-2 px-4 py-4">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-500 font-bold text-stone-950">S</span>
+    <div className="min-h-screen lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="bg-[#1d2023] text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto lg:flex-col lg:border-r lg:border-b-0">
+        <div className="flex items-center gap-3 px-5 py-5">
+          <BrandMark />
           <span className="leading-tight">
-            <span className="block text-sm font-semibold">StroyBazaar</span>
-            <span className="block text-xs text-stone-500">{t(`role.${viewer.role}`)}</span>
+            <span className="block text-base font-bold tracking-tight">StroyBazaar</span>
+            <span className="block text-xs text-stone-300">{t(`role.${viewer.role}`)}</span>
           </span>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-1 lg:flex-col lg:overflow-visible">
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto">
           {NAV.map((item) => (
             <NavLink key={item.href} href={item.href} exact={item.exact}>
               {item.icon}
@@ -47,11 +48,11 @@ export async function Shell({ viewer, children }: { viewer: Api["User"]; childre
             </NavLink>
           ))}
         </nav>
-        <div className="hidden space-y-3 border-t border-stone-200 p-4 lg:block">
-          <p className="truncate text-sm text-stone-600">{viewer.name ?? viewer.phone}</p>
+        <div className="hidden space-y-3 border-t border-white/15 p-5 lg:block">
+          <p className="truncate text-sm text-stone-200">{viewer.name ?? viewer.phone}</p>
           <LanguageSwitcher />
           <form action={logout}>
-            <button className={`${buttonClass("ghost", "sm")} w-full justify-start`}>
+            <button className={`${buttonClass("ghost", "sm")} w-full justify-start !text-white hover:!bg-white/10`}>
               <LogOut className={ICON} /> {t("nav.logout")}
             </button>
           </form>
@@ -66,7 +67,7 @@ export async function Shell({ viewer, children }: { viewer: Api["User"]; childre
             </button>
           </form>
         </div>
-        <main className="mx-auto max-w-6xl px-4 py-8 lg:px-8">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:p-8">{children}</main>
       </div>
     </div>
   );
