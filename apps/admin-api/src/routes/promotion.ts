@@ -39,7 +39,6 @@ async function describePromotion(flags: FeatureFlagValue[], settings: PromotionS
       updatedAt: flag.updatedAt?.toISOString() ?? null,
     })),
     maxDiscountPercent: settings.maxDiscountPercent,
-    campaignsNeedApproval: settings.campaignsNeedApproval,
     updatedAt: settings.updatedAt?.toISOString() ?? null,
     updatedBy,
   };
@@ -57,31 +56,13 @@ async function describeCampaigns(rows: AdminCampaignRow[]) {
   }));
 }
 
-async function describeCampaign(row: AdminCampaignRow) {
-  const [one] = await describeCampaigns([row]);
-  return one!;
-}
-
-async function findCampaign(campaignId: string) {
-  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId }, include: adminCampaignInclude });
-  if (!campaign) throw notFound("Campaign");
-  return campaign;
-}
-
-/** Decides a pending campaign, unless someone changed it meanwhile (409 WRONG_STATE). */
-async function decide(campaign: AdminCampaignRow, data: Prisma.CampaignUpdateManyMutationInput) {
-  if (campaign.status !== "pending") throw conflict("WRONG_STATE", "Only a pending campaign can be approved or rejected.", { status: campaign.status });
-  const { count } = await prisma.campaign.updateMany({ where: { id: campaign.id, status: "pending" }, data });
-  if (!count) throw conflict("WRONG_STATE", "The campaign changed meanwhile; reload it.");
-  return describeCampaign(await findCampaign(campaign.id));
-}
-
 export function registerPromotionRoutes(api: ApiRouter) {
   api.route({
     method: "get",
     path: "/campaigns",
     tags: ["Campaigns"],
     summary: "Supplier campaigns, newest first",
+    description: "Campaigns go live without review; the switches and the discount limit in the promotion settings are what govern them.",
     access: ["admin"],
     query: S.CampaignQuery,
     response: { status: 200, description: "OK.", schema: z.array(S.AdminCampaign) },
@@ -96,45 +77,6 @@ export function registerPromotionRoutes(api: ApiRouter) {
       });
       const all = await describeCampaigns(rows);
       return query.status ? all.filter((c) => c.state === query.status) : all;
-    },
-  });
-
-  api.route({
-    method: "post",
-    path: "/campaigns/{campaignId}/approve",
-    tags: ["Campaigns"],
-    summary: "Approve a pending campaign",
-    description: "Its prices apply from its first day while the supplier has the feature. Refused once its last day has passed (409 `TOO_LATE`).",
-    access: ["admin"],
-    params: S.CampaignParams,
-    response: { status: 200, description: "Approved.", schema: S.AdminCampaign },
-    errors: [404, 409],
-    handler: async ({ user, params }) => {
-      const campaign = await findCampaign(params.campaignId);
-      if (campaign.status === "pending" && dayOf(campaign.endsOn) < tajikToday()) {
-        throw conflict("TOO_LATE", "This campaign's days have passed; reject it instead.");
-      }
-      const saved = await decide(campaign, { status: "approved", reviewedById: user.id, reviewedAt: new Date() });
-      console.info(`[admin] campaign ${campaign.id} approved by=${user.id}`);
-      return saved;
-    },
-  });
-
-  api.route({
-    method: "post",
-    path: "/campaigns/{campaignId}/reject",
-    tags: ["Campaigns"],
-    summary: "Reject a pending campaign with a note to the supplier",
-    access: ["admin"],
-    params: S.CampaignParams,
-    body: S.RejectCampaignRequest,
-    response: { status: 200, description: "Rejected.", schema: S.AdminCampaign },
-    errors: [404, 409],
-    handler: async ({ user, params, body }) => {
-      const campaign = await findCampaign(params.campaignId);
-      const saved = await decide(campaign, { status: "rejected", reviewNote: body.note, reviewedById: user.id, reviewedAt: new Date() });
-      console.info(`[admin] campaign ${campaign.id} rejected by=${user.id}`);
-      return saved;
     },
   });
 
@@ -168,12 +110,12 @@ export function registerPromotionRoutes(api: ApiRouter) {
 
       const flags = await saveFeatureFlags(body.flags, user.id);
       const settings = await savePromotionSettings(
-        { maxDiscountPercent: body.maxDiscountPercent, campaignsNeedApproval: body.campaignsNeedApproval },
+        { maxDiscountPercent: body.maxDiscountPercent },
         user.id,
       );
       const summary = body.flags.map((flag) => `${flag.key}=${flag.mode}${flag.mode === "chosen" ? `(${flag.supplierIds.length})` : ""}`).join(" ");
       console.info(
-        `[admin] promotion settings ${summary} maxDiscountPercent=${body.maxDiscountPercent} campaignsNeedApproval=${body.campaignsNeedApproval} by=${user.id}`,
+        `[admin] promotion settings ${summary} maxDiscountPercent=${body.maxDiscountPercent} by=${user.id}`,
       );
       return describePromotion(flags, settings);
     },

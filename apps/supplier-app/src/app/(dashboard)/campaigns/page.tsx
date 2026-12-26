@@ -10,13 +10,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("campaigns.title") };
 }
 
-const STATE_TONES: Record<SupplierApi["CampaignState"], "warning" | "info" | "success" | "neutral" | "danger"> = {
-  pending: "warning",
+const STATE_TONES: Record<SupplierApi["CampaignState"], "warning" | "info" | "success" | "neutral"> = {
   scheduled: "info",
   running: "success",
   paused: "warning",
   ended: "neutral",
-  rejected: "danger",
   cancelled: "neutral",
 };
 
@@ -55,7 +53,7 @@ export default async function CampaignsPage() {
       ) : (
         <div className="space-y-4">
           {campaigns.map((c) => {
-            const stop = c.state === "pending" || c.state === "scheduled" ? "cancel" : c.state === "running" || c.state === "paused" ? "end" : null;
+            const stop = c.state === "scheduled" ? "cancel" : c.state === "running" || c.state === "paused" ? "end" : null;
             return (
               <Card key={c.id} className="space-y-3 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -70,7 +68,6 @@ export default async function CampaignsPage() {
                   <Badge tone={STATE_TONES[c.state]}>{t(`campaignState.${c.state}`)}</Badge>
                 </div>
                 {c.state === "paused" && <p className="text-sm text-stone-600">{t("campaigns.pausedHint")}</p>}
-                {c.state === "rejected" && c.reviewNote && <p className="text-sm text-red-700">{t("campaigns.rejectedNote", { note: c.reviewNote })}</p>}
                 <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 text-sm">
                   {c.products.map((p) => {
                     const sale = c.kind === "percent" ? withPercent(p.price, c.percent ?? 0) : p.salePrice;

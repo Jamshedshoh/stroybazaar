@@ -12,9 +12,10 @@ This feature gives suppliers two tools that feed each other:
   or months to show a campaign or a product.
 
 The admin decides who may use what (feature switches), sets the spots and their prices, and sees which spots
-are booked most. **During launch the spots are free**: prices are set and shown, bookings record what they
-would have cost, and no money changes hands. This proves the spots work before charging for them, and turning
-charging on later is one switch.
+are booked most. **During launch there is no payment**: prices are set and shown, each booking records its
+price, and no money changes hands — the booking flow has no payment step at all (owner's decision,
+2026-12-25: payment is skipped, not mocked). This proves the spots work, and the recorded prices tell the
+owner what to charge, before charging is built as a later project.
 
 Success looks like: suppliers come back to book again; products in campaigns and spots get more orders; the
 admin's timeline shows which spots fill up, which tells the owner what to charge.
@@ -26,19 +27,20 @@ admin's timeline shows which spots fill up, which tells the owner what to charge
 2. Buyers see the deal (badge, crossed-out regular price, end date, a campaign page, cart savings), and
    checkout charges exactly what the cart showed.
 3. The admin sets up **spots**, each with a day, week and month price and a number of places; a supplier
-   **books a spot by themselves** for a length of time; spots are free while the launch switch is on.
+   **books a spot by themselves** for a length of time; there is no payment step during launch.
 4. Sponsored content appears, always labelled, on the **home page** (campaign carousel, first places in a
    "Deals this week" row) and on **every category's pages** (category banner, pinned first places), only to
    buyers in the supplier's own cities.
-5. The admin turns each capability **Off / On for chosen suppliers / On for all verified suppliers**, sets
-   limits, and approves campaigns when approval is on.
+5. The admin turns each capability **Off / On for chosen suppliers / On for all verified suppliers** and sets
+   limits. A campaign goes live as soon as the supplier creates it: there is **no approval step** (the owner's
+   decision, 2026-12-25: the switches and limits are enough).
 6. The admin sees a **timeline of every spot by day** with the places taken; a supplier sees **views, clicks
    and orders** for each booking.
 
 ## Non-goals
 
-- Collecting money for spots: no invoices, "mark paid", balances or online payment. With the free switch off,
-  a booking records the amount owed; collecting it is a later project.
+- Charging for spots: no payment step (real or mock), amounts owed, invoices, "mark paid", balances or online
+  payment. A booking records its price; charging is a later project.
 - Campaigns and spots in the mobile apps, beyond the buyer app's prices, cart and checkout matching what
   checkout charges, and supplier-mobile showing the price-lock message.
 - Different spot prices per city (one price list per spot, paid once per city).
@@ -94,6 +96,8 @@ The structural choices, with the one taken:
    2. cart deals (spend-and-save, buy X get Y), in both carts;
    3. spots, booking, the admin timeline and supplier results.
    Spots promote campaigns, so campaigns come first, and suppliers get something useful while spots are built.
+   *Changed 2026-12-25 (owner):* spots are built second, before cart deals. Spots need only part 1; a
+   spend-and-save campaign becomes eligible for the carousel once cart deals exist.
    *Rejected:* one large release — longest wait for anything usable, hardest to review.
 
 ## Design
@@ -123,8 +127,9 @@ back on resumes them. Nothing is deleted.
 | Setting | Default | Meaning |
 |---|---|---|
 | `maxDiscountPercent` | 50 | No campaign may cut a price by more than this |
-| `campaignsNeedApproval` | on | A new campaign waits for an admin before it can go live |
-| `spotsFree` | on | Bookings cost 0 and record the regular price; off: they record the amount owed |
+
+(The earlier `spotsFree` setting is dropped: with no payment there is nothing for it to switch. The
+`campaignsNeedApproval` setting is dropped too, with the approval step.)
 
 ### Campaigns (supplier-app › Promotion › Campaigns)
 
@@ -147,12 +152,12 @@ one spend-and-save campaign** on any day.
 percent, fixed-price or buy-get campaign, its retail price and wholesale tiers can't be edited (supplier-api
 answers `409 IN_CAMPAIGN`, saying to end the campaign first; supplier-app and supplier-mobile show that
 message). This stops a supplier raising the regular price to show a bigger crossed-out discount, or lowering
-it past the max-% limit. Accepted risk: raising a price before the campaign starts; the admin's approval is
-the check. Spend-and-save locks nothing.
+it past the max-% limit. Accepted risk: raising a price shortly before creating the campaign; with no approval step
+nothing checks that, and the max-% limit only bounds the cut from the raised price. The admin can switch a
+supplier's deals off, which pauses its campaigns at once. Spend-and-save locks nothing.
 
-**Lifecycle:** draft → (pending approval, if `campaignsNeedApproval`) → scheduled → running → ended. The admin
-can reject a pending campaign with a note. A supplier can cancel a scheduled campaign or end a running one
-early; the rule and products are fixed once it is approved (a change is a new campaign — my call, so a price
+**Lifecycle:** draft → scheduled → running → ended, live from the moment the supplier creates it. A supplier
+can cancel a scheduled campaign or end a running one early; the rule and products are fixed once it is created (a change is a new campaign — my call, so a price
 never changes under a buyer mid-cart from an edit). "Paused by admin" follows the switches above.
 
 ### Pricing (one function, server-side)
@@ -161,7 +166,7 @@ For a supplier's cart (product, quantity pairs) on a given day, the function ret
 price, the unit price charged, the campaign that set it, free units, the cart deal and the total saved:
 
 1. **Base:** `unitPriceFor(product, quantity)` as today — retail, or the best wholesale tier reached.
-2. **Product deal** (only a running, approved, not-paused campaign):
+2. **Product deal** (only a running, not-paused campaign):
    - percent: base × (1 − p);
    - fixed price: the lower of base and the sale price (a tier already below the sale price wins);
    - buy-get: price stays base; for every full N units, M units of the same product are added at 0
@@ -231,7 +236,7 @@ The flow shown in the mockup:
 1. **Spot and cities:** each spot with its prices and how busy the next 30 days are; the supplier ticks the
    cities to show in, from the cities they serve (all of them ticked to start).
 2. **What to show** (my calls on what qualifies):
-   - home carousel: one of the supplier's approved campaigns whose dates cover the booking, of any kind,
+   - home carousel: one of the supplier's campaigns whose dates cover the booking, of any kind,
      spend-and-save included;
    - category banner: such a campaign with at least one product in that category, so a plumbing campaign
      can't top Building materials (spend-and-save campaigns have no products, so they go in the carousel only);
@@ -240,12 +245,13 @@ The flow shown in the mockup:
 3. **How long:** days, weeks (7 days) or months (30 days — my call) from a start date, on a calendar marking
    each day free, partly booked or full; with several cities ticked, a day shows its fullest city.
 4. **Summary and Book:** the dates, the cities, and the price (unit price × count × cities) — with
-   `spotsFree` on, "0 TJS, free during launch (regular price 220 TJS: 110 × 2 cities)".
+   "Free during launch (regular price 220 TJS: 110 × 2 cities)". **Book** confirms the booking at once: there
+   is no payment step.
 
 **Rules:** start from tomorrow up to 3 months ahead; in every ticked city, every day in the range must have a
 free place; a supplier holds at most one place of a spot per city on any day. Places are checked and taken
-in one transaction, so two suppliers can't take the last place together. A booking records the **regular
-price** and the **amount owed** (0 while `spotsFree`). A supplier can cancel a booking until it starts; the
+in one transaction, so two suppliers can't take the last place together. A booking records its **price** (what
+it would cost: unit price × count × cities, at booking time); nothing is owed. A supplier can cancel a booking until it starts; the
 admin can cancel any booking with a reason the supplier sees.
 
 **My bookings** lists each booking with its status and **results**:
@@ -258,13 +264,12 @@ Views and clicks are kept as daily counts per booking, not one row per view.
 
 ### Admin
 
-- **Settings › Promotion:** the six switches with their supplier pickers, and the three settings above.
-- **Campaigns:** the approval queue (approve, or reject with a note) and every campaign with filters
-  (supplier, kind, status, dates).
+- **Settings › Promotion:** the six switches with their supplier pickers, and the setting above.
+- **Campaigns:** every campaign with filters (supplier, kind, status, dates). There is no approval queue.
 - **Spots:** create and edit spots (placement, category, places, prices, on/off).
 - **Timeline:** every spot by day for one city at a time (a city picker, Dushanbe first; default the next
   30 days, movable), each cell showing places taken of places, coloured free / partly booked / full; clicking a cell lists its bookings (supplier, what it shows,
-  dates, regular price, amount owed) with a cancel action.
+  dates, price) with a cancel action.
 - A supplier's admin page shows which capabilities they have.
 
 ### Rough data (exact schema left to the builder)

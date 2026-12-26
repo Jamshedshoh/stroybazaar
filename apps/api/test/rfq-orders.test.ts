@@ -281,7 +281,7 @@ describe("product edits", () => {
     ]);
   });
 
-  it("refuses a price change for a product in a pending campaign", async () => {
+  it("refuses a price change for a product in a campaign that isn't over", async () => {
     const today = new Date(`${new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10)}T00:00:00Z`);
     const campaign = await prisma.campaign.create({
       data: {
@@ -289,7 +289,7 @@ describe("product edits", () => {
         title: { en: "Sale", ru: "Sale", tj: "Sale" },
         kind: "percent",
         percent: 10,
-        status: "pending",
+        status: "active",
         startsOn: today,
         endsOn: today,
         products: { create: [{ productId: world.cement.id }] },

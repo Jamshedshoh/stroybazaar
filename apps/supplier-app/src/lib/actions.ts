@@ -1,7 +1,7 @@
 "use server";
 
 import { ApiRequestError, createAuthClient, signInStep, specsFromForm, unwrap, type Auth, type MediaApi, type SupplierApi } from "@stroybazaar/api-client";
-import { isCity, isLocale } from "@stroybazaar/shared";
+import { CITY_NAMES, isCity, isLocale } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -289,6 +289,58 @@ export async function stopCampaign(_prev: ActionState, form: FormData): Promise<
   const path = text(form, "intent") === "end" ? "/campaigns/{campaignId}/end" : "/campaigns/{campaignId}/cancel";
   return mutate(["/campaigns", "/products"], async () =>
     unwrap((await supplierApi(text(form, "supplierId"))).POST(path, { params: { path: { campaignId } } })),
+  );
+}
+
+// Sponsored spots
+
+/** A spot's days from `from` to `to` in the ticked cities (the booking form's calendar). */
+export async function spotAvailability(spotId: string, cities: string[], from: string, to: string): Promise<SupplierApi["SpotDay"][]> {
+  if (!cities.length) return [];
+  return unwrap((await supplierApi()).GET("/spots/{spotId}/availability", { params: { path: { spotId }, query: { cities: cities.join(","), from, to } } }));
+}
+
+/** What a booking of the spot on those days may show. */
+export async function spotChoices(spotId: string, startsOn: string, endsOn: string): Promise<SupplierApi["SpotChoices"]> {
+  return unwrap((await supplierApi()).GET("/spots/{spotId}/choices", { params: { path: { spotId }, query: { startsOn, endsOn } } }));
+}
+
+/** SPOT_FULL and ALREADY_BOOKED, in the supplier's language and with the days they name. */
+async function bookingError(error: unknown) {
+  if (!(error instanceof ApiRequestError) || (error.code !== "SPOT_FULL" && error.code !== "ALREADY_BOOKED")) return errorMessage(error);
+  const { t, day, text } = await getI18n();
+  if (error.code === "ALREADY_BOOKED") return t("spots.alreadyBooked", { days: ((error.details?.days ?? []) as string[]).map(day).join(", ") });
+  const full = (error.details?.full ?? []) as { city: SupplierApi["City"]; day: string }[];
+  return t("spots.full", { days: full.map((f) => `${day(f.day)} (${text(CITY_NAMES[f.city])})`).join(", ") });
+}
+
+export async function createBooking(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const { t } = await getI18n();
+  const cities = form.getAll("city").map(String) as SupplierApi["City"][];
+  const [kind, id] = text(form, "shows").split(":");
+  if (!cities.length) return { error: t("spots.pickCities") };
+  if (!id) return { error: t("spots.pickShows") };
+  const body: SupplierApi["CreateBookingRequest"] = {
+    spotId: text(form, "spotId"),
+    cities,
+    unit: text(form, "unit") as SupplierApi["BookingUnit"],
+    count: Number(text(form, "count")),
+    startsOn: text(form, "startsOn"),
+    ...(kind === "campaign" ? { campaignId: id } : { productId: id }),
+  };
+  try {
+    await unwrap((await supplierApi(text(form, "supplierId"))).POST("/bookings", { body }));
+  } catch (error) {
+    return { error: await bookingError(error) };
+  }
+  revalidatePath("/spots");
+  redirect("/spots");
+}
+
+export async function cancelBooking(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const bookingId = text(form, "bookingId");
+  return mutate(["/spots"], async () =>
+    unwrap((await supplierApi(text(form, "supplierId"))).POST("/bookings/{bookingId}/cancel", { params: { path: { bookingId } } })),
   );
 }
 

@@ -1914,7 +1914,9 @@ export interface paths {
         };
         /**
          * Supplier campaigns, newest first
-         * @description **Roles:** admin
+         * @description Campaigns go live without review; the switches and the discount limit in the promotion settings are what govern them.
+         *
+         *     **Roles:** admin
          */
         get: {
             parameters: {
@@ -1946,107 +1948,6 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/campaigns/{campaignId}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve a pending campaign
-         * @description Its prices apply from its first day while the supplier has the feature. Refused once its last day has passed (409 `TOO_LATE`).
-         *
-         *     **Roles:** admin
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    campaignId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Approved. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminCampaign"];
-                    };
-                };
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["ServerError"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/campaigns/{campaignId}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject a pending campaign with a note to the supplier
-         * @description **Roles:** admin
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    campaignId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RejectCampaignRequest"];
-                };
-            };
-            responses: {
-                /** @description Rejected. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminCampaign"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["ServerError"];
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2125,6 +2026,287 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every sponsored spot
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, home spots first, then by category. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Spot"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Set up a sponsored spot
+         * @description One spot per home placement, and one per category placement and category.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSpotRequest"];
+                };
+            };
+            responses: {
+                /** @description Created. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Spot"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spots/{spotId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a spot's places, prices or on/off
+         * @description **Roles:** admin
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    spotId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateSpotRequest"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Spot"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        trace?: never;
+    };
+    "/spots/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Places taken in every spot, day by day, in one city
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default Dushanbe. */
+                    city?: components["schemas"]["City"] & unknown;
+                    /** @description The first day; default today. */
+                    from?: string;
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Timeline"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spots/{spotId}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The bookings holding places in a spot on one day in one city
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query: {
+                    city: components["schemas"]["City"];
+                    /** @description A day in Tajikistan time. */
+                    day: string;
+                };
+                header?: never;
+                path: {
+                    spotId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Oldest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBooking"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{bookingId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a booking that isn't over, with a reason the supplier sees
+         * @description Frees its places from today on; days already shown stay on the timeline.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelBookingRequest"];
+                };
+            };
+            responses: {
+                /** @description Cancelled. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBooking"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2748,7 +2930,6 @@ export interface components {
              */
             endsOn: string;
             state: components["schemas"]["CampaignState"];
-            reviewNote: string | null;
             /** Format: date-time */
             createdAt: string;
             products: {
@@ -2767,14 +2948,10 @@ export interface components {
             }[];
         };
         /**
-         * @description `pending`: waiting for review (also past its last day, until someone decides); `scheduled`; `running`; `paused`: its feature is switched off for the supplier; `ended`; `rejected`; `cancelled`.
+         * @description `scheduled`; `running`; `paused`: its feature is switched off for the supplier; `ended`; `cancelled`.
          * @enum {string}
          */
-        CampaignState: "pending" | "scheduled" | "running" | "paused" | "ended" | "rejected" | "cancelled";
-        RejectCampaignRequest: {
-            /** @description Shown to the supplier. */
-            note: string;
-        };
+        CampaignState: "scheduled" | "running" | "paused" | "ended" | "cancelled";
         PromotionSettings: {
             flags: {
                 key: components["schemas"]["FeatureKey"];
@@ -2793,8 +2970,6 @@ export interface components {
              * @example 50
              */
             maxDiscountPercent: number;
-            /** @description A new campaign waits for an admin before it can go live. */
-            campaignsNeedApproval: boolean;
             /** Format: date-time */
             updatedAt: string | null;
             updatedBy: {
@@ -2804,10 +2979,10 @@ export interface components {
             } | null;
         };
         /**
-         * @description A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`.
+         * @description A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`, `spots` (the Spots menu: booking sponsored places).
          * @enum {string}
          */
-        FeatureKey: "campaigns" | "deal.percent" | "deal.fixedPrice";
+        FeatureKey: "campaigns" | "deal.percent" | "deal.fixedPrice" | "spots";
         /**
          * @description `off`; `chosen`: the suppliers listed, unless suspended; `all`: every verified supplier.
          * @enum {string}
@@ -2821,7 +2996,149 @@ export interface components {
                 supplierIds: string[];
             }[];
             maxDiscountPercent: number;
-            campaignsNeedApproval: boolean;
+        };
+        Spot: {
+            id: string;
+            placement: components["schemas"]["SpotPlacement"];
+            /** @description For category placements. */
+            category: {
+                id: string;
+                name: components["schemas"]["LocalizedText"];
+            } | null;
+            /** @description Places in each city on each day. */
+            places: number;
+            /**
+             * Format: float
+             * @description Amount in TJS (Somoni).
+             */
+            priceDay: number;
+            /**
+             * Format: float
+             * @description Amount in TJS (Somoni).
+             */
+            priceWeek: number;
+            /**
+             * Format: float
+             * @description Amount in TJS (Somoni).
+             */
+            priceMonth: number;
+            active: boolean;
+        };
+        /**
+         * @description `homeCarousel` (a campaign, top of the home page), `homeDeals` (a product, first in "Deals this week"), `categoryBanner` (a campaign, under a category's title), `categoryPinned` (a product, first in a category's lists).
+         * @enum {string}
+         */
+        SpotPlacement: "homeCarousel" | "homeDeals" | "categoryBanner" | "categoryPinned";
+        CreateSpotRequest: {
+            placement: components["schemas"]["SpotPlacement"];
+            /**
+             * @description A category's id; required for category placements, refused for home ones.
+             * @example building
+             */
+            categoryId?: string;
+            places: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceDay: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceWeek: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceMonth: number;
+            active?: boolean;
+        };
+        UpdateSpotRequest: {
+            /** @description Lowering it keeps existing bookings; new ones need a free place. */
+            places?: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceDay?: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceWeek?: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceMonth?: number;
+            /** @description Off: its bookings stop showing and keep their dates. */
+            active?: boolean;
+        };
+        /** @description Every spot, home placements first, with the places taken per day in one city. */
+        Timeline: {
+            city: components["schemas"]["City"];
+            days: string[];
+            rows: {
+                spot: components["schemas"]["Spot"];
+                /** @description Places taken on each of `days`, in `city`. */
+                taken: number[];
+            }[];
+        };
+        AdminBooking: {
+            id: string;
+            spotId: string;
+            supplier: {
+                id: string;
+                name: string;
+            };
+            cities: components["schemas"]["City"][];
+            unit: components["schemas"]["BookingUnit"];
+            count: number;
+            /**
+             * Format: date
+             * @description A day in Tajikistan time.
+             * @example 2026-12-26
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description The last day, included.
+             * @example 2026-12-26
+             */
+            endsOn: string;
+            /**
+             * Format: float
+             * @description What it would cost at the prices when booked; free during launch.
+             */
+            price: number;
+            state: components["schemas"]["BookingState"];
+            cancelReason: string | null;
+            /** @description The campaign or product it shows; null once it's deleted. */
+            shows: ({
+                /** @enum {string} */
+                kind: "campaign";
+                id: string;
+                title: components["schemas"]["LocalizedText"];
+            } | {
+                /** @enum {string} */
+                kind: "product";
+                id: string;
+                name: components["schemas"]["LocalizedText"];
+            }) | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        BookingUnit: "day" | "week" | "month";
+        /** @enum {string} */
+        BookingState: "scheduled" | "running" | "ended" | "cancelled";
+        CancelBookingRequest: {
+            /**
+             * @description Shown to the supplier.
+             * @example The banner's campaign was misleading.
+             */
+            reason: string;
         };
     };
     responses: {

@@ -7,3 +7,4 @@ export * from "./password";
 export * from "./catalog";
 export * from "./catalog-icons";
 export * from "./dates";
+export * from "./sponsored";

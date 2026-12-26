@@ -2,45 +2,74 @@ import { ClipboardList, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import { NodeCards } from "@/components/node-cards";
 import { ProductCard } from "@/components/product-card";
+import { SponsoredCarousel } from "@/components/sponsored";
+import { CampaignSlide } from "@/components/sponsored-slide";
 import { ButtonLink, Card } from "@stroybazaar/ui";
 import { api, getSupplierNames, unwrap } from "@/lib/api";
 import { iconMap, iconOf } from "@/lib/catalog";
 import { getCity } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
+import { recordViews, sponsoredHome } from "@/lib/sponsored";
 
 export default async function HomePage() {
   const [client, city] = await Promise.all([api(), getCity()]);
-  const [i18n, home, categories, products, supplierNames] = await Promise.all([
+  const [i18n, home, categories, products, supplierNames, sponsored] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/catalog/home", { params: { query: { city } } })),
     unwrap(client.GET("/catalog/nodes", { params: { query: { city } } })),
     unwrap(client.GET("/products", { params: { query: { city } } })),
     getSupplierNames(),
+    sponsoredHome(city),
   ]);
   const { t } = i18n;
+  recordViews([...sponsored.carousel.map((c) => c.bookingId), ...sponsored.deals.map((d) => d.bookingId)]);
   // Until moderators choose home cards, the categories stand in.
   const cards = home.length > 0 ? home : categories;
   const icons = iconMap(categories, home);
 
   return (
     <div className="space-y-12">
-      <section className="overflow-hidden rounded-2xl bg-stone-900 px-6 py-12 text-white sm:px-10">
-        <div className="max-w-2xl space-y-4">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("home.title")}</h1>
-          <p className="text-stone-300">{t("home.subtitle")}</p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <ButtonLink href="/catalog">{t("home.browse")}</ButtonLink>
-            <ButtonLink href="/rfqs/new" variant="secondary">
-              {t("home.requestQuote")}
-            </ButtonLink>
+      {/* The site's own slide first, then sponsored campaigns. */}
+      <SponsoredCarousel slideLabel={t("sponsored.slide")}>
+        <section className="bg-stone-900 px-6 py-12 text-white sm:px-10">
+          <div className="max-w-2xl space-y-4">
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("home.title")}</h1>
+            <p className="text-stone-300">{t("home.subtitle")}</p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <ButtonLink href="/catalog">{t("home.browse")}</ButtonLink>
+              <ButtonLink href="/rfqs/new" variant="secondary">
+                {t("home.requestQuote")}
+              </ButtonLink>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+        {sponsored.carousel.map((entry) => (
+          <CampaignSlide key={entry.bookingId} entry={entry} i18n={i18n} />
+        ))}
+      </SponsoredCarousel>
 
       {cards.length > 0 && (
         <section>
           <h2 className="mb-4 text-lg font-semibold">{t("home.categories")}</h2>
           <NodeCards nodes={cards} i18n={i18n} large={home.length === 0} />
+        </section>
+      )}
+
+      {sponsored.deals.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-lg font-semibold">{t("sponsored.dealsTitle")}</h2>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {sponsored.deals.map(({ bookingId, product }) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                supplierName={supplierNames.get(product.supplierId)}
+                icon={iconOf(product, icons)}
+                i18n={i18n}
+                sponsoredBookingId={bookingId}
+              />
+            ))}
+          </div>
         </section>
       )}
 

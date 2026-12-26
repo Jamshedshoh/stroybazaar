@@ -56,13 +56,6 @@ export function PromotionForm({ settings, suppliers }: { settings: Admin["Promot
         <Field label={t("promotion.maxDiscount")} hint={t("promotion.maxDiscountHint")}>
           <input type="number" name="maxDiscountPercent" min={1} max={90} required defaultValue={settings.maxDiscountPercent} className={cx(inputClass, "w-28")} />
         </Field>
-        <label className="flex gap-3">
-          <input type="checkbox" name="campaignsNeedApproval" defaultChecked={settings.campaignsNeedApproval} className="mt-1 h-4 w-4 accent-stone-900" />
-          <span>
-            <span className="block font-medium">{t("promotion.needApproval")}</span>
-            <span className="block text-sm text-stone-600">{t("promotion.needApprovalHint")}</span>
-          </span>
-        </label>
       </div>
       <SubmitButton>{t("common.save")}</SubmitButton>
     </ActionForm>

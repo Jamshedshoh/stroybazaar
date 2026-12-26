@@ -3,16 +3,14 @@ import { prisma, type Prisma } from "@stroybazaar/db";
 
 export type PromotionSettingsValues = {
   maxDiscountPercent: number;
-  campaignsNeedApproval: boolean;
   updatedAt: Date | null;
   updatedById: string | null;
 };
 
-const DEFAULTS = { maxDiscountPercent: 50, campaignsNeedApproval: true };
+const DEFAULTS = { maxDiscountPercent: 50 };
 
-const values = (row: { maxDiscountPercent: number; campaignsNeedApproval: boolean; updatedAt: Date; updatedById: string | null }): PromotionSettingsValues => ({
+const values = (row: { maxDiscountPercent: number; updatedAt: Date; updatedById: string | null }): PromotionSettingsValues => ({
   maxDiscountPercent: row.maxDiscountPercent,
-  campaignsNeedApproval: row.campaignsNeedApproval,
   updatedAt: row.updatedAt,
   updatedById: row.updatedById,
 });
@@ -24,7 +22,7 @@ export async function loadPromotionSettings(db: Prisma.TransactionClient = prism
 
 /** Saves the limits and the admin who changed them. */
 export async function savePromotionSettings(
-  settings: { maxDiscountPercent: number; campaignsNeedApproval: boolean },
+  settings: { maxDiscountPercent: number },
   adminId: string,
 ): Promise<PromotionSettingsValues> {
   const data = { ...settings, updatedById: adminId };

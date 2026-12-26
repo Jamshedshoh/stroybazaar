@@ -8,3 +8,4 @@ export * from "./catalog";
 export * from "./features";
 export * from "./promotion-settings";
 export * from "./campaigns";
+export * from "./spots";

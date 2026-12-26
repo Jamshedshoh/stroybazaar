@@ -32,11 +32,13 @@ beforeEach(async () => {
 describe("promotion settings", () => {
   it("promotion switches start off, and admins save modes, chosen suppliers and limits", async () => {
     const start = await http().get("/v1/settings/promotion").set(admin).expect(200);
-    expect(start.body).toMatchObject({ maxDiscountPercent: 50, campaignsNeedApproval: true });
+    expect(start.body).toMatchObject({ maxDiscountPercent: 50 });
+    expect(start.body).not.toHaveProperty("campaignsNeedApproval");
     expect(start.body.flags.map((f: { key: string; mode: string }) => [f.key, f.mode])).toEqual([
       ["campaigns", "off"],
       ["deal.percent", "off"],
       ["deal.fixedPrice", "off"],
+      ["spots", "off"],
     ]);
 
     const body = {
@@ -46,10 +48,9 @@ describe("promotion settings", () => {
         { key: "deal.fixedPrice", mode: "off", supplierIds: [] },
       ],
       maxDiscountPercent: 30,
-      campaignsNeedApproval: false,
     };
     const saved = await http().put("/v1/settings/promotion").set(admin).send(body).expect(200);
-    expect(saved.body).toMatchObject({ maxDiscountPercent: 30, campaignsNeedApproval: false });
+    expect(saved.body).toMatchObject({ maxDiscountPercent: 30 });
     expect(saved.body.flags[0].suppliers.map((s: { id: string }) => s.id).sort()).toEqual([A.id, P.id].sort());
     expect((await http().get("/v1/settings/promotion").set(admin).expect(200)).body).toEqual(saved.body);
 
@@ -60,10 +61,10 @@ describe("promotion settings", () => {
   });
 });
 
-describe("campaign approval", () => {
+describe("campaigns", () => {
   const today = tajikToday();
   /** A percent campaign of the verified supplier A, which has every feature. */
-  async function seedCampaign(data: { status: "pending" | "approved"; startsOn: string; endsOn: string }) {
+  async function seedCampaign(data: { startsOn: string; endsOn: string }) {
     const product = await prisma.product.create({
       data: { supplierId: A.id, name: t("Cement"), attributes: t(""), price: 78, specs: {} },
     });
@@ -73,7 +74,7 @@ describe("campaign approval", () => {
         title: t("Winter sale"),
         kind: "percent",
         percent: 15,
-        status: data.status,
+        status: "active",
         startsOn: new Date(data.startsOn),
         endsOn: new Date(data.endsOn),
         products: { create: [{ productId: product.id }] },
@@ -92,22 +93,22 @@ describe("campaign approval", () => {
     );
   });
 
-  it("approves or rejects pending campaigns, and lists each campaign's state", async () => {
-    const pending = await seedCampaign({ status: "pending", startsOn: today, endsOn: today });
-    const other = await seedCampaign({ status: "pending", startsOn: addDays(today, 2), endsOn: addDays(today, 3) });
-    const queue = await http().get("/v1/campaigns?status=pending").set(admin).expect(200);
-    expect(queue.body.map((c: { id: string }) => c.id).sort()).toEqual([pending.id, other.id].sort());
-    expect(queue.body[0]).toMatchObject({ supplier: { id: A.id, name: "Verified Yard" }, state: "pending" });
+  it("lists each campaign's state; there is nothing to approve or reject", async () => {
+    const running = await seedCampaign({ startsOn: today, endsOn: today });
+    const scheduled = await seedCampaign({ startsOn: addDays(today, 2), endsOn: addDays(today, 3) });
+    const ended = await seedCampaign({ startsOn: addDays(today, -3), endsOn: addDays(today, -1) });
+    const all = await http().get("/v1/campaigns").set(admin).expect(200);
+    expect(all.body.map((c: { id: string; state: string }) => [c.id, c.state]).sort()).toEqual(
+      [[running.id, "running"], [scheduled.id, "scheduled"], [ended.id, "ended"]].sort(),
+    );
+    expect(all.body[0]).toMatchObject({ supplier: { id: A.id, name: "Verified Yard" } });
+    expect(all.body[0]).not.toHaveProperty("reviewNote");
+    expect((await http().get("/v1/campaigns?status=scheduled").set(admin).expect(200)).body.map((c: { id: string }) => c.id)).toEqual([scheduled.id]);
+    await http().get("/v1/campaigns?status=pending").set(admin).expect(422);
 
-    expect((await http().post(`/v1/campaigns/${pending.id}/approve`).set(admin).expect(200)).body.state).toBe("running");
-    const rejected = await http().post(`/v1/campaigns/${other.id}/reject`).set(admin).send({ note: "Prices look raised before the sale" }).expect(200);
-    expect(rejected.body).toMatchObject({ state: "rejected", reviewNote: "Prices look raised before the sale" });
-    expect((await http().post(`/v1/campaigns/${other.id}/approve`).set(admin).expect(409)).body.code).toBe("WRONG_STATE");
-    await http().post(`/v1/campaigns/${pending.id}/reject`).set(admin).send({ note: "" }).expect(422);
-
-    const stale = await seedCampaign({ status: "pending", startsOn: addDays(today, -3), endsOn: addDays(today, -1) });
-    expect((await http().post(`/v1/campaigns/${stale.id}/approve`).set(admin).expect(409)).body.code).toBe("TOO_LATE");
-    expect((await http().get("/v1/campaigns?status=pending").set(admin).expect(200)).body.map((c: { id: string }) => c.id)).toEqual([stale.id]);
+    for (const action of ["approve", "reject"]) {
+      await http().post(`/v1/campaigns/${scheduled.id}/${action}`).set(admin).send({ note: "Prices look raised" }).expect(404);
+    }
     await http().get("/v1/campaigns").set(buyer).expect(403);
   });
 });

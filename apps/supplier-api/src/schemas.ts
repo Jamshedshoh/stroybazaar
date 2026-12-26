@@ -1,5 +1,5 @@
 import { City as CityEnum } from "@stroybazaar/db";
-import { CAMPAIGN_STATES, FEATURE_KEYS, z } from "@stroybazaar/server";
+import { BOOKING_STATES, CAMPAIGN_STATES, FEATURE_KEYS, MAX_BOOKING_DAYS, SPOT_PLACEMENTS, z } from "@stroybazaar/server";
 
 // Shared component names (LocalizedText, Product, RFQ, Order, ...) match apps/api so the shapes
 // suppliers see here are the ones buyers see there.
@@ -67,11 +67,14 @@ export const Me = z
       .extend({
         features: z.array(z.enum(FEATURE_KEYS)).openapi({
           description:
-            "What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu) and the deal kinds it may create (`deal.percent`, `deal.fixedPrice`).",
+            "What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu), the deal kinds it may create (`deal.percent`, `deal.fixedPrice`), and `spots` (booking sponsored spots).",
         }),
         hasOpenCampaigns: z.boolean().openapi({
           description:
-            "Whether the supplier has campaigns waiting for review or not yet over. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them.",
+            "Whether the supplier has campaigns not over yet. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them.",
+        }),
+        hasOpenBookings: z.boolean().openapi({
+          description: "Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them.",
         }),
       })
       .nullable()
@@ -463,7 +466,7 @@ export const CampaignKind = z.enum(["percent", "fixedPrice"]).openapi("CampaignK
 });
 export const CampaignState = z.enum(CAMPAIGN_STATES).openapi("CampaignState", {
   description:
-    "`pending`: waiting for the StroyBazaar team; `scheduled`: approved, starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`, `rejected` (see `reviewNote`), `cancelled`.",
+    "`scheduled`: starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`; `cancelled`.",
 });
 
 export const Campaign = z
@@ -475,7 +478,6 @@ export const Campaign = z
     startsOn: Day,
     endsOn: Day.openapi({ description: "The last day, included." }),
     state: CampaignState,
-    reviewNote: z.string().nullable().openapi({ description: "Why the team rejected it." }),
     createdAt: DateTime,
     products: z.array(
       z.object({
@@ -512,3 +514,115 @@ export const CreateCampaignRequest = z
       .refine((ps) => new Set(ps.map((p) => p.productId)).size === ps.length, "Each product only once."),
   })
   .openapi("CreateCampaignRequest");
+
+// --- Sponsored spots -----------------------------------------------------------------------------
+
+export const SpotPlacement = z.enum(SPOT_PLACEMENTS).openapi("SpotPlacement", {
+  description:
+    "`homeCarousel` (a campaign, top of the home page), `homeDeals` (a product, first in \"Deals this week\"), `categoryBanner` (a campaign, under a category's title), `categoryPinned` (a product, first in a category's lists).",
+});
+export const BookingUnit = z.enum(["day", "week", "month"]).openapi("BookingUnit", { description: "A day, a week (7 days) or a month (30 days)." });
+export const BookingState = z.enum(BOOKING_STATES).openapi("BookingState", {
+  description: "`scheduled`: starts later; `running`: shows now (when it can); `ended`; `cancelled` (see `cancelReason` when the team cancelled it).",
+});
+
+const SpotFields = {
+  id: Id("spot-1"),
+  placement: SpotPlacement,
+  category: z.object({ id: z.string(), name: LocalizedText }).nullable().openapi({ description: "For category placements: it also shows on the category's groups and subgroups." }),
+  places: z.number().int().openapi({ description: "Places in each city on each day." }),
+  priceDay: Money.openapi({ description: "Per city." }),
+  priceWeek: Money.openapi({ description: "Per city." }),
+  priceMonth: Money.openapi({ description: "Per city." }),
+  active: z.boolean(),
+};
+const BookingSpot = z.object(SpotFields).openapi("BookingSpot");
+
+export const SupplierSpot = z
+  .object({
+    ...SpotFields,
+    next30: z
+      .object({ full: z.number().int(), partly: z.number().int() })
+      .openapi({ description: "Of the 30 days from tomorrow: days with no free place, and days with some taken, in the fullest of your cities." }),
+  })
+  .openapi("SupplierSpot");
+
+export const SpotDay = z
+  .object({
+    day: Day,
+    taken: z.number().int().openapi({ description: "Places taken, in the fullest of the cities asked about." }),
+    places: z.number().int(),
+    mine: z.boolean().openapi({ description: "You hold a place that day in one of those cities." }),
+  })
+  .openapi("SpotDay");
+
+export const SpotChoices = z
+  .object({
+    campaigns: z.array(z.object({ id: z.string(), title: LocalizedText, kind: CampaignKind, percent: z.number().int().nullable(), startsOn: Day, endsOn: Day })),
+    products: z.array(z.object({ id: z.string(), name: LocalizedText })),
+  })
+  .openapi("SpotChoices", { description: "What a booking of the spot on those days may show: campaigns for the carousel and banners, products for the deals row and first places." });
+
+export const SpotAvailabilityQuery = z.object({
+  cities: z
+    .string()
+    .transform((v) => v.split(",").filter(Boolean))
+    .pipe(z.array(City).min(1).max(9))
+    .openapi({ type: "string", example: "dushanbe,khujand", description: "Comma-separated cities." }),
+  from: Day,
+  to: Day.openapi({ description: "At most 92 days after `from`." }),
+});
+export const SpotChoicesQuery = z.object({ startsOn: Day, endsOn: Day });
+
+const BookingShows = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal("campaign"), id: z.string(), title: LocalizedText }),
+    z.object({ kind: z.literal("product"), id: z.string(), name: LocalizedText }),
+  ])
+  .nullable()
+  .openapi("BookingShows", { description: "The campaign or product the booking shows; null once it's deleted." });
+
+export const SupplierBooking = z
+  .object({
+    id: Id("bk-1"),
+    spot: BookingSpot,
+    cities: z.array(City),
+    unit: BookingUnit,
+    count: z.number().int(),
+    startsOn: Day,
+    endsOn: Day.openapi({ description: "The last day, included." }),
+    price: Money.openapi({ description: "What it would cost at the prices when booked. Free during launch: nothing is owed." }),
+    state: BookingState,
+    cancelReason: z.string().nullable().openapi({ description: "Why the StroyBazaar team cancelled it." }),
+    shows: BookingShows,
+    results: z
+      .object({
+        views: z.number().int(),
+        clicks: z.number().int(),
+        orders: z.number().int().openapi({ description: "Orders of these products in the booked cities while the spot ran (not only orders the spot brought)." }),
+      })
+      .openapi({ description: "Counted per day; views count each time a page with it was shown." }),
+    createdAt: DateTime,
+  })
+  .openapi("SupplierBooking");
+
+export const CreateBookingRequest = z
+  .object({
+    spotId: z.string().min(1),
+    cities: z
+      .array(City)
+      .min(1)
+      .max(9)
+      .refine((c) => new Set(c).size === c.length, "Each city once.")
+      .openapi({ description: "Cities you deliver to (422 `BAD_CITY`)." }),
+    unit: BookingUnit,
+    count: z.number().int().min(1).max(MAX_BOOKING_DAYS).openapi({ description: `How many units; at most ${MAX_BOOKING_DAYS} days in all (422 \`TOO_LONG\`).` }),
+    startsOn: Day.openapi({ description: "From tomorrow up to 90 days ahead (422 `BAD_START`)." }),
+    campaignId: z.string().min(1).optional().openapi({ description: "For the carousel and banners: a campaign of yours whose dates cover the booking (422 `BAD_CHOICE`)." }),
+    productId: z.string().min(1).optional().openapi({ description: "For the deals row (a product in such a campaign) and first places (a listed product in the category)." }),
+  })
+  .openapi("CreateBookingRequest");
+
+export const SpotParams = z.object({ spotId: Id("spot-1") });
+export const BookingParams = z.object({ bookingId: Id("bk-1") });
+

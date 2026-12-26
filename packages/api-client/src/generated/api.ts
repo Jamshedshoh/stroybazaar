@@ -590,6 +590,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sponsored/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The home page's sponsored carousel slides and "Deals this week" */
+        get: {
+            parameters: {
+                query: {
+                    city: components["schemas"]["City"];
+                };
+                header?: {
+                    /** @description Preferred language for platform-provided strings (en, ru, tj). */
+                    "accept-language"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SponsoredHome"];
+                    };
+                };
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sponsored/catalog/{nodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A catalog page's sponsored banners and first-place products
+         * @description From its category's spots: a category's spots show on its groups' and subgroups' pages too.
+         */
+        get: {
+            parameters: {
+                query: {
+                    city: components["schemas"]["City"];
+                };
+                header?: never;
+                path: {
+                    nodeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SponsoredCatalog"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sponsored/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report the sponsored bookings a page showed
+         * @description Adds a view to each for today; unknown bookings and ones not running are ignored.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SponsoredViewsRequest"];
+                };
+            };
+            responses: {
+                /** @description Counted. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sponsored/{bookingId}/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a click on a sponsored booking */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Counted. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/suppliers": {
         parameters: {
             query?: never;
@@ -1671,6 +1842,49 @@ export interface components {
                  */
                 quantity: number;
             }[];
+        };
+        SponsoredHome: {
+            /** @description After the site's own slide. */
+            carousel: components["schemas"]["SponsoredCampaign"][];
+            /** @description "Deals this week": sponsored products first, then other deals, soonest-ending first; at most 8. */
+            deals: {
+                /** @description Set for sponsored places: label them. */
+                bookingId: string | null;
+                product: components["schemas"]["Product"];
+            }[];
+        };
+        /** @description A sponsored campaign slide or banner: always label it "Sponsored". */
+        SponsoredCampaign: {
+            /** @description Report views and clicks with it. */
+            bookingId: string;
+            campaign: {
+                id: string;
+                title: components["schemas"]["LocalizedText"];
+                /** @enum {string} */
+                kind: "percent" | "fixedPrice";
+                percent: number | null;
+                /**
+                 * Format: date
+                 * @example 2026-11-25
+                 */
+                endsOn: string;
+                supplier: {
+                    id: string;
+                    name: string;
+                };
+            };
+        };
+        SponsoredCatalog: {
+            banners: components["schemas"]["SponsoredCampaign"][];
+            /** @description Products to move to the top of the list, labelled, when the list has them; others aren't shown. */
+            pinned: {
+                bookingId: string;
+                productId: string;
+            }[];
+        };
+        SponsoredViewsRequest: {
+            /** @description The sponsored bookings a page showed. */
+            bookingIds: string[];
         };
         Supplier: {
             /** @example sup-1 */

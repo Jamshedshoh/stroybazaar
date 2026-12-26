@@ -825,7 +825,7 @@ export interface paths {
         put?: never;
         /**
          * Start a campaign
-         * @description Submits it at once: it waits for the StroyBazaar team when they review campaigns (`pending`), else it is approved. While a product is in a pending or approved campaign that isn't over, its retail price and wholesale tiers can't change, and it can't join another campaign on the same days (409 `PRODUCT_IN_CAMPAIGN`).
+         * @description Goes live at once: its prices apply on its days while the supplier has the features. While a product is in a campaign that isn't over, its retail price and wholesale tiers can't change, and it can't join another campaign on the same days (409 `PRODUCT_IN_CAMPAIGN`).
          */
         post: {
             parameters: {
@@ -924,7 +924,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a campaign that hasn't started
-         * @description For `pending` and `scheduled` campaigns (409 `WRONG_STATE` otherwise). Frees its products at once.
+         * @description For `scheduled` campaigns (409 `WRONG_STATE` otherwise). Frees its products at once.
          */
         post: {
             parameters: {
@@ -1013,6 +1013,333 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sponsored spots you can book
+         * @description Active spots with their prices per city, and how busy the next 30 days are in the fullest of your cities.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierSpot"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spots/{spotId}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A spot's places taken, day by day */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Comma-separated cities. */
+                    cities: string;
+                    /** @description A day in Tajikistan time. */
+                    from: string;
+                    /** @description At most 92 days after `from`. */
+                    to: string;
+                };
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    spotId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One entry per day. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SpotDay"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spots/{spotId}/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a booking of the spot on those days may show */
+        get: {
+            parameters: {
+                query: {
+                    /** @description A day in Tajikistan time. */
+                    startsOn: string;
+                    /** @description A day in Tajikistan time. */
+                    endsOn: string;
+                };
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    spotId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SpotChoices"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your spot bookings, with their results
+         * @description Newest first. Listed without the `spots` feature too.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierBooking"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Book a spot
+         * @description Confirmed at once; free during launch (`price` records what it would cost). Every day needs a free place in every city (409 `SPOT_FULL`), and you hold at most one place of a spot per city and day (409 `ALREADY_BOOKED`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateBookingRequest"];
+                };
+            };
+            responses: {
+                /** @description Booked. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierBooking"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of your bookings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierBooking"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{bookingId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a booking before it starts
+         * @description Frees its places. Works without the `spots` feature too; a booking that has started can't be cancelled (409 `WRONG_STATE`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cancelled. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierBooking"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1064,10 +1391,12 @@ export interface components {
                  * @example 2026-11-25
                  */
                 joinedAt: string;
-                /** @description What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu) and the deal kinds it may create (`deal.percent`, `deal.fixedPrice`). */
-                features: ("campaigns" | "deal.percent" | "deal.fixedPrice")[];
-                /** @description Whether the supplier has campaigns waiting for review or not yet over. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them. */
+                /** @description What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu), the deal kinds it may create (`deal.percent`, `deal.fixedPrice`), and `spots` (booking sponsored spots). */
+                features: ("campaigns" | "deal.percent" | "deal.fixedPrice" | "spots")[];
+                /** @description Whether the supplier has campaigns not over yet. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them. */
                 hasOpenCampaigns: boolean;
+                /** @description Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them. */
+                hasOpenBookings: boolean;
             } | null;
             /** @description Every supplier the user is staff of, oldest membership first. */
             suppliers: {
@@ -1571,8 +1900,6 @@ export interface components {
              */
             endsOn: string;
             state: components["schemas"]["CampaignState"];
-            /** @description Why the team rejected it. */
-            reviewNote: string | null;
             /**
              * Format: date-time
              * @example 2026-11-17T09:30:00.000Z
@@ -1599,10 +1926,10 @@ export interface components {
          */
         CampaignKind: "percent" | "fixedPrice";
         /**
-         * @description `pending`: waiting for the StroyBazaar team; `scheduled`: approved, starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`, `rejected` (see `reviewNote`), `cancelled`.
+         * @description `scheduled`: starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`; `cancelled`.
          * @enum {string}
          */
-        CampaignState: "pending" | "scheduled" | "running" | "paused" | "ended" | "rejected" | "cancelled";
+        CampaignState: "scheduled" | "running" | "paused" | "ended" | "cancelled";
         CreateCampaignRequest: {
             title: components["schemas"]["LocalizedText"];
             kind: components["schemas"]["CampaignKind"];
@@ -1628,6 +1955,191 @@ export interface components {
                  */
                 salePrice?: number;
             }[];
+        };
+        SupplierSpot: {
+            /** @example spot-1 */
+            id: string;
+            placement: components["schemas"]["SpotPlacement"];
+            /** @description For category placements: it also shows on the category's groups and subgroups. */
+            category: {
+                id: string;
+                name: components["schemas"]["LocalizedText"];
+            } | null;
+            /** @description Places in each city on each day. */
+            places: number;
+            /**
+             * Format: float
+             * @description Per city.
+             */
+            priceDay: number;
+            /**
+             * Format: float
+             * @description Per city.
+             */
+            priceWeek: number;
+            /**
+             * Format: float
+             * @description Per city.
+             */
+            priceMonth: number;
+            active: boolean;
+            /** @description Of the 30 days from tomorrow: days with no free place, and days with some taken, in the fullest of your cities. */
+            next30: {
+                full: number;
+                partly: number;
+            };
+        };
+        /**
+         * @description `homeCarousel` (a campaign, top of the home page), `homeDeals` (a product, first in "Deals this week"), `categoryBanner` (a campaign, under a category's title), `categoryPinned` (a product, first in a category's lists).
+         * @enum {string}
+         */
+        SpotPlacement: "homeCarousel" | "homeDeals" | "categoryBanner" | "categoryPinned";
+        SpotDay: {
+            /**
+             * Format: date
+             * @description A day in Tajikistan time.
+             * @example 2026-12-26
+             */
+            day: string;
+            /** @description Places taken, in the fullest of the cities asked about. */
+            taken: number;
+            places: number;
+            /** @description You hold a place that day in one of those cities. */
+            mine: boolean;
+        };
+        /** @description What a booking of the spot on those days may show: campaigns for the carousel and banners, products for the deals row and first places. */
+        SpotChoices: {
+            campaigns: {
+                id: string;
+                title: components["schemas"]["LocalizedText"];
+                kind: components["schemas"]["CampaignKind"];
+                percent: number | null;
+                /**
+                 * Format: date
+                 * @description A day in Tajikistan time.
+                 * @example 2026-12-26
+                 */
+                startsOn: string;
+                /**
+                 * Format: date
+                 * @description A day in Tajikistan time.
+                 * @example 2026-12-26
+                 */
+                endsOn: string;
+            }[];
+            products: {
+                id: string;
+                name: components["schemas"]["LocalizedText"];
+            }[];
+        };
+        SupplierBooking: {
+            /** @example bk-1 */
+            id: string;
+            spot: components["schemas"]["BookingSpot"];
+            cities: components["schemas"]["City"][];
+            unit: components["schemas"]["BookingUnit"];
+            count: number;
+            /**
+             * Format: date
+             * @description A day in Tajikistan time.
+             * @example 2026-12-26
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description The last day, included.
+             * @example 2026-12-26
+             */
+            endsOn: string;
+            /**
+             * Format: float
+             * @description What it would cost at the prices when booked. Free during launch: nothing is owed.
+             */
+            price: number;
+            state: components["schemas"]["BookingState"];
+            /** @description Why the StroyBazaar team cancelled it. */
+            cancelReason: string | null;
+            shows: components["schemas"]["BookingShows"];
+            /** @description Counted per day; views count each time a page with it was shown. */
+            results: {
+                views: number;
+                clicks: number;
+                /** @description Orders of these products in the booked cities while the spot ran (not only orders the spot brought). */
+                orders: number;
+            };
+            /**
+             * Format: date-time
+             * @example 2026-11-17T09:30:00.000Z
+             */
+            createdAt: string;
+        };
+        BookingSpot: {
+            /** @example spot-1 */
+            id: string;
+            placement: components["schemas"]["SpotPlacement"];
+            /** @description For category placements: it also shows on the category's groups and subgroups. */
+            category: {
+                id: string;
+                name: components["schemas"]["LocalizedText"];
+            } | null;
+            /** @description Places in each city on each day. */
+            places: number;
+            /**
+             * Format: float
+             * @description Per city.
+             */
+            priceDay: number;
+            /**
+             * Format: float
+             * @description Per city.
+             */
+            priceWeek: number;
+            /**
+             * Format: float
+             * @description Per city.
+             */
+            priceMonth: number;
+            active: boolean;
+        };
+        /**
+         * @description A day, a week (7 days) or a month (30 days).
+         * @enum {string}
+         */
+        BookingUnit: "day" | "week" | "month";
+        /**
+         * @description `scheduled`: starts later; `running`: shows now (when it can); `ended`; `cancelled` (see `cancelReason` when the team cancelled it).
+         * @enum {string}
+         */
+        BookingState: "scheduled" | "running" | "ended" | "cancelled";
+        /** @description The campaign or product the booking shows; null once it's deleted. */
+        BookingShows: ({
+            /** @enum {string} */
+            kind: "campaign";
+            id: string;
+            title: components["schemas"]["LocalizedText"];
+        } | {
+            /** @enum {string} */
+            kind: "product";
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+        }) | null;
+        CreateBookingRequest: {
+            spotId: string;
+            /** @description Cities you deliver to (422 `BAD_CITY`). */
+            cities: components["schemas"]["City"][];
+            unit: components["schemas"]["BookingUnit"];
+            /** @description How many units; at most 90 days in all (422 `TOO_LONG`). */
+            count: number;
+            /**
+             * Format: date
+             * @description From tomorrow up to 90 days ahead (422 `BAD_START`).
+             * @example 2026-12-26
+             */
+            startsOn: string;
+            /** @description For the carousel and banners: a campaign of yours whose dates cover the booking (422 `BAD_CHOICE`). */
+            campaignId?: string;
+            /** @description For the deals row (a product in such a campaign) and first places (a listed product in the category). */
+            productId?: string;
         };
     };
     responses: {

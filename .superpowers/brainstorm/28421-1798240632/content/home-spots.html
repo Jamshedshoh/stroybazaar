@@ -1,0 +1,102 @@
+<h2>Where should sponsored spots sit on the buyer home page?</h2>
+<p class="subtitle">Each layout implies different spots an admin can price and suppliers can book. Shown in English; the site shows Russian or Tajik. Click the one that feels right.</p>
+
+<style>
+  .pg { font-size: 11px; line-height: 1.3; display: flex; flex-direction: column; gap: 6px; }
+  .hero { background: #1c1917; color: #fff; border-radius: 8px; padding: 10px; }
+  .hero b { font-size: 12px; display: block; margin-bottom: 4px; }
+  .btn { display: inline-block; background: #ea580c; color: #fff; border-radius: 4px; padding: 2px 6px; font-size: 10px; margin-top: 4px; }
+  .btn.ghost { background: transparent; border: 1px solid #a8a29e; color: inherit; }
+  .h { font-weight: 600; font-size: 11px; margin-top: 2px; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .cat { background: #f5f5f4; border-radius: 6px; padding: 6px 4px; text-align: center; color: #44403c; }
+  .prod { border: 1px solid #e7e5e4; border-radius: 6px; padding: 4px; background: #fff; color: #1c1917; position: relative; }
+  .prod .img { height: 26px; background: #e7e5e4; border-radius: 4px; margin-bottom: 3px; }
+  .prod .old { text-decoration: line-through; color: #a8a29e; margin-right: 3px; }
+  .prod .new { color: #dc2626; font-weight: 600; }
+  .tag { position: absolute; top: 3px; left: 3px; background: #fef3c7; color: #92400e; border-radius: 3px; padding: 0 3px; font-size: 9px; }
+  .off { position: absolute; top: 3px; right: 3px; background: #dc2626; color: #fff; border-radius: 3px; padding: 0 3px; font-size: 9px; }
+  .banner { background: linear-gradient(90deg, #ea580c, #f59e0b); color: #fff; border-radius: 8px; padding: 8px 10px; position: relative; }
+  .banner .tag { position: static; display: inline-block; margin-bottom: 3px; }
+  .spot { outline: 2px dashed #2563eb; outline-offset: 2px; }
+  .key { font-size: 10px; color: #2563eb; }
+  .dots { text-align: center; color: #a8a29e; letter-spacing: 3px; font-size: 12px; }
+</style>
+
+<div class="cards">
+  <div class="card" data-choice="banner-and-row" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="pg">
+        <div class="hero"><b>Building materials from verified suppliers in Tajikistan</b><span class="btn">Browse catalog</span> <span class="btn ghost">Request a quote</span></div>
+        <div class="banner spot"><span class="tag">Sponsored</span><br><b>Pamir Build Market: −15% on cement until 14 Feb</b><br><span class="btn ghost" style="border-color:#fff">See the deal</span></div>
+        <div class="h">Categories</div>
+        <div class="row"><div class="cat">Building materials</div><div class="cat">Tools</div><div class="cat">Plumbing</div><div class="cat">Floors</div></div>
+        <div class="h">Sponsored products</div>
+        <div class="row spot">
+          <div class="prod"><span class="tag">Sponsored</span><span class="off">−15%</span><div class="img"></div>Cement M500<br><span class="old">78</span><span class="new">66 TJS</span></div>
+          <div class="prod"><span class="tag">Sponsored</span><div class="img"></div>Tile 60x60<br>120 TJS</div>
+          <div class="prod"><span class="tag">Sponsored</span><div class="img"></div>Angle grinder<br>650 TJS</div>
+          <div class="prod"><span class="tag">Sponsored</span><span class="off">−10%</span><div class="img"></div>Rebar 12 mm<br><span class="old">9</span><span class="new">8.1 TJS</span></div>
+        </div>
+        <div class="h">New in catalog</div>
+        <div class="row"><div class="prod"><div class="img"></div>…</div><div class="prod"><div class="img"></div>…</div><div class="prod"><div class="img"></div>…</div><div class="prod"><div class="img"></div>…</div></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. Banner + product row</h3>
+      <p>One wide campaign banner under the header, and a "Sponsored products" row after the categories.</p>
+      <p class="key">Spots: Home banner (1 supplier at a time) · Home product row (4 places)</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="in-the-flow" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="pg">
+        <div class="hero"><b>Building materials from verified suppliers in Tajikistan</b><span class="btn">Browse catalog</span> <span class="btn ghost">Request a quote</span></div>
+        <div class="h">Categories</div>
+        <div class="row"><div class="cat">Building materials</div><div class="cat">Tools</div><div class="cat">Plumbing</div><div class="cat">Floors</div></div>
+        <div class="h">New in catalog</div>
+        <div class="row">
+          <div class="prod spot"><span class="tag">Sponsored</span><span class="off">−15%</span><div class="img"></div>Cement M500<br><span class="old">78</span><span class="new">66 TJS</span></div>
+          <div class="prod"><div class="img"></div>Paint, white 10 l<br>310 TJS</div>
+          <div class="prod"><div class="img"></div>Mixer tap<br>240 TJS</div>
+          <div class="prod spot"><span class="tag">Sponsored</span><div class="img"></div>Tile 60x60<br>120 TJS</div>
+        </div>
+        <div class="row">
+          <div class="prod"><div class="img"></div>…</div><div class="prod"><div class="img"></div>…</div><div class="prod"><div class="img"></div>…</div><div class="prod"><div class="img"></div>…</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. In the flow</h3>
+      <p>No banner. Sponsored products take fixed places inside "New in catalog", marked Sponsored. Quietest; looks least like an ad.</p>
+      <p class="key">Spots: Home product places (2, e.g. 1st and 4th)</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="carousel-and-deals" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="pg">
+        <div class="banner spot" style="padding:12px 10px"><span class="tag">Sponsored</span><br><b>Varzob Plumbing: buy 10 taps, get 1 free</b><br><span class="btn ghost" style="border-color:#fff">See the deal</span><div class="dots">● ○ ○ ○</div></div>
+        <div class="h">Categories</div>
+        <div class="row"><div class="cat">Building materials</div><div class="cat">Tools</div><div class="cat">Plumbing</div><div class="cat">Floors</div></div>
+        <div class="h">Deals this week</div>
+        <div class="row">
+          <div class="prod spot"><span class="tag">Sponsored</span><span class="off">−15%</span><div class="img"></div>Cement M500<br><span class="old">78</span><span class="new">66 TJS</span></div>
+          <div class="prod spot"><span class="tag">Sponsored</span><span class="off">1 free</span><div class="img"></div>Mixer tap<br>240 TJS</div>
+          <div class="prod"><span class="off">−5%</span><div class="img"></div>Paint 10 l<br><span class="old">310</span><span class="new">295 TJS</span></div>
+          <div class="prod"><span class="off">−10%</span><div class="img"></div>Rebar 12 mm<br><span class="old">9</span><span class="new">8.1 TJS</span></div>
+        </div>
+        <div class="h">New in catalog</div>
+        <div class="row"><div class="prod"><div class="img"></div>…</div><div class="prod"><div class="img"></div>…</div><div class="prod"><div class="img"></div>…</div><div class="prod"><div class="img"></div>…</div></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. Campaign carousel + deals row</h3>
+      <p>The top banner rotates between booked campaigns (the site's own slide stays one of them). A "Deals this week" row shows every running discount; booked ones come first.</p>
+      <p class="key">Spots: Home carousel (4 slides) · Deals row, first places (2)</p>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:16px">Blue dashed outline = a bookable spot. Whichever you pick, the catalog pages get their own spots next.</p>
