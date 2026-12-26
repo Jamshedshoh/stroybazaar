@@ -331,7 +331,7 @@ export async function confirmReceipt(orderId: string): Promise<Order> {
 
 export interface SubmitReviewInput {
   supplierId: string;
-  orderId?: string;
+  orderId: string;
   rating: number;
   comment: string;
 }

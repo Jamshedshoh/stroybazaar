@@ -6,6 +6,7 @@ import {
   tajikToday,
   unitNameInclude,
   unitNameOf,
+  type AuthUser,
   type ActiveDeal,
   type CatalogDisplay,
   type NodeCard,
@@ -191,12 +192,14 @@ export function serializeRfq(rfq: RfqWithRelations, quotes = rfq.quotes): Out<ty
 }
 
 export const orderInclude = {
+  supplier: { select: { status: true } },
   lines: { include: { product: { include: unitNameInclude } } },
   review: { select: { id: true } },
 } satisfies Prisma.OrderInclude;
 
 export function serializeOrder(
   order: Prisma.OrderGetPayload<{ include: typeof orderInclude }>,
+  user: AuthUser,
 ): Out<typeof S.Order> {
   return {
     id: order.id,
@@ -216,11 +219,22 @@ export function serializeOrder(
     city: order.city,
     deliveryAddress: order.deliveryAddress,
     createdAt: order.createdAt.toISOString(),
+    canReview:
+      order.buyerId === user.id &&
+      !user.supplierIds.includes(order.supplierId) &&
+      order.supplier.status !== "suspended" &&
+      order.status === "confirmed_receipt" &&
+      order.review === null,
     hasReview: order.review !== null,
   };
 }
 
 export const reviewInclude = {
+  order: {
+    select: {
+      lines: { select: { product: { select: { name: true } } } },
+    },
+  },
   author: { select: { name: true, phone: true } },
 } satisfies Prisma.ReviewInclude;
 
@@ -231,6 +245,7 @@ export function serializeReview(
     id: review.id,
     supplierId: review.supplierId,
     author: review.author.name ?? maskPhone(review.author.phone),
+    productNames: review.order?.lines.map((line) => text(line.product.name)) ?? null,
     rating: review.rating,
     comment: review.comment,
     createdAt: review.createdAt.toISOString(),

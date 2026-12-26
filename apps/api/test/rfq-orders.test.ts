@@ -209,13 +209,25 @@ describe("orders", () => {
   });
 
   it("does not let supplier staff review their own supplier", async () => {
-    const review = { supplierId: world.supplierA.id, rating: 5, comment: "Best yard" };
+    const review = { supplierId: world.supplierA.id, orderId: "example", rating: 5, comment: "Best yard" };
     const own = await http().post("/v1/reviews").set(bearer(world.tokens.supplierA)).send(review).expect(403);
     expect(own.body.code).toBe("OWN_SUPPLIER");
-    // Reviewing another supplier as a buyer is fine.
-    await http().post("/v1/reviews").set(bearer(world.tokens.supplierB)).send(review).expect(201);
-    const supplier = await http().get(`/v1/suppliers/${world.supplierA.id}`).expect(200);
-    expect(supplier.body.reviewCount).toBe(1);
+  });
+
+  it("rejects missing order references, other buyers' orders and supplier mismatches", async () => {
+    const buyer = bearer(world.tokens.buyer);
+    const payload = { supplierId: world.supplierA.id, rating: 4, comment: "Good" };
+    for (const orderId of [undefined, null, "", "   "]) {
+      await http().post("/v1/reviews").set(buyer).send({ ...payload, orderId }).expect(422);
+    }
+    const { id: orderId } = await placeOrder();
+    const wrongBuyer = await http().post("/v1/reviews").set(bearer(world.tokens.otherBuyer))
+      .send({ ...payload, orderId }).expect(422);
+    expect(wrongBuyer.body.code).toBe("UNKNOWN_ORDER");
+    const wrongSupplier = await http().post("/v1/reviews").set(buyer)
+      .send({ ...payload, orderId, supplierId: world.supplierB.id }).expect(422);
+    expect(wrongSupplier.body.code).toBe("ORDER_SUPPLIER_MISMATCH");
+    expect(await prisma.review.count()).toBe(0);
   });
 
   it("accrues commission once on receipt confirmation", async () => {
@@ -249,24 +261,37 @@ describe("orders", () => {
     await advance(order.id, "confirmed").expect(200);
     await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.buyer)).expect(200);
 
+    const eligible = await http().get("/v1/orders").set(bearer(world.tokens.buyer)).expect(200);
+    expect(eligible.body[0].canReview).toBe(true);
+    const staffOrder = await http().get(`/v1/orders/${order.id}`).set(bearer(world.tokens.supplierA)).expect(200);
+    expect(staffOrder.body.canReview).toBe(false);
+
     const created = await http().post("/v1/reviews").set(bearer(world.tokens.buyer)).send(review).expect(201);
     expect(created.body).toMatchObject({ rating: 4, author: "+992 ••• 0101" });
 
     const dup = await http().post("/v1/reviews").set(bearer(world.tokens.buyer)).send(review).expect(409);
     expect(dup.body.code).toBe("REVIEW_ALREADY_EXISTS");
 
+    const second = await placeOrder();
+    await advance(second.id, "confirmed").expect(200);
+    await advance(second.id, "out_for_delivery").expect(200);
+    await advance(second.id, "delivered").expect(200);
+    await http().post("/v1/reviews").set(bearer(world.tokens.buyer)).send({ ...review, orderId: second.id }).expect(409);
+    await http().post(`/v1/orders/${second.id}/confirm-receipt`).set(bearer(world.tokens.buyer)).expect(200);
     await http()
       .post("/v1/reviews")
       .set(bearer(world.tokens.buyer))
-      .send({ supplierId: world.supplierA.id, rating: 2, comment: "Slow" })
+      .send({ supplierId: world.supplierA.id, orderId: second.id, rating: 2, comment: "Slow" })
       .expect(201);
 
     const supplier = await http().get(`/v1/suppliers/${world.supplierA.id}`).expect(200);
     expect(supplier.body).toMatchObject({ rating: 3, reviewCount: 2 });
     const orderAfter = await http().get(`/v1/orders/${order.id}`).set(bearer(world.tokens.buyer)).expect(200);
-    expect(orderAfter.body.hasReview).toBe(true);
+    expect(orderAfter.body).toMatchObject({ hasReview: true, canReview: false });
 
     const reviews = await http().get(`/v1/suppliers/${world.supplierA.id}/reviews`).expect(200);
+    expect(reviews.body[0].productNames).toEqual([order.lines[0].productName]);
+    expect(Object.keys(reviews.body[0]).sort()).toEqual(["author", "comment", "createdAt", "id", "productNames", "rating", "supplierId"]);
     expect(reviews.body.map((r: { comment: string }) => r.comment)).toEqual(["Slow", "Good"]);
   });
 });

@@ -82,7 +82,7 @@ describe("staff of several suppliers in the api", () => {
 
   it("can't review either of their suppliers", async () => {
     for (const supplierId of [world.supplierA.id, world.supplierB.id]) {
-      const res = await http().post("/v1/reviews").set(ab()).send({ supplierId, rating: 5, comment: "Great" }).expect(403);
+      const res = await http().post("/v1/reviews").set(ab()).send({ supplierId, orderId: "example", rating: 5, comment: "Great" }).expect(403);
       expect(res.body.code).toBe("OWN_SUPPLIER");
     }
   });

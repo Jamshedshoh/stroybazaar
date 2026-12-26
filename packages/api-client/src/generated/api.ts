@@ -1392,7 +1392,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a supplier review
-         * @description Typically called right after receipt confirmation. With `orderId`, the order must be yours, from this supplier and receipt-confirmed, and can have only one review. Updates the supplier's rating. Staff of the supplier get 403 `OWN_SUPPLIER`.
+         * @description An order is required. It must be yours, from this supplier and receipt-confirmed, and can have only one review. Updates the supplier's rating. Staff of the supplier get 403 `OWN_SUPPLIER`.
          */
         post: {
             parameters: {
@@ -1923,6 +1923,8 @@ export interface components {
             supplierId: string;
             /** @example A. Rahimov */
             author: string;
+            /** @description Purchased products. Null for legacy reviews without an order. */
+            productNames: components["schemas"]["LocalizedText"][] | null;
             /** @example 5 */
             rating: number;
             /** @example Delivered on time, good price. */
@@ -2053,6 +2055,8 @@ export interface components {
              * @example 2026-11-17T09:30:00.000Z
              */
             createdAt: string;
+            /** @description The caller can review this received order. */
+            canReview: boolean;
             /** @example false */
             hasReview: boolean;
         };
@@ -2108,8 +2112,8 @@ export interface components {
         };
         SubmitReviewRequest: {
             supplierId: string;
-            /** @description If provided, links the review to an order and enforces one review per order. */
-            orderId?: string | null;
+            /** @description Your receipt-confirmed order from this supplier. Only one review is allowed per order. */
+            orderId: string;
             rating: number;
             comment: string;
         };

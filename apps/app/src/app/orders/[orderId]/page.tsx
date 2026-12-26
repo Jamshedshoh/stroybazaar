@@ -97,8 +97,17 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           </Card>
 
           {CONFIRMABLE.includes(order.status) && <ConfirmReceiptForm orderId={order.id} />}
-          {order.status === "confirmed_receipt" && !order.hasReview && (
-            <ReviewForm orderId={order.id} supplierId={order.supplierId} supplierName={supplierName} />
+          {order.canReview && (
+            <ReviewForm
+              supplierId={order.supplierId}
+              supplierName={supplierName}
+              orders={[{ id: order.id, createdAt: order.createdAt, products: order.lines.map((line) => text(line.productName)) }]}
+            />
+          )}
+          {order.hasReview && (
+            <Link className="text-sm font-medium text-emerald-800 hover:underline" href={`/suppliers/${order.supplierId}#reviews`}>
+              {t("orders.review.reviewed")} →
+            </Link>
           )}
         </div>
       </div>

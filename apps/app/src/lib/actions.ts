@@ -207,6 +207,7 @@ export async function confirmReceipt(_prev: ActionState, form: FormData): Promis
     await unwrap(
       (await api()).POST("/orders/{orderId}/confirm-receipt", { params: { path: { orderId } } }),
     );
+    revalidatePath("/orders");
     revalidatePath(`/orders/${orderId}`);
     return { ok: true };
   } catch (error) {
@@ -216,20 +217,23 @@ export async function confirmReceipt(_prev: ActionState, form: FormData): Promis
 
 export async function submitReview(_prev: ActionState, form: FormData): Promise<ActionState> {
   const orderId = String(form.get("orderId"));
+  const supplierId = String(form.get("supplierId"));
   try {
     await unwrap(
       (await api()).POST("/reviews", {
         body: {
           orderId,
-          supplierId: String(form.get("supplierId")),
+          supplierId,
           rating: Number(form.get("rating")),
           comment: String(form.get("comment") ?? ""),
         },
       }),
     );
+    revalidatePath("/orders");
     revalidatePath(`/orders/${orderId}`);
-    return { ok: true };
+    revalidatePath(`/suppliers/${supplierId}`);
   } catch (error) {
     return { error: await errorMessage(error) };
   }
+  redirect(`/suppliers/${supplierId}#reviews`);
 }

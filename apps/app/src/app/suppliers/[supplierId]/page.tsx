@@ -1,11 +1,11 @@
-import { MapPin, Phone } from "lucide-react";
+import { MapPin, Phone, Star } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CityNotice } from "@/components/city-notice";
 import { ProductCard } from "@/components/product-card";
 import { Stars, SupplierBadge } from "@/components/supplier";
-import { Card, EmptyState } from "@stroybazaar/ui";
-import { api, unwrap } from "@/lib/api";
+import { Badge, ButtonLink, Card, EmptyState } from "@stroybazaar/ui";
+import { api, getViewer, unwrap } from "@/lib/api";
 import { iconMap, iconOf } from "@/lib/catalog";
 import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
@@ -27,12 +27,13 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
   if (!supplier) notFound();
 
   const client = await api();
-  const [i18n, products, reviews, categories, { city, label: cityLabel }] = await Promise.all([
+  const [i18n, products, reviews, categories, { city, label: cityLabel }, viewer] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/products", { params: { query: { supplierId } } })),
     unwrap(client.GET("/suppliers/{supplierId}/reviews", { params: { path: { supplierId } } })),
     unwrap(client.GET("/catalog/nodes")),
     getCityLabel(),
+    getViewer(),
   ]);
   const { t, text, date } = i18n;
   // A product's category gives it an icon when it has no image.
@@ -57,6 +58,11 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
               <Phone className="h-4 w-4" /> {phone}
             </a>
           ))}
+          {!viewer?.supplierIds.includes(supplierId) && (
+            <ButtonLink href={`/suppliers/${supplierId}/review`}>
+              <Star aria-hidden className="h-4 w-4" /> {t("orders.review.leave")}
+            </ButtonLink>
+          )}
           <p className="text-stone-500">
             {t("supplier.languages")}: {supplier.languages.map((l) => LANGUAGE_NAMES[l]).join(", ")}
           </p>
@@ -76,7 +82,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
         )}
       </section>
 
-      <section>
+      <section id="reviews" className="scroll-mt-24">
         <h2 className="mb-4 text-lg font-semibold">{t("supplier.reviews", { count: reviews.length })}</h2>
         {reviews.length === 0 ? (
           <p className="text-stone-500">{t("supplier.noReviews")}</p>
@@ -89,7 +95,13 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
                   <span className="text-sm font-medium">{review.author}</span>
                   <span className="text-sm text-stone-500">{date(review.createdAt)}</span>
                 </div>
-                <p className="text-stone-700">{review.comment}</p>
+                {review.productNames && (
+                  <div className="flex flex-wrap items-center gap-2 py-1 text-sm text-stone-600">
+                    <Badge tone="success">{t("orders.review.verified")}</Badge>
+                    <span>{review.productNames.map((name) => text(name)).join(" · ")}</span>
+                  </div>
+                )}
+                <p className="whitespace-pre-wrap wrap-anywhere text-stone-700">{review.comment}</p>
               </Card>
             ))}
           </div>

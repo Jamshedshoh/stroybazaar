@@ -22,7 +22,7 @@ export default function OrderCard({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.id}>{t('orders.orderNumber', { id: order.id })}</Text>
+        <Text style={styles.id}>{t('orders.orderNumber', { id: order.id.slice(-6).toUpperCase() })}</Text>
         <Badge label={t(`orders.status.${order.status}`)} tone={tone} />
       </View>
       <Text style={styles.date}>
@@ -55,7 +55,9 @@ export default function OrderCard({
         {order.status === 'delivered' ? (
           <Button label={t('orders.confirmReceipt')} onPress={onConfirm} small icon="checkmark-circle-outline" />
         ) : null}
-        {order.status === 'confirmed_receipt' && !order.hasReview ? (
+        {order.hasReview ? (
+          <Badge label={t('reviews.reviewed')} tone="success" />
+        ) : order.canReview ? (
           <Button label={t('orders.reviewSupplier')} onPress={onReview} small variant="outline" icon="star-outline" />
         ) : null}
       </View>

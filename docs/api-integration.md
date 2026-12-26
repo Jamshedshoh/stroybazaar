@@ -149,7 +149,7 @@ Public endpoints (catalog, suppliers, reviews) need no token. Everything under
 | `createOrder(input)` | `POST /orders` | buyer | Server recalculates prices |
 | `advanceOrderStatus(id)` | `PATCH /orders/{orderId}` | supplier/admin | Remove the buyer-side "advance" button in production |
 | `confirmReceipt(id)` | `POST /orders/{orderId}/confirm-receipt` | buyer | Idempotent; triggers commission + review prompt |
-| `submitReview(input)` | `POST /reviews` | buyer | One review per order |
+| `submitReview(input)` | `POST /reviews` | buyer | Required `orderId` from this supplier with `canReview: true` after buyer receipt confirmation. One review per order. Public reviews show product names only from the order. |
 
 New endpoints the mock has no equivalent for: the sign-in and sign-up routes on auth-api
 (section 2), `GET /me`, `PATCH /me` (name, language),

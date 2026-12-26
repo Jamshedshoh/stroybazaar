@@ -340,6 +340,7 @@ export const Order = z
     city: City,
     deliveryAddress: z.string().openapi({ example: "12 Lenin Street, Khujand" }),
     createdAt: DateTime,
+    canReview: z.boolean().openapi({ description: "The caller can review this received order." }),
     hasReview: z.boolean().openapi({ example: false }),
   })
   .openapi("Order");
@@ -419,6 +420,7 @@ export const Review = z
     id: Id("rev-1"),
     supplierId: Id("sup-1"),
     author: z.string().openapi({ example: "A. Rahimov" }),
+    productNames: z.array(LocalizedText).nullable().openapi({ description: "Purchased products. Null for legacy reviews without an order." }),
     rating: z.number().int().min(1).max(5).openapi({ example: 5 }),
     comment: z.string().openapi({ example: "Delivered on time, good price." }),
     createdAt: DateTime,
@@ -428,8 +430,8 @@ export const Review = z
 export const SubmitReviewRequest = z
   .object({
     supplierId: z.string().min(1),
-    orderId: z.string().nullable().optional().openapi({
-      description: "If provided, links the review to an order and enforces one review per order.",
+    orderId: z.string().trim().min(1).openapi({
+      description: "Your receipt-confirmed order from this supplier. Only one review is allowed per order.",
     }),
     rating: z.number().int().min(1).max(5),
     comment: z.string().trim().min(1),
@@ -542,4 +544,3 @@ export const SponsoredBookingParams = z.object({ bookingId: z.string().min(1).op
 export const SponsoredViewsRequest = z
   .object({ bookingIds: z.array(z.string().min(1)).min(1).max(20).openapi({ description: "The sponsored bookings a page showed." }) })
   .openapi("SponsoredViewsRequest");
-

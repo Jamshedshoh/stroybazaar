@@ -69,7 +69,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
         include: orderInclude,
         orderBy: { createdAt: "desc" },
       });
-      return orders.map(serializeOrder);
+      return orders.map((order) => serializeOrder(order, user));
     },
   });
 
@@ -146,7 +146,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
         },
         include: orderInclude,
       });
-      return serializeOrder(order);
+      return serializeOrder(order, user);
     },
   });
 
@@ -159,7 +159,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     params: S.OrderParams,
     response: { status: 200, description: "OK.", schema: S.Order },
     errors: [404],
-    handler: async ({ user, params }) => serializeOrder(await visibleOrder(user, params.orderId)),
+    handler: async ({ user, params }) => serializeOrder(await visibleOrder(user, params.orderId), user),
   });
 
   api.route({
@@ -193,7 +193,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
       });
       if (updated.count === 0) throw conflict("ORDER_CHANGED", "The order was changed by someone else. Reload it.");
 
-      return serializeOrder(await soldOrder(user, order.id));
+      return serializeOrder(await soldOrder(user, order.id), user);
     },
   });
 
@@ -210,7 +210,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     errors: [404, 409],
     handler: async ({ user, params }) => {
       const order = await boughtOrder(user, params.orderId);
-      if (order.status === "confirmed_receipt") return serializeOrder(order);
+      if (order.status === "confirmed_receipt") return serializeOrder(order, user);
       if (!CONFIRMABLE.includes(order.status)) {
         throw conflict("ORDER_NOT_ACCEPTED", "The supplier has not accepted this order yet.");
       }
@@ -228,7 +228,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
         });
       });
 
-      return serializeOrder(await visibleOrder(user, order.id));
+      return serializeOrder(await visibleOrder(user, order.id), user);
     },
   });
 }

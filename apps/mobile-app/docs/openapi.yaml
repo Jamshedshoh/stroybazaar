@@ -785,6 +785,7 @@ components:
         status: { $ref: '#/components/schemas/OrderStatus' }
         deliveryAddress: { type: string, example: '12 Lenin Street, Khujand' }
         createdAt: { type: string, format: date-time }
+        canReview: { type: boolean, example: false }
         hasReview: { type: boolean, example: false }
 
     CreateOrderRequest:
@@ -812,24 +813,28 @@ components:
 
     Review:
       type: object
-      required: [id, supplierId, author, rating, comment, createdAt]
+      required: [id, supplierId, author, rating, comment, productNames, createdAt]
       properties:
         id: { type: string, example: rev-1 }
         supplierId: { type: string, example: sup-1 }
         author: { type: string, example: A. Rahimov }
+        productNames:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/LocalizedText' }
         rating: { type: integer, minimum: 1, maximum: 5, example: 5 }
         comment: { type: string, example: 'Delivered on time, good price.' }
         createdAt: { type: string, format: date-time }
 
     SubmitReviewRequest:
       type: object
-      required: [supplierId, rating, comment]
+      required: [supplierId, orderId, rating, comment]
       properties:
         supplierId: { type: string }
         orderId:
           type: string
-          nullable: true
-          description: If provided, links the review to an order and enforces one review per order.
+          minLength: 1
+          description: Your receipt-confirmed order from this supplier. One review per order.
         rating: { type: integer, minimum: 1, maximum: 5 }
         comment: { type: string, minLength: 1 }
 

@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { fetchProducts, fetchReviews, fetchSupplier } from '@/api/client';
 import ProductCard from '@/components/ProductCard';
-import { Badge, Card, LoadingState, SectionHeader, StarRating, VerifiedBadge } from '@/components/ui';
+import { Badge, Button, Card, LoadingState, SectionHeader, StarRating, VerifiedBadge } from '@/components/ui';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { colors, spacing } from '@/theme';
@@ -77,6 +77,8 @@ export default function SupplierDetailScreen({ navigation, route }: RootProps<'S
             <Ionicons name="call-outline" size={15} color={colors.primaryDark} /> {phone}
           </Text>
         ))}
+        <Button label={t('orders.reviewSupplier')} icon="star-outline" style={styles.reviewButton}
+          onPress={() => navigation.navigate('Reviews', { supplierId })} />
       </Card>
 
       <SectionHeader title={t('supplierDetail.products')} />
@@ -99,6 +101,12 @@ export default function SupplierDetailScreen({ navigation, route }: RootProps<'S
               <Text style={styles.reviewAuthor}>{review.author}</Text>
               <StarRating value={review.rating} />
             </View>
+            {review.productNames ? (
+              <View style={styles.purchase}>
+                <Badge label={t('reviews.verified')} tone="success" />
+                <Text style={styles.products}>{review.productNames.map(localize).join(' · ')}</Text>
+              </View>
+            ) : null}
             <Text style={styles.reviewComment}>{review.comment}</Text>
             <Text style={styles.reviewDate}>{formatDate(review.createdAt)}</Text>
           </Card>
@@ -130,6 +138,9 @@ const styles = StyleSheet.create({
   languages: { fontSize: 12, color: colors.muted, marginTop: 4 },
   phone: { fontSize: 14, color: colors.primaryDark, fontWeight: '600', paddingVertical: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  reviewButton: { marginTop: spacing.md },
+  purchase: { alignItems: 'flex-start', marginTop: spacing.sm, gap: 4 },
+  products: { fontSize: 13, color: colors.muted },
   reviewCard: { marginBottom: spacing.md },
   reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   reviewAuthor: { fontSize: 14, fontWeight: '700', color: colors.ink },
