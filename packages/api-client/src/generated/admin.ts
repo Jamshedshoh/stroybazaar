@@ -2259,6 +2259,159 @@ export interface paths {
         };
         trace?: never;
     };
+    "/spots/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Places taken in every spot, day by day, in one city
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default Dushanbe. */
+                    city?: components["schemas"]["City"] & unknown;
+                    /** @description The first day; default today. */
+                    from?: string;
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Timeline"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spots/{spotId}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The bookings holding places in a spot on one day in one city
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query: {
+                    city: components["schemas"]["City"];
+                    /** @description A day in Tajikistan time. */
+                    day: string;
+                };
+                header?: never;
+                path: {
+                    spotId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Oldest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBooking"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{bookingId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a booking that isn't over, with a reason the supplier sees
+         * @description Frees its places from today on; days already shown stay on the timeline.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelBookingRequest"];
+                };
+            };
+            responses: {
+                /** @description Cancelled. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBooking"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3028,6 +3181,71 @@ export interface components {
             priceMonth?: number;
             /** @description Off: its bookings stop showing and keep their dates. */
             active?: boolean;
+        };
+        /** @description Every spot, home placements first, with the places taken per day in one city. */
+        Timeline: {
+            city: components["schemas"]["City"];
+            days: string[];
+            rows: {
+                spot: components["schemas"]["Spot"];
+                /** @description Places taken on each of `days`, in `city`. */
+                taken: number[];
+            }[];
+        };
+        AdminBooking: {
+            id: string;
+            spotId: string;
+            supplier: {
+                id: string;
+                name: string;
+            };
+            cities: components["schemas"]["City"][];
+            unit: components["schemas"]["BookingUnit"];
+            count: number;
+            /**
+             * Format: date
+             * @description A day in Tajikistan time.
+             * @example 2026-12-26
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description The last day, included.
+             * @example 2026-12-26
+             */
+            endsOn: string;
+            /**
+             * Format: float
+             * @description What it would cost at the prices when booked; free during launch.
+             */
+            price: number;
+            state: components["schemas"]["BookingState"];
+            cancelReason: string | null;
+            /** @description The campaign or product it shows; null once it's deleted. */
+            shows: ({
+                /** @enum {string} */
+                kind: "campaign";
+                id: string;
+                title: components["schemas"]["LocalizedText"];
+            } | {
+                /** @enum {string} */
+                kind: "product";
+                id: string;
+                name: components["schemas"]["LocalizedText"];
+            }) | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        BookingUnit: "day" | "week" | "month";
+        /** @enum {string} */
+        BookingState: "scheduled" | "running" | "ended" | "cancelled";
+        CancelBookingRequest: {
+            /**
+             * @description Shown to the supplier.
+             * @example The banner's campaign was misleading.
+             */
+            reason: string;
         };
     };
     responses: {
