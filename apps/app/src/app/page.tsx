@@ -1,4 +1,5 @@
-import { ClipboardList, ShieldCheck, Truck } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, ClipboardList, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import { NodeCards } from "@/components/node-cards";
 import { ProductCard } from "@/components/product-card";
@@ -7,12 +8,12 @@ import { CampaignSlide } from "@/components/sponsored-slide";
 import { ButtonLink, Card } from "@stroybazaar/ui";
 import { api, getSupplierNames, unwrap } from "@/lib/api";
 import { iconMap, iconOf } from "@/lib/catalog";
-import { getCity } from "@/lib/city";
+import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 import { recordViews, sponsoredHome } from "@/lib/sponsored";
 
 export default async function HomePage() {
-  const [client, city] = await Promise.all([api(), getCity()]);
+  const [client, { city, label }] = await Promise.all([api(), getCityLabel()]);
   const [i18n, home, categories, products, supplierNames, sponsored] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/catalog/home", { params: { query: { city } } })),
@@ -28,18 +29,22 @@ export default async function HomePage() {
   const icons = iconMap(categories, home);
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8 sm:space-y-10">
       {/* The site's own slide first, then sponsored campaigns. */}
       <SponsoredCarousel slideLabel={t("sponsored.slide")}>
-        <section className="bg-stone-900 px-6 py-12 text-white sm:px-10">
-          <div className="max-w-2xl space-y-4">
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("home.title")}</h1>
-            <p className="text-stone-300">{t("home.subtitle")}</p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <ButtonLink href="/catalog">{t("home.browse")}</ButtonLink>
-              <ButtonLink href="/rfqs/new" variant="secondary">
-                {t("home.requestQuote")}
-              </ButtonLink>
+        <section className="store-hero">
+          <Image src="/store/site.webp" alt="" width={1536} height={1024} preload unoptimized />
+          <div className="relative max-w-[41rem] p-5 sm:p-8 lg:px-12 lg:py-10">
+            <p className="flex items-center gap-2 text-sm font-medium text-stone-100">
+              <Truck className="text-amber-400" size={19} />{t("home.delivery")} {label}
+            </p>
+            <h1 className="mt-4 text-[clamp(1.45rem,6.5vw,2.5rem)] leading-[1.09] font-bold tracking-[-.045em] sm:text-[clamp(1.85rem,4vw,3.25rem)]">
+              {t("home.title")} <span className="block text-amber-400">{t("home.highlight")}</span>
+            </h1>
+            <p className="mt-4 max-w-[29rem] text-sm leading-relaxed text-stone-100 sm:w-4/5 sm:text-base">{t("home.subtitle")}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link className="shop-button primary" href="/catalog">{t("home.browse")}<ArrowRight size={18} /></Link>
+              <Link className="shop-button ghost" href="/rfqs/new">{t("home.requestQuote")}</Link>
             </div>
           </div>
         </section>
@@ -50,7 +55,7 @@ export default async function HomePage() {
 
       {cards.length > 0 && (
         <section>
-          <h2 className="mb-4 text-lg font-semibold">{t("home.categories")}</h2>
+          <div className="section-heading"><h2>{t("home.categories")}</h2><Link href="/catalog">{t("catalog.title")}<ArrowRight size={16} /></Link></div>
           <NodeCards nodes={cards} i18n={i18n} large={home.length === 0} />
         </section>
       )}
@@ -58,7 +63,7 @@ export default async function HomePage() {
       {sponsored.deals.length > 0 && (
         <section>
           <h2 className="mb-4 text-lg font-semibold">{t("sponsored.dealsTitle")}</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
             {sponsored.deals.map(({ bookingId, product }) => (
               <ProductCard
                 key={product.id}
@@ -74,13 +79,14 @@ export default async function HomePage() {
       )}
 
       <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{t("home.latest")}</h2>
+        <div className="section-heading">
+          <h2 >{t("home.latest")}</h2>
           <Link href="/catalog" className="text-sm font-medium text-brand-700 hover:underline">
             {t("nav.catalog")} →
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
+          {!products.length && <p className="col-span-full">{t("catalog.empty")}</p>}
           {products.slice(0, 8).map((product) => (
             <ProductCard
               key={product.id}
@@ -93,7 +99,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <Card className="p-6 sm:p-8">
+      <Card className="!border-amber-200 !bg-amber-50 p-6 sm:p-8">
         <h2 className="mb-6 text-lg font-semibold">{t("home.how.title")}</h2>
         <ol className="grid gap-6 sm:grid-cols-3">
           {[

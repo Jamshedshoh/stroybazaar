@@ -98,9 +98,9 @@ export default async function CatalogNodePage({ params, searchParams }: { params
 
       {page.children.length > 0 && <NodeCards nodes={page.children} i18n={i18n} />}
 
-      <div className={hasFilters ? "grid gap-8 lg:grid-cols-[240px_1fr]" : ""}>
+      <div className={hasFilters ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-[254px_minmax(0,1fr)]" : ""}>
         {hasFilters && (
-          <aside>
+          <aside className="rounded-2xl border border-stone-200 bg-white p-4 max-lg:[&>form]:max-h-[40dvh] max-lg:[&>form]:overflow-auto max-lg:[&>form]:p-1">
             <FiltersPanel key={catalogHref(nodeId, query)} nodeId={nodeId} facets={facets} selection={parseFilters(query.filters)} query={query} />
           </aside>
         )}
@@ -110,9 +110,9 @@ export default async function CatalogNodePage({ params, searchParams }: { params
             {query.filters && <input type="hidden" name="filters" value={query.filters} />}
             {query.priceMin !== undefined && <input type="hidden" name="priceMin" value={query.priceMin} />}
             {query.priceMax !== undefined && <input type="hidden" name="priceMax" value={query.priceMax} />}
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
-              <input name="q" defaultValue={query.q} placeholder={t("catalog.searchIn", { name: text(page.node.name) })} className={`${inputClass} pl-9`} />
+              <input aria-label={t("catalog.search")} name="q" defaultValue={query.q} placeholder={t("catalog.searchIn", { name: text(page.node.name) })} className={`${inputClass} pl-9`} />
             </div>
             <button className={buttonClass("secondary")}>{t("catalog.searchButton")}</button>
           </form>
@@ -130,7 +130,7 @@ export default async function CatalogNodePage({ params, searchParams }: { params
               )}
             </EmptyState>
           ) : (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               {listed.map(({ item: product, bookingId }) => (
                 <ProductCard
                   key={product.id}

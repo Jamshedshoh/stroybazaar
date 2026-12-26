@@ -1,59 +1,92 @@
-import { Search } from "lucide-react";
+import { ArrowRight, Check, SearchX, Truck } from "lucide-react";
+import Link from "next/link";
+import { CatalogSort } from "@/components/catalog-sort";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { NodeCards } from "@/components/node-cards";
 import { ProductCard } from "@/components/product-card";
-import { buttonClass, EmptyState, inputClass, PageHeader } from "@stroybazaar/ui";
 import { api, getSupplierNames, unwrap } from "@/lib/api";
 import { iconMap, iconOf } from "@/lib/catalog";
-import { getCity } from "@/lib/city";
+import { getCityLabel } from "@/lib/city";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("catalog.title") };
 }
 
-/** The categories, or a search across the whole catalog. Old `?category=` links go to that node. */
-export default async function CatalogPage({ searchParams }: { searchParams: Promise<{ category?: string; q?: string }> }) {
-  const { category, q } = await searchParams;
-  if (category) redirect(`/catalog/${encodeURIComponent(category)}`);
-  const search = q?.trim() || undefined;
-  const [client, city] = await Promise.all([api(), getCity()]);
-  const [i18n, categories, products, supplierNames] = await Promise.all([
+type Filters = Partial<Record<"category" | "q" | "stock" | "bulk" | "sort", string>>;
+
+export default async function CatalogPage({ searchParams }: { searchParams: Promise<Filters> }) {
+  const [raw, client, { city, label }] = await Promise.all([searchParams, api(), getCityLabel()]);
+  if (typeof raw.category === "string" && raw.category) redirect("/catalog/" + encodeURIComponent(raw.category));
+  const search = typeof raw.q === "string" ? raw.q.trim() || undefined : undefined;
+  const stock = raw.stock === "1";
+  const bulk = raw.bulk === "1";
+  const [i18n, categories, items, supplierNames] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/catalog/nodes", { params: { query: { city } } })),
-    search ? unwrap(client.GET("/products", { params: { query: { search, city } } })) : Promise.resolve(null),
-    search ? getSupplierNames() : Promise.resolve(new Map<string, string>()),
+    unwrap(client.GET("/products", { params: { query: { search, city } } })),
+    getSupplierNames(),
   ]);
   const { t } = i18n;
   const icons = iconMap(categories);
+  const products = items.filter((p) => (!stock || p.stock > 0) && (!bulk || p.wholesaleTiers.some(
+    (tier) => tier.pricePerUnit < p.price && tier.minQty <= p.stock,
+  )));
+  if (raw.sort === "low") products.sort((a, b) => (a.dealPrice ?? a.price) - (b.dealPrice ?? b.price));
+  if (raw.sort === "high") products.sort((a, b) => (b.dealPrice ?? b.price) - (a.dealPrice ?? a.price));
 
+  function href(changes: Filters) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries({ q: search, sort: raw.sort, stock: raw.stock, bulk: raw.bulk, ...changes })) {
+      if (typeof value === "string" && value) params.set(key, value);
+    }
+    return params.size ? "/catalog?" + params : "/catalog";
+  }
+
+  const filtered = !!(search || bulk || stock);
   return (
-    <div className="space-y-8">
-      <PageHeader title={t("catalog.title")} subtitle={products ? t("catalog.results", { count: products.length }) : t("catalog.categoriesHint")} />
-      <form className="flex gap-2" action="/catalog">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
-          <input name="q" defaultValue={search} placeholder={t("catalog.search")} className={`${inputClass} pl-9`} />
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 text-3xl font-bold tracking-tight">{search ? "“" + search + "”" : t("catalog.title")}</h1>
+        <p className="flex items-center gap-2 text-sm text-stone-600"><Truck size={18}/>{t("home.delivery")} {label}</p>
+      </div>
+      {!search && <NodeCards nodes={categories} i18n={i18n} large />}
+      {search && <Link className="inline-flex items-center gap-2 font-semibold text-brand-700" href="/catalog">{t("home.categories")}<ArrowRight size={16}/></Link>}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 border-y border-stone-200 py-3 text-sm">
+          <p className="font-semibold">{t("catalog.results", { count: products.length })}</p>
+          <div className="flex flex-wrap gap-x-4 items-center">
+            {([["stock", stock, t("catalog.stock")], ["bulk", bulk, t("product.wholesale")]] as const).map(([key, active, label]) => (
+              <Link key={key} href={href({ [key]: active ? undefined : "1" })} scroll={false}
+                className="flex min-h-11 items-center gap-2 text-sm font-medium hover:text-brand-700">
+                <span aria-hidden className={"grid size-5 place-items-center rounded-md border " + (active ? "border-amber-400 bg-amber-400" : "border-stone-300 bg-white")}>
+                  {active && <Check size={15} />}
+                </span>
+                {label}
+                {active && <span className="sr-only"> ({t("catalog.clear")})</span>}
+              </Link>
+            ))}
+            {filtered && <Link href="/catalog" className="flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">{t("catalog.clear")}</Link>}
+          </div>
+          <CatalogSort />
         </div>
-        <button className={buttonClass("secondary")}>{t("catalog.searchButton")}</button>
-      </form>
-
-      {products ? (
-        products.length === 0 ? (
-          <EmptyState>{t("catalog.empty")}</EmptyState>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {products.length ? (
+          <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} supplierName={supplierNames.get(product.supplierId)} icon={iconOf(product, icons)} i18n={i18n} />
+              <ProductCard key={product.id} product={product} supplierName={supplierNames.get(product.supplierId)}
+                icon={iconOf(product, icons)} i18n={i18n} />
             ))}
           </div>
-        )
-      ) : categories.length === 0 ? (
-        <EmptyState>{t("catalog.empty")}</EmptyState>
-      ) : (
-        <NodeCards nodes={categories} i18n={i18n} large />
-      )}
+        ) : (
+          <section className="grid justify-items-center gap-4 rounded-2xl border border-stone-200 bg-white px-4 py-14 text-center">
+            <SearchX className="text-stone-500" size={32} />
+            <h2 className="font-semibold">{filtered ? t("catalog.empty") : t("city.noSuppliers", { city: label })}</h2>
+            {filtered && <Link className="shop-button primary" href="/catalog">{t("catalog.clear")}</Link>}
+            <Link className="text-sm font-semibold underline" href="/rfqs/new">{t("home.requestQuote")}</Link>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

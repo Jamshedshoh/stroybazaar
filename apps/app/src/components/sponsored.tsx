@@ -19,7 +19,7 @@ export function SponsoredCarousel({ children, slideLabel, className }: { childre
   const count = slides.length;
 
   useEffect(() => {
-    if (count < 2 || paused) return;
+    if (count < 2 || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setInterval(() => setIndex((i) => (i + 1) % count), 6000);
     return () => clearInterval(timer);
   }, [count, paused]);

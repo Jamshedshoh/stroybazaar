@@ -18,7 +18,7 @@ export interface CartItem {
 interface CartContextValue {
   items: CartItem[];
   ready: boolean;
-  add: (item: CartItem) => void;
+  putItem: (item: CartItem) => void;
   setQuantity: (productId: string, quantity: number) => void;
   remove: (productIds: string[]) => void;
 }
@@ -49,13 +49,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, ready]);
 
-  const add = useCallback((item: CartItem) => {
+  const putItem = useCallback((item: CartItem) => {
     setItems((current) => {
       const existing = current.find((i) => i.productId === item.productId);
       if (!existing) return [...current, item];
-      return current.map((i) =>
-        i.productId === item.productId ? { ...item, quantity: i.quantity + item.quantity } : i,
-      );
+      return current.map((i) => i.productId === item.productId ? item : i);
     });
   }, []);
 
@@ -68,8 +66,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ items, ready, add, setQuantity, remove }),
-    [items, ready, add, setQuantity, remove],
+    () => ({ items, ready, putItem, setQuantity, remove }),
+    [items, ready, putItem, setQuantity, remove],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
