@@ -4,6 +4,8 @@ import { Badge, CatalogIcon } from "@stroybazaar/ui";
 import { Package } from "lucide-react";
 import Link from "next/link";
 import type { WebDictionary } from "@/lib/dictionaries";
+import { sponsoredHref } from "@/lib/sponsored-href";
+import { SponsoredLabel } from "./sponsored";
 
 /**
  * `icon`: the product's catalog icon, drawn when it has no image. `alt`: the image's
@@ -53,25 +55,29 @@ export function ProductCard({
   supplierName,
   icon,
   i18n,
+  sponsoredBookingId,
 }: {
   product: Api["Product"];
   supplierName?: string;
   icon?: Api["CatalogIcon"];
   i18n: Translator<WebDictionary>;
+  /** A sponsored place: labelled, and its link counts the click (a plain link, so prefetching never counts one). */
+  sponsoredBookingId?: string | null;
 }) {
   const { t, text, money, day } = i18n;
   const bestTier = product.wholesaleTiers.at(-1);
-  return (
-    <Link
-      href={`/products/${product.id}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:border-brand-500 hover:shadow-sm"
-    >
-      <ProductImage
-        product={product}
-        icon={icon}
-        alt={product.imageCaption ? text(product.imageCaption) : ""}
-        className="aspect-[4/3]"
-      />
+  const className = "group flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:border-brand-500 hover:shadow-sm";
+  const body = (
+    <>
+      <div className="relative">
+        <ProductImage
+          product={product}
+          icon={icon}
+          alt={product.imageCaption ? text(product.imageCaption) : ""}
+          className="aspect-[4/3]"
+        />
+        {sponsoredBookingId && <SponsoredLabel label={t("sponsored.label")} className="absolute top-2 left-2" />}
+      </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
         <h3 className="font-medium leading-snug group-hover:text-brand-700">{text(product.name)}</h3>
         {supplierName && <p className="text-sm text-stone-500">{supplierName}</p>}
@@ -101,6 +107,15 @@ export function ProductCard({
           </div>
         </div>
       </div>
+    </>
+  );
+  return sponsoredBookingId ? (
+    <a href={sponsoredHref(sponsoredBookingId, `/products/${product.id}`)} className={className}>
+      {body}
+    </a>
+  ) : (
+    <Link href={`/products/${product.id}`} className={className}>
+      {body}
     </Link>
   );
 }

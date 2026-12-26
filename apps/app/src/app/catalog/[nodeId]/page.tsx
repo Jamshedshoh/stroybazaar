@@ -1,4 +1,4 @@
-import { parseFilters, catalogQueryFromFields, readCatalogQuery } from "@stroybazaar/shared";
+import { parseFilters, catalogQueryFromFields, pinFirst, readCatalogQuery } from "@stroybazaar/shared";
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,10 +7,13 @@ import { cache } from "react";
 import { FiltersPanel } from "@/components/filters-panel";
 import { NodeCards } from "@/components/node-cards";
 import { ProductCard } from "@/components/product-card";
+import { SponsoredCarousel } from "@/components/sponsored";
+import { CampaignSlide } from "@/components/sponsored-slide";
 import { buttonClass, EmptyState, inputClass, PageHeader } from "@stroybazaar/ui";
 import { api, getSupplierNames, unwrap } from "@/lib/api";
 import { catalogHref, iconMap, iconOf } from "@/lib/catalog";
 import { getCity } from "@/lib/city";
+import { recordViews, sponsoredCatalog } from "@/lib/sponsored";
 import { getI18n } from "@/lib/i18n";
 
 type Search = Record<string, string | string[] | undefined>;
@@ -51,12 +54,16 @@ export default async function CatalogNodePage({ params, searchParams }: { params
   const [client, city] = await Promise.all([api(), getCity()]);
   // The facets count what the list shows, so they take the price range too.
   const shared = { nodeId, filters: query.filters, city, search: query.q, priceMin: query.priceMin, priceMax: query.priceMax };
-  const [i18n, facets, products, supplierNames] = await Promise.all([
+  const [i18n, facets, products, supplierNames, sponsored] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/catalog/facets", { params: { query: shared } })),
     unwrap(client.GET("/products", { params: { query: shared } })),
     getSupplierNames(),
+    sponsoredCatalog(nodeId, city),
   ]);
+  // Pinned products show only when the list has them (filters and search apply), moved to the top.
+  const listed = pinFirst(products, sponsored.pinned);
+  recordViews([...sponsored.banners.map((b) => b.bookingId), ...listed.map((l) => l.bookingId)]);
   const { t, text } = i18n;
   const icons = iconMap([page.node], page.children);
   const filtered = Boolean(query.filters || query.priceMin !== undefined || query.priceMax !== undefined);
@@ -80,6 +87,14 @@ export default async function CatalogNodePage({ params, searchParams }: { params
       </nav>
 
       <PageHeader title={text(page.node.name)} subtitle={t("catalog.results", { count: products.length })} />
+
+      {sponsored.banners.length > 0 && (
+        <SponsoredCarousel slideLabel={t("sponsored.slide")} className="rounded-xl">
+          {sponsored.banners.map((entry) => (
+            <CampaignSlide key={entry.bookingId} entry={entry} i18n={i18n} compact />
+          ))}
+        </SponsoredCarousel>
+      )}
 
       {page.children.length > 0 && <NodeCards nodes={page.children} i18n={i18n} />}
 
@@ -116,8 +131,15 @@ export default async function CatalogNodePage({ params, searchParams }: { params
             </EmptyState>
           ) : (
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} supplierName={supplierNames.get(product.supplierId)} icon={iconOf(product, icons)} i18n={i18n} />
+              {listed.map(({ item: product, bookingId }) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  supplierName={supplierNames.get(product.supplierId)}
+                  icon={iconOf(product, icons)}
+                  i18n={i18n}
+                  sponsoredBookingId={bookingId}
+                />
               ))}
             </div>
           )}
