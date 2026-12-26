@@ -1,16 +1,46 @@
 /* Shared Tailwind theme. Apps import this after "tailwindcss". */
 @source "./";
 
+@font-face {
+  font-family: Inter;
+  src: url("./fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("./fonts/inter-cyrillic.woff2") format("woff2");
+  font-weight: 100 900;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("./fonts/inter-cyrillic-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  unicode-range: U+0460-048F, U+0492-049D, U+04A0-04AF, U+04B2-04FF;
+  font-display: swap;
+}
+
 @theme {
   --color-brand-50: #fff8eb;
   --color-brand-100: #feeac7;
-  --color-brand-500: #f59e0b;
-  --color-brand-600: #d97706;
-  --color-brand-700: #b45309;
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-brand-500: #ffb716;
+  --color-brand-600: #e58e09;
+  --color-brand-700: #974306;
+  --font-sans: Inter, ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 body {
   background: var(--color-stone-50);
   color: var(--color-stone-900);
+}
+
+@layer base {
+  button:enabled, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid #1761b1; outline-offset: 3px; }
+  h1, h2, h3 { text-wrap: balance; overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  }
 }
