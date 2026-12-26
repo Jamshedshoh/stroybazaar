@@ -13,6 +13,10 @@ export function pinFirst<T extends { id: string }>(items: T[], pinned: { booking
   return [...top, ...items.filter((item) => !moved.has(item.id)).map((item) => ({ item, bookingId: null }))];
 }
 
+// URL is global in browsers and in Node; this package's TypeScript settings name neither runtime, so
+// declare the part used here (module-scoped: it doesn't clash with the DOM or Node types elsewhere).
+declare const URL: new (input: string, base: string) => { origin: string; pathname: string; search: string; hash: string };
+
 const SELF = "https://self.invalid";
 
 /**
