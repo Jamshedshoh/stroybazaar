@@ -271,6 +271,36 @@ describe("orders", () => {
   });
 });
 
+describe("product edits", () => {
+  it("keeps the wholesale tiers when an edit leaves them out", async () => {
+    await http().patch(`/v1/products/${world.cement.id}`).set(bearer(world.tokens.supplierA)).send({ stock: 900 }).expect(200);
+    const tiers = await prisma.wholesaleTier.findMany({ where: { productId: world.cement.id }, orderBy: { minQty: "asc" } });
+    expect(tiers.map((t) => [t.minQty, t.pricePerUnit.toNumber()])).toEqual([
+      [100, 72],
+      [500, 68],
+    ]);
+  });
+
+  it("refuses a price change for a product in a pending campaign", async () => {
+    const today = new Date(`${new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10)}T00:00:00Z`);
+    const campaign = await prisma.campaign.create({
+      data: {
+        supplierId: world.supplierA.id,
+        title: { en: "Sale", ru: "Sale", tj: "Sale" },
+        kind: "percent",
+        percent: 10,
+        status: "pending",
+        startsOn: today,
+        endsOn: today,
+        products: { create: [{ productId: world.cement.id }] },
+      },
+    });
+    const patch = (body: object) => http().patch(`/v1/products/${world.cement.id}`).set(bearer(world.tokens.supplierA)).send(body);
+    expect((await patch({ price: 80 }).expect(409)).body).toMatchObject({ code: "IN_CAMPAIGN", details: { campaignIds: [campaign.id] } });
+    await patch({ stock: 900 }).expect(200);
+  });
+});
+
 describe("errors", () => {
   it("returns the standard error body for malformed JSON and unknown routes", async () => {
     const bad = await http()

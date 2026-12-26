@@ -1,6 +1,8 @@
 // Supplier campaigns: what state one is in, which products a campaign locks, and the payload the
 // supplier and admin APIs both return.
-import { prisma, type CampaignKind, type CampaignStatus, type Prisma } from "@stroybazaar/db";
+import { prisma, Prisma, type CampaignKind, type CampaignStatus } from "@stroybazaar/db";
+import { tajikToday } from "@stroybazaar/shared";
+import { conflict } from "./errors";
 import type { FeatureKey } from "./features";
 
 export { addDays, daysInclusive, tajikToday } from "@stroybazaar/shared";
@@ -51,6 +53,43 @@ export async function lockingCampaignIds(productId: string, today: string, db: P
     select: { campaignId: true },
   });
   return rows.map((row) => row.campaignId);
+}
+
+/**
+ * Serializes campaign writes for one supplier (creating a campaign, changing a product's price):
+ * held until the transaction ends, so an overlap or lock check can't race another write.
+ */
+export async function lockSupplierCampaigns(tx: Prisma.TransactionClient, supplierId: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${supplierId}))`;
+}
+
+type Tier = { minQty: number; pricePerUnit: Prisma.Decimal | number };
+const tierKey = (tiers: Tier[]) =>
+  tiers
+    .map((t) => `${t.minQty}:${new Prisma.Decimal(t.pricePerUnit).toFixed(2)}`)
+    .sort()
+    .join(",");
+
+/** Whether an edit changes the retail price or the set of wholesale tiers (order doesn't matter). */
+export function changesPrices(
+  product: { price: Prisma.Decimal; wholesaleTiers: Tier[] },
+  change: { price?: number; wholesaleTiers?: Tier[] },
+): boolean {
+  if (change.price !== undefined && !new Prisma.Decimal(change.price).eq(product.price)) return true;
+  return change.wholesaleTiers !== undefined && tierKey(change.wholesaleTiers) !== tierKey(product.wholesaleTiers);
+}
+
+/** 409 IN_CAMPAIGN when the edit changes prices a pending or approved campaign still counts on. */
+export async function assertPricesUnlocked(
+  product: { id: string; price: Prisma.Decimal; wholesaleTiers: Tier[] },
+  change: { price?: number; wholesaleTiers?: Tier[] },
+  db: Prisma.TransactionClient = prisma,
+): Promise<void> {
+  if (!changesPrices(product, change)) return;
+  const campaignIds = await lockingCampaignIds(product.id, tajikToday(), db);
+  if (campaignIds.length) {
+    throw conflict("IN_CAMPAIGN", "This product is in a campaign: its price and wholesale tiers stay as they are until the campaign ends or is cancelled.", { campaignIds });
+  }
 }
 
 export const campaignInclude = {

@@ -10,6 +10,7 @@ import {
   hasFeature,
   loadFeatureFlags,
   loadPromotionSettings,
+  lockSupplierCampaigns,
   notFound,
   tajikToday,
   unprocessable,
@@ -151,7 +152,7 @@ export function registerCampaignRoutes(api: ApiRouter) {
 
       const created = await prisma.$transaction(async (tx) => {
         // One campaign write per supplier at a time, so two requests can't both pass the overlap check.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${supplier.id}))`;
+        await lockSupplierCampaigns(tx, supplier.id);
         const taken = await tx.campaignProduct.findMany({
           where: {
             productId: { in: ids },

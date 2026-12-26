@@ -13,6 +13,8 @@ import {
   subgroupIdsOf,
   z,
   type ApiRouter,
+  assertPricesUnlocked,
+  lockSupplierCampaigns,
   type AuthUser,
 } from "@stroybazaar/server";
 import { matchesFilters } from "@stroybazaar/shared";
@@ -158,11 +160,16 @@ export function registerCatalogRoutes(api: ApiRouter) {
     params: S.ProductParams,
     body: S.UpdateProductInput,
     response: { status: 200, description: "Updated.", schema: S.SupplierProduct },
-    errors: [403, 404, 422],
+    errors: [403, 404, 409, 422],
     handler: async ({ user, params, body }) => {
       const stored = await ownedProduct(user, params.productId);
       const { wholesaleTiers, image, active, subgroupId, unitId, specs, suggestions, classNote, ...data } = body;
       const product = await prisma.$transaction(async (tx) => {
+        if (data.price !== undefined || wholesaleTiers) {
+          await lockSupplierCampaigns(tx, stored.supplierId);
+          const tiers = await tx.wholesaleTier.findMany({ where: { productId: stored.id } });
+          await assertPricesUnlocked({ ...stored, wholesaleTiers: tiers }, { price: data.price, wholesaleTiers }, tx);
+        }
         const catalog = await catalogFieldsForUpdate({ subgroupId, unitId, specs, suggestions, classNote }, stored, stored.supplierId, tx);
         const { missing, ...fields } = catalog ?? { missing: undefined };
         const nowActive = nextActive(active, stored.active, active && !stored.active ? (missing ?? (await missingFor(stored))) : []);

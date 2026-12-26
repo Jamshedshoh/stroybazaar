@@ -210,6 +210,12 @@ export const ProductInput = z
 export const UpdateProductInput = ProductInput.omit({ supplierId: true })
   .partial()
   .extend({
+    // Re-declared without the default, so an edit that leaves the tiers out keeps them.
+    wholesaleTiers: z
+      .array(WholesaleTier)
+      .refine((tiers) => new Set(tiers.map((t) => t.minQty)).size === tiers.length, "Duplicate minQty in wholesaleTiers")
+      .optional()
+      .openapi({ description: "Replaces all tiers when sent." }),
     active: z
       .boolean()
       .optional()

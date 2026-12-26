@@ -131,6 +131,18 @@ describe("campaigns", () => {
     expect((await http().get(`/v1/campaigns/${again.id}`).set(staff).expect(200)).body.state).toBe("paused");
   });
 
+  it("a product in a pending, scheduled or running campaign keeps its price and tiers; other edits save", async () => {
+    const campaign = (await create({ kind: "percent", percent: 10, startsOn: addDays(today, 2), endsOn: addDays(today, 4), products: [{ productId: cement.id }] }).expect(201)).body;
+    const patch = (body: object) => http().patch(`/v1/products/${cement.id}`).set(staff).send(body);
+    expect((await patch({ price: 80 }).expect(409)).body).toMatchObject({ code: "IN_CAMPAIGN", details: { campaignIds: [campaign.id] } });
+    expect((await patch({ wholesaleTiers: [{ minQty: 100, pricePerUnit: 70 }] }).expect(409)).body.code).toBe("IN_CAMPAIGN");
+    expect((await patch({ wholesaleTiers: [] }).expect(409)).body.code).toBe("IN_CAMPAIGN");
+    // A full-form save with the same price and tiers goes through.
+    await patch({ price: 78, wholesaleTiers: [{ minQty: 100, pricePerUnit: 72 }], name: t("Cement M400 fresh"), stock: 900 }).expect(200);
+    await http().post(`/v1/campaigns/${campaign.id}/cancel`).set(staff).expect(200);
+    await patch({ price: 80 }).expect(200);
+  });
+
   it("hides other suppliers' campaigns", async () => {
     const mine = (await create({ kind: "percent", percent: 10, startsOn: today, endsOn: today, products: [{ productId: cement.id }] }).expect(201)).body;
     const other = await prisma.user.create({ data: { phone: "+992900000002", memberships: { create: { supplierId: (await prisma.product.findUniqueOrThrow({ where: { id: othersProduct.id } })).supplierId } } } });

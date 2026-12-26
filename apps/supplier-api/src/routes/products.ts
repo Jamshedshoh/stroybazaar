@@ -9,6 +9,8 @@ import {
   unprocessable,
   z,
   type ApiRouter,
+  assertPricesUnlocked,
+  lockSupplierCampaigns,
   type AuthUser,
 } from "@stroybazaar/server";
 import * as S from "../schemas";
@@ -124,6 +126,10 @@ export function registerProductRoutes(api: ApiRouter) {
       await assertMedia(body.mediaId, product.supplierId);
       const { wholesaleTiers, image, active, subgroupId, unitId, specs, suggestions, classNote, ...data } = body;
       const updated = await prisma.$transaction(async (tx) => {
+        if (data.price !== undefined || wholesaleTiers) {
+          await lockSupplierCampaigns(tx, product.supplierId);
+          await assertPricesUnlocked(product, { price: data.price, wholesaleTiers }, tx);
+        }
         const catalog = await catalogFieldsForUpdate({ subgroupId, unitId, specs, suggestions, classNote }, product, product.supplierId, tx);
         const { missing, ...fields } = catalog ?? { missing: undefined };
         const nowActive = nextActive(active, product.active, active && !product.active ? (missing ?? (await missingFor(product))) : []);
