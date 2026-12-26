@@ -1,5 +1,5 @@
 import { City as CityEnum } from "@stroybazaar/db";
-import { FEATURE_KEYS, FEATURE_MODES, z } from "@stroybazaar/server";
+import { CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, z } from "@stroybazaar/server";
 
 const DateTime = z.string().openapi({ format: "date-time" });
 const Money = z.number().openapi({ format: "float", description: "Amount in TJS (Somoni)." });
@@ -267,3 +267,36 @@ export const UpdatePromotionSettings = z
     campaignsNeedApproval: z.boolean(),
   })
   .openapi("UpdatePromotionSettings");
+
+const Day = z.string().openapi({ format: "date", example: "2026-12-26", description: "A day in Tajikistan time." });
+export const CampaignState = z.enum(CAMPAIGN_STATES).openapi("CampaignState", {
+  description:
+    "`pending`: waiting for review (also past its last day, until someone decides); `scheduled`; `running`; `paused`: its feature is switched off for the supplier; `ended`; `rejected`; `cancelled`.",
+});
+
+export const AdminCampaign = z
+  .object({
+    id: z.string(),
+    supplier: z.object({ id: z.string(), name: z.string() }),
+    title: LocalizedText,
+    kind: z.enum(["percent", "fixedPrice"]),
+    percent: z.number().int().nullable(),
+    startsOn: Day,
+    endsOn: Day.openapi({ description: "The last day, included." }),
+    state: CampaignState,
+    reviewNote: z.string().nullable(),
+    createdAt: DateTime,
+    products: z.array(
+      z.object({ productId: z.string(), name: LocalizedText, price: Money, salePrice: Money.nullable() }),
+    ),
+  })
+  .openapi("AdminCampaign");
+
+export const CampaignQuery = z.object({
+  status: CampaignState.optional().openapi({ description: "Only campaigns in this state." }),
+  supplierId: z.string().optional(),
+});
+export const CampaignParams = z.object({ campaignId: z.string().min(1) });
+export const RejectCampaignRequest = z
+  .object({ note: z.string().trim().min(1).max(500).openapi({ description: "Shown to the supplier." }) })
+  .openapi("RejectCampaignRequest");

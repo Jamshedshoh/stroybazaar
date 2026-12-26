@@ -1,5 +1,6 @@
 import { prisma } from "@stroybazaar/db";
-import { signAccessToken } from "@stroybazaar/server";
+import { saveFeatureFlags, signAccessToken } from "@stroybazaar/server";
+import { addDays, tajikToday } from "@stroybazaar/shared";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
@@ -56,5 +57,57 @@ describe("promotion settings", () => {
     expect((await http().put("/v1/settings/promotion").set(admin).send(unknown).expect(422)).body.code).toBe("UNKNOWN_SUPPLIER");
     for (const maxDiscountPercent of [0, 95]) await http().put("/v1/settings/promotion").set(admin).send({ ...body, maxDiscountPercent }).expect(422);
     await http().get("/v1/settings/promotion").set(buyer).expect(403);
+  });
+});
+
+describe("campaign approval", () => {
+  const today = tajikToday();
+  /** A percent campaign of the verified supplier A, which has every feature. */
+  async function seedCampaign(data: { status: "pending" | "approved"; startsOn: string; endsOn: string }) {
+    const product = await prisma.product.create({
+      data: { supplierId: A.id, name: t("Cement"), attributes: t(""), price: 78, specs: {} },
+    });
+    return prisma.campaign.create({
+      data: {
+        supplierId: A.id,
+        title: t("Winter sale"),
+        kind: "percent",
+        percent: 15,
+        status: data.status,
+        startsOn: new Date(data.startsOn),
+        endsOn: new Date(data.endsOn),
+        products: { create: [{ productId: product.id }] },
+      },
+    });
+  }
+
+  beforeEach(async () => {
+    const adminUser = await prisma.user.findFirstOrThrow({ where: { role: "admin" } });
+    await saveFeatureFlags(
+      [
+        { key: "campaigns", mode: "all", supplierIds: [] },
+        { key: "deal.percent", mode: "all", supplierIds: [] },
+      ],
+      adminUser.id,
+    );
+  });
+
+  it("approves or rejects pending campaigns, and lists each campaign's state", async () => {
+    const pending = await seedCampaign({ status: "pending", startsOn: today, endsOn: today });
+    const other = await seedCampaign({ status: "pending", startsOn: addDays(today, 2), endsOn: addDays(today, 3) });
+    const queue = await http().get("/v1/campaigns?status=pending").set(admin).expect(200);
+    expect(queue.body.map((c: { id: string }) => c.id).sort()).toEqual([pending.id, other.id].sort());
+    expect(queue.body[0]).toMatchObject({ supplier: { id: A.id, name: "Verified Yard" }, state: "pending" });
+
+    expect((await http().post(`/v1/campaigns/${pending.id}/approve`).set(admin).expect(200)).body.state).toBe("running");
+    const rejected = await http().post(`/v1/campaigns/${other.id}/reject`).set(admin).send({ note: "Prices look raised before the sale" }).expect(200);
+    expect(rejected.body).toMatchObject({ state: "rejected", reviewNote: "Prices look raised before the sale" });
+    expect((await http().post(`/v1/campaigns/${other.id}/approve`).set(admin).expect(409)).body.code).toBe("WRONG_STATE");
+    await http().post(`/v1/campaigns/${pending.id}/reject`).set(admin).send({ note: "" }).expect(422);
+
+    const stale = await seedCampaign({ status: "pending", startsOn: addDays(today, -3), endsOn: addDays(today, -1) });
+    expect((await http().post(`/v1/campaigns/${stale.id}/approve`).set(admin).expect(409)).body.code).toBe("TOO_LATE");
+    expect((await http().get("/v1/campaigns?status=pending").set(admin).expect(200)).body.map((c: { id: string }) => c.id)).toEqual([stale.id]);
+    await http().get("/v1/campaigns").set(buyer).expect(403);
   });
 });
