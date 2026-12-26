@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -33,9 +33,7 @@ export default function HomeScreen({ navigation }: TabProps<'Home'>) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.topBar}>
-        <View style={styles.logo}>
-          <Ionicons name="business-outline" size={22} color={colors.white} />
-        </View>
+        <Image source={require('../../assets/brand.png')} style={styles.logo} />
         <View style={styles.brand}>
           <Text style={styles.appName}>{t('appName')}</Text>
           <Text style={styles.tagline}>{t('tagline')}</Text>
@@ -43,23 +41,28 @@ export default function HomeScreen({ navigation }: TabProps<'Home'>) {
         <CityPicker />
       </View>
 
-      <Text style={styles.greeting}>{t('home.greeting')}</Text>
-      <Text style={styles.subtitle}>{t('home.subtitle')}</Text>
+      <View style={styles.hero}>
+        <Text style={styles.greeting}>{t('home.greeting')}</Text>
+        <Text style={styles.subtitle}>{t('home.subtitle')}</Text>
+        <Image source={require('../../assets/materials.jpg')} style={styles.banner} resizeMode="cover" />
+      </View>
 
       <View style={styles.flows}>
         <Pressable
+          accessibilityRole="button"
           style={[styles.flowCard, styles.retailFlow]}
           onPress={() => navigation.navigate('Catalog')}
         >
-          <Ionicons name="cart-outline" size={26} color={colors.white} />
+          <Ionicons name="cart-outline" size={22} color={colors.ink} />
           <Text style={styles.flowTitle}>{t('home.retailTitle')}</Text>
           <Text style={styles.flowText}>{t('home.retailText')}</Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           style={[styles.flowCard, styles.wholesaleFlow]}
           onPress={() => navigation.navigate('CreateRFQ')}
         >
-          <Ionicons name="clipboard-outline" size={26} color={colors.white} />
+          <Ionicons name="clipboard-outline" size={22} color={colors.ink} />
           <Text style={styles.flowTitle}>{t('home.wholesaleTitle')}</Text>
           <Text style={styles.flowText}>{t('home.wholesaleText')}</Text>
         </Pressable>
@@ -75,7 +78,7 @@ export default function HomeScreen({ navigation }: TabProps<'Home'>) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categories}>
             {cards.map((node) => (
               <CategoryCard
-                key={node.id}
+                key={node.id} id={node.id}
                 label={localize(node.name)}
                 icon={node.icon}
                 count={node.count}
@@ -129,26 +132,21 @@ export default function HomeScreen({ navigation }: TabProps<'Home'>) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: spacing.xl },
-  logo: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: spacing.lg },
+  logo: { width: 38, height: 38 },
+  hero: { backgroundColor: colors.ink, borderRadius: radius.lg, overflow: 'hidden', paddingTop: spacing.lg },
+  banner: { width: '100%', height: 122, marginTop: 14 },
   brand: { flex: 1 },
   appName: { fontSize: 19, fontWeight: '800', color: colors.ink },
   tagline: { fontSize: 11, color: colors.muted },
-  greeting: { fontSize: 22, fontWeight: '800', color: colors.ink },
-  subtitle: { fontSize: 14, color: colors.muted, marginTop: 6, lineHeight: 20 },
-  flows: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xl },
+  greeting: { paddingHorizontal: spacing.lg, fontSize: 23, letterSpacing: -0.6, fontWeight: '800', color: colors.primary },
+  subtitle: { paddingHorizontal: spacing.lg, fontSize: 13, color: colors.white, marginTop: 6, lineHeight: 20 },
+  flows: { flexDirection: 'row', gap: spacing.md, marginVertical: spacing.md },
   flowCard: { flex: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 128, ...shadow.card },
-  retailFlow: { backgroundColor: '#0EA5E9' },
-  wholesaleFlow: { backgroundColor: colors.primaryDark },
-  flowTitle: { color: colors.white, fontWeight: '800', fontSize: 15, marginTop: 10 },
-  flowText: { color: 'rgba(255,255,255,0.9)', fontSize: 11, marginTop: 4, lineHeight: 16 },
+  retailFlow: { backgroundColor: colors.primary },
+  wholesaleFlow: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
+  flowTitle: { color: colors.ink, fontWeight: '800', fontSize: 15, marginTop: 10 },
+  flowText: { color: colors.ink, fontSize: 12, marginTop: 4, lineHeight: 16 },
   categories: { marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg },
   productGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
 });

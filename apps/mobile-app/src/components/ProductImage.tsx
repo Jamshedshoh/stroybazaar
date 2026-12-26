@@ -1,5 +1,7 @@
+import { categoryArt } from './CategoryArt';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
-import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Text, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import CatalogIconView from '@/components/CatalogIconView';
 import { iconMap, iconOf, useRootNodes } from '@/hooks/useCatalog';
 import { colors } from '@/theme';
@@ -29,6 +31,11 @@ export default function ProductImage({
   const shown = icon ?? iconOf(product, iconMap(categories ?? []));
   const [failed, setFailed] = useState<string | null>(null);
   const showImage = Boolean(product.image) && failed !== product.image;
+  const { t } = useTranslation();
+  const category = product.subgroupPath[0]?.id;
+  const size = iconSize > 50 ? 160 : 72;
+  const art = shown?.kind === 'image' || category === 'tools' ? null
+    : categoryArt(product.subgroupId ?? undefined, size) ?? categoryArt(category, size);
   const caption = localize(product.imageCaption ?? undefined);
 
   return (
@@ -37,11 +44,16 @@ export default function ProductImage({
         <Image
           source={{ uri: product.image! }}
           style={StyleSheet.absoluteFill}
-          resizeMode="cover"
+          resizeMode="contain"
           accessible
           accessibilityLabel={caption || localize(product.name)}
           onError={() => setFailed(product.image)}
         />
+      ) : art && children ? (
+        <>
+          {art}
+          <Text style={{ position: 'absolute', bottom: 5, color: colors.muted, fontSize: 10 }}>{t('common.illustration')}</Text>
+        </>
       ) : (
         <CatalogIconView icon={shown} size={iconSize} color={colors.primaryDark} />
       )}
@@ -52,7 +64,7 @@ export default function ProductImage({
 
 const styles = StyleSheet.create({
   box: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

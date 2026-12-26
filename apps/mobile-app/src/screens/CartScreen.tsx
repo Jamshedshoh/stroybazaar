@@ -120,6 +120,7 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 14, fontWeight: '700', color: colors.ink },
   itemUnit: { fontSize: 12, color: colors.muted, marginTop: 2 },
   itemFooter: {
+    flexWrap: 'wrap', gap: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -137,6 +138,7 @@ const styles = StyleSheet.create({
   saved: { fontSize: 12, color: colors.danger, fontWeight: '700', marginTop: 2 },
   pricing: { fontSize: 11, color: colors.muted, marginTop: 2 },
   bottomBar: {
+    flexWrap: 'wrap', gap: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

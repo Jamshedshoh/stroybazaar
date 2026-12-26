@@ -24,6 +24,7 @@ export default function ProductCard({
   return (
     <Pressable
       style={[styles.card, width ? { width } : undefined]}
+      accessibilityRole="button"
       onPress={onPress}
       android_ripple={{ color: colors.line, borderless: false }}
     >
@@ -47,7 +48,7 @@ export default function ProductCard({
           {localize(product.attributes)}
         </Text>
         <View style={styles.footer}>
-          <View>
+          <View style={{ flexShrink: 1 }}>
             {product.dealPrice !== null ? (
               <>
                 <Text style={styles.oldPrice}>{formatMoney(product.price)}</Text>
@@ -58,7 +59,7 @@ export default function ProductCard({
             )}
             <Text style={styles.unit}>/ {localize(product.unit)}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+          <Ionicons name="arrow-forward-circle" size={22} color={colors.primaryDark} />
         </View>
       </View>
     </Pressable>
@@ -67,13 +68,14 @@ export default function ProductCard({
 
 const styles = StyleSheet.create({
   card: {
+    borderColor: colors.line, borderWidth: 1,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     overflow: 'hidden',
     marginBottom: spacing.md,
     ...shadow.card,
   },
-  image: { height: 108 },
+  image: { height: 130 },
   wholesaleFlag: {
     position: 'absolute',
     top: 8,
@@ -96,7 +98,7 @@ const styles = StyleSheet.create({
   dealFlagText: { fontSize: 10, fontWeight: '700', color: colors.white },
   oldPrice: { fontSize: 11, color: colors.muted, textDecorationLine: 'line-through' },
   dealPrice: { color: colors.danger },
-  body: { padding: spacing.md },
+  body: { padding: spacing.md, flex: 1 },
   name: { fontSize: 14, fontWeight: '700', color: colors.ink, minHeight: 36 },
   attributes: { fontSize: 12, color: colors.muted, marginTop: 4 },
   footer: {
@@ -105,6 +107,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: spacing.sm,
   },
-  price: { fontSize: 16, fontWeight: '800', color: colors.primaryDark },
+  price: { fontSize: 16, fontWeight: '800', color: colors.ink },
   unit: { fontSize: 11, color: colors.muted },
 });

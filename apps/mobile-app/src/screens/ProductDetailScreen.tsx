@@ -81,7 +81,7 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
       <Text style={styles.attributes}>{localize(product.attributes)}</Text>
 
       <Card style={styles.priceCard}>
-        <View>
+        <View style={{ flex: 1 }}>
           {unitPrice < regularPrice ? <Text style={styles.oldPrice}>{formatMoney(regularPrice)}</Text> : null}
           <Text style={[styles.price, unitPrice < regularPrice && styles.dealPrice]}>{formatMoney(unitPrice)}</Text>
           <Text style={styles.unit}>/ {localize(product.unit)}</Text>
@@ -101,17 +101,22 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
         <>
           <SectionHeader title={t('product.wholesalePricing')} />
           <Card>
-            <View style={styles.tierRow}>
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: !tier }}
+              style={[styles.tierRow, !tier && styles.selectedTier]} onPress={() => setQuantity(1)}>
               <Text style={styles.tierHead}>{t('product.retailPrice')}</Text>
-              <Text style={styles.tierValue}>{formatMoney(product.price)}</Text>
-            </View>
+              <Text style={styles.tierValue}>{formatMoney(getDealUnitPrice(product, 1))}</Text>
+            </Pressable>
             {product.wholesaleTiers.map((item) => (
-              <View style={styles.tierRow} key={item.minQty}>
+              <Pressable key={item.minQty} accessibilityRole="button"
+                disabled={item.minQty > product.stock}
+                accessibilityState={{ selected: tier?.minQty === item.minQty, disabled: item.minQty > product.stock }}
+                style={[styles.tierRow, tier?.minQty === item.minQty && styles.selectedTier, item.minQty > product.stock && { opacity: 0.6 }]}
+                onPress={() => setQuantity(item.minQty)}>
                 <Text style={styles.tierHead}>
                   {t('product.minQty', { count: item.minQty, unit: localize(product.unit) })}
                 </Text>
-                <Text style={[styles.tierValue, styles.tierHighlight]}>{formatMoney(item.pricePerUnit)}</Text>
-              </View>
+                <Text style={[styles.tierValue, styles.tierHighlight]}>{formatMoney(getDealUnitPrice(product, item.minQty))}</Text>
+              </Pressable>
             ))}
             <Text style={styles.hint}>{t('product.wholesaleHint')}</Text>
           </Card>
@@ -158,10 +163,15 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
           <Text style={styles.noticeText}>{t('city.notServed', { city: cityLabel(city) })}</Text>
         </Card>
       ) : (
+      product.stock < 1 ? null : (
       <View style={styles.purchaseBar}>
         <View style={styles.qtyWrap}>
           <Text style={styles.qtyLabel}>{t('common.qty')}</Text>
-          <Stepper value={quantity} onChange={setQuantity} min={1} />
+          <Stepper value={quantity} onChange={setQuantity} min={1} max={product.stock} />
+        </View>
+        <View style={styles.qtyWrap}>
+          <Text style={styles.qtyLabel}>{t('common.total')}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.tierValue}>{formatMoney(unitPrice * quantity)}</Text>
         </View>
         <View style={styles.purchaseButtons}>
           <Button label={t('product.addToCart')} onPress={addToCart} variant="outline" icon="cart-outline" small style={{ flex: 1 }} />
@@ -176,7 +186,7 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
           />
         </View>
       </View>
-      )}
+      ))}
     </ScrollView>
   );
 }
@@ -198,11 +208,13 @@ const styles = StyleSheet.create({
   name: { fontSize: 22, fontWeight: '800', color: colors.ink },
   attributes: { fontSize: 14, color: colors.muted, marginTop: 6 },
   priceCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.lg },
-  price: { fontSize: 26, fontWeight: '800', color: colors.primaryDark },
+  price: { fontSize: 26, fontWeight: '800', color: colors.ink },
   unit: { fontSize: 12, color: colors.muted },
   wholesaleNote: { fontSize: 11, color: colors.success, marginTop: 6, fontWeight: '600' },
-  tierRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
-  tierHead: { fontSize: 13, color: colors.muted },
+  selectedTier: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
+  tierRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between',
+    padding: 10, borderWidth: 1, borderColor: colors.line, marginBottom: 6, borderRadius: radius.sm },
+  tierHead: { flexShrink: 1, fontSize: 13, color: colors.muted },
   tierValue: { fontSize: 14, fontWeight: '700', color: colors.ink },
   tierHighlight: { color: colors.primaryDark },
   hint: { fontSize: 11, color: colors.muted, marginTop: 8, fontStyle: 'italic' },
@@ -221,8 +233,6 @@ const styles = StyleSheet.create({
   detailText: { fontSize: 14, color: colors.ink, lineHeight: 20 },
   stockText: { fontSize: 12, color: colors.muted, marginTop: 8 },
   purchaseBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -230,9 +240,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     ...shadowCard(),
   },
-  qtyWrap: { gap: 6 },
-  qtyLabel: { fontSize: 11, color: colors.muted, fontWeight: '600' },
-  purchaseButtons: { flex: 1, flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
+  qtyWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' },
+  qtyLabel: { fontSize: 14, color: colors.muted, fontWeight: '600' },
+  purchaseButtons: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
 });
 
 function shadowCard() {

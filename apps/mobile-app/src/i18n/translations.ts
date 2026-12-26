@@ -27,6 +27,7 @@ const en: Tree = {
     days: 'days',
     kg: 'kg',
     wholesale: 'Wholesale',
+    illustration: 'Category image',
   },
   tabs: {
     home: 'Home',
@@ -36,7 +37,7 @@ const en: Tree = {
     profile: 'Profile',
   },
   home: {
-    greeting: 'Welcome to StroyBazaar',
+    greeting: 'Building materials for every project',
     subtitle: 'Compare materials from verified suppliers in Tajikistan and get them delivered to your site.',
     shopByCategory: 'Shop by category',
     featuredProducts: 'Popular materials',
@@ -53,7 +54,7 @@ const en: Tree = {
     title: 'Catalog',
     searchPlaceholder: 'Search cement, rebar, tiles…',
     allCategories: 'All',
-    found: '{{count}} products',
+    found: 'Products: {{count}}',
     noOffers: 'No offers yet',
     empty: 'No products found. Try another search.',
     sortLabel: 'Sort',
@@ -334,6 +335,7 @@ const ru: Tree = {
     days: 'дн.',
     kg: 'кг',
     wholesale: 'Опт',
+    illustration: 'Пример категории',
   },
   tabs: {
     home: 'Главная',
@@ -343,7 +345,7 @@ const ru: Tree = {
     profile: 'Профиль',
   },
   home: {
-    greeting: 'Добро пожаловать в StroyBazaar',
+    greeting: 'Стройматериалы оптом и в розницу',
     subtitle: 'Сравнивайте материалы проверенных поставщиков в Таджикистане и доставляйте на объект.',
     shopByCategory: 'Категории',
     featuredProducts: 'Популярные материалы',
@@ -360,7 +362,7 @@ const ru: Tree = {
     title: 'Каталог',
     searchPlaceholder: 'Цемент, арматура, плитка…',
     allCategories: 'Все',
-    found: '{{count}} товаров',
+    found: 'Товаров: {{count}}',
     noOffers: 'Пока нет предложений',
     empty: 'Товары не найдены. Попробуйте другой запрос.',
     sortLabel: 'Сортировка',
@@ -641,6 +643,7 @@ const tj: Tree = {
     days: 'рӯз',
     kg: 'кг',
     wholesale: 'Яклухт',
+    illustration: 'Намунаи категория',
   },
   tabs: {
     home: 'Асосӣ',
@@ -650,7 +653,7 @@ const tj: Tree = {
     profile: 'Профил',
   },
   home: {
-    greeting: 'Хуш омадед ба StroyBazaar',
+    greeting: 'Масолеҳи сохтмонӣ чакана ва яклухт',
     subtitle: 'Материалҳоро аз таъминкунандагони тасдиқшуда дар Тоҷикистон муқоиса кунед ва ба макони сохтмон расонанд.',
     shopByCategory: 'Категорияҳо',
     featuredProducts: 'Материалҳои машҳур',

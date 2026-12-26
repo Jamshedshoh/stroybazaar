@@ -40,10 +40,12 @@ function MainTabs() {
       sceneContainerStyle={{ paddingTop: insets.top, backgroundColor: colors.background }}
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primaryDark,
+        tabBarActiveTintColor: colors.ink,
+        tabBarActiveBackgroundColor: colors.primaryLight,
+        tabBarHideOnKeyboard: true,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { borderTopColor: colors.line, height: 62, paddingBottom: 6 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: { borderTopColor: colors.line, paddingTop: 5, minHeight: 60, paddingBottom: 6 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
         tabBarIcon: ({ color, size, focused }) => {
           const icons = tabIcons[route.name];
           return (
@@ -72,7 +74,7 @@ export default function AppNavigator() {
         headerBackTitleVisible: false,
         headerTintColor: colors.ink,
         headerStyle: { backgroundColor: colors.surface },
-        headerShadowVisible: true,
+        headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
       }}
     >

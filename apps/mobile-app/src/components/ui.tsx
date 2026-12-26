@@ -113,15 +113,19 @@ export function Stepper({
   value,
   onChange,
   min = 1,
+  max = Infinity,
 }: {
   value: number;
   onChange: (value: number) => void;
   min?: number;
+  max?: number;
 }) {
   return (
     <View style={styles.stepper}>
       <Pressable
         style={styles.stepperButton}
+        disabled={value <= min}
+        accessibilityRole="button" accessibilityLabel="−"
         onPress={() => onChange(Math.max(min, value - 1))}
         hitSlop={6}
       >
@@ -130,7 +134,9 @@ export function Stepper({
       <Text style={styles.stepperValue}>{value}</Text>
       <Pressable
         style={styles.stepperButton}
-        onPress={() => onChange(value + 1)}
+        disabled={value >= max}
+        accessibilityRole="button" accessibilityLabel="+"
+        onPress={() => onChange(Math.min(max, value + 1))}
         hitSlop={6}
       >
         <Ionicons name="add" size={16} color={colors.ink} />
@@ -233,7 +239,7 @@ export function Button({
 }) {
   const bg =
     variant === 'primary' ? colors.primary : variant === 'success' ? colors.success : colors.surface;
-  const fg = variant === 'outline' ? colors.primaryDark : colors.white;
+  const fg = variant === 'outline' ? colors.primaryDark : variant === 'primary' ? colors.ink : colors.white;
   return (
     <Pressable
       onPress={onPress}
@@ -263,7 +269,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     marginTop: spacing.sm,
   },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: colors.ink },
+  sectionTitle: { flexShrink: 1, letterSpacing: -0.45, fontSize: 19, fontWeight: '700', color: colors.ink },
   sectionAction: { color: colors.primaryDark, fontWeight: '600', fontSize: 13 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   badgeText: { fontSize: 11, fontWeight: '700' },
@@ -280,7 +286,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     overflow: 'hidden',
   },
-  stepperButton: { padding: 8, backgroundColor: colors.surface },
+  stepperButton: { padding: 13, backgroundColor: colors.surface },
   stepperValue: { minWidth: 34, textAlign: 'center', fontWeight: '700', color: colors.ink },
   empty: { alignItems: 'center', paddingVertical: 56, paddingHorizontal: 24 },
   emptyIcon: {
@@ -303,7 +309,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: spacing.lg,
   },
-  primaryButtonText: { color: colors.white, fontWeight: '700', fontSize: 15 },
+  primaryButtonText: { color: colors.ink, fontWeight: '700', fontSize: 15 },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -313,9 +319,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: radius.md,
   },
-  buttonSmall: { paddingVertical: 8, paddingHorizontal: 12 },
-  buttonText: { fontWeight: '700', fontSize: 14 },
+  buttonSmall: { minHeight: 44, paddingVertical: 9, paddingHorizontal: 10 },
+  buttonText: { flexShrink: 1, textAlign: 'center', fontWeight: '700', fontSize: 14 },
   chip: {
+    minHeight: 40, justifyContent: 'center',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: radius.pill,
@@ -326,8 +333,9 @@ const styles = StyleSheet.create({
   },
   chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 13, color: colors.muted, fontWeight: '600' },
-  chipTextSelected: { color: colors.white },
+  chipTextSelected: { color: colors.ink },
   card: {
+    borderWidth: 1, borderColor: colors.line,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     padding: spacing.md,

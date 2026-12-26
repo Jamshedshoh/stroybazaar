@@ -144,7 +144,7 @@ function CatalogLevel({
         </View>
         {canFilter ? (
           <Pressable style={[styles.squareButton, chosen > 0 && styles.squareButtonOn]} onPress={() => setSheet(true)} accessibilityRole="button" accessibilityLabel={t('catalog.filters')}>
-            <Ionicons name="options-outline" size={18} color={chosen > 0 ? colors.white : colors.primaryDark} />
+            <Ionicons name="options-outline" size={18} color={chosen > 0 ? colors.ink : colors.primaryDark} />
             {chosen > 0 ? <Text style={styles.filterCount}>{chosen}</Text> : null}
           </Pressable>
         ) : null}
@@ -193,7 +193,7 @@ function CatalogLevel({
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={styles.chipsContent}>
           {children.map((child) => (
             <CategoryCard
-              key={child.id}
+              key={child.id} id={child.id}
               label={localize(child.name)}
               icon={child.icon}
               count={child.count}
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
   },
-  headerTitle: { fontSize: 20, fontWeight: '800', color: colors.ink },
+  headerTitle: { fontSize: 24, letterSpacing: -0.6, fontWeight: '800', color: colors.ink },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   cartButton: { position: 'relative', padding: 4 },
   cartBadge: {
@@ -304,10 +304,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   squareButtonOn: { backgroundColor: colors.primary, borderColor: colors.primary, paddingHorizontal: 8 },
-  filterCount: { color: colors.white, fontSize: 12, fontWeight: '800' },
+  filterCount: { color: colors.ink, fontSize: 12, fontWeight: '800' },
   path: { flexGrow: 0, flexShrink: 0 },
   pathContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, alignItems: 'center', gap: 4 },
-  pathChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
+  pathChip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   pathChipCurrent: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
   pathText: { fontSize: 12, color: colors.ink },
   pathTextCurrent: { fontWeight: '700', color: colors.primaryDark },
