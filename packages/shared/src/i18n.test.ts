@@ -7,4 +7,11 @@ describe("createTranslator", () => {
     expect(day("2026-02-01")).toBe("Feb 1, 2026");
     expect(day("2026-12-31")).toBe("Dec 31, 2026");
   });
+
+  it("names a calendar's month, capitalised, and its weekdays from Monday", () => {
+    const en = createTranslator({}, "en");
+    expect(en.month("2027-01")).toBe("January 2027");
+    expect(en.weekdays()).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+    expect(createTranslator({}, "ru").month("2027-01")).toMatch(/^Январь 2027/);
+  });
 });

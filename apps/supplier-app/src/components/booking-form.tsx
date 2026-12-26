@@ -1,7 +1,7 @@
 "use client";
 
 import type { SupplierApi } from "@stroybazaar/api-client";
-import { addDays, CITY_NAMES } from "@stroybazaar/shared";
+import { addDays, calendarMonths, CITY_NAMES } from "@stroybazaar/shared";
 import { cx, Field, inputClass, SubmitButton } from "@stroybazaar/ui";
 import { useEffect, useMemo, useState } from "react";
 import { createBooking, spotAvailability, spotChoices } from "@/lib/actions";
@@ -26,7 +26,7 @@ function tone(d: SupplierApi["SpotDay"] | undefined): keyof typeof DAY_TONES {
  * from a start date with a 90-day calendar of the fullest ticked city, and a summary. Free during launch.
  */
 export function BookingForm({ spot, supplierId, cities, today }: { spot: SupplierApi["SupplierSpot"]; supplierId: string; cities: SupplierApi["City"][]; today: string }) {
-  const { t, text, money, day } = useI18n();
+  const { t, text, money, day, month, weekdays } = useI18n();
   const tomorrow = addDays(today, 1);
   const [ticked, setTicked] = useState<SupplierApi["City"][]>(cities);
   const [unit, setUnit] = useState<Unit>("week");
@@ -69,7 +69,7 @@ export function BookingForm({ spot, supplierId, cities, today }: { spot: Supplie
 
   const byDay = useMemo(() => new Map(days.map((d) => [d.day, d])), [days]);
   const options = choices ? [...choices.campaigns.map((c) => ({ value: `campaign:${c.id}`, label: text(c.title) })), ...choices.products.map((p) => ({ value: `product:${p.id}`, label: text(p.name) }))] : [];
-  const calendar = Array.from({ length: CALENDAR_DAYS }, (_, i) => addDays(tomorrow, i));
+  const months = useMemo(() => calendarMonths(tomorrow, CALENDAR_DAYS), [tomorrow]);
 
   return (
     <ActionForm action={createBooking} className="space-y-6">
@@ -147,21 +147,36 @@ export function BookingForm({ spot, supplierId, cities, today }: { spot: Supplie
             </span>
           ))}
         </div>
-        <div className="grid max-w-xl grid-cols-10 gap-1">
-          {calendar.map((d) => {
-            const inRange = d >= startsOn && d <= endsOn;
-            return (
-              <button
-                key={d}
-                type="button"
-                title={day(d)}
-                onClick={() => setStartsOn(d)}
-                className={cx("rounded px-1 py-1 text-center text-xs tabular-nums", DAY_TONES[tone(byDay.get(d))], inRange && "ring-2 ring-stone-900")}
-              >
-                {d.endsWith("-01") || d === tomorrow ? `${Number(d.slice(8))}.${d.slice(5, 7)}` : Number(d.slice(8))}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap gap-6">
+          {months.map((m) => (
+            <div key={m.month} className="w-60">
+              <p className="mb-2 text-sm font-medium">{month(m.month)}</p>
+              <div className="grid grid-cols-7 gap-1">
+                {weekdays().map((w, i) => (
+                  <span key={`weekday-${i}`} className="text-center text-[11px] text-stone-500">
+                    {w}
+                  </span>
+                ))}
+                {Array.from({ length: m.lead }, (_, i) => (
+                  <span key={`lead-${i}`} />
+                ))}
+                {m.days.map((d) => {
+                  const inRange = d >= startsOn && d <= endsOn;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      title={day(d)}
+                      onClick={() => setStartsOn(d)}
+                      className={cx("rounded px-1 py-1 text-center text-xs tabular-nums", DAY_TONES[tone(byDay.get(d))], inRange && "ring-2 ring-stone-900")}
+                    >
+                      {Number(d.slice(8))}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </fieldset>
 

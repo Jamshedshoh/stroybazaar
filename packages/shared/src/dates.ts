@@ -15,6 +15,22 @@ export function addDays(day: string, n: number): string {
   return toDay(fromDay(day) + n * DAY_MS);
 }
 
+/**
+ * `count` days from `from`, one block per month, for a calendar laid out in weeks from Monday: `lead` is how
+ * many blank cells come before the block's first day so that it sits under its weekday.
+ */
+export function calendarMonths(from: string, count: number): { month: string; lead: number; days: string[] }[] {
+  const months: { month: string; lead: number; days: string[] }[] = [];
+  for (let i = 0; i < count; i++) {
+    const day = addDays(from, i);
+    const month = day.slice(0, 7);
+    const last = months.at(-1);
+    if (last?.month === month) last.days.push(day);
+    else months.push({ month, lead: (new Date(fromDay(day)).getUTCDay() + 6) % 7, days: [day] });
+  }
+  return months;
+}
+
 /** How many days from `from` to `to`, both counted: the same day is 1. */
 export function daysInclusive(from: string, to: string): number {
   return Math.round((fromDay(to) - fromDay(from)) / DAY_MS) + 1;
