@@ -252,7 +252,6 @@ export const PromotionSettings = z
       }),
     ),
     maxDiscountPercent: z.number().int().openapi({ example: 50, description: "No campaign may cut a price by more than this." }),
-    campaignsNeedApproval: z.boolean().openapi({ description: "A new campaign waits for an admin before it can go live." }),
     updatedAt: DateTime.nullable(),
     updatedBy: UpdatedBy,
   })
@@ -265,14 +264,13 @@ export const UpdatePromotionSettings = z
       .refine((flags) => new Set(flags.map((f) => f.key)).size === flags.length, "Each key only once.")
       .openapi({ description: "The keys to change; keys left out keep their setting." }),
     maxDiscountPercent: z.number().int().min(1).max(90),
-    campaignsNeedApproval: z.boolean(),
   })
   .openapi("UpdatePromotionSettings");
 
 const Day = z.string().openapi({ format: "date", example: "2026-12-26", description: "A day in Tajikistan time." });
 export const CampaignState = z.enum(CAMPAIGN_STATES).openapi("CampaignState", {
   description:
-    "`pending`: waiting for review (also past its last day, until someone decides); `scheduled`; `running`; `paused`: its feature is switched off for the supplier; `ended`; `rejected`; `cancelled`.",
+    "`scheduled`; `running`; `paused`: its feature is switched off for the supplier; `ended`; `cancelled`.",
 });
 
 export const AdminCampaign = z
@@ -285,7 +283,6 @@ export const AdminCampaign = z
     startsOn: Day,
     endsOn: Day.openapi({ description: "The last day, included." }),
     state: CampaignState,
-    reviewNote: z.string().nullable(),
     createdAt: DateTime,
     products: z.array(
       z.object({ productId: z.string(), name: LocalizedText, price: Money, salePrice: Money.nullable() }),
@@ -298,9 +295,6 @@ export const CampaignQuery = z.object({
   supplierId: z.string().optional(),
 });
 export const CampaignParams = z.object({ campaignId: z.string().min(1) });
-export const RejectCampaignRequest = z
-  .object({ note: z.string().trim().min(1).max(500).openapi({ description: "Shown to the supplier." }) })
-  .openapi("RejectCampaignRequest");
 
 // --- Sponsored spots -----------------------------------------------------------------------------
 

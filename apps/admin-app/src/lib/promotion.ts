@@ -1,7 +1,7 @@
 import type { Admin } from "@stroybazaar/api-client";
 
 export const FEATURE_KEYS: Admin["FeatureKey"][] = ["campaigns", "deal.percent", "deal.fixedPrice", "spots"];
-export const CAMPAIGN_STATES: Admin["CampaignState"][] = ["pending", "scheduled", "running", "paused", "ended", "rejected", "cancelled"];
+export const CAMPAIGN_STATES: Admin["CampaignState"][] = ["scheduled", "running", "paused", "ended", "cancelled"];
 
 type Flag = Admin["PromotionSettings"]["flags"][number];
 

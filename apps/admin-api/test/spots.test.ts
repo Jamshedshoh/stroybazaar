@@ -47,7 +47,7 @@ describe("spot setup", () => {
   });
 
   it("accepts the spots switch", async () => {
-    const body = { flags: [{ key: "spots", mode: "all", supplierIds: [] }], maxDiscountPercent: 50, campaignsNeedApproval: true };
+    const body = { flags: [{ key: "spots", mode: "all", supplierIds: [] }], maxDiscountPercent: 50 };
     await http().put("/v1/settings/promotion").set(admin).send(body).expect(200);
     const flags = (await http().get("/v1/settings/promotion").set(admin).expect(200)).body.flags as { key: string; mode: string }[];
     expect(flags.find((f) => f.key === "spots")?.mode).toBe("all");

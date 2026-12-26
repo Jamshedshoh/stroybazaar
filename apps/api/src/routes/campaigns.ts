@@ -35,7 +35,7 @@ export function registerCampaignRoutes(api: ApiRouter) {
       const campaign = await prisma.campaign.findFirst({
         where: {
           id: params.campaignId,
-          status: "approved",
+          status: "active",
           startsOn: { lte: today },
           endsOn: { gte: today },
           supplier: { status: { not: "suspended" } },

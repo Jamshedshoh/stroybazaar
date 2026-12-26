@@ -49,7 +49,7 @@ export async function showingBookings(placement: SpotPlacement, city: City, toda
         const c = b.campaign;
         return (
           !!c &&
-          c.status === "approved" &&
+          c.status === "active" &&
           c.startsOn <= day &&
           c.endsOn >= day &&
           hasFeature(flags, b.supplier, dealKey(c.kind)) &&

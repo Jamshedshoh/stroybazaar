@@ -25,7 +25,7 @@ async function dealsRow(city: City, today: string) {
   for (const b of booked) if (b.productId && !row.some((r) => r.productId === b.productId)) row.push({ bookingId: b.id, productId: b.productId });
   const day = dateOf(today);
   const running = await prisma.campaignProduct.findMany({
-    where: { campaign: { status: "approved", startsOn: { lte: day }, endsOn: { gte: day } }, product: listedProductWhere(city) },
+    where: { campaign: { status: "active", startsOn: { lte: day }, endsOn: { gte: day } }, product: listedProductWhere(city) },
     select: { productId: true },
     orderBy: [{ campaign: { endsOn: "asc" } }, { campaign: { createdAt: "asc" } }],
     take: 100,

@@ -7,17 +7,15 @@ import { hasFeature, loadFeatureFlags, type FeatureKey } from "./features";
 
 export { addDays, daysInclusive, tajikToday } from "@stroybazaar/shared";
 
-export const CAMPAIGN_STATES = ["pending", "scheduled", "running", "paused", "ended", "rejected", "cancelled"] as const;
+export const CAMPAIGN_STATES = ["scheduled", "running", "paused", "ended", "cancelled"] as const;
 export type CampaignState = (typeof CAMPAIGN_STATES)[number];
 
 /** The stored statuses a state can come from (for narrowing a query before computing states). */
 export const STATUSES_FOR_STATE: Record<CampaignState, CampaignStatus[]> = {
-  pending: ["pending"],
-  scheduled: ["approved"],
-  running: ["approved"],
-  paused: ["approved"],
-  ended: ["approved", "ended"],
-  rejected: ["rejected"],
+  scheduled: ["active"],
+  running: ["active"],
+  paused: ["active"],
+  ended: ["active", "ended"],
   cancelled: ["cancelled"],
 };
 
@@ -31,36 +29,33 @@ export function dealKey(kind: CampaignKind): FeatureKey {
   return kind === "percent" ? "deal.percent" : "deal.fixedPrice";
 }
 
-/**
- * What a campaign shows as today. `live`: the supplier has `campaigns` and the kind's feature now.
- * A pending campaign stays pending until an admin decides, even past its last day.
- */
+/** What a campaign shows as today. `live`: the supplier has `campaigns` and the kind's feature now. */
 export function campaignState(
   c: { status: CampaignStatus; startsOn: Date; endsOn: Date; kind: CampaignKind },
   today: string,
   live: boolean,
 ): CampaignState {
-  if (c.status !== "approved") return c.status;
+  if (c.status !== "active") return c.status;
   if (dayOf(c.endsOn) < today) return "ended";
   if (!live) return "paused";
   return dayOf(c.startsOn) > today ? "scheduled" : "running";
 }
 
-/** Campaigns that fix a product's price: pending or approved, not over yet. */
+/** Campaigns that fix a product's price: active and not over yet. */
 export async function lockingCampaignIds(productId: string, today: string, db: Prisma.TransactionClient = prisma): Promise<string[]> {
   const rows = await db.campaignProduct.findMany({
-    where: { productId, campaign: { status: { in: ["pending", "approved"] }, endsOn: { gte: dateOf(today) } } },
+    where: { productId, campaign: { status: "active", endsOn: { gte: dateOf(today) } } },
     select: { campaignId: true },
   });
   return rows.map((row) => row.campaignId);
 }
 
 /**
- * Whether the supplier has campaigns waiting for review or not yet over. They lock their products'
+ * Whether the supplier has campaigns not over yet. They lock their products'
  * prices whatever the feature switches say, so the supplier must be able to reach them to end them.
  */
 export async function hasOpenCampaigns(supplierId: string, today: string, db: Prisma.TransactionClient = prisma): Promise<boolean> {
-  const open = await db.campaign.count({ where: { supplierId, status: { in: ["pending", "approved"] }, endsOn: { gte: dateOf(today) } } });
+  const open = await db.campaign.count({ where: { supplierId, status: "active", endsOn: { gte: dateOf(today) } } });
   return open > 0;
 }
 
@@ -88,7 +83,7 @@ export function changesPrices(
   return change.wholesaleTiers !== undefined && tierKey(change.wholesaleTiers) !== tierKey(product.wholesaleTiers);
 }
 
-/** 409 IN_CAMPAIGN when the edit changes prices a pending or approved campaign still counts on. */
+/** 409 IN_CAMPAIGN when the edit changes prices an active campaign still counts on. */
 export async function assertPricesUnlocked(
   product: { id: string; price: Prisma.Decimal; wholesaleTiers: Tier[] },
   change: { price?: number; wholesaleTiers?: Tier[] },
@@ -113,7 +108,7 @@ export type ActiveDeal = {
 };
 
 /**
- * The deals that apply on `today`, by product: approved campaigns from their first to their last
+ * The deals that apply on `today`, by product: active campaigns from their first to their last
  * day, of suppliers that aren't suspended and have the kind's feature (and `campaigns`) now.
  */
 export async function activeDeals(productIds: string[], today: string, db: Prisma.TransactionClient = prisma): Promise<Map<string, ActiveDeal>> {
@@ -123,7 +118,7 @@ export async function activeDeals(productIds: string[], today: string, db: Prism
   const rows = await db.campaignProduct.findMany({
     where: {
       productId: { in: [...new Set(productIds)] },
-      campaign: { status: "approved", startsOn: { lte: day }, endsOn: { gte: day }, supplier: { status: { not: "suspended" } } },
+      campaign: { status: "active", startsOn: { lte: day }, endsOn: { gte: day }, supplier: { status: { not: "suspended" } } },
     },
     include: { campaign: { include: { supplier: { select: { id: true, status: true } } } } },
     orderBy: { campaign: { createdAt: "asc" } },
@@ -163,7 +158,6 @@ export function campaignPayload(c: CampaignWithProducts, today: string, live: bo
     startsOn: dayOf(c.startsOn),
     endsOn: dayOf(c.endsOn),
     state: campaignState(c, today, live),
-    reviewNote: c.reviewNote,
     createdAt: c.createdAt.toISOString(),
     products: c.products
       .map((p) => ({

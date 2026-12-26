@@ -71,7 +71,7 @@ export const Me = z
         }),
         hasOpenCampaigns: z.boolean().openapi({
           description:
-            "Whether the supplier has campaigns waiting for review or not yet over. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them.",
+            "Whether the supplier has campaigns not over yet. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them.",
         }),
         hasOpenBookings: z.boolean().openapi({
           description: "Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them.",
@@ -466,7 +466,7 @@ export const CampaignKind = z.enum(["percent", "fixedPrice"]).openapi("CampaignK
 });
 export const CampaignState = z.enum(CAMPAIGN_STATES).openapi("CampaignState", {
   description:
-    "`pending`: waiting for the StroyBazaar team; `scheduled`: approved, starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`, `rejected` (see `reviewNote`), `cancelled`.",
+    "`scheduled`: starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`; `cancelled`.",
 });
 
 export const Campaign = z
@@ -478,7 +478,6 @@ export const Campaign = z
     startsOn: Day,
     endsOn: Day.openapi({ description: "The last day, included." }),
     state: CampaignState,
-    reviewNote: z.string().nullable().openapi({ description: "Why the team rejected it." }),
     createdAt: DateTime,
     products: z.array(
       z.object({
@@ -619,7 +618,7 @@ export const CreateBookingRequest = z
     unit: BookingUnit,
     count: z.number().int().min(1).max(MAX_BOOKING_DAYS).openapi({ description: `How many units; at most ${MAX_BOOKING_DAYS} days in all (422 \`TOO_LONG\`).` }),
     startsOn: Day.openapi({ description: "From tomorrow up to 90 days ahead (422 `BAD_START`)." }),
-    campaignId: z.string().min(1).optional().openapi({ description: "For the carousel and banners: an approved campaign of yours whose dates cover the booking (422 `BAD_CHOICE`)." }),
+    campaignId: z.string().min(1).optional().openapi({ description: "For the carousel and banners: a campaign of yours whose dates cover the booking (422 `BAD_CHOICE`)." }),
     productId: z.string().min(1).optional().openapi({ description: "For the deals row (a product in such a campaign) and first places (a listed product in the category)." }),
   })
   .openapi("CreateBookingRequest");

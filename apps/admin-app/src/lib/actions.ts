@@ -243,25 +243,9 @@ export async function savePromotionSettings(_prev: ActionState, form: FormData):
   const body = {
     flags,
     maxDiscountPercent: Number(text(form, "maxDiscountPercent")),
-    campaignsNeedApproval: form.get("campaignsNeedApproval") === "on",
   };
   return mutate(["/admin/settings", "/admin/suppliers", "/admin/campaigns"], async () =>
     unwrap((await admin()).PUT("/settings/promotion", { body })),
-  );
-}
-
-export async function approveCampaign(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const campaignId = text(form, "campaignId");
-  return mutate(["/admin/campaigns"], async () =>
-    unwrap((await admin()).POST("/campaigns/{campaignId}/approve", { params: { path: { campaignId } } })),
-  );
-}
-
-export async function rejectCampaign(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const campaignId = text(form, "campaignId");
-  const note = text(form, "note");
-  return mutate(["/admin/campaigns"], async () =>
-    unwrap((await admin()).POST("/campaigns/{campaignId}/reject", { params: { path: { campaignId } }, body: { note } })),
   );
 }
 

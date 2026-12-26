@@ -33,12 +33,12 @@ import { SupplierHeader, supplierOf } from "../supplier";
 type LocalizedText = { en: string; ru: string; tj: string };
 
 /**
- * What a booking of `spot` from `startsOn` to `endsOn` may show for the supplier: an approved campaign of
+ * What a booking of `spot` from `startsOn` to `endsOn` may show for the supplier: a campaign of
  * theirs whose dates cover the booking (banners: with a product in the category), or a listed product of
  * theirs (deals row: in such a campaign; first places: in the category). `only` narrows it to one choice.
  */
 async function choicesFor(spot: Spot, supplierId: string, startsOn: string, endsOn: string, only: { campaignId?: string; productId?: string } = {}) {
-  const covering: Prisma.CampaignWhereInput = { supplierId, status: "approved", startsOn: { lte: dateOf(startsOn) }, endsOn: { gte: dateOf(endsOn) } };
+  const covering: Prisma.CampaignWhereInput = { supplierId, status: "active", startsOn: { lte: dateOf(startsOn) }, endsOn: { gte: dateOf(endsOn) } };
   const inCategory: Prisma.ProductWhereInput = spot.categoryId ? { subgroup: { ancestorIds: { has: spot.categoryId } } } : {};
   if (SHOWS_CAMPAIGN[spot.placement]) {
     const campaigns = await prisma.campaign.findMany({
@@ -246,9 +246,9 @@ export function registerSpotRoutes(api: ApiRouter) {
         throw unprocessable(
           "BAD_CHOICE",
           wantsCampaign
-            ? "Pick an approved campaign of yours whose dates cover the booking (for a category banner, with a product in that category)."
+            ? "Pick a campaign of yours whose dates cover the booking (for a category banner, with a product in that category)."
             : spot.placement === "homeDeals"
-              ? "Pick a product of yours in an approved campaign whose dates cover the booking."
+              ? "Pick a product of yours in a campaign whose dates cover the booking."
               : "Pick a listed product of yours in this category.",
         );
       }

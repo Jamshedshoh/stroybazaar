@@ -94,7 +94,7 @@ export function registerCampaignRoutes(api: ApiRouter) {
     tags: ["Campaigns"],
     summary: "Start a campaign",
     description:
-      "Submits it at once: it waits for the StroyBazaar team when they review campaigns (`pending`), else it is approved. While a product is in a pending or approved campaign that isn't over, its retail price and wholesale tiers can't change, and it can't join another campaign on the same days (409 `PRODUCT_IN_CAMPAIGN`).",
+      "Goes live at once: its prices apply on its days while the supplier has the features. While a product is in a campaign that isn't over, its retail price and wholesale tiers can't change, and it can't join another campaign on the same days (409 `PRODUCT_IN_CAMPAIGN`).",
     access: "authenticated",
     headers: SupplierHeader,
     body: S.CreateCampaignRequest,
@@ -103,7 +103,7 @@ export function registerCampaignRoutes(api: ApiRouter) {
     handler: async ({ user, headers, body }) => {
       const supplier = await supplierOf(user, headers);
       await assertFeature(supplier, dealKey(body.kind));
-      const { maxDiscountPercent, campaignsNeedApproval } = await loadPromotionSettings();
+      const { maxDiscountPercent } = await loadPromotionSettings();
 
       if (body.kind === "percent") {
         if (body.percent === undefined || body.percent < 1 || body.percent > maxDiscountPercent) {
@@ -156,7 +156,7 @@ export function registerCampaignRoutes(api: ApiRouter) {
         const taken = await tx.campaignProduct.findMany({
           where: {
             productId: { in: ids },
-            campaign: { status: { in: ["pending", "approved"] }, startsOn: { lte: dateOf(body.endsOn) }, endsOn: { gte: dateOf(body.startsOn) } },
+            campaign: { status: "active", startsOn: { lte: dateOf(body.endsOn) }, endsOn: { gte: dateOf(body.startsOn) } },
           },
           select: { productId: true },
         });
@@ -172,7 +172,7 @@ export function registerCampaignRoutes(api: ApiRouter) {
             percent: body.kind === "percent" ? body.percent : null,
             startsOn: dateOf(body.startsOn),
             endsOn: dateOf(body.endsOn),
-            status: campaignsNeedApproval ? "pending" : "approved",
+            status: "active",
             products: {
               create: body.products.map((p) => ({ productId: p.productId, salePrice: body.kind === "fixedPrice" ? p.salePrice : null })),
             },
@@ -190,7 +190,7 @@ export function registerCampaignRoutes(api: ApiRouter) {
     path: "/campaigns/{campaignId}/cancel",
     tags: ["Campaigns"],
     summary: "Cancel a campaign that hasn't started",
-    description: "For `pending` and `scheduled` campaigns (409 `WRONG_STATE` otherwise). Frees its products at once.",
+    description: "For `scheduled` campaigns (409 `WRONG_STATE` otherwise). Frees its products at once.",
     access: "authenticated",
     headers: SupplierHeader,
     params: CampaignParams,
@@ -199,7 +199,7 @@ export function registerCampaignRoutes(api: ApiRouter) {
     handler: async ({ user, headers, params }) => {
       const { supplier, campaign } = await ownCampaign(user, headers, params.campaignId);
       const before = await describeOne(supplier, campaign);
-      if (before.state !== "pending" && before.state !== "scheduled") {
+      if (before.state !== "scheduled") {
         throw conflict("WRONG_STATE", "Only a campaign that hasn't started can be cancelled; end a running one instead.", { state: before.state });
       }
       const saved = await moveCampaign(campaign, { status: "cancelled" });

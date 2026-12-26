@@ -21,7 +21,7 @@ const bookingOf = (
   });
 const campaignOn = (supplierId: string, productIds: string[], endsOn: string) =>
   prisma.campaign.create({
-    data: { supplierId, title: t("Winter sale"), kind: "percent", percent: 10, startsOn: dateOf(today), endsOn: dateOf(endsOn), status: "approved", products: { create: productIds.map((productId) => ({ productId })) } },
+    data: { supplierId, title: t("Winter sale"), kind: "percent", percent: 10, startsOn: dateOf(today), endsOn: dateOf(endsOn), status: "active", products: { create: productIds.map((productId) => ({ productId })) } },
   });
 const flagsOn = (spots: { mode: "all" | "chosen" | "off"; supplierIds: string[] } = { mode: "all", supplierIds: [] }, percent: "all" | "off" = "all") =>
   saveFeatureFlags(
@@ -75,7 +75,7 @@ describe("sponsored spots for buyers", () => {
     await hiddenWhile(() => flagsOn(undefined, "off"), () => flagsOn());
     await hiddenWhile(
       () => prisma.campaign.update({ where: { id: campaign.id }, data: { status: "ended" } }),
-      () => prisma.campaign.update({ where: { id: campaign.id }, data: { status: "approved" } }),
+      () => prisma.campaign.update({ where: { id: campaign.id }, data: { status: "active" } }),
     );
     await hiddenWhile(
       () => prisma.spot.update({ where: { id: carousel.id }, data: { active: false } }),

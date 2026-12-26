@@ -187,13 +187,11 @@ model FeatureFlagSupplier {
 
 /// Limits for supplier campaigns (one row; none means the defaults).
 model PromotionSettings {
-  id                    Int      @id @default(1)
+  id                 Int      @id @default(1)
   /// No campaign may cut a price by more than this percent.
-  maxDiscountPercent    Int      @default(50)
-  /// A new campaign waits for an admin before it can go live.
-  campaignsNeedApproval Boolean  @default(true)
-  updatedAt             DateTime @updatedAt
-  updatedById           String?
+  maxDiscountPercent Int      @default(50)
+  updatedAt          DateTime @updatedAt
+  updatedById        String?
 }
 
 model OtpCode {
@@ -578,10 +576,9 @@ enum CampaignKind {
 }
 
 /// Stored status; what buyers and suppliers see (scheduled, running, paused, ended) also depends on the dates and the switches.
+/// `active` from the moment the supplier creates it; its days and the feature switches decide whether it runs.
 enum CampaignStatus {
-  pending
-  approved
-  rejected
+  active
   cancelled
   ended
 }
@@ -599,10 +596,6 @@ model Campaign {
   startsOn     DateTime          @db.Date
   endsOn       DateTime          @db.Date
   status       CampaignStatus
-  /// Why an admin rejected it, shown to the supplier.
-  reviewNote   String?
-  reviewedById String?
-  reviewedAt   DateTime?
   /// When the supplier ended it early.
   endedAt      DateTime?
   createdAt    DateTime          @default(now())

@@ -59,7 +59,7 @@ beforeEach(async () => {
   theirCement = await product(other.id, "Their cement", 80);
   const approved = (supplierId: string, productId: string) =>
     prisma.campaign.create({
-      data: { supplierId, title: t("Winter sale"), kind: "percent", percent: 10, startsOn: dateOf(tomorrow), endsOn: dateOf(addDays(today, 40)), status: "approved", products: { create: [{ productId }] } },
+      data: { supplierId, title: t("Winter sale"), kind: "percent", percent: 10, startsOn: dateOf(tomorrow), endsOn: dateOf(addDays(today, 40)), status: "active", products: { create: [{ productId }] } },
     });
   campaign = await approved(mine.id, cement.id);
   theirCampaign = await approved(other.id, theirCement.id);
@@ -114,13 +114,13 @@ describe("booking spots", () => {
   it("only shows what the placement allows", async () => {
     const day = { cities: ["dushanbe"], unit: "day", count: 1, startsOn: tomorrow };
     const code = async (body: object) => (await book({ ...day, ...body }).expect(422)).body.code;
-    const pending = await prisma.campaign.create({
-      data: { supplierId: mineId, title: t("Spring"), kind: "percent", percent: 5, startsOn: dateOf(tomorrow), endsOn: dateOf(addDays(today, 40)), status: "pending", products: { create: [{ productId: blocks.id }] } },
+    const cancelled = await prisma.campaign.create({
+      data: { supplierId: mineId, title: t("Spring"), kind: "percent", percent: 5, startsOn: dateOf(tomorrow), endsOn: dateOf(addDays(today, 40)), status: "cancelled", products: { create: [{ productId: blocks.id }] } },
     });
 
     expect(await code({ spotId: carousel.id, productId: cement.id })).toBe("BAD_CHOICE");
     expect(await code({ spotId: carousel.id, campaignId: campaign.id, unit: "month", count: 2 })).toBe("BAD_CHOICE"); // ends after the campaign
-    expect(await code({ spotId: carousel.id, campaignId: pending.id })).toBe("BAD_CHOICE");
+    expect(await code({ spotId: carousel.id, campaignId: cancelled.id })).toBe("BAD_CHOICE");
     expect(await code({ spotId: carousel.id, campaignId: theirCampaign.id })).toBe("BAD_CHOICE");
     expect(await code({ spotId: bannerFloors.id, campaignId: campaign.id })).toBe("BAD_CHOICE"); // no product in that category
     expect(await code({ spotId: deals.id, productId: blocks.id })).toBe("BAD_CHOICE"); // not in a campaign

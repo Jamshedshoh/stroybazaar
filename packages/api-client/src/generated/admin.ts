@@ -1914,7 +1914,9 @@ export interface paths {
         };
         /**
          * Supplier campaigns, newest first
-         * @description **Roles:** admin
+         * @description Campaigns go live without review; the switches and the discount limit in the promotion settings are what govern them.
+         *
+         *     **Roles:** admin
          */
         get: {
             parameters: {
@@ -1946,107 +1948,6 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/campaigns/{campaignId}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve a pending campaign
-         * @description Its prices apply from its first day while the supplier has the feature. Refused once its last day has passed (409 `TOO_LATE`).
-         *
-         *     **Roles:** admin
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    campaignId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Approved. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminCampaign"];
-                    };
-                };
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["ServerError"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/campaigns/{campaignId}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject a pending campaign with a note to the supplier
-         * @description **Roles:** admin
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    campaignId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RejectCampaignRequest"];
-                };
-            };
-            responses: {
-                /** @description Rejected. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AdminCampaign"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["ServerError"];
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -3029,7 +2930,6 @@ export interface components {
              */
             endsOn: string;
             state: components["schemas"]["CampaignState"];
-            reviewNote: string | null;
             /** Format: date-time */
             createdAt: string;
             products: {
@@ -3048,14 +2948,10 @@ export interface components {
             }[];
         };
         /**
-         * @description `pending`: waiting for review (also past its last day, until someone decides); `scheduled`; `running`; `paused`: its feature is switched off for the supplier; `ended`; `rejected`; `cancelled`.
+         * @description `scheduled`; `running`; `paused`: its feature is switched off for the supplier; `ended`; `cancelled`.
          * @enum {string}
          */
-        CampaignState: "pending" | "scheduled" | "running" | "paused" | "ended" | "rejected" | "cancelled";
-        RejectCampaignRequest: {
-            /** @description Shown to the supplier. */
-            note: string;
-        };
+        CampaignState: "scheduled" | "running" | "paused" | "ended" | "cancelled";
         PromotionSettings: {
             flags: {
                 key: components["schemas"]["FeatureKey"];
@@ -3074,8 +2970,6 @@ export interface components {
              * @example 50
              */
             maxDiscountPercent: number;
-            /** @description A new campaign waits for an admin before it can go live. */
-            campaignsNeedApproval: boolean;
             /** Format: date-time */
             updatedAt: string | null;
             updatedBy: {
@@ -3102,7 +2996,6 @@ export interface components {
                 supplierIds: string[];
             }[];
             maxDiscountPercent: number;
-            campaignsNeedApproval: boolean;
         };
         Spot: {
             id: string;

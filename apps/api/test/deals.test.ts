@@ -20,14 +20,14 @@ beforeEach(async () => {
 });
 
 /** A 15% campaign on supplier A's cement. */
-function campaign(overrides: { status: "pending" | "approved"; startsOn?: string; endsOn?: string }) {
+function campaign(overrides: { status?: "active" | "cancelled"; startsOn?: string; endsOn?: string } = {}) {
   return prisma.campaign.create({
     data: {
       supplierId: world.supplierA.id,
       title: { en: "Winter sale", ru: "Зимняя распродажа", tj: "Фурӯши зимистона" },
       kind: "percent",
       percent: 15,
-      status: overrides.status,
+      status: overrides.status ?? "active",
       startsOn: new Date(`${overrides.startsOn ?? today}T00:00:00Z`),
       endsOn: new Date(`${overrides.endsOn ?? today}T00:00:00Z`),
       products: { create: [{ productId: world.cement.id }] },
@@ -49,15 +49,15 @@ function placeOrder(body: { quantity: number; expectedTotal?: number }) {
 }
 
 describe("deals", () => {
-  it("product payloads carry a running deal; pending, scheduled, ended and paused deals don't show", async () => {
+  it("product payloads carry a running deal; cancelled, scheduled, ended and paused deals don't show", async () => {
     const shown = async () => (await http().get(`/v1/products/${world.cement.id}`).expect(200)).body;
-    await campaign({ status: "pending" });
+    await campaign({ status: "cancelled" });
     expect((await shown()).deal).toBeNull();
-    await campaign({ status: "approved", startsOn: addDays(today, 5), endsOn: addDays(today, 6) });
+    await campaign({ startsOn: addDays(today, 5), endsOn: addDays(today, 6) });
     expect((await shown()).deal).toBeNull();
-    await campaign({ status: "approved", startsOn: addDays(today, -5), endsOn: addDays(today, -1) });
+    await campaign({ startsOn: addDays(today, -5), endsOn: addDays(today, -1) });
     expect((await shown()).deal).toBeNull();
-    const running = await campaign({ status: "approved", startsOn: today, endsOn: addDays(today, 3) });
+    const running = await campaign({ startsOn: today, endsOn: addDays(today, 3) });
     expect(await shown()).toMatchObject({
       price: 78,
       dealPrice: 66.3,
@@ -75,7 +75,7 @@ describe("deals", () => {
   });
 
   it("counts a campaign on its first and last day only", async () => {
-    const c = await campaign({ status: "approved", startsOn: "2026-02-01", endsOn: "2026-02-14" });
+    const c = await campaign({ startsOn: "2026-02-01", endsOn: "2026-02-14" });
     for (const [day, on] of [
       ["2026-01-31", false],
       ["2026-02-01", true],
@@ -87,7 +87,7 @@ describe("deals", () => {
   });
 
   it("cart pricing and the order agree, line by line", async () => {
-    await campaign({ status: "approved", startsOn: today, endsOn: today });
+    await campaign({ startsOn: today, endsOn: today });
     const priced = await http()
       .post("/v1/cart/price")
       .send({ lines: [{ productId: world.cement.id, quantity: 150 }, { productId: "gone", quantity: 1 }] })
@@ -101,7 +101,7 @@ describe("deals", () => {
   });
 
   it("refuses an order whose shown total no longer holds, and keeps today's behaviour without one", async () => {
-    await campaign({ status: "approved", startsOn: today, endsOn: today });
+    await campaign({ startsOn: today, endsOn: today });
     await saveFeatureFlags([{ key: "deal.percent", mode: "off", supplierIds: [] }], world.adminId);
     const refused = await placeOrder({ quantity: 150, expectedTotal: 9180 }).expect(409);
     expect(refused.body).toMatchObject({ code: "PRICES_CHANGED", details: { total: 10800 } });
@@ -110,7 +110,7 @@ describe("deals", () => {
   });
 
   it("a campaign page shows a running campaign's products; any other campaign is not found", async () => {
-    const running = await campaign({ status: "approved", startsOn: today, endsOn: today });
+    const running = await campaign({ startsOn: today, endsOn: today });
     const page = await http().get(`/v1/campaigns/${running.id}`).expect(200);
     expect(page.body).toMatchObject({
       id: running.id,
@@ -119,8 +119,8 @@ describe("deals", () => {
       supplier: { id: world.supplierA.id, name: "Cement Yard" },
       products: [{ id: world.cement.id, dealPrice: 66.3 }],
     });
-    const pending = await campaign({ status: "pending", startsOn: addDays(today, 1), endsOn: addDays(today, 1) });
-    await http().get(`/v1/campaigns/${pending.id}`).expect(404);
+    const scheduled = await campaign({ startsOn: addDays(today, 1), endsOn: addDays(today, 1) });
+    await http().get(`/v1/campaigns/${scheduled.id}`).expect(404);
     await http().get("/v1/campaigns/nope").expect(404);
   });
 });

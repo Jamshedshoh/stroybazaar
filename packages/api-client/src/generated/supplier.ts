@@ -825,7 +825,7 @@ export interface paths {
         put?: never;
         /**
          * Start a campaign
-         * @description Submits it at once: it waits for the StroyBazaar team when they review campaigns (`pending`), else it is approved. While a product is in a pending or approved campaign that isn't over, its retail price and wholesale tiers can't change, and it can't join another campaign on the same days (409 `PRODUCT_IN_CAMPAIGN`).
+         * @description Goes live at once: its prices apply on its days while the supplier has the features. While a product is in a campaign that isn't over, its retail price and wholesale tiers can't change, and it can't join another campaign on the same days (409 `PRODUCT_IN_CAMPAIGN`).
          */
         post: {
             parameters: {
@@ -924,7 +924,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a campaign that hasn't started
-         * @description For `pending` and `scheduled` campaigns (409 `WRONG_STATE` otherwise). Frees its products at once.
+         * @description For `scheduled` campaigns (409 `WRONG_STATE` otherwise). Frees its products at once.
          */
         post: {
             parameters: {
@@ -1393,7 +1393,7 @@ export interface components {
                 joinedAt: string;
                 /** @description What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu), the deal kinds it may create (`deal.percent`, `deal.fixedPrice`), and `spots` (booking sponsored spots). */
                 features: ("campaigns" | "deal.percent" | "deal.fixedPrice" | "spots")[];
-                /** @description Whether the supplier has campaigns waiting for review or not yet over. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them. */
+                /** @description Whether the supplier has campaigns not over yet. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them. */
                 hasOpenCampaigns: boolean;
                 /** @description Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them. */
                 hasOpenBookings: boolean;
@@ -1900,8 +1900,6 @@ export interface components {
              */
             endsOn: string;
             state: components["schemas"]["CampaignState"];
-            /** @description Why the team rejected it. */
-            reviewNote: string | null;
             /**
              * Format: date-time
              * @example 2026-11-17T09:30:00.000Z
@@ -1928,10 +1926,10 @@ export interface components {
          */
         CampaignKind: "percent" | "fixedPrice";
         /**
-         * @description `pending`: waiting for the StroyBazaar team; `scheduled`: approved, starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`, `rejected` (see `reviewNote`), `cancelled`.
+         * @description `scheduled`: starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`; `cancelled`.
          * @enum {string}
          */
-        CampaignState: "pending" | "scheduled" | "running" | "paused" | "ended" | "rejected" | "cancelled";
+        CampaignState: "scheduled" | "running" | "paused" | "ended" | "cancelled";
         CreateCampaignRequest: {
             title: components["schemas"]["LocalizedText"];
             kind: components["schemas"]["CampaignKind"];
@@ -2138,7 +2136,7 @@ export interface components {
              * @example 2026-12-26
              */
             startsOn: string;
-            /** @description For the carousel and banners: an approved campaign of yours whose dates cover the booking (422 `BAD_CHOICE`). */
+            /** @description For the carousel and banners: a campaign of yours whose dates cover the booking (422 `BAD_CHOICE`). */
             campaignId?: string;
             /** @description For the deals row (a product in such a campaign) and first places (a listed product in the category). */
             productId?: string;
