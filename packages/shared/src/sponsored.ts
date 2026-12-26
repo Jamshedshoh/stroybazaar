@@ -12,3 +12,20 @@ export function pinFirst<T extends { id: string }>(items: T[], pinned: { booking
   const moved = new Set(top.map((t) => t.item.id));
   return [...top, ...items.filter((item) => !moved.has(item.id)).map((item) => ({ item, bookingId: null }))];
 }
+
+const SELF = "https://self.invalid";
+
+/**
+ * Where a sponsored link may go: a path on this site, or home. The target is parsed the way a browser reads a
+ * `Location` header (which drops tabs and newlines, and treats `\` like `/`), so `/\t/evil.example` and the
+ * like can't leave the site; the result is percent-encoded, so it is always a valid header value.
+ */
+export function safeRedirectPath(to: string | null | undefined): string {
+  if (!to) return "/";
+  try {
+    const url = new URL(to, SELF);
+    return url.origin === SELF ? `${url.pathname}${url.search}${url.hash}` : "/";
+  } catch {
+    return "/";
+  }
+}
