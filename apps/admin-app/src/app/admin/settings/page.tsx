@@ -1,6 +1,7 @@
 import { Alert, Card, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
+import { PromotionForm } from "@/components/promotion-form";
 import { saveAuthSettings, saveCatalogSettings } from "@/lib/actions";
 import { admin, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
@@ -11,7 +12,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SettingsPage() {
   const api = await admin();
-  const [{ t, dateTime }, settings, catalog] = await Promise.all([getI18n(), unwrap(api.GET("/settings/auth")), unwrap(api.GET("/settings/catalog"))]);
+  const [{ t, dateTime }, settings, catalog, promotion, supplierPage] = await Promise.all([
+    getI18n(),
+    unwrap(api.GET("/settings/auth")),
+    unwrap(api.GET("/settings/catalog")),
+    unwrap(api.GET("/settings/promotion")),
+    unwrap(api.GET("/suppliers", { params: { query: { pageSize: 100 } } })),
+  ]);
+  // Every supplier to pick from, plus chosen ones beyond the first page.
+  const suppliers = new Map(supplierPage.items.map((s) => [s.id, { id: s.id, name: s.name, status: s.status }]));
+  for (const flag of promotion.flags) for (const s of flag.suppliers) if (!suppliers.has(s.id)) suppliers.set(s.id, s);
   const changed = (s: { updatedAt: string | null; updatedBy: { name: string | null; phone: string } | null }) =>
     s.updatedAt && s.updatedBy && (
       <p className="mt-4 text-xs text-stone-500">{t("settings.updated", { when: dateTime(s.updatedAt), who: s.updatedBy.name ?? s.updatedBy.phone })}</p>
@@ -59,6 +69,12 @@ export default async function SettingsPage() {
           <SubmitButton>{t("common.save")}</SubmitButton>
         </ActionForm>
         {changed(catalog)}
+      </Card>
+      <Card className="p-6">
+        <h2 className="mb-1 text-lg font-semibold">{t("promotion.title")}</h2>
+        <p className="mb-5 text-sm text-stone-600">{t("promotion.intro")}</p>
+        <PromotionForm settings={promotion} suppliers={[...suppliers.values()].sort((a, b) => a.name.localeCompare(b.name))} />
+        {changed(promotion)}
       </Card>
     </div>
   );

@@ -9,6 +9,7 @@ import { SupplierFields } from "@/components/supplier-fields";
 import { addStaff, removeStaff, setSupplierStatus, updateSupplier } from "@/lib/actions";
 import { admin, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
+import { featuresOf } from "@/lib/promotion";
 
 async function loadSupplier(supplierId: string) {
   const { data } = await (await admin()).GET("/suppliers/{supplierId}", { params: { path: { supplierId } } });
@@ -22,10 +23,12 @@ export async function generateMetadata({ params }: { params: Promise<{ supplierI
 export default async function SupplierPage({ params }: { params: Promise<{ supplierId: string }> }) {
   const supplier = await loadSupplier((await params).supplierId);
   if (!supplier) notFound();
-  const [i18n, staff] = await Promise.all([
+  const [i18n, staff, promotion] = await Promise.all([
     getI18n(),
     unwrap((await admin()).GET("/suppliers/{supplierId}/staff", { params: { path: { supplierId: supplier.id } } })),
+    unwrap((await admin()).GET("/settings/promotion")),
   ]);
+  const features = featuresOf(promotion.flags, supplier);
   const { t, date } = i18n;
 
   const transitions: { status: Admin["SupplierStatus"]; label: string; variant: "primary" | "danger" | "secondary" }[] =
@@ -61,6 +64,24 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
             </ActionForm>
           ))}
         </div>
+      </Card>
+
+      <Card className="space-y-3 p-6">
+        <h2 className="font-semibold">{t("promotion.features")}</h2>
+        {features.length ? (
+          <ul className="flex flex-wrap gap-2">
+            {features.map((key) => (
+              <li key={key} className="rounded-full bg-stone-100 px-3 py-1 text-sm">
+                {t(`feature.${key}`)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-stone-600">{t("promotion.noFeatures")}</p>
+        )}
+        <Link href="/admin/settings" className="text-sm font-medium text-stone-700 underline-offset-2 hover:underline">
+          {t("promotion.change")}
+        </Link>
       </Card>
 
       <Card className="space-y-4 p-6">

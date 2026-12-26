@@ -20,6 +20,8 @@ export function createTranslator<D extends Dictionary>(dictionary: D, locale: Lo
   const number = new Intl.NumberFormat(tag, { maximumFractionDigits: 3 });
   const date = new Intl.DateTimeFormat(tag, { dateStyle: "medium" });
   const dateTime = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" });
+  // A calendar day (YYYY-MM-DD) is the same day everywhere: format it in UTC, not the machine's zone.
+  const day = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeZone: "UTC" });
 
   return {
     locale,
@@ -33,6 +35,8 @@ export function createTranslator<D extends Dictionary>(dictionary: D, locale: Lo
     number: (value: number) => number.format(value),
     date: (value: string | Date) => date.format(new Date(value)),
     dateTime: (value: string | Date) => dateTime.format(new Date(value)),
+    /** A YYYY-MM-DD day, such as a campaign's first or last day. */
+    day: (value: string) => day.format(new Date(`${value}T00:00:00Z`)),
   };
 }
 
