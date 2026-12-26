@@ -3,7 +3,7 @@
 import { prisma, type Prisma, type SupplierStatus } from "@stroybazaar/db";
 import { forbidden } from "./errors";
 
-export const FEATURE_KEYS = ["campaigns", "deal.percent", "deal.fixedPrice"] as const;
+export const FEATURE_KEYS = ["campaigns", "deal.percent", "deal.fixedPrice", "spots"] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export const FEATURE_MODES = ["off", "chosen", "all"] as const;
 export type FeatureMode = (typeof FEATURE_MODES)[number];

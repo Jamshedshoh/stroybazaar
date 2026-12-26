@@ -1065,7 +1065,7 @@ export interface components {
                  */
                 joinedAt: string;
                 /** @description What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu) and the deal kinds it may create (`deal.percent`, `deal.fixedPrice`). */
-                features: ("campaigns" | "deal.percent" | "deal.fixedPrice")[];
+                features: ("campaigns" | "deal.percent" | "deal.fixedPrice" | "spots")[];
                 /** @description Whether the supplier has campaigns waiting for review or not yet over. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them. */
                 hasOpenCampaigns: boolean;
             } | null;

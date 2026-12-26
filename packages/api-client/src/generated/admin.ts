@@ -2131,6 +2131,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every sponsored spot
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, home spots first, then by category. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Spot"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Set up a sponsored spot
+         * @description One spot per home placement, and one per category placement and category.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSpotRequest"];
+                };
+            };
+            responses: {
+                /** @description Created. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Spot"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spots/{spotId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a spot's places, prices or on/off
+         * @description **Roles:** admin
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    spotId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateSpotRequest"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Spot"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2804,10 +2932,10 @@ export interface components {
             } | null;
         };
         /**
-         * @description A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`.
+         * @description A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`, `spots` (the Spots menu: booking sponsored places).
          * @enum {string}
          */
-        FeatureKey: "campaigns" | "deal.percent" | "deal.fixedPrice";
+        FeatureKey: "campaigns" | "deal.percent" | "deal.fixedPrice" | "spots";
         /**
          * @description `off`; `chosen`: the suppliers listed, unless suspended; `all`: every verified supplier.
          * @enum {string}
@@ -2822,6 +2950,84 @@ export interface components {
             }[];
             maxDiscountPercent: number;
             campaignsNeedApproval: boolean;
+        };
+        Spot: {
+            id: string;
+            placement: components["schemas"]["SpotPlacement"];
+            /** @description For category placements. */
+            category: {
+                id: string;
+                name: components["schemas"]["LocalizedText"];
+            } | null;
+            /** @description Places in each city on each day. */
+            places: number;
+            /**
+             * Format: float
+             * @description Amount in TJS (Somoni).
+             */
+            priceDay: number;
+            /**
+             * Format: float
+             * @description Amount in TJS (Somoni).
+             */
+            priceWeek: number;
+            /**
+             * Format: float
+             * @description Amount in TJS (Somoni).
+             */
+            priceMonth: number;
+            active: boolean;
+        };
+        /**
+         * @description `homeCarousel` (a campaign, top of the home page), `homeDeals` (a product, first in "Deals this week"), `categoryBanner` (a campaign, under a category's title), `categoryPinned` (a product, first in a category's lists).
+         * @enum {string}
+         */
+        SpotPlacement: "homeCarousel" | "homeDeals" | "categoryBanner" | "categoryPinned";
+        CreateSpotRequest: {
+            placement: components["schemas"]["SpotPlacement"];
+            /**
+             * @description A category's id; required for category placements, refused for home ones.
+             * @example building
+             */
+            categoryId?: string;
+            places: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceDay: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceWeek: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceMonth: number;
+            active?: boolean;
+        };
+        UpdateSpotRequest: {
+            /** @description Lowering it keeps existing bookings; new ones need a free place. */
+            places?: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceDay?: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceWeek?: number;
+            /**
+             * Format: float
+             * @description TJS, per city booked.
+             */
+            priceMonth?: number;
+            /** @description Off: its bookings stop showing and keep their dates. */
+            active?: boolean;
         };
     };
     responses: {

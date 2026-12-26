@@ -37,6 +37,7 @@ describe("promotion settings", () => {
       ["campaigns", "off"],
       ["deal.percent", "off"],
       ["deal.fixedPrice", "off"],
+      ["spots", "off"],
     ]);
 
     const body = {

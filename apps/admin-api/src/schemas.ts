@@ -1,5 +1,5 @@
 import { City as CityEnum } from "@stroybazaar/db";
-import { CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, z } from "@stroybazaar/server";
+import { CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, SPOT_PLACEMENTS, z } from "@stroybazaar/server";
 
 const DateTime = z.string().openapi({ format: "date-time" });
 const Money = z.number().openapi({ format: "float", description: "Amount in TJS (Somoni)." });
@@ -231,7 +231,8 @@ export const CatalogSettings = z
 export const UpdateCatalogSettings = z.object({ showEmptyBranches: ShowEmptyBranches }).openapi("UpdateCatalogSettings");
 
 export const FeatureKey = z.enum(FEATURE_KEYS).openapi("FeatureKey", {
-  description: "A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`.",
+  description:
+    "A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`, `spots` (the Spots menu: booking sponsored places).",
 });
 export const FeatureMode = z.enum(FEATURE_MODES).openapi("FeatureMode", {
   description: "`off`; `chosen`: the suppliers listed, unless suspended; `all`: every verified supplier.",
@@ -300,3 +301,54 @@ export const CampaignParams = z.object({ campaignId: z.string().min(1) });
 export const RejectCampaignRequest = z
   .object({ note: z.string().trim().min(1).max(500).openapi({ description: "Shown to the supplier." }) })
   .openapi("RejectCampaignRequest");
+
+// --- Sponsored spots -----------------------------------------------------------------------------
+
+export const SpotPlacement = z.enum(SPOT_PLACEMENTS).openapi("SpotPlacement", {
+  description:
+    "`homeCarousel` (a campaign, top of the home page), `homeDeals` (a product, first in \"Deals this week\"), `categoryBanner` (a campaign, under a category's title), `categoryPinned` (a product, first in a category's lists).",
+});
+const SpotPrice = z
+  .number()
+  .min(0)
+  .max(10_000_000)
+  .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, "At most 2 decimals.")
+  .openapi({ format: "float", description: "TJS, per city booked." });
+
+export const Spot = z
+  .object({
+    id: z.string(),
+    placement: SpotPlacement,
+    category: z.object({ id: z.string(), name: LocalizedText }).nullable().openapi({ description: "For category placements." }),
+    places: z.number().int().openapi({ description: "Places in each city on each day." }),
+    priceDay: Money,
+    priceWeek: Money,
+    priceMonth: Money,
+    active: z.boolean(),
+  })
+  .openapi("Spot");
+
+export const CreateSpotRequest = z
+  .object({
+    placement: SpotPlacement,
+    categoryId: z.string().min(1).optional().openapi({ description: "A category's id; required for category placements, refused for home ones.", example: "building" }),
+    places: z.number().int().min(1).max(20),
+    priceDay: SpotPrice,
+    priceWeek: SpotPrice,
+    priceMonth: SpotPrice,
+    active: z.boolean().optional(),
+  })
+  .openapi("CreateSpotRequest");
+
+export const UpdateSpotRequest = z
+  .object({
+    places: z.number().int().min(1).max(20).optional().openapi({ description: "Lowering it keeps existing bookings; new ones need a free place." }),
+    priceDay: SpotPrice.optional(),
+    priceWeek: SpotPrice.optional(),
+    priceMonth: SpotPrice.optional(),
+    active: z.boolean().optional().openapi({ description: "Off: its bookings stop showing and keep their dates." }),
+  })
+  .openapi("UpdateSpotRequest");
+
+export const SpotParams = z.object({ spotId: z.string().min(1).openapi({ example: "spot-1" }) });
+
