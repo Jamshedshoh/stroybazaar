@@ -1,3 +1,4 @@
+import { BrandMark } from "@stroybazaar/ui";
 import { buttonClass } from "@stroybazaar/ui";
 import { ClipboardList, LayoutDashboard, LogOut, Megaphone, Package, Percent, Receipt, Settings } from "lucide-react";
 import { chooseSupplier, logout } from "@/lib/actions";
@@ -8,7 +9,7 @@ import { LanguageSwitcher } from "./language-switcher";
 import { NavLink } from "./nav-link";
 import { SupplierStatusBadge } from "./ui";
 
-const ICON = "h-4 w-4";
+const ICON = "size-[18px] shrink-0";
 
 type NavItem = { href: string; label: keyof SupplierDictionary; icon: React.ReactNode; exact?: boolean; feature?: "campaigns" | "spots" };
 
@@ -27,13 +28,13 @@ export async function Shell({ me, children }: { me: Extract<Viewer, { status: "o
   const { t } = await getI18n();
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="border-b border-stone-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-r lg:border-b-0">
-        <div className="flex items-center gap-2 px-4 py-4">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500 font-bold text-stone-950">S</span>
+    <div className="min-h-screen lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="bg-[#1d2023] text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto lg:flex-col lg:border-r lg:border-b-0">
+        <div className="flex items-center gap-3 px-5 py-5">
+          <BrandMark />
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-semibold">{me.supplier.name}</span>
-            <span className="block text-xs text-stone-500">StroyBazaar</span>
+            <span className="block text-base font-bold tracking-tight wrap-anywhere">{me.supplier.name}</span>
+            <span className="block text-xs text-stone-300">StroyBazaar</span>
           </span>
         </div>
         {me.suppliers.length > 1 && (
@@ -46,7 +47,7 @@ export async function Shell({ me, children }: { me: Extract<Viewer, { status: "o
               id="switch-supplier"
               name="supplierId"
               defaultValue={me.supplier.id}
-              className="min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-sm"
+              className="min-w-0 flex-1 text-stone-900 rounded-md border border-stone-300 bg-white px-2 py-1 text-sm"
             >
               {me.suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -57,7 +58,7 @@ export async function Shell({ me, children }: { me: Extract<Viewer, { status: "o
             <button className={buttonClass("secondary", "sm")}>{t("nav.switch")}</button>
           </form>
         )}
-        <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-1 lg:flex-col lg:overflow-visible">
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto">
           {/* Open campaigns lock prices even when campaigns are switched off, so their menu stays until they end. */}
           {NAV.filter((item) => !item.feature || me.supplier.features.includes(item.feature) || (item.feature === "campaigns" ? me.supplier.hasOpenCampaigns : me.supplier.hasOpenBookings)).map((item) => (
             <NavLink key={item.href} href={item.href} exact={item.exact}>
@@ -66,12 +67,12 @@ export async function Shell({ me, children }: { me: Extract<Viewer, { status: "o
             </NavLink>
           ))}
         </nav>
-        <div className="hidden space-y-3 border-t border-stone-200 p-4 lg:block">
+        <div className="hidden space-y-3 border-t border-white/15 p-5 lg:block">
           <SupplierStatusBadge status={me.supplier.status} t={t} />
-          <p className="truncate text-sm text-stone-600">{me.user.name ?? me.user.phone}</p>
+          <p className="truncate text-sm text-stone-200">{me.user.name ?? me.user.phone}</p>
           <LanguageSwitcher />
           <form action={logout}>
-            <button className={`${buttonClass("ghost", "sm")} w-full justify-start`}>
+            <button className={`${buttonClass("ghost", "sm")} w-full justify-start !text-white hover:!bg-white/10`}>
               <LogOut className={ICON} /> {t("nav.logout")}
             </button>
           </form>
@@ -86,7 +87,7 @@ export async function Shell({ me, children }: { me: Extract<Viewer, { status: "o
             </button>
           </form>
         </div>
-        <main className="mx-auto max-w-6xl px-4 py-8 lg:px-8">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:p-8">{children}</main>
       </div>
     </div>
   );
