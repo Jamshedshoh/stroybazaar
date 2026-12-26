@@ -535,6 +535,13 @@ model OrderLine {
   quantity  Decimal @db.Decimal(12, 3)
   // Server-calculated at order creation.
   unitPrice Decimal @db.Decimal(12, 2)
+  /// The unit price before any campaign (the retail price or wholesale tier the quantity reached).
+  regularUnitPrice Decimal   @db.Decimal(12, 2)
+  /// The campaign that lowered unitPrice; null without one (or once the campaign is gone).
+  campaignId       String?
+  campaign         Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId])
 }
 
 model Review {
@@ -599,6 +606,7 @@ model Campaign {
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
   products     CampaignProduct[]
+  orderLines   OrderLine[]
 
   @@index([supplierId, endsOn])
   @@index([status, endsOn])

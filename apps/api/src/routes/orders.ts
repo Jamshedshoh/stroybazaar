@@ -1,17 +1,19 @@
 import { prisma, Prisma, type OrderStatus } from "@stroybazaar/db";
 import {
+  activeDeals,
   conflict,
   forbidden,
   notFound,
+  tajikToday,
   unprocessable,
   z,
   type ApiRouter,
   type AuthUser,
 } from "@stroybazaar/server";
-import { roundMoney, unitPriceFor } from "../pricing";
+import { priceLines, roundMoney } from "../pricing";
 import * as S from "../schemas";
 import { isStaffOf, requireStaff } from "../supplier";
-import { orderInclude, serializeOrder } from "../serializers";
+import { orderInclude, serializeOrder, serializePricedLine } from "../serializers";
 
 /** Supplier/admin-driven transitions. `confirmed_receipt` is only reachable via confirm-receipt. */
 const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
@@ -77,7 +79,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     tags: ["Orders"],
     summary: "Place a retail order",
     description:
-      "Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog and wholesale tiers. All lines must come from one supplier. A new order starts at `placed`; commission accrues only on receipt confirmation.",
+      "Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`; commission accrues only on receipt confirmation.",
     access: "authenticated",
     body: S.CreateOrderRequest,
     response: { status: 201, description: "Created.", schema: S.Order },
@@ -120,13 +122,17 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
         });
       }
 
-      const lines = products.map((product) => {
-        const quantity = quantities.get(product.id)!;
-        return { productId: product.id, quantity, unitPrice: unitPriceFor(product, quantity) };
-      });
-      const total = roundMoney(
-        lines.reduce((sum, line) => sum.plus(line.unitPrice.times(line.quantity)), new Prisma.Decimal(0)),
+      // The same pricing as POST /cart/price: the quantity's tier, then today's deal.
+      const { lines, total } = priceLines(
+        products.map((product) => ({ product, quantity: quantities.get(product.id)! })),
+        await activeDeals(products.map((p) => p.id), tajikToday()),
       );
+      if (body.expectedTotal !== undefined && !total.eq(roundMoney(new Prisma.Decimal(body.expectedTotal)))) {
+        throw conflict("PRICES_CHANGED", "Prices changed since you looked: check the new total and place the order again.", {
+          total: total.toNumber(),
+          lines: lines.map(serializePricedLine),
+        });
+      }
 
       const order = await prisma.order.create({
         data: {

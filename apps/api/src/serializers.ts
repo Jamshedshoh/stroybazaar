@@ -1,7 +1,18 @@
 import type { CatalogNode, Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
-import { catalogDisplay, unitNameInclude, unitNameOf, type CatalogDisplay, type NodeCard, type z } from "@stroybazaar/server";
+import {
+  activeDeals,
+  catalogDisplay,
+  tajikToday,
+  unitNameInclude,
+  unitNameOf,
+  type ActiveDeal,
+  type CatalogDisplay,
+  type NodeCard,
+  type z,
+} from "@stroybazaar/server";
 import { parseIcon } from "@stroybazaar/shared";
+import { dealUnitPrice, type PricedLine } from "./pricing";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -37,10 +48,16 @@ export async function withMediaOne<T extends { mediaId: string | null }>(product
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
 
-/** Products with what their pages show: the image (`media`), and the place in the catalog with specs (`catalog`). */
-export async function forDisplay<T extends ProductRow>(products: T[]): Promise<(T & { media: MediaDoc | null; catalog: CatalogDisplay })[]> {
-  const [withImages, catalog] = await Promise.all([withMedia(products), catalogDisplay(products)]);
-  return withImages.map((p, i) => ({ ...p, catalog: catalog[i]! }));
+type Displayed = { media: MediaDoc | null; catalog: CatalogDisplay; deal: ActiveDeal | null };
+
+/** Products with what their pages show: the image (`media`), the place in the catalog with specs (`catalog`), and today's deal. */
+export async function forDisplay<T extends ProductRow>(products: T[]): Promise<(T & Displayed)[]> {
+  const [withImages, catalog, deals] = await Promise.all([
+    withMedia(products),
+    catalogDisplay(products),
+    activeDeals(products.map((p) => p.id), tajikToday()),
+  ]);
+  return withImages.map((p, i) => ({ ...p, catalog: catalog[i]!, deal: deals.get(p.id) ?? null }));
 }
 
 export async function forDisplayOne<T extends ProductRow>(product: T) {
@@ -64,7 +81,29 @@ export function serializeNodeCard({ node, count, icon }: NodeCard): Out<typeof S
   return { id: node.id, level: node.level, name: text(node.name), icon: serializeIcon(icon), count, linkToId: node.linkToId };
 }
 
-export function serializeProduct(product: ProductRow & { media: MediaDoc | null; catalog: CatalogDisplay }): Out<typeof S.Product> {
+export function serializePricedLine(line: PricedLine): Out<typeof S.CartPricingLine> {
+  return {
+    productId: line.productId,
+    quantity: line.quantity,
+    regularUnitPrice: num(line.regularUnitPrice),
+    unitPrice: num(line.unitPrice),
+    campaignId: line.campaignId,
+  };
+}
+
+export function serializeDeal(deal: ActiveDeal): Out<typeof S.Deal> {
+  return {
+    campaignId: deal.campaignId,
+    kind: deal.kind,
+    percent: deal.percent,
+    salePrice: deal.salePrice ? num(deal.salePrice) : null,
+    endsOn: deal.endsOn,
+    title: text(deal.title),
+  };
+}
+
+export function serializeProduct(product: ProductRow & Displayed): Out<typeof S.Product> {
+  const dealPrice = product.deal ? dealUnitPrice(product.price, product.deal) : null;
   return {
     id: product.id,
     name: text(product.name),
@@ -89,6 +128,8 @@ export function serializeProduct(product: ProductRow & { media: MediaDoc | null;
       minQty: tier.minQty,
       pricePerUnit: num(tier.pricePerUnit),
     })),
+    deal: product.deal ? serializeDeal(product.deal) : null,
+    dealPrice: dealPrice && dealPrice.lessThan(product.price) ? num(dealPrice) : null,
   };
 }
 
@@ -166,6 +207,8 @@ export function serializeOrder(
       unit: text(unitNameOf(line.product)),
       quantity: num(line.quantity),
       unitPrice: num(line.unitPrice),
+      regularUnitPrice: num(line.regularUnitPrice),
+      campaignId: line.campaignId,
     })),
     total: num(order.total),
     paymentMethod: order.paymentMethod,

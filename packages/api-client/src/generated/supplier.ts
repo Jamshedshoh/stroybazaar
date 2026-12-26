@@ -787,6 +787,232 @@ export interface paths {
         };
         trace?: never;
     };
+    "/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your campaigns, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Campaign"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Start a campaign
+         * @description Submits it at once: it waits for the StroyBazaar team when they review campaigns (`pending`), else it is approved. While a product is in a pending or approved campaign that isn't over, its retail price and wholesale tiers can't change, and it can't join another campaign on the same days (409 `PRODUCT_IN_CAMPAIGN`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateCampaignRequest"];
+                };
+            };
+            responses: {
+                /** @description Created. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Campaign"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of your campaigns */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Campaign"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a campaign that hasn't started
+         * @description For `pending` and `scheduled` campaigns (409 `WRONG_STATE` otherwise). Frees its products at once.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cancelled. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Campaign"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a running campaign early
+         * @description For `running` and `paused` campaigns (409 `WRONG_STATE` otherwise). Its prices stop at once and its products are freed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ended. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Campaign"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -838,6 +1064,8 @@ export interface components {
                  * @example 2026-11-25
                  */
                 joinedAt: string;
+                /** @description What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu) and the deal kinds it may create (`deal.percent`, `deal.fixedPrice`). */
+                features: ("campaigns" | "deal.percent" | "deal.fixedPrice")[];
             } | null;
             /** @description Every supplier the user is staff of, oldest membership first. */
             suppliers: {
@@ -1317,6 +1545,87 @@ export interface components {
         UpdateOrderStatusRequest: {
             /** @enum {string} */
             status: "confirmed" | "out_for_delivery" | "delivered";
+        };
+        Campaign: {
+            /** @example cmp-1 */
+            id: string;
+            title: components["schemas"]["LocalizedText"];
+            kind: components["schemas"]["CampaignKind"];
+            /**
+             * @description For `percent` campaigns.
+             * @example 15
+             */
+            percent: number | null;
+            /**
+             * Format: date
+             * @description A day in Tajikistan time.
+             * @example 2026-12-26
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description The last day, included.
+             * @example 2026-12-26
+             */
+            endsOn: string;
+            state: components["schemas"]["CampaignState"];
+            /** @description Why the team rejected it. */
+            reviewNote: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-11-17T09:30:00.000Z
+             */
+            createdAt: string;
+            products: {
+                productId: string;
+                name: components["schemas"]["LocalizedText"];
+                /**
+                 * Format: float
+                 * @description The product's regular retail price now.
+                 */
+                price: number;
+                /**
+                 * Format: float
+                 * @description For `fixedPrice` campaigns.
+                 */
+                salePrice: number | null;
+            }[];
+        };
+        /**
+         * @description `percent`: one percent off every product; `fixedPrice`: a sale price per product.
+         * @enum {string}
+         */
+        CampaignKind: "percent" | "fixedPrice";
+        /**
+         * @description `pending`: waiting for the StroyBazaar team; `scheduled`: approved, starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`, `rejected` (see `reviewNote`), `cancelled`.
+         * @enum {string}
+         */
+        CampaignState: "pending" | "scheduled" | "running" | "paused" | "ended" | "rejected" | "cancelled";
+        CreateCampaignRequest: {
+            title: components["schemas"]["LocalizedText"];
+            kind: components["schemas"]["CampaignKind"];
+            /** @description For `percent`: 1 to the team's limit (422 `BAD_PERCENT`). */
+            percent?: number;
+            /**
+             * Format: date
+             * @description Today or later (422 `BAD_DATES`).
+             * @example 2026-12-26
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description On or after `startsOn`; at most 90 days in all (422 `TOO_LONG`).
+             * @example 2026-12-26
+             */
+            endsOn: string;
+            products: {
+                productId: string;
+                /**
+                 * Format: float
+                 * @description For `fixedPrice`: below the retail price, within the team's discount limit (422 `BAD_SALE_PRICE`).
+                 */
+                salePrice?: number;
+            }[];
         };
     };
     responses: {

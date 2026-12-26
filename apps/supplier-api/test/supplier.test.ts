@@ -244,7 +244,7 @@ describe("supplier-api", () => {
         total: 780,
         paymentMethod: "cod",
         deliveryAddress: "12 Lenin Street",
-        lines: { create: [{ productId: product.id, quantity: 10, unitPrice: 78 }] },
+        lines: { create: [{ productId: product.id, quantity: 10, unitPrice: 78, regularUnitPrice: 78 }] },
       },
     });
     await prisma.order.create({

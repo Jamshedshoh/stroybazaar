@@ -84,6 +84,7 @@ export async function seedMarketplace() {
     pending,
     cement,
     rebar,
+    adminId: admin.id,
     tokens: {
       supplierA: await tokenFor(staffA.id),
       supplierB: await tokenFor(staffB.id),

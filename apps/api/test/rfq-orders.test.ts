@@ -140,7 +140,7 @@ describe("orders", () => {
   it("recomputes prices from wholesale tiers and ignores client prices", async () => {
     const order = await placeOrder(150);
     expect(order).toMatchObject({ status: "placed", total: 10800, hasReview: false, supplierId: world.supplierA.id });
-    expect(order.lines[0]).toMatchObject({ quantity: 150, unitPrice: 72 });
+    expect(order.lines[0]).toMatchObject({ quantity: 150, regularUnitPrice: 72, unitPrice: 72, campaignId: null });
   });
 
   it("rejects mixed suppliers and insufficient stock", async () => {

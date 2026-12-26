@@ -3,7 +3,7 @@
 import { prisma, Prisma, type CampaignKind, type CampaignStatus } from "@stroybazaar/db";
 import { tajikToday } from "@stroybazaar/shared";
 import { conflict } from "./errors";
-import type { FeatureKey } from "./features";
+import { hasFeature, loadFeatureFlags, type FeatureKey } from "./features";
 
 export { addDays, daysInclusive, tajikToday } from "@stroybazaar/shared";
 
@@ -90,6 +90,50 @@ export async function assertPricesUnlocked(
   if (campaignIds.length) {
     throw conflict("IN_CAMPAIGN", "This product is in a campaign: its price and wholesale tiers stay as they are until the campaign ends or is cancelled.", { campaignIds });
   }
+}
+
+/** A campaign price that applies to a product today. */
+export type ActiveDeal = {
+  campaignId: string;
+  kind: CampaignKind;
+  percent: number | null;
+  salePrice: Prisma.Decimal | null;
+  /** The last day, included. */
+  endsOn: string;
+  title: Prisma.JsonValue;
+};
+
+/**
+ * The deals that apply on `today`, by product: approved campaigns from their first to their last
+ * day, of suppliers that aren't suspended and have the kind's feature (and `campaigns`) now.
+ */
+export async function activeDeals(productIds: string[], today: string, db: Prisma.TransactionClient = prisma): Promise<Map<string, ActiveDeal>> {
+  const deals = new Map<string, ActiveDeal>();
+  if (!productIds.length) return deals;
+  const day = dateOf(today);
+  const rows = await db.campaignProduct.findMany({
+    where: {
+      productId: { in: [...new Set(productIds)] },
+      campaign: { status: "approved", startsOn: { lte: day }, endsOn: { gte: day }, supplier: { status: { not: "suspended" } } },
+    },
+    include: { campaign: { include: { supplier: { select: { id: true, status: true } } } } },
+    orderBy: { campaign: { createdAt: "asc" } },
+  });
+  if (!rows.length) return deals;
+  const flags = await loadFeatureFlags(db);
+  for (const row of rows) {
+    const c = row.campaign;
+    if (deals.has(row.productId) || !hasFeature(flags, c.supplier, dealKey(c.kind))) continue;
+    deals.set(row.productId, {
+      campaignId: c.id,
+      kind: c.kind,
+      percent: c.percent,
+      salePrice: row.salePrice,
+      endsOn: dayOf(c.endsOn),
+      title: c.title,
+    });
+  }
+  return deals;
 }
 
 export const campaignInclude = {
