@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/add-to-cart";
 import { CityNotice } from "@/components/city-notice";
-import { ProductImage } from "@/components/product-card";
+import { DealBadge, ProductImage } from "@/components/product-card";
 import { SpecList } from "@/components/spec-list";
 import { SupplierBadge } from "@/components/supplier";
 import { ButtonLink, Card } from "@stroybazaar/ui";
@@ -36,7 +36,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
     getCityLabel(),
   ]);
   const servesCity = supplier.data?.cities.includes(city) ?? false;
-  const { t, text, money, number } = i18n;
+  const { t, text, money, number, day } = i18n;
   const unit = text(product.unit);
 
   return (
@@ -69,10 +69,28 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
         </div>
 
         <div>
-          <p>
-            <span className="text-3xl font-semibold">{money(product.price)}</span>{" "}
-            <span className="text-stone-500">{t("product.perUnit", { unit })}</span>
-          </p>
+          {product.deal && product.dealPrice !== null ? (
+            <div className="space-y-1">
+              <p className="flex flex-wrap items-baseline gap-2">
+                <span className="text-3xl font-semibold text-red-700">{money(product.dealPrice)}</span>
+                <span className="text-lg text-stone-500 line-through">{money(product.price)}</span>
+                <span className="text-stone-500">{t("product.perUnit", { unit })}</span>
+                <DealBadge product={product} i18n={i18n} />
+              </p>
+              <p className="text-sm text-stone-600">
+                {t("deal.until", { date: day(product.deal.endsOn) })} ·{" "}
+                <Link href={`/deals/${product.deal.campaignId}`} className="text-brand-700 hover:underline">
+                  {t("deal.seeAll", { title: text(product.deal.title) })}
+                </Link>
+              </p>
+              {product.wholesaleTiers.length > 0 && <p className="text-xs text-stone-500">{t("deal.withTiers")}</p>}
+            </div>
+          ) : (
+            <p>
+              <span className="text-3xl font-semibold">{money(product.price)}</span>{" "}
+              <span className="text-stone-500">{t("product.perUnit", { unit })}</span>
+            </p>
+          )}
           <p className={`mt-1 text-sm ${product.stock > 0 ? "text-emerald-700" : "text-red-700"}`}>
             {product.stock > 0
               ? t("product.inStock", { count: `${number(product.stock)} ${unit}` })
