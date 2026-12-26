@@ -39,10 +39,13 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerTitleStyle: { fontWeight: '800', color: colors.ink },
-        tabBarActiveTintColor: colors.primaryDark,
+        headerShadowVisible: false,
+        tabBarActiveTintColor: colors.ink,
+        tabBarActiveBackgroundColor: colors.primaryLight,
+        tabBarHideOnKeyboard: true,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { borderTopColor: colors.line, height: 62, paddingBottom: 6 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: { borderTopColor: colors.line, paddingTop: 5, minHeight: 60, paddingBottom: 6 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
         tabBarIcon: ({ color, size, focused }) => (
           <Ionicons name={tabIcons[route.name][focused ? 0 : 1] as never} size={size ?? 22} color={color} />
         ),

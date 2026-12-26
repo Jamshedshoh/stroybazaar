@@ -1,14 +1,13 @@
 import { passwordProblem } from '@stroybazaar/shared';
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError, auth } from '@/api/client';
 import { Field, FormError, formStyles } from '@/components/Field';
 import { Button, Card, Chip } from '@/components/ui';
 import { LanguagePicker } from '@/components/LanguagePicker';
 import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
-import { colors, radius, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 import { stepAfterError } from '@/lib/signInSteps';
 import { normalizePhone } from '@/utils/phone';
 
@@ -25,9 +24,7 @@ export default function SignInScreen() {
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.brand}>
-          <View style={styles.logo}>
-            <Ionicons name="business" size={26} color={colors.white} />
-          </View>
+          <Image source={require('../../assets/brand.png')} style={styles.logo} />
           <Text style={styles.brandName}>{t('app.title')}</Text>
         </View>
         <Card>
@@ -293,10 +290,10 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingTop: 64, gap: spacing.lg },
+  content: { padding: spacing.lg, paddingTop: 52, gap: spacing.lg },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  logo: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  brandName: { fontSize: 18, fontWeight: '800', color: colors.ink, flexShrink: 1 },
+  logo: { width: 44, height: 44 },
+  brandName: { letterSpacing: -0.7, fontSize: 22, fontWeight: '800', color: colors.ink, flexShrink: 1 },
   secondary: { marginTop: spacing.sm },
   modes: { flexDirection: 'row', marginBottom: spacing.md },
   dev: { fontSize: 12, color: colors.muted, marginTop: spacing.md },

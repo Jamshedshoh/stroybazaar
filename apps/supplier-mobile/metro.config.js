@@ -24,6 +24,10 @@ const SINGLETONS = ['react', 'react-dom', 'react-native', 'react-native-web'];
 const appEntry = path.join(projectRoot, 'index.js');
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // App-local images need the same registry as React Native under pnpm's isolated layout.
+  if (moduleName === '@react-native/assets-registry/registry') {
+    return context.resolveRequest({ ...context, originModulePath: require.resolve('react-native') }, moduleName, platform);
+  }
   const singleton = SINGLETONS.some((name) => moduleName === name || moduleName.startsWith(`${name}/`));
   return context.resolveRequest(singleton ? { ...context, originModulePath: appEntry } : context, moduleName, platform);
 };

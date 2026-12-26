@@ -36,6 +36,7 @@ export default function OverviewScreen() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content} refreshControl={<RefreshControl {...refresh} />}>
       <View style={styles.head}>
+        <Text style={styles.kicker}>StroyBazaar</Text>
         <Text style={styles.name}>{current?.name}</Text>
         <Button label={t('products.new')} icon="add" small onPress={() => navigation.navigate('ProductForm', {})} />
       </View>
@@ -44,6 +45,7 @@ export default function OverviewScreen() {
 
       <View style={styles.grid}>
         <StatCard
+          featured
           label={`${t('dashboard.sales')} · ${t('dashboard.revenue30')}`}
           value={money(s.revenue.last30Days)}
           hint={t('dashboard.revenueAll', { total: money(s.revenue.allTime) })}
@@ -108,8 +110,9 @@ export default function OverviewScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.lg },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  name: { flex: 1, fontSize: 20, fontWeight: '800', color: colors.ink },
+  head: { backgroundColor: colors.ink, borderRadius: 18, padding: 20, alignItems: 'flex-start', gap: spacing.sm },
+  kicker: { fontSize: 13, fontWeight: '700', color: colors.primary },
+  name: { fontSize: 24, fontWeight: '800', lineHeight: 29, color: colors.white, marginBottom: 8, letterSpacing: -0.6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   empty: { padding: spacing.md, fontSize: 13, color: colors.muted },
   rfq: { paddingHorizontal: spacing.md, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 2 },

@@ -1,13 +1,13 @@
 export const colors = {
-  primary: '#F59E0B',
-  primaryDark: '#B45309',
+  primary: '#FFB716',
+  primaryDark: '#92400E',
   primaryLight: '#FEF3C7',
-  ink: '#1F2937',
-  muted: '#6B7280',
-  line: '#E5E7EB',
+  ink: '#1D2023',
+  muted: '#57534E',
+  line: '#E7E5E4',
   surface: '#FFFFFF',
-  background: '#F8FAFC',
-  success: '#059669',
+  background: '#FAFAF9',
+  success: '#047857',
   successLight: '#D1FAE5',
   danger: '#DC2626',
   info: '#2563EB',
@@ -16,8 +16,8 @@ export const colors = {
 
 export const radius = {
   sm: 8,
-  md: 12,
-  lg: 16,
+  md: 14,
+  lg: 18,
   pill: 999,
 };
 
@@ -34,8 +34,8 @@ export const shadow = {
   card: {
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.045,
     shadowRadius: 6,
-    elevation: 2,
+    elevation: 1,
   },
 };
