@@ -10,6 +10,7 @@ import express from "express";
 import helmet from "helmet";
 import { registerAccountRoutes } from "./routes/account";
 import { registerCampaignRoutes } from "./routes/campaigns";
+import { registerSpotRoutes } from "./routes/spots";
 import { registerCatalogRoutes } from "./routes/catalog";
 import { registerOrderRoutes } from "./routes/orders";
 import { registerProductRoutes } from "./routes/products";
@@ -23,6 +24,7 @@ export function buildApi() {
   registerRfqRoutes(api);
   registerOrderRoutes(api);
   registerCampaignRoutes(api);
+  registerSpotRoutes(api);
   return api;
 }
 

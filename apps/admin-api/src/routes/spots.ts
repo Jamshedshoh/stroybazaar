@@ -1,21 +1,6 @@
 import { prisma } from "@stroybazaar/db";
-import { CATEGORY_PLACEMENTS, conflict, notFound, spotPayload, unprocessable, type ApiRouter } from "@stroybazaar/server";
+import { CATEGORY_PLACEMENTS, conflict, describeSpots, notFound, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
-
-type LocalizedText = { en: string; ru: string; tj: string };
-
-/** Category names for spots, by category id. */
-async function categoryNames(ids: (string | null)[]): Promise<Map<string, LocalizedText>> {
-  const wanted = [...new Set(ids.filter((id): id is string => !!id))];
-  if (!wanted.length) return new Map();
-  const nodes = await prisma.catalogNode.findMany({ where: { id: { in: wanted } }, select: { id: true, name: true } });
-  return new Map(nodes.map((n) => [n.id, n.name as LocalizedText]));
-}
-
-export async function describeSpots<T extends Parameters<typeof spotPayload>[0]>(spots: T[]) {
-  const names = await categoryNames(spots.map((s) => s.categoryId));
-  return spots.map((s) => spotPayload(s, s.categoryId ? (names.get(s.categoryId) ?? null) : null));
-}
 
 export function registerSpotRoutes(api: ApiRouter) {
   api.route({
