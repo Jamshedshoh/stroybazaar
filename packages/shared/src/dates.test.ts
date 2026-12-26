@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysInclusive, tajikToday } from "./dates";
+import { addDays, calendarMonths, daysInclusive, tajikToday } from "./dates";
 
 describe("Tajikistan dates", () => {
   it("tajikToday turns over at 19:00 UTC", () => {
@@ -9,5 +9,17 @@ describe("Tajikistan dates", () => {
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
     expect(daysInclusive("2026-02-01", "2026-02-14")).toBe(14);
     expect(daysInclusive("2026-02-14", "2026-02-14")).toBe(1);
+  });
+
+  it("calendarMonths splits the days into months, each starting under its weekday (Monday first)", () => {
+    // 27 Dec 2026 is a Sunday, 1 Jan 2027 a Friday, 1 Feb 2027 a Monday.
+    const months = calendarMonths("2026-12-27", 40);
+    expect(months.map((m) => [m.month, m.lead, m.days.length])).toEqual([
+      ["2026-12", 6, 5],
+      ["2027-01", 4, 31],
+      ["2027-02", 0, 4],
+    ]);
+    expect(months[0]!.days[0]).toBe("2026-12-27");
+    expect(months[2]!.days.at(-1)).toBe("2027-02-04");
   });
 });

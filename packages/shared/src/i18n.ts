@@ -22,6 +22,11 @@ export function createTranslator<D extends Dictionary>(dictionary: D, locale: Lo
   const dateTime = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" });
   // A calendar day (YYYY-MM-DD) is the same day everywhere: format it in UTC, not the machine's zone.
   const day = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeZone: "UTC" });
+  const month = new Intl.DateTimeFormat(tag, { month: "long", year: "numeric", timeZone: "UTC" });
+  // 1 January 2024 was a Monday: the seven days from it name the weekdays in calendar order.
+  const weekdays = Array.from({ length: 7 }, (_, i) =>
+    new Intl.DateTimeFormat(tag, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i))),
+  );
 
   return {
     locale,
@@ -37,6 +42,13 @@ export function createTranslator<D extends Dictionary>(dictionary: D, locale: Lo
     dateTime: (value: string | Date) => dateTime.format(new Date(value)),
     /** A YYYY-MM-DD day, such as a campaign's first or last day. */
     day: (value: string) => day.format(new Date(`${value}T00:00:00Z`)),
+    /** A calendar's heading for a YYYY-MM month, such as "January 2027"; capitalised, as Russian writes it in lower case. */
+    month: (value: string) => {
+      const name = month.format(new Date(`${value}-01T00:00:00Z`));
+      return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
+    },
+    /** Short weekday names, Monday first. */
+    weekdays: () => weekdays,
   };
 }
 
