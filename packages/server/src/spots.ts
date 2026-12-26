@@ -81,6 +81,11 @@ export function bookingState(b: { status: BookingStatus; startsOn: Date; endsOn:
   return dayOf(b.startsOn) > today ? "scheduled" : "running";
 }
 
+/** Whether the supplier has a booking that isn't cancelled or over: it can still see and cancel those with `spots` off. */
+export async function hasOpenBookings(supplierId: string, today: string, db: Prisma.TransactionClient = prisma): Promise<boolean> {
+  return (await db.booking.count({ where: { supplierId, status: "booked", endsOn: { gte: dateOf(today) } } })) > 0;
+}
+
 /** The moment a Tajikistan day starts. */
 export function tajikDayStart(day: string): Date {
   return new Date(`${day}T00:00:00+05:00`);

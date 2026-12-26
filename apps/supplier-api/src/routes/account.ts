@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { featuresOf, hasOpenCampaigns, tajikToday, type ApiRouter } from "@stroybazaar/server";
+import { featuresOf, hasOpenBookings, hasOpenCampaigns, tajikToday, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { serializeSupplier } from "../serializers";
 import { activeSupplierId, SupplierHeader, supplierIdOf, supplierOf } from "../supplier";
@@ -27,7 +27,7 @@ export function registerAccountRoutes(api: ApiRouter) {
       return {
         user: { id: user.id, phone: user.phone, email: user.email, name: user.name, language: user.language },
         supplier: active
-          ? { ...serializeSupplier(active), features: await featuresOf(active), hasOpenCampaigns: await hasOpenCampaigns(active.id, tajikToday()) }
+          ? { ...serializeSupplier(active), features: await featuresOf(active), hasOpenCampaigns: await hasOpenCampaigns(active.id, tajikToday()), hasOpenBookings: await hasOpenBookings(active.id, tajikToday()) }
           : null,
         suppliers: user.supplierIds.flatMap((id) => {
           const s = byId.get(id);

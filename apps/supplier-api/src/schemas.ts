@@ -67,11 +67,14 @@ export const Me = z
       .extend({
         features: z.array(z.enum(FEATURE_KEYS)).openapi({
           description:
-            "What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu) and the deal kinds it may create (`deal.percent`, `deal.fixedPrice`).",
+            "What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu), the deal kinds it may create (`deal.percent`, `deal.fixedPrice`), and `spots` (booking sponsored spots).",
         }),
         hasOpenCampaigns: z.boolean().openapi({
           description:
             "Whether the supplier has campaigns waiting for review or not yet over. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them.",
+        }),
+        hasOpenBookings: z.boolean().openapi({
+          description: "Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them.",
         }),
       })
       .nullable()

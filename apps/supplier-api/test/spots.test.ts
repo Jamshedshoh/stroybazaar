@@ -199,6 +199,17 @@ describe("booking spots", () => {
     await book({ spotId: pinned.id, cities: ["dushanbe"], unit: "day", count: 1, startsOn: tomorrow, productId: cement.id }).expect(201);
   });
 
+  it("with spots switched off, /me still reports open bookings so the supplier can see and cancel them", async () => {
+    const me = async () => (await http().get("/v1/me").set(staff).expect(200)).body.supplier;
+    expect((await me()).hasOpenBookings).toBe(false);
+    const booking = (await book({ spotId: pinned.id, cities: ["dushanbe"], unit: "day", count: 1, startsOn: tomorrow, productId: cement.id }).expect(201)).body;
+    await saveFeatureFlags([{ key: "spots", mode: "off", supplierIds: [] }], adminId);
+    expect(await me()).toMatchObject({ hasOpenBookings: true });
+    expect((await me()).features).not.toContain("spots");
+    await http().post(`/v1/bookings/${booking.id}/cancel`).set(staff).expect(200);
+    expect((await me()).hasOpenBookings).toBe(false);
+  });
+
   it("cancels only its own bookings, and only before the start", async () => {
     const booking = (await book({ spotId: pinned.id, cities: ["dushanbe"], unit: "day", count: 3, startsOn: tomorrow, productId: cement.id }).expect(201)).body;
     await http().post(`/v1/bookings/${booking.id}/cancel`).set(otherStaff).expect(404);

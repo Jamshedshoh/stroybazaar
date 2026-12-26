@@ -1391,10 +1391,12 @@ export interface components {
                  * @example 2026-11-25
                  */
                 joinedAt: string;
-                /** @description What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu) and the deal kinds it may create (`deal.percent`, `deal.fixedPrice`). */
+                /** @description What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu), the deal kinds it may create (`deal.percent`, `deal.fixedPrice`), and `spots` (booking sponsored spots). */
                 features: ("campaigns" | "deal.percent" | "deal.fixedPrice" | "spots")[];
                 /** @description Whether the supplier has campaigns waiting for review or not yet over. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them. */
                 hasOpenCampaigns: boolean;
+                /** @description Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them. */
+                hasOpenBookings: boolean;
             } | null;
             /** @description Every supplier the user is staff of, oldest membership first. */
             suppliers: {
