@@ -265,6 +265,36 @@ export async function rejectCampaign(_prev: ActionState, form: FormData): Promis
   );
 }
 
+// Admin: sponsored spots
+
+const SPOT_PATHS = ["/admin/spots"];
+const amount = (form: FormData, name: string) => Number(text(form, name).replace(",", "."));
+const spotNumbers = (form: FormData) => ({
+  places: amount(form, "places"),
+  priceDay: amount(form, "priceDay"),
+  priceWeek: amount(form, "priceWeek"),
+  priceMonth: amount(form, "priceMonth"),
+});
+
+export async function createSpot(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const placement = text(form, "placement") as Admin["SpotPlacement"];
+  const categoryId = text(form, "categoryId") || undefined;
+  return mutate(SPOT_PATHS, async () => unwrap((await admin()).POST("/spots", { body: { placement, categoryId, ...spotNumbers(form) } })));
+}
+
+export async function updateSpot(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const spotId = text(form, "spotId");
+  return mutate(SPOT_PATHS, async () =>
+    unwrap((await admin()).PATCH("/spots/{spotId}", { params: { path: { spotId } }, body: { ...spotNumbers(form), active: form.get("active") === "on" } })),
+  );
+}
+
+export async function cancelBooking(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const bookingId = text(form, "bookingId");
+  const reason = text(form, "reason");
+  return mutate(SPOT_PATHS, async () => unwrap((await admin()).POST("/bookings/{bookingId}/cancel", { params: { path: { bookingId } }, body: { reason } })));
+}
+
 // Admin: catalog tree, icons, units and review
 
 const LANGUAGES = ["en", "ru", "tj"] as const;

@@ -15,3 +15,7 @@ export function featuresOf(flags: Flag[], supplier: { id: string; status: Admin[
   };
   return FEATURE_KEYS.filter((key) => allows(key) && (!key.startsWith("deal.") || allows("campaigns")));
 }
+
+export const SPOT_PLACEMENTS: Admin["SpotPlacement"][] = ["homeCarousel", "homeDeals", "categoryBanner", "categoryPinned"];
+export const CATEGORY_PLACEMENTS: Admin["SpotPlacement"][] = ["categoryBanner", "categoryPinned"];
+export const DEFAULT_PLACES: Record<Admin["SpotPlacement"], number> = { homeCarousel: 4, homeDeals: 2, categoryBanner: 2, categoryPinned: 2 };
