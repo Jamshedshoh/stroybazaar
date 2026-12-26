@@ -1,0 +1,84 @@
+<h2>Booking a spot, and the admin's view of bookings</h2>
+<p class="subtitle">Top: what a supplier sees in supplier-app (one design to react to). Bottom: two ways the admin could watch which spots are busy. Click A or B.</p>
+
+<style>
+  .ui { font-size: 11px; line-height: 1.35; color: #1c1917; }
+  .ui table { border-collapse: collapse; width: 100%; }
+  .ui th, .ui td { border: 1px solid #e7e5e4; padding: 3px 5px; text-align: left; }
+  .ui th { background: #fafaf9; font-weight: 600; }
+  .pick { background: #fff7ed; }
+  .step { font-weight: 600; margin: 8px 0 3px; }
+  .seg { display: inline-flex; border: 1px solid #d6d3d1; border-radius: 5px; overflow: hidden; }
+  .seg span { padding: 2px 8px; border-right: 1px solid #d6d3d1; }
+  .seg span:last-child { border-right: 0; }
+  .seg .on { background: #ea580c; color: #fff; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-width: 330px; }
+  .cal div { border-radius: 3px; padding: 2px; text-align: center; font-size: 10px; }
+  .free { background: #dcfce7; } .some { background: #fef9c3; } .full { background: #fecaca; color: #991b1b; } .sel { outline: 2px solid #ea580c; }
+  .sum { margin-top: 8px; padding: 6px 8px; border: 1px solid #e7e5e4; border-radius: 6px; background: #fafaf9; }
+  .btn { display: inline-block; background: #ea580c; color: #fff; border-radius: 4px; padding: 3px 10px; margin-top: 6px; }
+  .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; margin: 0 3px 0 8px; }
+  .tl td { text-align: center; font-size: 10px; min-width: 18px; padding: 2px; }
+  .tl td.n { text-align: left; white-space: nowrap; }
+  .bar { display: inline-block; height: 8px; background: #ea580c; border-radius: 2px; vertical-align: middle; }
+</style>
+
+<div class="mockup">
+  <div class="mockup-header">supplier-app › Promotion › Book a spot</div>
+  <div class="mockup-body ui">
+    <div class="step">1. Spot</div>
+    <table>
+      <tr><th></th><th>Spot</th><th>Shows</th><th>Day</th><th>Week</th><th>Month</th><th>Next 30 days</th></tr>
+      <tr><td>○</td><td>Home carousel</td><td>a campaign</td><td>40</td><td>220</td><td>750</td><td>3 of 4 slides taken on 12 days</td></tr>
+      <tr><td>○</td><td>Home deals row</td><td>a discounted product</td><td>25</td><td>140</td><td>480</td><td>free most days</td></tr>
+      <tr class="pick"><td>●</td><td>Building materials: banner</td><td>a campaign</td><td>20</td><td>110</td><td>380</td><td>full 8–14 Feb</td></tr>
+      <tr><td>○</td><td>Building materials: first places</td><td>a product</td><td>15</td><td>80</td><td>270</td><td>free</td></tr>
+    </table>
+    <div class="step">2. What to show</div>
+    Campaign: <b>−15% on cement, 1–14 Feb</b> ▾ &nbsp;<span style="color:#78716c">(only your own, running in those dates)</span>
+    <div class="step">3. How long</div>
+    <span class="seg"><span>Days</span><span class="on">Weeks</span><span>Months</span></span> &nbsp; 1 week from <b>1 Feb</b>
+    <div style="margin-top:5px" class="legend">February: <span class="free"></span>free <span class="some"></span>1 of 2 slides left <span class="full"></span>full</div>
+    <div class="cal" style="margin-top:3px">
+      <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+      <div class="free sel">1</div><div class="free sel">2</div><div class="some sel">3</div><div class="some sel">4</div><div class="free sel">5</div><div class="free sel">6</div><div class="free sel">7</div>
+      <div class="full">8</div><div class="full">9</div><div class="full">10</div><div class="full">11</div><div class="full">12</div><div class="full">13</div><div class="full">14</div>
+      <div class="free">15</div><div class="free">16</div><div class="free">17</div><div class="some">18</div><div class="free">19</div><div class="free">20</div><div class="free">21</div>
+    </div>
+    <div class="sum">Building materials banner · 1 week, 1–7 Feb · shown in Khujand<br><b>0 TJS</b> <span style="color:#78716c">— free during launch (regular price 110 TJS)</span><br><span class="btn">Book</span></div>
+  </div>
+</div>
+
+<h3 style="margin-top:20px">Admin: which view shows busy spots best?</h3>
+<div class="options">
+  <div class="option" data-choice="timeline" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content ui">
+      <h3>Timeline: all spots × days</h3>
+      <p>One grid for everything, like a hotel booking chart. Each cell says how many places are taken; click a cell for its bookings.</p>
+      <table class="tl">
+        <tr><th class="n">Spot</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+        <tr><td class="n">Home carousel (4)</td><td class="some">3</td><td class="some">3</td><td class="full">4</td><td class="full">4</td><td class="some">2</td><td class="free">1</td><td class="free">1</td><td class="some">2</td><td class="some">2</td><td class="free">0</td></tr>
+        <tr><td class="n">Home deals row (2)</td><td class="free">0</td><td class="free">0</td><td class="some">1</td><td class="some">1</td><td class="some">1</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td></tr>
+        <tr><td class="n">Building mat. banner (2)</td><td class="some">1</td><td class="some">1</td><td class="some">1</td><td class="some">1</td><td class="some">1</td><td class="some">1</td><td class="some">1</td><td class="full">2</td><td class="full">2</td><td class="full">2</td></tr>
+        <tr><td class="n">Building mat. first (2)</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="some">1</td><td class="some">1</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td></tr>
+        <tr><td class="n">Tools banner (2)</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td><td class="free">0</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="option" data-choice="month-and-ranking" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content ui">
+      <h3>Ranking + one spot's month</h3>
+      <p>A ranking of spots by how full they were (last 30 days), and a month calendar for the spot you pick, with its bookings listed below.</p>
+      <table>
+        <tr><th>Spot</th><th>Booked days, last 30</th><th>Bookings</th><th>Would have earned</th></tr>
+        <tr><td>Home carousel</td><td><span class="bar" style="width:80px"></span> 82%</td><td>11</td><td>2,640 TJS</td></tr>
+        <tr><td>Building materials: banner</td><td><span class="bar" style="width:55px"></span> 57%</td><td>5</td><td>990 TJS</td></tr>
+        <tr><td>Home deals row</td><td><span class="bar" style="width:20px"></span> 21%</td><td>3</td><td>420 TJS</td></tr>
+        <tr><td>Tools: first places</td><td><span class="bar" style="width:4px"></span> 3%</td><td>1</td><td>15 TJS</td></tr>
+      </table>
+      <p style="margin-top:6px">Home carousel, February →&nbsp; <span class="cal" style="display:inline-grid;vertical-align:top;max-width:160px"><div class="some">1</div><div class="some">2</div><div class="full">3</div><div class="full">4</div><div class="some">5</div><div class="free">6</div><div class="free">7</div></span></p>
+    </div>
+  </div>
+</div>
