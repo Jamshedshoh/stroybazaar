@@ -98,6 +98,8 @@ const en: Tree = {
       P5: 'Dimensions',
       P6: 'Packaging and logistics',
     },
+    deal: 'Deal −{{percent}}%',
+    dealUntil: 'Deal price until {{date}}',
   },
   cart: {
     title: 'Your cart',
@@ -107,6 +109,9 @@ const en: Tree = {
     checkout: 'Checkout',
     continueShopping: 'Continue shopping',
     wholesaleApplied: 'Wholesale price applied',
+    dealApplied: 'Deal price',
+    youSave: 'You save {{amount}}',
+    pricing: 'Checking prices…',
   },
   checkout: {
     title: 'Checkout',
@@ -122,6 +127,8 @@ const en: Tree = {
     addressRequired: 'Please enter a delivery address.',
     success: 'Order placed',
     successText: 'The supplier will contact you to confirm delivery.',
+    pricesChanged: 'Prices changed since you opened the cart. Check the new total and place the order again.',
+    partlyPlaced: 'Orders already placed are in Orders; they have left the cart.',
   },
   rfq: {
     title: 'Wholesale requests',
@@ -398,6 +405,8 @@ const ru: Tree = {
       P5: 'Размеры',
       P6: 'Упаковка и логистика',
     },
+    deal: 'Акция −{{percent}}%',
+    dealUntil: 'Акционная цена до {{date}}',
   },
   cart: {
     title: 'Корзина',
@@ -407,6 +416,9 @@ const ru: Tree = {
     checkout: 'Оформить',
     continueShopping: 'Продолжить покупки',
     wholesaleApplied: 'Применена оптовая цена',
+    dealApplied: 'Акционная цена',
+    youSave: 'Ваша выгода {{amount}}',
+    pricing: 'Проверяем цены…',
   },
   checkout: {
     title: 'Оформление',
@@ -422,6 +434,8 @@ const ru: Tree = {
     addressRequired: 'Укажите адрес доставки.',
     success: 'Заказ оформлен',
     successText: 'Поставщик свяжется с вами для подтверждения доставки.',
+    pricesChanged: 'Цены изменились, пока корзина была открыта. Проверьте новую сумму и оформите заказ ещё раз.',
+    partlyPlaced: 'Уже оформленные заказы — в разделе «Заказы»; они убраны из корзины.',
   },
   rfq: {
     title: 'Оптовые заявки',
@@ -698,6 +712,8 @@ const tj: Tree = {
       P5: 'Андозаҳо',
       P6: 'Бастабандӣ ва логистика',
     },
+    deal: 'Аксия −{{percent}}%',
+    dealUntil: 'Нархи аксия то {{date}}',
   },
   cart: {
     title: 'Сабади шумо',
@@ -707,6 +723,9 @@ const tj: Tree = {
     checkout: 'Харифтан',
     continueShopping: 'Идомаи харид',
     wholesaleApplied: 'Нархи яклухт татбиқ шуд',
+    dealApplied: 'Нархи аксия',
+    youSave: 'Фоидаи шумо {{amount}}',
+    pricing: 'Нархҳоро месанҷем…',
   },
   checkout: {
     title: 'Харифтан',
@@ -722,6 +741,8 @@ const tj: Tree = {
     addressRequired: 'Суроғаи расонидандоро ворид кунед.',
     success: 'Фармоиш дода шуд',
     successText: 'Таъминкунанда барои тасдиқи расонидан бо шумо тамос мегирад.',
+    pricesChanged: 'Ҳангоми кушода будани сабад нархҳо тағйир ёфтанд. Маблағи навро санҷед ва фармоишро аз нав диҳед.',
+    partlyPlaced: 'Фармоишҳои аллакай додашуда дар бахши «Фармоишҳо» ҳастанд; онҳо аз сабад хориҷ шуданд.',
   },
   rfq: {
     title: 'Дархостҳои яклухт',

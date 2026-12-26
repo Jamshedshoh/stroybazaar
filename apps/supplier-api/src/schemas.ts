@@ -1,5 +1,5 @@
 import { City as CityEnum } from "@stroybazaar/db";
-import { z } from "@stroybazaar/server";
+import { CAMPAIGN_STATES, FEATURE_KEYS, z } from "@stroybazaar/server";
 
 // Shared component names (LocalizedText, Product, RFQ, Order, ...) match apps/api so the shapes
 // suppliers see here are the ones buyers see there.
@@ -63,7 +63,19 @@ export const Me = z
       language: Language,
     }),
     // Built from the unregistered shape: .nullable() on the registered schema would make the shared component nullable.
-    supplier: supplierProfileShape.nullable().openapi({
+    supplier: supplierProfileShape
+      .extend({
+        features: z.array(z.enum(FEATURE_KEYS)).openapi({
+          description:
+            "What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu) and the deal kinds it may create (`deal.percent`, `deal.fixedPrice`).",
+        }),
+        hasOpenCampaigns: z.boolean().openapi({
+          description:
+            "Whether the supplier has campaigns waiting for review or not yet over. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them.",
+        }),
+      })
+      .nullable()
+      .openapi({
       description:
         "The supplier this request works as; null for staff of several suppliers who sent no `X-Supplier-Id`.",
     }),
@@ -440,3 +452,63 @@ export const UpdateOrderStatusRequest = z
 export const ProductParams = z.object({ productId: Id("p-1") });
 export const RfqParams = z.object({ rfqId: Id("rfq-1") });
 export const OrderParams = z.object({ orderId: Id("A7X2") });
+
+const Day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "A date as YYYY-MM-DD.")
+  .openapi({ format: "date", example: "2026-12-26", description: "A day in Tajikistan time." });
+
+export const CampaignKind = z.enum(["percent", "fixedPrice"]).openapi("CampaignKind", {
+  description: "`percent`: one percent off every product; `fixedPrice`: a sale price per product.",
+});
+export const CampaignState = z.enum(CAMPAIGN_STATES).openapi("CampaignState", {
+  description:
+    "`pending`: waiting for the StroyBazaar team; `scheduled`: approved, starts later; `running`: prices apply now; `paused`: switched off by the team, prices don't apply; `ended`, `rejected` (see `reviewNote`), `cancelled`.",
+});
+
+export const Campaign = z
+  .object({
+    id: Id("cmp-1"),
+    title: LocalizedText,
+    kind: CampaignKind,
+    percent: z.number().int().nullable().openapi({ example: 15, description: "For `percent` campaigns." }),
+    startsOn: Day,
+    endsOn: Day.openapi({ description: "The last day, included." }),
+    state: CampaignState,
+    reviewNote: z.string().nullable().openapi({ description: "Why the team rejected it." }),
+    createdAt: DateTime,
+    products: z.array(
+      z.object({
+        productId: z.string(),
+        name: LocalizedText,
+        price: Money.openapi({ description: "The product's regular retail price now." }),
+        salePrice: Money.nullable().openapi({ description: "For `fixedPrice` campaigns." }),
+      }),
+    ),
+  })
+  .openapi("Campaign");
+
+export const CreateCampaignRequest = z
+  .object({
+    title: LocalizedText.refine((t) => [t.en, t.ru, t.tj].some((v) => v.trim()), "Give the campaign a title.").refine(
+      (t) => [t.en, t.ru, t.tj].every((v) => v.length <= 120),
+      "At most 120 characters.",
+    ),
+    kind: CampaignKind,
+    percent: z.number().int().optional().openapi({ description: "For `percent`: 1 to the team's limit (422 `BAD_PERCENT`)." }),
+    startsOn: Day.openapi({ description: "Today or later (422 `BAD_DATES`)." }),
+    endsOn: Day.openapi({ description: "On or after `startsOn`; at most 90 days in all (422 `TOO_LONG`)." }),
+    products: z
+      .array(
+        z.object({
+          productId: z.string().min(1),
+          salePrice: Money.optional().openapi({
+            description: "For `fixedPrice`: below the retail price, within the team's discount limit (422 `BAD_SALE_PRICE`).",
+          }),
+        }),
+      )
+      .min(1)
+      .max(200)
+      .refine((ps) => new Set(ps.map((p) => p.productId)).size === ps.length, "Each product only once."),
+  })
+  .openapi("CreateCampaignRequest");

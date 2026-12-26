@@ -3,16 +3,17 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { createOrders } from '@/api/client';
+import { ApiError, createOrders } from '@/api/client';
 import { RequireSession } from '@/components/SignIn';
 import { Button, Card, ErrorState, LoadingState, SectionHeader } from '@/components/ui';
 import { useCartLines } from '@/hooks/useCart';
+import { useCartPricing } from '@/hooks/useCartPricing';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
 import { colors, radius, spacing } from '@/theme';
 import type { PaymentMethod } from '@/types';
-import { cityLabel, formatMoney, getUnitPrice, localize } from '@/utils/format';
+import { cityLabel, formatMoney, localize } from '@/utils/format';
 
 export default function CheckoutScreen(props: RootProps<'Checkout'>) {
   useScreenTitle(props.navigation, 'checkout.title');
@@ -27,40 +28,55 @@ export default function CheckoutScreen(props: RootProps<'Checkout'>) {
 function Checkout({ navigation }: RootProps<'Checkout'>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const clearCart = useStore((state) => state.clearCart);
+  const removeItem = useStore((state) => state.removeItem);
   const [address, setAddress] = useState('');
   const [payment, setPayment] = useState<PaymentMethod>('cod');
   const { city, lines: cartLines, blocked, isLoading, error, refetch } = useCartLines();
+  const { pricing, current, error: pricingError, refetch: reprice } = useCartPricing();
 
-  // Prices shown here are estimates; the API recomputes them from the catalog.
-  const lines = cartLines.map(({ product, quantity }) => ({
-    productId: product.id,
-    supplierId: product.supplierId,
-    productName: product.name,
-    quantity,
-    unitPrice: getUnitPrice(product, quantity),
-  }));
-  const total = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
+  // The server's prices and groups, exactly as the orders will be charged.
+  const names = new Map(cartLines.map(({ product }) => [product.id, product.name]));
+  const groups = pricing?.suppliers ?? [];
+  const lines = groups.flatMap((group) => group.lines);
+  const total = groups.reduce((sum, group) => sum + group.total, 0);
+  const saved = groups.reduce((sum, group) => sum + group.saved, 0);
+  const [placedSome, setPlacedSome] = useState(false);
 
   const placeOrder = useMutation({
     mutationFn: () =>
       createOrders({
-        lines: lines.map(({ productId, supplierId, quantity }) => ({ productId, supplierId, quantity })),
+        groups: groups.map((group) => ({
+          supplierId: group.supplierId,
+          lines: group.lines.map(({ productId, quantity }) => ({ productId, quantity })),
+          expectedTotal: group.total,
+        })),
         city,
         paymentMethod: payment,
         deliveryAddress: address.trim(),
+        // A placed order leaves the cart at once, so a retry after a later failure can't repeat it.
+        onPlaced: (supplierId) => {
+          setPlacedSome(true);
+          groups.find((group) => group.supplierId === supplierId)?.lines.forEach((line) => removeItem(line.productId));
+        },
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['orders'] });
-      clearCart();
       Alert.alert(t('checkout.success'), t('checkout.successText'), [
         { text: t('common.ok'), onPress: () => navigation.navigate('Tabs', { screen: 'Orders' }) },
       ]);
     },
+    onError: async (failure) => {
+      await queryClient.invalidateQueries({ queryKey: ['orders'] });
+      if (failure instanceof ApiError && failure.code === 'PRICES_CHANGED') await reprice();
+    },
   });
 
-  if (error) return <ErrorState error={error} onRetry={refetch} />;
-  if (isLoading) return <LoadingState />;
+  if (error ?? pricingError) return <ErrorState error={error ?? pricingError} onRetry={() => (error ? refetch() : void reprice())} />;
+  // Once every order is placed the cart is empty and there is nothing left to price.
+  if (isLoading || (cartLines.length > 0 && !pricing)) return <LoadingState />;
+  const failure = placeOrder.error;
+  const failureText =
+    failure instanceof ApiError && failure.code === 'PRICES_CHANGED' ? t('checkout.pricesChanged') : failure?.message;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -98,11 +114,18 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
         {lines.map((line, index) => (
           <View style={styles.summaryRow} key={`${line.productId}-${index}`}>
             <Text style={styles.summaryName} numberOfLines={1}>
-              {localize(line.productName)} × {line.quantity}
+              {localize(names.get(line.productId))} × {line.quantity}
             </Text>
-            <Text style={styles.summaryPrice}>{formatMoney(line.unitPrice * line.quantity)}</Text>
+            <Text style={[styles.summaryPrice, line.unitPrice < line.regularUnitPrice && styles.dealPrice]}>
+              {formatMoney(Math.round(line.unitPrice * line.quantity * 100) / 100)}
+            </Text>
           </View>
         ))}
+        {saved > 0 ? (
+          <View style={styles.summaryRow}>
+            <Text style={[styles.summaryName, styles.dealPrice]}>{t('cart.youSave', { amount: formatMoney(saved) })}</Text>
+          </View>
+        ) : null}
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>{t('common.total')}</Text>
           <Text style={styles.totalValue}>{formatMoney(total)}</Text>
@@ -112,7 +135,7 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
       <Button
         label={t('checkout.placeOrder')}
         icon="checkmark-circle-outline"
-        disabled={placeOrder.isPending || lines.length === 0 || blocked}
+        disabled={placeOrder.isPending || !current || lines.length === 0 || blocked}
         onPress={() => {
           if (!address.trim()) {
             Alert.alert(t('checkout.addressRequired'));
@@ -122,7 +145,8 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
         }}
         style={styles.placeButton}
       />
-      {placeOrder.error ? <Text style={styles.error}>{placeOrder.error.message}</Text> : null}
+      {failureText ? <Text style={styles.error}>{failureText}</Text> : null}
+      {failure && placedSome ? <Text style={styles.error}>{t('checkout.partlyPlaced')}</Text> : null}
     </ScrollView>
   );
 }
@@ -193,6 +217,7 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, gap: 12 },
   summaryName: { fontSize: 13, color: colors.ink, flexShrink: 1 },
   summaryPrice: { fontSize: 13, fontWeight: '700', color: colors.ink },
+  dealPrice: { color: colors.danger },
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -137,15 +137,27 @@ export async function updateProfile(_prev: ActionState, form: FormData): Promise
 }
 
 /** The order goes to the buyer's chosen city, read from their cookie rather than from the client. */
+/** The cart's prices as checkout will charge them, per supplier (no sign-in needed). */
+export async function priceCart(lines: Api["CartPriceRequest"]["lines"]): Promise<Api["CartPricing"]> {
+  return unwrap((await api()).POST("/cart/price", { body: { lines } }));
+}
+
+/**
+ * Places one supplier's order. `expectedTotal` is the total the cart showed: when prices changed
+ * since (a deal ended, a price moved), nothing is ordered and `pricesChanged` says so.
+ */
 export async function placeOrder(
   input: Omit<Api["CreateOrderRequest"], "city">,
-): Promise<ActionState & { orderId?: string }> {
+): Promise<ActionState & { orderId?: string; pricesChanged?: boolean }> {
   try {
     const body = { ...input, city: await getCity() };
     const order = await unwrap((await api()).POST("/orders", { body }));
     revalidatePath("/orders");
     return { ok: true, orderId: order.id };
   } catch (error) {
+    if (error instanceof ApiRequestError && error.code === "PRICES_CHANGED") {
+      return { error: (await getI18n()).t("cart.pricesChanged"), pricesChanged: true };
+    }
     return { error: await errorMessage(error) };
   }
 }

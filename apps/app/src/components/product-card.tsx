@@ -35,6 +35,19 @@ export function ProductImage({
   );
 }
 
+/** How much the deal takes off one unit, in percent (a fixed price shows its own percent). */
+export function dealPercent(product: Api["Product"]) {
+  if (!product.deal || product.dealPrice === null) return null;
+  return product.deal.kind === "percent" && product.deal.percent ? product.deal.percent : Math.round((1 - product.dealPrice / product.price) * 100);
+}
+
+/** Red, and labelled "Deal", so it never reads as the blue wholesale badge. */
+export function DealBadge({ product, i18n }: { product: Api["Product"]; i18n: Translator<WebDictionary> }) {
+  const percent = dealPercent(product);
+  if (percent === null) return null;
+  return <Badge tone="danger">{i18n.t("deal.badge", { percent })}</Badge>;
+}
+
 export function ProductCard({
   product,
   supplierName,
@@ -46,7 +59,7 @@ export function ProductCard({
   icon?: Api["CatalogIcon"];
   i18n: Translator<WebDictionary>;
 }) {
-  const { t, text, money } = i18n;
+  const { t, text, money, day } = i18n;
   const bestTier = product.wholesaleTiers.at(-1);
   return (
     <Link
@@ -63,13 +76,29 @@ export function ProductCard({
         <h3 className="font-medium leading-snug group-hover:text-brand-700">{text(product.name)}</h3>
         {supplierName && <p className="text-sm text-stone-500">{supplierName}</p>}
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-          <p>
-            <span className="text-lg font-semibold">{money(product.price)}</span>{" "}
-            <span className="text-sm text-stone-500">{t("product.perUnit", { unit: text(product.unit) })}</span>
-          </p>
-          {bestTier && (
-            <Badge tone="info">−{Math.round((1 - bestTier.pricePerUnit / product.price) * 100)}%</Badge>
-          )}
+          <div>
+            {product.deal && product.dealPrice !== null ? (
+              <>
+                <p>
+                  <span className="text-lg font-semibold text-red-700">{money(product.dealPrice)}</span>{" "}
+                  <span className="text-sm text-stone-500 line-through">{money(product.price)}</span>{" "}
+                  <span className="text-sm text-stone-500">{t("product.perUnit", { unit: text(product.unit) })}</span>
+                </p>
+                <p className="text-xs text-stone-500">{t("deal.until", { date: day(product.deal.endsOn) })}</p>
+              </>
+            ) : (
+              <p>
+                <span className="text-lg font-semibold">{money(product.price)}</span>{" "}
+                <span className="text-sm text-stone-500">{t("product.perUnit", { unit: text(product.unit) })}</span>
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <DealBadge product={product} i18n={i18n} />
+            {bestTier && (
+              <Badge tone="info">{t("product.wholesaleBadge", { percent: Math.round((1 - bestTier.pricePerUnit / product.price) * 100) })}</Badge>
+            )}
+          </div>
         </div>
       </div>
     </Link>

@@ -17,7 +17,7 @@ const LANGS = [
   ["en", "field.nameEn"],
 ] as const;
 
-function Localized({ name, label, value }: { name: string; label: string; value?: SupplierApi["LocalizedText"] }) {
+export function Localized({ name, label, value }: { name: string; label: string; value?: SupplierApi["LocalizedText"] }) {
   const { t } = useI18n();
   return (
     <fieldset>

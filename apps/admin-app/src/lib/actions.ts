@@ -225,6 +225,46 @@ export async function saveCatalogSettings(_prev: ActionState, form: FormData): P
   return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/catalog", { body })));
 }
 
+// Admin: promotion switches and campaigns
+
+const FEATURE_MODES: Admin["FeatureMode"][] = ["off", "chosen", "all"];
+
+/** Each switch the form showed (`flagKey`), its mode and its chosen suppliers; then the limits. */
+export async function savePromotionSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const flags = form.getAll("flagKey").map((value) => {
+    const key = String(value) as Admin["FeatureKey"];
+    const mode = text(form, `mode.${key}`) as Admin["FeatureMode"];
+    return {
+      key,
+      mode: FEATURE_MODES.includes(mode) ? mode : "off",
+      supplierIds: form.getAll(`suppliers.${key}`).map(String),
+    };
+  });
+  const body = {
+    flags,
+    maxDiscountPercent: Number(text(form, "maxDiscountPercent")),
+    campaignsNeedApproval: form.get("campaignsNeedApproval") === "on",
+  };
+  return mutate(["/admin/settings", "/admin/suppliers", "/admin/campaigns"], async () =>
+    unwrap((await admin()).PUT("/settings/promotion", { body })),
+  );
+}
+
+export async function approveCampaign(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const campaignId = text(form, "campaignId");
+  return mutate(["/admin/campaigns"], async () =>
+    unwrap((await admin()).POST("/campaigns/{campaignId}/approve", { params: { path: { campaignId } } })),
+  );
+}
+
+export async function rejectCampaign(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const campaignId = text(form, "campaignId");
+  const note = text(form, "note");
+  return mutate(["/admin/campaigns"], async () =>
+    unwrap((await admin()).POST("/campaigns/{campaignId}/reject", { params: { path: { campaignId } }, body: { note } })),
+  );
+}
+
 // Admin: catalog tree, icons, units and review
 
 const LANGUAGES = ["en", "ru", "tj"] as const;

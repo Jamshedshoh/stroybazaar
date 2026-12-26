@@ -1905,6 +1905,232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier campaigns, newest first
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only campaigns in this state. */
+                    status?: components["schemas"]["CampaignState"] & unknown;
+                    supplierId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminCampaign"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a pending campaign
+         * @description Its prices apply from its first day while the supplier has the feature. Refused once its last day has passed (409 `TOO_LATE`).
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Approved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminCampaign"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a pending campaign with a note to the supplier
+         * @description **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RejectCampaignRequest"];
+                };
+            };
+            responses: {
+                /** @description Rejected. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminCampaign"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/promotion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier capability switches and campaign limits
+         * @description Each capability is off, on for chosen suppliers, or on for every verified supplier. A suspended supplier never has one.
+         *
+         *     **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionSettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        /**
+         * Change the capability switches and campaign limits
+         * @description Takes effect at once: turning a deal kind or `campaigns` off pauses those campaigns (their prices stop applying); turning it back on resumes them. Records the admin who changed them.
+         *
+         *     **Roles:** admin
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePromotionSettings"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionSettings"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2498,6 +2724,104 @@ export interface components {
         UpdateAuthSettings: {
             signUpCode: boolean;
             signInCode: boolean;
+        };
+        AdminCampaign: {
+            id: string;
+            supplier: {
+                id: string;
+                name: string;
+            };
+            title: components["schemas"]["LocalizedText"];
+            /** @enum {string} */
+            kind: "percent" | "fixedPrice";
+            percent: number | null;
+            /**
+             * Format: date
+             * @description A day in Tajikistan time.
+             * @example 2026-12-26
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description The last day, included.
+             * @example 2026-12-26
+             */
+            endsOn: string;
+            state: components["schemas"]["CampaignState"];
+            reviewNote: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            products: {
+                productId: string;
+                name: components["schemas"]["LocalizedText"];
+                /**
+                 * Format: float
+                 * @description Amount in TJS (Somoni).
+                 */
+                price: number;
+                /**
+                 * Format: float
+                 * @description Amount in TJS (Somoni).
+                 */
+                salePrice: number | null;
+            }[];
+        };
+        /**
+         * @description `pending`: waiting for review (also past its last day, until someone decides); `scheduled`; `running`; `paused`: its feature is switched off for the supplier; `ended`; `rejected`; `cancelled`.
+         * @enum {string}
+         */
+        CampaignState: "pending" | "scheduled" | "running" | "paused" | "ended" | "rejected" | "cancelled";
+        RejectCampaignRequest: {
+            /** @description Shown to the supplier. */
+            note: string;
+        };
+        PromotionSettings: {
+            flags: {
+                key: components["schemas"]["FeatureKey"];
+                mode: components["schemas"]["FeatureMode"];
+                /** @description The chosen suppliers (used in `chosen` mode; kept while another mode is set). */
+                suppliers: {
+                    id: string;
+                    name: string;
+                    status: components["schemas"]["SupplierStatus"];
+                }[];
+                /** Format: date-time */
+                updatedAt: string | null;
+            }[];
+            /**
+             * @description No campaign may cut a price by more than this.
+             * @example 50
+             */
+            maxDiscountPercent: number;
+            /** @description A new campaign waits for an admin before it can go live. */
+            campaignsNeedApproval: boolean;
+            /** Format: date-time */
+            updatedAt: string | null;
+            updatedBy: {
+                id: string;
+                name: string | null;
+                phone: string;
+            } | null;
+        };
+        /**
+         * @description A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`.
+         * @enum {string}
+         */
+        FeatureKey: "campaigns" | "deal.percent" | "deal.fixedPrice";
+        /**
+         * @description `off`; `chosen`: the suppliers listed, unless suspended; `all`: every verified supplier.
+         * @enum {string}
+         */
+        FeatureMode: "off" | "chosen" | "all";
+        UpdatePromotionSettings: {
+            /** @description The keys to change; keys left out keep their setting. */
+            flags: {
+                key: components["schemas"]["FeatureKey"];
+                mode: components["schemas"]["FeatureMode"];
+                supplierIds: string[];
+            }[];
+            maxDiscountPercent: number;
+            campaignsNeedApproval: boolean;
         };
     };
     responses: {

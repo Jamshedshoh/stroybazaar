@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import ProductImage from '@/components/ProductImage';
 import { Button, Card, EmptyState, ErrorState, LoadingState, Stepper } from '@/components/ui';
 import { useCartLines } from '@/hooks/useCart';
+import { useCartPricing } from '@/hooks/useCartPricing';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
@@ -17,10 +18,17 @@ export default function CartScreen({ navigation }: RootProps<'Cart'>) {
   const setQuantity = useStore((state) => state.setQuantity);
   const removeItem = useStore((state) => state.removeItem);
   const { city, lines, blocked, isLoading, error, refetch } = useCartLines();
+  const { pricing, current, line: pricedLine } = useCartPricing();
 
-  const subtotal = lines
-    .filter((line) => line.available)
-    .reduce((sum, line) => sum + getUnitPrice(line.product, line.quantity) * line.quantity, 0);
+  // The server's prices, as checkout will charge them; the client's estimate only until they arrive.
+  const unitPriceOf = (product: (typeof lines)[number]['product'], quantity: number) =>
+    pricedLine(product.id)?.unitPrice ?? getUnitPrice(product, quantity);
+  const availableSuppliers = new Set(lines.filter((line) => line.available).map((line) => line.product.supplierId));
+  const groups = pricing?.suppliers.filter((group) => availableSuppliers.has(group.supplierId));
+  const subtotal = groups
+    ? groups.reduce((sum, group) => sum + group.total, 0)
+    : lines.filter((line) => line.available).reduce((sum, line) => sum + unitPriceOf(line.product, line.quantity) * line.quantity, 0);
+  const saved = groups?.reduce((sum, group) => sum + group.saved, 0) ?? 0;
 
   if (error) return <ErrorState error={error} onRetry={refetch} />;
   if (isLoading) return <LoadingState />;
@@ -39,7 +47,9 @@ export default function CartScreen({ navigation }: RootProps<'Cart'>) {
         ) : (
           <>
             {lines.map(({ product, quantity, supplier, available }) => {
-              const unitPrice = getUnitPrice(product, quantity);
+              const priced = pricedLine(product.id);
+              const unitPrice = unitPriceOf(product, quantity);
+              const dealt = Boolean(priced && priced.unitPrice < priced.regularUnitPrice);
               return (
                 <Card key={product.id} style={[styles.itemCard, !available && styles.unavailable]}>
                   <View style={styles.itemHeader}>
@@ -61,10 +71,12 @@ export default function CartScreen({ navigation }: RootProps<'Cart'>) {
                     <Stepper value={quantity} onChange={(q) => setQuantity(product.id, q)} />
                     <View style={styles.itemPrice}>
                       {unitPrice < product.price ? (
-                        <Text style={styles.oldPrice}>{formatMoney(product.price * quantity)}</Text>
+                        <Text style={styles.oldPrice}>{formatMoney(Math.round(product.price * quantity * 100) / 100)}</Text>
                       ) : null}
-                      <Text style={styles.price}>{formatMoney(unitPrice * quantity)}</Text>
-                      {unitPrice < product.price ? (
+                      <Text style={[styles.price, dealt && styles.dealPrice]}>{formatMoney(Math.round(unitPrice * quantity * 100) / 100)}</Text>
+                      {dealt ? (
+                        <Text style={styles.deal}>{t('cart.dealApplied')}</Text>
+                      ) : unitPrice < product.price ? (
                         <Text style={styles.wholesale}>{t('cart.wholesaleApplied')}</Text>
                       ) : null}
                     </View>
@@ -81,6 +93,8 @@ export default function CartScreen({ navigation }: RootProps<'Cart'>) {
           <View>
             <Text style={styles.subtotalLabel}>{t('cart.subtotal')}</Text>
             <Text style={styles.subtotalValue}>{formatMoney(subtotal)}</Text>
+            {saved > 0 ? <Text style={styles.saved}>{t('cart.youSave', { amount: formatMoney(saved) })}</Text> : null}
+            {!current ? <Text style={styles.pricing}>{t('cart.pricing')}</Text> : null}
           </View>
           <Button
             label={t('cart.checkout')}
@@ -118,6 +132,10 @@ const styles = StyleSheet.create({
   oldPrice: { fontSize: 11, color: colors.muted, textDecorationLine: 'line-through' },
   price: { fontSize: 16, fontWeight: '800', color: colors.primaryDark },
   wholesale: { fontSize: 10, color: colors.success, fontWeight: '700' },
+  dealPrice: { color: colors.danger },
+  deal: { fontSize: 10, color: colors.danger, fontWeight: '700' },
+  saved: { fontSize: 12, color: colors.danger, fontWeight: '700', marginTop: 2 },
+  pricing: { fontSize: 11, color: colors.muted, marginTop: 2 },
   bottomBar: {
     flexDirection: 'row',
     alignItems: 'center',

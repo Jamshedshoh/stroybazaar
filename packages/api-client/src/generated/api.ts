@@ -222,6 +222,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -490,6 +491,99 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A running campaign and its products
+         * @description Only while the campaign runs: before, after, or while it is paused it is not found.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Count only products of suppliers serving this city. */
+                    city?: components["schemas"]["City"] & unknown;
+                };
+                header?: never;
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CampaignPage"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cart/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price a cart as checkout will
+         * @description The unit prices, totals and savings an order of these lines would get now, one entry per supplier (an order is placed per supplier). Repeated products are added up. Send a supplier's `total` as the order's `expectedTotal`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CartPriceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CartPricing"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -955,7 +1049,7 @@ export interface paths {
         put?: never;
         /**
          * Place a retail order
-         * @description Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog and wholesale tiers. All lines must come from one supplier. A new order starts at `placed`; commission accrues only on receipt confirmation.
+         * @description Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`; commission accrues only on receipt confirmation.
          */
         post: {
             parameters: {
@@ -1235,6 +1329,13 @@ export interface components {
             stock: number;
             attributes: components["schemas"]["LocalizedText"];
             wholesaleTiers: components["schemas"]["WholesaleTier"][];
+            deal: components["schemas"]["Deal"];
+            /**
+             * Format: float
+             * @description One unit's price with the deal; null when there is no deal or it doesn't lower the price. Use `POST /cart/price` for a quantity.
+             * @example 66.3
+             */
+            dealPrice: number | null;
         };
         LocalizedText: {
             en: string;
@@ -1282,6 +1383,30 @@ export interface components {
              */
             pricePerUnit: number;
         };
+        /** @description A supplier campaign that applies to the product today. Wholesale tiers still apply: a buyer pays the lower of the tier and the sale price. */
+        Deal: {
+            /** @example cmp-1 */
+            campaignId: string;
+            /**
+             * @description `percent`: a percent off; `fixedPrice`: a sale price.
+             * @enum {string}
+             */
+            kind: "percent" | "fixedPrice";
+            /** @example 15 */
+            percent: number | null;
+            /**
+             * Format: float
+             * @description For `fixedPrice`: the price per unit while the deal runs.
+             */
+            salePrice: number | null;
+            /**
+             * Format: date
+             * @description The deal's last day (Tajikistan time), included.
+             * @example 2026-11-25
+             */
+            endsOn: string;
+            title: components["schemas"]["LocalizedText"];
+        } | null;
         /**
          * @description Only products of suppliers serving this city.
          * @example dushanbe
@@ -1377,8 +1502,8 @@ export interface components {
             stock?: number;
             /** Format: uri */
             image?: string | null;
-            /** @default [] */
-            wholesaleTiers: components["schemas"]["WholesaleTier"][];
+            /** @description Replaces all tiers when sent. */
+            wholesaleTiers?: components["schemas"]["WholesaleTier"][];
             /** @description Hide the product from the catalog; listing an incomplete one answers 422 `INCOMPLETE`. */
             active?: boolean;
         };
@@ -1477,6 +1602,75 @@ export interface components {
             /** @enum {string} */
             kind: "boolean";
             count: number;
+        };
+        CampaignPage: {
+            id: string;
+            title: components["schemas"]["LocalizedText"];
+            /** @enum {string} */
+            kind: "percent" | "fixedPrice";
+            percent: number | null;
+            /**
+             * Format: date
+             * @example 2026-11-25
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description The last day, included.
+             * @example 2026-11-25
+             */
+            endsOn: string;
+            supplier: {
+                id: string;
+                name: string;
+            };
+            /** @description Listed products in the buyer's city (when `city` is sent). */
+            products: components["schemas"]["Product"][];
+        };
+        CartPricing: {
+            suppliers: {
+                supplierId: string;
+                lines: components["schemas"]["CartPricingLine"][];
+                /**
+                 * Format: float
+                 * @description What an order of these lines costs now: send it as `expectedTotal`.
+                 */
+                total: number;
+                /**
+                 * Format: float
+                 * @description What the deals take off.
+                 */
+                saved: number;
+            }[];
+            /** @description Products that can't be bought now (gone, hidden or their supplier suspended). */
+            unavailable: string[];
+        };
+        CartPricingLine: {
+            productId: string;
+            /** Format: float */
+            quantity: number;
+            /**
+             * Format: float
+             * @description The retail price or the wholesale tier the quantity reaches.
+             */
+            regularUnitPrice: number;
+            /**
+             * Format: float
+             * @description What the buyer pays per unit, with the deal.
+             */
+            unitPrice: number;
+            campaignId: string | null;
+        };
+        CartPriceRequest: {
+            lines: {
+                /** @example p-7 */
+                productId: string;
+                /**
+                 * Format: float
+                 * @example 150
+                 */
+                quantity: number;
+            }[];
         };
         Supplier: {
             /** @example sup-1 */
@@ -1659,6 +1853,13 @@ export interface components {
              * @description Server-calculated at order creation.
              */
             unitPrice: number;
+            /**
+             * Format: float
+             * @description The price before any deal: the retail price or the wholesale tier the quantity reached.
+             */
+            regularUnitPrice: number;
+            /** @description The campaign whose deal lowered `unitPrice`. */
+            campaignId: string | null;
         };
         /** @enum {string} */
         PaymentMethod: "cod" | "bank_transfer";
@@ -1681,6 +1882,12 @@ export interface components {
             city: components["schemas"]["City"];
             /** @example 12 Lenin Street, Khujand */
             deliveryAddress: string;
+            /**
+             * Format: float
+             * @description The total the buyer was shown (from `POST /cart/price`). When it no longer matches, the order is refused with 409 `PRICES_CHANGED` and the new prices in `details`.
+             * @example 9180
+             */
+            expectedTotal?: number;
         };
         UpdateOrderStatusRequest: {
             status: components["schemas"]["OrderStatus"];

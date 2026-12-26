@@ -1,5 +1,5 @@
 import { City as CityEnum } from "@stroybazaar/db";
-import { z } from "@stroybazaar/server";
+import { CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, z } from "@stroybazaar/server";
 
 const DateTime = z.string().openapi({ format: "date-time" });
 const Money = z.number().openapi({ format: "float", description: "Amount in TJS (Somoni)." });
@@ -229,3 +229,74 @@ export const CatalogSettings = z
   .openapi("CatalogSettings");
 
 export const UpdateCatalogSettings = z.object({ showEmptyBranches: ShowEmptyBranches }).openapi("UpdateCatalogSettings");
+
+export const FeatureKey = z.enum(FEATURE_KEYS).openapi("FeatureKey", {
+  description: "A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`.",
+});
+export const FeatureMode = z.enum(FEATURE_MODES).openapi("FeatureMode", {
+  description: "`off`; `chosen`: the suppliers listed, unless suspended; `all`: every verified supplier.",
+});
+const UpdatedBy = z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable();
+
+export const PromotionSettings = z
+  .object({
+    flags: z.array(
+      z.object({
+        key: FeatureKey,
+        mode: FeatureMode,
+        suppliers: z.array(z.object({ id: z.string(), name: z.string(), status: SupplierStatus })).openapi({
+          description: "The chosen suppliers (used in `chosen` mode; kept while another mode is set).",
+        }),
+        updatedAt: DateTime.nullable(),
+      }),
+    ),
+    maxDiscountPercent: z.number().int().openapi({ example: 50, description: "No campaign may cut a price by more than this." }),
+    campaignsNeedApproval: z.boolean().openapi({ description: "A new campaign waits for an admin before it can go live." }),
+    updatedAt: DateTime.nullable(),
+    updatedBy: UpdatedBy,
+  })
+  .openapi("PromotionSettings");
+
+export const UpdatePromotionSettings = z
+  .object({
+    flags: z
+      .array(z.object({ key: FeatureKey, mode: FeatureMode, supplierIds: z.array(z.string().min(1)).max(500) }))
+      .refine((flags) => new Set(flags.map((f) => f.key)).size === flags.length, "Each key only once.")
+      .openapi({ description: "The keys to change; keys left out keep their setting." }),
+    maxDiscountPercent: z.number().int().min(1).max(90),
+    campaignsNeedApproval: z.boolean(),
+  })
+  .openapi("UpdatePromotionSettings");
+
+const Day = z.string().openapi({ format: "date", example: "2026-12-26", description: "A day in Tajikistan time." });
+export const CampaignState = z.enum(CAMPAIGN_STATES).openapi("CampaignState", {
+  description:
+    "`pending`: waiting for review (also past its last day, until someone decides); `scheduled`; `running`; `paused`: its feature is switched off for the supplier; `ended`; `rejected`; `cancelled`.",
+});
+
+export const AdminCampaign = z
+  .object({
+    id: z.string(),
+    supplier: z.object({ id: z.string(), name: z.string() }),
+    title: LocalizedText,
+    kind: z.enum(["percent", "fixedPrice"]),
+    percent: z.number().int().nullable(),
+    startsOn: Day,
+    endsOn: Day.openapi({ description: "The last day, included." }),
+    state: CampaignState,
+    reviewNote: z.string().nullable(),
+    createdAt: DateTime,
+    products: z.array(
+      z.object({ productId: z.string(), name: LocalizedText, price: Money, salePrice: Money.nullable() }),
+    ),
+  })
+  .openapi("AdminCampaign");
+
+export const CampaignQuery = z.object({
+  status: CampaignState.optional().openapi({ description: "Only campaigns in this state." }),
+  supplierId: z.string().optional(),
+});
+export const CampaignParams = z.object({ campaignId: z.string().min(1) });
+export const RejectCampaignRequest = z
+  .object({ note: z.string().trim().min(1).max(500).openapi({ description: "Shown to the supplier." }) })
+  .openapi("RejectCampaignRequest");

@@ -255,6 +255,43 @@ export async function saveCities(_prev: ActionState, form: FormData): Promise<Ac
   );
 }
 
+// Campaigns
+
+/** The new-campaign form: picked products (`productId`), a percent or a sale price per product. */
+export async function createCampaign(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const kind = text(form, "kind") as SupplierApi["CampaignKind"];
+  const productIds = form.getAll("productId").map(String);
+  const get = (lang: string) => text(form, `title.${lang}`);
+  const body: SupplierApi["CreateCampaignRequest"] = {
+    title: { en: get("en"), ru: get("ru"), tj: get("tj") },
+    kind,
+    startsOn: text(form, "startsOn"),
+    endsOn: text(form, "endsOn"),
+    ...(kind === "percent" && { percent: Number(text(form, "percent")) }),
+    products: productIds.map((productId) => {
+      const sale = text(form, `salePrice.${productId}`);
+      return kind === "fixedPrice" && sale ? { productId, salePrice: Number(sale) } : { productId };
+    }),
+  };
+  if (!productIds.length) return { error: (await getI18n()).t("campaigns.pickProducts") };
+  try {
+    await unwrap((await supplierApi(text(form, "supplierId"))).POST("/campaigns", { body }));
+  } catch (error) {
+    return { error: await errorMessage(error) };
+  }
+  revalidatePath("/campaigns");
+  redirect("/campaigns");
+}
+
+/** Cancels (not started) or ends (running or paused) a campaign, as the form's `intent` says. */
+export async function stopCampaign(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const campaignId = text(form, "campaignId");
+  const path = text(form, "intent") === "end" ? "/campaigns/{campaignId}/end" : "/campaigns/{campaignId}/cancel";
+  return mutate(["/campaigns", "/products"], async () =>
+    unwrap((await supplierApi(text(form, "supplierId"))).POST(path, { params: { path: { campaignId } } })),
+  );
+}
+
 // Quote requests
 
 export async function submitQuote(_prev: ActionState, form: FormData): Promise<ActionState> {

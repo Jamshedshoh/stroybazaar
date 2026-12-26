@@ -25,6 +25,9 @@ export type Quote = Api['Quote'];
 export type RFQ = Api['RFQ'];
 export type Review = Api['Review'];
 export type User = Api['User'];
+export type Deal = Api['Deal'];
+export type CartPricing = Api['CartPricing'];
+export type CartPricingGroup = CartPricing['suppliers'][number];
 
 export interface CartItem {
   productId: string;

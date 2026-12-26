@@ -1,5 +1,5 @@
 import { buttonClass } from "@stroybazaar/ui";
-import { ClipboardList, LayoutDashboard, LogOut, Package, Receipt, Settings } from "lucide-react";
+import { ClipboardList, LayoutDashboard, LogOut, Package, Percent, Receipt, Settings } from "lucide-react";
 import { chooseSupplier, logout } from "@/lib/actions";
 import type { Viewer } from "@/lib/api";
 import type { SupplierDictionary } from "@/lib/dictionaries";
@@ -10,9 +10,13 @@ import { SupplierStatusBadge } from "./ui";
 
 const ICON = "h-4 w-4";
 
-const NAV: { href: string; label: keyof SupplierDictionary; icon: React.ReactNode; exact?: boolean }[] = [
+type NavItem = { href: string; label: keyof SupplierDictionary; icon: React.ReactNode; exact?: boolean; feature?: "campaigns" };
+
+const NAV: NavItem[] = [
   { href: "/", label: "nav.overview", icon: <LayoutDashboard className={ICON} />, exact: true },
   { href: "/products", label: "nav.products", icon: <Package className={ICON} /> },
+  // Shown once the StroyBazaar team switches campaigns on for this supplier.
+  { href: "/campaigns", label: "nav.campaigns", icon: <Percent className={ICON} />, feature: "campaigns" },
   { href: "/rfqs", label: "nav.rfqs", icon: <ClipboardList className={ICON} /> },
   { href: "/orders", label: "nav.orders", icon: <Receipt className={ICON} /> },
   { href: "/settings", label: "nav.settings", icon: <Settings className={ICON} /> },
@@ -53,7 +57,8 @@ export async function Shell({ me, children }: { me: Extract<Viewer, { status: "o
           </form>
         )}
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-1 lg:flex-col lg:overflow-visible">
-          {NAV.map((item) => (
+          {/* Open campaigns lock prices even when campaigns are switched off, so their menu stays until they end. */}
+          {NAV.filter((item) => !item.feature || me.supplier.features.includes(item.feature) || me.supplier.hasOpenCampaigns).map((item) => (
             <NavLink key={item.href} href={item.href} exact={item.exact}>
               {item.icon}
               {t(item.label)}

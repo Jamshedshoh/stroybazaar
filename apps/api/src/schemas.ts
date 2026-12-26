@@ -132,6 +132,19 @@ export const WholesaleTier = z
   })
   .openapi("WholesaleTier");
 
+export const Deal = z
+  .object({
+    campaignId: Id("cmp-1"),
+    kind: z.enum(["percent", "fixedPrice"]).openapi({ description: "`percent`: a percent off; `fixedPrice`: a sale price." }),
+    percent: z.number().int().nullable().openapi({ example: 15 }),
+    salePrice: Money.nullable().openapi({ description: "For `fixedPrice`: the price per unit while the deal runs." }),
+    endsOn: DateOnly.openapi({ description: "The deal's last day (Tajikistan time), included." }),
+    title: LocalizedText,
+  })
+  .openapi("Deal", {
+    description: "A supplier campaign that applies to the product today. Wholesale tiers still apply: a buyer pays the lower of the tier and the sale price.",
+  });
+
 export const Product = z
   .object({
     id: Id("p-1"),
@@ -156,6 +169,11 @@ export const Product = z
     stock: z.number().int().openapi({ example: 2400 }),
     attributes: LocalizedText,
     wholesaleTiers: z.array(WholesaleTier),
+    deal: Deal.nullable(),
+    dealPrice: Money.nullable().openapi({
+      example: 66.3,
+      description: "One unit's price with the deal; null when there is no deal or it doesn't lower the price. Use `POST /cart/price` for a quantity.",
+    }),
   })
   .openapi("Product");
 
@@ -210,6 +228,12 @@ export const ProductInput = z
 export const UpdateProductInput = ProductInput.omit({ supplierId: true })
   .partial()
   .extend({
+    // Re-declared without the default, so an edit that leaves the tiers out keeps them.
+    wholesaleTiers: z
+      .array(WholesaleTier)
+      .refine((tiers) => new Set(tiers.map((t) => t.minQty)).size === tiers.length, "Duplicate minQty in wholesaleTiers")
+      .optional()
+      .openapi({ description: "Replaces all tiers when sent." }),
     active: z
       .boolean()
       .optional()
@@ -291,6 +315,8 @@ export const OrderLine = z
     unit: LocalizedText,
     quantity: z.number().openapi({ format: "float" }),
     unitPrice: Money.openapi({ description: "Server-calculated at order creation." }),
+    regularUnitPrice: Money.openapi({ description: "The price before any deal: the retail price or the wholesale tier the quantity reached." }),
+    campaignId: z.string().nullable().openapi({ description: "The campaign whose deal lowered `unitPrice`." }),
   })
   .openapi("OrderLine");
 
@@ -331,8 +357,58 @@ export const CreateOrderRequest = z
     paymentMethod: PaymentMethod,
     city: City,
     deliveryAddress: z.string().trim().min(1).openapi({ example: "12 Lenin Street, Khujand" }),
+    expectedTotal: Money.optional().openapi({
+      example: 9180,
+      description: "The total the buyer was shown (from `POST /cart/price`). When it no longer matches, the order is refused with 409 `PRICES_CHANGED` and the new prices in `details`.",
+    }),
   })
   .openapi("CreateOrderRequest");
+
+const CartLineInput = z.object({
+  productId: Id("p-7"),
+  quantity: z.number().min(1).openapi({ format: "float", example: 150 }),
+});
+
+export const CartPriceRequest = z
+  .object({ lines: z.array(CartLineInput).min(1).max(200) })
+  .openapi("CartPriceRequest");
+
+export const CartPricingLine = z
+  .object({
+    productId: z.string(),
+    quantity: z.number().openapi({ format: "float" }),
+    regularUnitPrice: Money.openapi({ description: "The retail price or the wholesale tier the quantity reaches." }),
+    unitPrice: Money.openapi({ description: "What the buyer pays per unit, with the deal." }),
+    campaignId: z.string().nullable(),
+  })
+  .openapi("CartPricingLine");
+
+export const CartPricing = z
+  .object({
+    suppliers: z.array(
+      z.object({
+        supplierId: z.string(),
+        lines: z.array(CartPricingLine),
+        total: Money.openapi({ description: "What an order of these lines costs now: send it as `expectedTotal`." }),
+        saved: Money.openapi({ description: "What the deals take off." }),
+      }),
+    ),
+    unavailable: z.array(z.string()).openapi({ description: "Products that can't be bought now (gone, hidden or their supplier suspended)." }),
+  })
+  .openapi("CartPricing");
+
+export const CampaignPage = z
+  .object({
+    id: z.string(),
+    title: LocalizedText,
+    kind: z.enum(["percent", "fixedPrice"]),
+    percent: z.number().int().nullable(),
+    startsOn: DateOnly,
+    endsOn: DateOnly.openapi({ description: "The last day, included." }),
+    supplier: z.object({ id: z.string(), name: z.string() }),
+    products: z.array(Product).openapi({ description: "Listed products in the buyer's city (when `city` is sent)." }),
+  })
+  .openapi("CampaignPage");
 
 export const UpdateOrderStatusRequest = z
   .object({ status: OrderStatus })
