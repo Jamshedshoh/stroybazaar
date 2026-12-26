@@ -194,6 +194,11 @@ describe("booking spots", () => {
     expect(await prisma.spotPlace.count({ where: { bookingId: booking.id } })).toBe(0);
   });
 
+  it("books first places with spots on and campaigns off", async () => {
+    await saveFeatureFlags([{ key: "campaigns", mode: "off", supplierIds: [] }], adminId);
+    await book({ spotId: pinned.id, cities: ["dushanbe"], unit: "day", count: 1, startsOn: tomorrow, productId: cement.id }).expect(201);
+  });
+
   it("cancels only its own bookings, and only before the start", async () => {
     const booking = (await book({ spotId: pinned.id, cities: ["dushanbe"], unit: "day", count: 3, startsOn: tomorrow, productId: cement.id }).expect(201)).body;
     await http().post(`/v1/bookings/${booking.id}/cancel`).set(otherStaff).expect(404);

@@ -57,7 +57,8 @@ function flagAllows(flag: FeatureFlagValue | undefined, supplier: SupplierRef): 
 /** Whether the supplier has the capability now; a deal kind also needs campaigns. */
 export function hasFeature(flags: FeatureFlagValue[], supplier: SupplierRef, key: FeatureKey): boolean {
   const byKey = (k: FeatureKey) => flags.find((flag) => flag.key === k);
-  if (key !== "campaigns" && !flagAllows(byKey("campaigns"), supplier)) return false;
+  // Deal kinds live inside campaigns; `spots` stands alone (first places need no campaign).
+  if (key.startsWith("deal.") && !flagAllows(byKey("campaigns"), supplier)) return false;
   return flagAllows(byKey(key), supplier);
 }
 
