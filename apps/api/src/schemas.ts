@@ -501,3 +501,45 @@ export const LanguageHeader = z.object({
 });
 
 export type LocalizedTextValue = z.infer<typeof LocalizedText>;
+
+// --- Sponsored spots -----------------------------------------------------------------------------
+
+export const SponsoredCampaign = z
+  .object({
+    bookingId: z.string().openapi({ description: "Report views and clicks with it." }),
+    campaign: z.object({
+      id: z.string(),
+      title: LocalizedText,
+      kind: z.enum(["percent", "fixedPrice"]),
+      percent: z.number().int().nullable(),
+      endsOn: DateOnly,
+      supplier: z.object({ id: z.string(), name: z.string() }),
+    }),
+  })
+  .openapi("SponsoredCampaign", { description: "A sponsored campaign slide or banner: always label it \"Sponsored\"." });
+
+export const SponsoredHome = z
+  .object({
+    carousel: z.array(SponsoredCampaign).openapi({ description: "After the site's own slide." }),
+    deals: z
+      .array(z.object({ bookingId: z.string().nullable().openapi({ description: "Set for sponsored places: label them." }), product: Product }))
+      .openapi({ description: "\"Deals this week\": sponsored products first, then other deals, soonest-ending first; at most 8." }),
+  })
+  .openapi("SponsoredHome");
+
+export const SponsoredCatalog = z
+  .object({
+    banners: z.array(SponsoredCampaign),
+    pinned: z
+      .array(z.object({ bookingId: z.string(), productId: z.string() }))
+      .openapi({ description: "Products to move to the top of the list, labelled, when the list has them; others aren't shown." }),
+  })
+  .openapi("SponsoredCatalog");
+
+export const SponsoredQuery = z.object({ city: City });
+export const SponsoredNodeParams = z.object({ nodeId: z.string().min(1).openapi({ example: "building" }) });
+export const SponsoredBookingParams = z.object({ bookingId: z.string().min(1).openapi({ example: "bk-1" }) });
+export const SponsoredViewsRequest = z
+  .object({ bookingIds: z.array(z.string().min(1)).min(1).max(20).openapi({ description: "The sponsored bookings a page showed." }) })
+  .openapi("SponsoredViewsRequest");
+

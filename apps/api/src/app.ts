@@ -9,6 +9,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { registerCampaignRoutes } from "./routes/campaigns";
+import { registerSponsoredRoutes } from "./routes/sponsored";
 import { registerCatalogRoutes } from "./routes/catalog";
 import { registerCatalogTreeRoutes } from "./routes/catalog-tree";
 import { registerMeRoutes } from "./routes/me";
@@ -42,6 +43,7 @@ export function buildApi(options: Required<AppOptions>) {
   registerCatalogRoutes(api);
   registerCatalogTreeRoutes(api);
   registerCampaignRoutes(api);
+  registerSponsoredRoutes(api);
   registerSupplierRoutes(api);
   registerRfqRoutes(api, options);
   registerOrderRoutes(api, options);
