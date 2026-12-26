@@ -12,9 +12,10 @@ This feature gives suppliers two tools that feed each other:
   or months to show a campaign or a product.
 
 The admin decides who may use what (feature switches), sets the spots and their prices, and sees which spots
-are booked most. **During launch the spots are free**: prices are set and shown, bookings record what they
-would have cost, and no money changes hands. This proves the spots work before charging for them, and turning
-charging on later is one switch.
+are booked most. **During launch there is no payment**: prices are set and shown, each booking records its
+price, and no money changes hands — the booking flow has no payment step at all (owner's decision,
+2026-12-25: payment is skipped, not mocked). This proves the spots work, and the recorded prices tell the
+owner what to charge, before charging is built as a later project.
 
 Success looks like: suppliers come back to book again; products in campaigns and spots get more orders; the
 admin's timeline shows which spots fill up, which tells the owner what to charge.
@@ -26,7 +27,7 @@ admin's timeline shows which spots fill up, which tells the owner what to charge
 2. Buyers see the deal (badge, crossed-out regular price, end date, a campaign page, cart savings), and
    checkout charges exactly what the cart showed.
 3. The admin sets up **spots**, each with a day, week and month price and a number of places; a supplier
-   **books a spot by themselves** for a length of time; spots are free while the launch switch is on.
+   **books a spot by themselves** for a length of time; there is no payment step during launch.
 4. Sponsored content appears, always labelled, on the **home page** (campaign carousel, first places in a
    "Deals this week" row) and on **every category's pages** (category banner, pinned first places), only to
    buyers in the supplier's own cities.
@@ -37,8 +38,8 @@ admin's timeline shows which spots fill up, which tells the owner what to charge
 
 ## Non-goals
 
-- Collecting money for spots: no invoices, "mark paid", balances or online payment. With the free switch off,
-  a booking records the amount owed; collecting it is a later project.
+- Charging for spots: no payment step (real or mock), amounts owed, invoices, "mark paid", balances or online
+  payment. A booking records its price; charging is a later project.
 - Campaigns and spots in the mobile apps, beyond the buyer app's prices, cart and checkout matching what
   checkout charges, and supplier-mobile showing the price-lock message.
 - Different spot prices per city (one price list per spot, paid once per city).
@@ -94,6 +95,8 @@ The structural choices, with the one taken:
    2. cart deals (spend-and-save, buy X get Y), in both carts;
    3. spots, booking, the admin timeline and supplier results.
    Spots promote campaigns, so campaigns come first, and suppliers get something useful while spots are built.
+   *Changed 2026-12-25 (owner):* spots are built second, before cart deals. Spots need only part 1; a
+   spend-and-save campaign becomes eligible for the carousel once cart deals exist.
    *Rejected:* one large release — longest wait for anything usable, hardest to review.
 
 ## Design
@@ -124,7 +127,8 @@ back on resumes them. Nothing is deleted.
 |---|---|---|
 | `maxDiscountPercent` | 50 | No campaign may cut a price by more than this |
 | `campaignsNeedApproval` | on | A new campaign waits for an admin before it can go live |
-| `spotsFree` | on | Bookings cost 0 and record the regular price; off: they record the amount owed |
+
+(The earlier `spotsFree` setting is dropped: with no payment there is nothing for it to switch.)
 
 ### Campaigns (supplier-app › Promotion › Campaigns)
 
@@ -240,12 +244,13 @@ The flow shown in the mockup:
 3. **How long:** days, weeks (7 days) or months (30 days — my call) from a start date, on a calendar marking
    each day free, partly booked or full; with several cities ticked, a day shows its fullest city.
 4. **Summary and Book:** the dates, the cities, and the price (unit price × count × cities) — with
-   `spotsFree` on, "0 TJS, free during launch (regular price 220 TJS: 110 × 2 cities)".
+   "Free during launch (regular price 220 TJS: 110 × 2 cities)". **Book** confirms the booking at once: there
+   is no payment step.
 
 **Rules:** start from tomorrow up to 3 months ahead; in every ticked city, every day in the range must have a
 free place; a supplier holds at most one place of a spot per city on any day. Places are checked and taken
-in one transaction, so two suppliers can't take the last place together. A booking records the **regular
-price** and the **amount owed** (0 while `spotsFree`). A supplier can cancel a booking until it starts; the
+in one transaction, so two suppliers can't take the last place together. A booking records its **price** (what
+it would cost: unit price × count × cities, at booking time); nothing is owed. A supplier can cancel a booking until it starts; the
 admin can cancel any booking with a reason the supplier sees.
 
 **My bookings** lists each booking with its status and **results**:
@@ -258,13 +263,13 @@ Views and clicks are kept as daily counts per booking, not one row per view.
 
 ### Admin
 
-- **Settings › Promotion:** the six switches with their supplier pickers, and the three settings above.
+- **Settings › Promotion:** the six switches with their supplier pickers, and the two settings above.
 - **Campaigns:** the approval queue (approve, or reject with a note) and every campaign with filters
   (supplier, kind, status, dates).
 - **Spots:** create and edit spots (placement, category, places, prices, on/off).
 - **Timeline:** every spot by day for one city at a time (a city picker, Dushanbe first; default the next
   30 days, movable), each cell showing places taken of places, coloured free / partly booked / full; clicking a cell lists its bookings (supplier, what it shows,
-  dates, regular price, amount owed) with a cancel action.
+  dates, price) with a cancel action.
 - A supplier's admin page shows which capabilities they have.
 
 ### Rough data (exact schema left to the builder)
