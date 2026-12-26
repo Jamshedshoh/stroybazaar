@@ -39,3 +39,34 @@ export function getWholesaleTier(product: Product, quantity: number) {
 export function getUnitPrice(product: Product, quantity: number): number {
   return getWholesaleTier(product, quantity)?.pricePerUnit ?? product.price;
 }
+
+/**
+ * The unit price with the product's deal, as an estimate for display (the cart asks the server):
+ * a percent comes off the retail or tier price; a sale price counts only where it is lower.
+ */
+export function getDealUnitPrice(product: Product, quantity: number): number {
+  const base = getUnitPrice(product, quantity);
+  const deal = product.deal;
+  if (!deal) return base;
+  if (deal.kind === 'percent' && deal.percent) return Math.round(base * (100 - deal.percent)) / 100;
+  if (deal.kind === 'fixedPrice' && deal.salePrice !== null) return Math.min(base, deal.salePrice);
+  return base;
+}
+
+/** The deal's percent off retail, for its badge (a sale price shows its own percent). */
+export function dealPercent(product: Product): number | null {
+  if (!product.deal || product.dealPrice === null) return null;
+  if (product.deal.kind === 'percent' && product.deal.percent) return product.deal.percent;
+  return Math.round((1 - product.dealPrice / product.price) * 100);
+}
+
+/** A calendar day (YYYY-MM-DD), shown as that day wherever the phone is. */
+export function formatDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  return date.toLocaleDateString(i18n.language === 'tj' ? 'en-GB' : i18n.language, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}

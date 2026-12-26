@@ -58,19 +58,21 @@ export function Badge({
   tone = 'primary',
 }: {
   label: string;
-  tone?: 'primary' | 'success' | 'neutral' | 'info';
+  tone?: 'primary' | 'success' | 'neutral' | 'info' | 'danger';
 }) {
   const bg = {
     primary: colors.primaryLight,
     success: colors.successLight,
     neutral: colors.line,
     info: '#DBEAFE',
+    danger: colors.danger,
   }[tone];
   const fg = {
     primary: colors.primaryDark,
     success: colors.success,
     neutral: colors.muted,
     info: colors.info,
+    danger: colors.white,
   }[tone];
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>

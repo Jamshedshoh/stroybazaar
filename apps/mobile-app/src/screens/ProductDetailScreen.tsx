@@ -11,7 +11,7 @@ import { useNode } from '@/hooks/useCatalog';
 import { useStore } from '@/store/useStore';
 import type { RootProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
-import { cityLabel, formatMoney, getUnitPrice, getWholesaleTier, localize } from '@/utils/format';
+import { cityLabel, dealPercent, formatDay, formatMoney, getDealUnitPrice, getUnitPrice, getWholesaleTier, localize } from '@/utils/format';
 
 export default function ProductDetailScreen({ navigation, route }: RootProps<'ProductDetail'>) {
   const { t } = useTranslation();
@@ -44,7 +44,9 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
   const caption = product.imageCaption ? localize(product.imageCaption) : '';
 
   const tier = getWholesaleTier(product, quantity);
-  const unitPrice = getUnitPrice(product, quantity);
+  const regularPrice = getUnitPrice(product, quantity);
+  const unitPrice = getDealUnitPrice(product, quantity);
+  const percent = dealPercent(product);
 
   const addToCart = () => {
     addItem(product.id, quantity);
@@ -54,9 +56,10 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <ProductImage product={product} icon={subgroup?.node.icon} iconSize={84} style={[styles.hero, caption ? styles.heroWithCaption : null]}>
-        {product.wholesaleTiers.length > 0 ? (
+        {product.wholesaleTiers.length > 0 || percent !== null ? (
           <View style={styles.heroBadge}>
-            <Badge label={t('common.wholesale')} tone="primary" />
+            {percent !== null ? <Badge label={t('product.deal', { percent })} tone="danger" /> : null}
+            {product.wholesaleTiers.length > 0 ? <Badge label={t('common.wholesale')} tone="primary" /> : null}
           </View>
         ) : null}
       </ProductImage>
@@ -79,8 +82,12 @@ export default function ProductDetailScreen({ navigation, route }: RootProps<'Pr
 
       <Card style={styles.priceCard}>
         <View>
-          <Text style={styles.price}>{formatMoney(unitPrice)}</Text>
+          {unitPrice < regularPrice ? <Text style={styles.oldPrice}>{formatMoney(regularPrice)}</Text> : null}
+          <Text style={[styles.price, unitPrice < regularPrice && styles.dealPrice]}>{formatMoney(unitPrice)}</Text>
           <Text style={styles.unit}>/ {localize(product.unit)}</Text>
+          {product.deal && product.dealPrice !== null ? (
+            <Text style={styles.dealNote}>{t('product.dealUntil', { date: formatDay(product.deal.endsOn) })}</Text>
+          ) : null}
           {tier ? (
             <Text style={styles.wholesaleNote}>
               {t('cart.wholesaleApplied')} · {t('product.minQty', { count: tier.minQty, unit: localize(product.unit) })}
@@ -184,7 +191,10 @@ const styles = StyleSheet.create({
   caption: { fontSize: 12, color: colors.muted, textAlign: 'center', marginBottom: spacing.lg },
   notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl },
   noticeText: { flex: 1, fontSize: 14, color: colors.ink },
-  heroBadge: { position: 'absolute', top: 12, right: 12 },
+  heroBadge: { position: 'absolute', top: 12, right: 12, alignItems: 'flex-end', gap: 6 },
+  oldPrice: { fontSize: 14, color: colors.muted, textDecorationLine: 'line-through' },
+  dealPrice: { color: colors.danger },
+  dealNote: { fontSize: 11, color: colors.danger, marginTop: 6, fontWeight: '600' },
   name: { fontSize: 22, fontWeight: '800', color: colors.ink },
   attributes: { fontSize: 14, color: colors.muted, marginTop: 6 },
   priceCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.lg },

@@ -2,6 +2,8 @@ import { onHost, parseOnHost } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
 import type {
+  CartItem,
+  CartPricing,
   CatalogFacets,
   CatalogNodeCard,
   CatalogNodePage,
@@ -287,29 +289,38 @@ export async function fetchOrders(): Promise<Order[]> {
   return request('GET', '/orders');
 }
 
+/** The cart priced as checkout will charge it, one group per supplier (no sign-in needed). */
+export async function priceCart(lines: CartItem[]): Promise<CartPricing> {
+  return request('POST', '/cart/price', { lines });
+}
+
 export interface CreateOrdersInput {
-  lines: { productId: string; supplierId: string; quantity: number }[];
+  /** One per supplier, as `priceCart` grouped them; `expectedTotal` is the total the buyer saw. */
+  groups: { supplierId: string; lines: CartItem[]; expectedTotal: number }[];
   city: City;
   paymentMethod: PaymentMethod;
   deliveryAddress: string;
+  /** Called as each supplier's order is placed, so the cart can drop those lines at once. */
+  onPlaced?: (supplierId: string, order: Order) => void;
 }
 
-/** The API takes one supplier per order, so the cart becomes one order per supplier. */
+/**
+ * The API takes one supplier per order, so the cart becomes one order per supplier. A group whose
+ * prices changed since they were shown fails with `PRICES_CHANGED`; the groups placed before it stay
+ * placed (and `onPlaced` has reported them).
+ */
 export async function createOrders(input: CreateOrdersInput): Promise<Order[]> {
-  const bySupplier = new Map<string, { productId: string; quantity: number }[]>();
-  for (const { supplierId, productId, quantity } of input.lines) {
-    bySupplier.set(supplierId, [...(bySupplier.get(supplierId) ?? []), { productId, quantity }]);
-  }
   const orders: Order[] = [];
-  for (const lines of bySupplier.values()) {
-    orders.push(
-      await request<Order>('POST', '/orders', {
-        lines,
-        city: input.city,
-        paymentMethod: input.paymentMethod,
-        deliveryAddress: input.deliveryAddress,
-      }),
-    );
+  for (const group of input.groups) {
+    const order = await request<Order>('POST', '/orders', {
+      lines: group.lines,
+      city: input.city,
+      paymentMethod: input.paymentMethod,
+      deliveryAddress: input.deliveryAddress,
+      expectedTotal: group.expectedTotal,
+    });
+    orders.push(order);
+    input.onPlaced?.(group.supplierId, order);
   }
   return orders;
 }

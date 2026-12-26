@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, shadow, spacing } from '@/theme';
 import type { CatalogIcon, Product } from '@/types';
-import { formatMoney, localize } from '@/utils/format';
+import { dealPercent, formatMoney, localize } from '@/utils/format';
 import ProductImage from './ProductImage';
 
 export default function ProductCard({
@@ -20,6 +20,7 @@ export default function ProductCard({
   icon?: CatalogIcon;
 }) {
   const { t } = useTranslation();
+  const percent = dealPercent(product);
   return (
     <Pressable
       style={[styles.card, width ? { width } : undefined]}
@@ -32,6 +33,11 @@ export default function ProductCard({
             <Text style={styles.wholesaleFlagText}>{t('common.wholesale')}</Text>
           </View>
         ) : null}
+        {percent !== null ? (
+          <View style={styles.dealFlag}>
+            <Text style={styles.dealFlagText}>{t('product.deal', { percent })}</Text>
+          </View>
+        ) : null}
       </ProductImage>
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={2}>
@@ -42,7 +48,14 @@ export default function ProductCard({
         </Text>
         <View style={styles.footer}>
           <View>
-            <Text style={styles.price}>{formatMoney(product.price)}</Text>
+            {product.dealPrice !== null ? (
+              <>
+                <Text style={styles.oldPrice}>{formatMoney(product.price)}</Text>
+                <Text style={[styles.price, styles.dealPrice]}>{formatMoney(product.dealPrice)}</Text>
+              </>
+            ) : (
+              <Text style={styles.price}>{formatMoney(product.price)}</Text>
+            )}
             <Text style={styles.unit}>/ {localize(product.unit)}</Text>
           </View>
           <Ionicons name="chevron-forward" size={16} color={colors.muted} />
@@ -71,6 +84,18 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   wholesaleFlagText: { fontSize: 10, fontWeight: '700', color: colors.primaryDark },
+  dealFlag: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: colors.danger,
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  dealFlagText: { fontSize: 10, fontWeight: '700', color: colors.white },
+  oldPrice: { fontSize: 11, color: colors.muted, textDecorationLine: 'line-through' },
+  dealPrice: { color: colors.danger },
   body: { padding: spacing.md },
   name: { fontSize: 14, fontWeight: '700', color: colors.ink, minHeight: 36 },
   attributes: { fontSize: 12, color: colors.muted, marginTop: 4 },
