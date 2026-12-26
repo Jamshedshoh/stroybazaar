@@ -26,11 +26,11 @@ export function ConfirmReceiptForm({ orderId }: { orderId: string }) {
 interface ReviewProps {
   supplierId: string;
   supplierName: string;
-  orders: { id: string; createdAt: string; products: string[] }[];
+  orders: { id: string; dateLabel: string; products: string[] }[];
 }
 
 export function ReviewForm({ supplierId, supplierName, orders }: ReviewProps) {
-  const { t, date } = useI18n();
+  const { t } = useI18n();
   const [orderId, setOrderId] = useState(orders.length === 1 ? orders[0]?.id : "");
   const selected = orders.find((order) => order.id === orderId);
 
@@ -56,7 +56,7 @@ export function ReviewForm({ supplierId, supplierName, orders }: ReviewProps) {
               <span className="min-w-0 wrap-anywhere">
                 <span className="block font-medium">{order.products.join(" · ")}</span>
                 <span className="text-xs text-stone-600">
-                  {t("orders.order", { id: shortId(order.id) })} · {date(order.createdAt)}
+                  {t("orders.order", { id: shortId(order.id) })} · {order.dateLabel}
                 </span>
               </span>
             </label>

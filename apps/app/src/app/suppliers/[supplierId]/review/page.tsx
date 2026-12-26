@@ -13,7 +13,7 @@ export default async function SupplierReviewPage({ params }: { params: Promise<{
   const { supplierId } = await params;
   await requireViewer(`/suppliers/${supplierId}/review`);
   const client = await api();
-  const [{ data: supplier }, orders, { t, text }] = await Promise.all([
+  const [{ data: supplier }, orders, { t, text, date }] = await Promise.all([
     client.GET("/suppliers/{supplierId}", { params: { path: { supplierId } } }),
     unwrap(client.GET("/orders", { params: { query: { status: "confirmed_receipt" } } })),
     getI18n(),
@@ -36,7 +36,7 @@ export default async function SupplierReviewPage({ params }: { params: Promise<{
           supplierName={supplier.name}
           orders={eligible.map((order) => ({
             id: order.id,
-            createdAt: order.createdAt,
+            dateLabel: date(order.createdAt),
             products: order.lines.map((line) => text(line.productName)),
           }))}
         />

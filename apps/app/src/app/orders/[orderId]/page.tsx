@@ -23,7 +23,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   if (!order) notFound();
 
   const [i18n, supplierNames] = await Promise.all([getI18n(), getSupplierNames()]);
-  const { t, text, money, number, dateTime } = i18n;
+  const { t, text, money, number, date, dateTime } = i18n;
   const supplierName = supplierNames.get(order.supplierId) ?? "";
   const currentStep = ORDER_STEPS.indexOf(order.status);
 
@@ -101,7 +101,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             <ReviewForm
               supplierId={order.supplierId}
               supplierName={supplierName}
-              orders={[{ id: order.id, createdAt: order.createdAt, products: order.lines.map((line) => text(line.productName)) }]}
+              orders={[{ id: order.id, dateLabel: date(order.createdAt), products: order.lines.map((line) => text(line.productName)) }]}
             />
           )}
           {order.hasReview && (
