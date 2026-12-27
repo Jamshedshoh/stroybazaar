@@ -94,6 +94,13 @@ Codes go to the same Tajik numbers; new accounts still take only those. Set the 
 the Messages page before switching, so the log's costs stay right (it is 0 until set). The page shows the
 backup's balance in the account's currency (usually US dollars).
 
+After every switch, check that message-api came up:
+`docker compose -f compose.prod.yaml ps message-api` and `docker compose -f compose.prod.yaml logs --tail 20 message-api`.
+A missing or wrong setting stops it at start, naming the setting (never its value). While it is down, no code,
+email or push goes out. Switch back to fix it. Try each backup once before it is needed: switch to it, send a
+test SMS to your own phone from the Messages page, check that it arrived and that the log shows it sent, then
+switch back.
+
 **Email (SMTP).** In `deploy/.env`: `EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT` (465 with
 `SMTP_SECURE=true`, or 587), `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` (for example
 `StroyBazaar <no-reply@example.tj>`).

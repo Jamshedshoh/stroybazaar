@@ -36,6 +36,13 @@ export function createTwilioSms(settings: TwilioSettings, fetchImpl: typeof fetc
 
   /** `path` under the account, with `form` POSTed when given; the parsed JSON of a 2xx answer, else a ProviderError. */
   async function call(path: string, form?: Record<string, string>): Promise<Record<string, unknown>> {
+    // fetch's own errors, and a body that broke off after Twilio answered: the SMS may have gone out.
+    const unreachable = (error: unknown) => {
+      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+      return timedOut
+        ? new ProviderError("TIMEOUT", `Twilio didn't answer within ${TIMEOUT_MS / 1000} s.`, false)
+        : new ProviderError("NETWORK_ERROR", `Twilio couldn't be reached: ${error instanceof Error ? error.message : String(error)}`, false);
+    };
     let res: Response;
     try {
       res = await fetchImpl(`${base}/${path}`, {
@@ -49,14 +56,17 @@ export function createTwilioSms(settings: TwilioSettings, fetchImpl: typeof fetc
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (error) {
-      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-      throw timedOut
-        ? new ProviderError("TIMEOUT", `Twilio didn't answer within ${TIMEOUT_MS / 1000} s.`, false)
-        : new ProviderError("NETWORK_ERROR", `Twilio couldn't be reached: ${error instanceof Error ? error.message : String(error)}`, false);
+      throw unreachable(error);
+    }
+    let text: string;
+    try {
+      text = await res.text();
+    } catch (error) {
+      throw unreachable(error);
     }
     let body: unknown;
     try {
-      body = JSON.parse(await res.text());
+      body = JSON.parse(text);
     } catch {
       body = undefined;
     }

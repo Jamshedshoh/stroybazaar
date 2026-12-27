@@ -13,12 +13,13 @@ const msg = { id: "m1", phone: "+992925550101", text: "StroyBazaar code: 123456"
 type Call = { url: string; method: string; headers: Headers; body: string };
 
 /** A fetch that records each request and answers each with the next of `answers`: a status and a JSON body, or a thrown error. */
-function replies(...answers: ([status: number, body: unknown] | Error)[]) {
+function replies(...answers: ([status: number, body: unknown] | Error | Response)[]) {
   const calls: Call[] = [];
   const fetch = (async (url: string | URL, init?: RequestInit) => {
     calls.push({ url: String(url), method: init?.method ?? "GET", headers: new Headers(init?.headers), body: String(init?.body ?? "") });
     const answer = answers.shift()!;
     if (answer instanceof Error) throw answer;
+    if (answer instanceof Response) return answer;
     const [status, body] = answer;
     return typeof body === "string"
       ? new Response(body, { status, headers: { "content-type": "text/html" } })
@@ -28,6 +29,9 @@ function replies(...answers: ([status: number, body: unknown] | Error)[]) {
 }
 const reply = (status: number, body: unknown) => replies([status, body]);
 const timeout = () => new DOMException("The operation was aborted due to timeout", "TimeoutError");
+/** An answer whose headers came (the provider took the request) but whose body broke off with `error`. */
+const brokenBody = (status: number, error: Error) =>
+  new Response(new ReadableStream({ start: (controller) => controller.error(error) }), { status, headers: { "content-type": "application/json" } });
 const appWith = (fetch: typeof globalThis.fetch) =>
   createApp({ providers: { ...providers, sms: createTelnyxSms(S, fetch) }, serviceKeys: new Map([["k-auth", "auth-api"]]) });
 
@@ -95,6 +99,11 @@ describe("Telnyx", () => {
     expect(String((error as Error).message)).not.toContain("KEY-secret");
   });
 
+  it("leaves a body that broke off to the retry", async () => {
+    const thrown = timeout();
+    expect(await createTelnyxSms(S, replies(brokenBody(200, thrown)).fetch).send(msg).catch((e: unknown) => e)).toBe(thrown);
+  });
+
   it("maps delivery states", async () => {
     const states = ["delivered", "read", "delivery_failed", "sending_failed", "expired", "failed", "gw_timeout", "dlr_timeout", "queued", "sending", "sent", "delivery_unconfirmed"];
     const { fetch, calls } = replies(...states.map((status): [number, unknown] => [200, { data: { id: "msg-uuid", to: [{ status }] } }]));
@@ -154,6 +163,12 @@ describe("Telnyx", () => {
       expect(res.body.messages[0]).toMatchObject({ id: row.id, provider: "telnyx", status: "sent" });
       expect(calls.map((c) => c.headers.get("idempotency-key"))).toEqual([row.id, row.id]);
       expect(row.providerMessageId).toBe("msg-1");
+    });
+
+    it("a timeout followed by another failure on the retry may still have gone out", async () => {
+      const { fetch } = replies(timeout(), [503, { errors: [{ code: "10016", title: "Idempotency unavailable" }] }]);
+      const res = await request(appWith(fetch)).post("/v1/messages").set(KEY).send(sms()).expect(502);
+      expect(res.body).toMatchObject({ code: "NOT_SENT", details: { maybeSent: true } });
     });
 
     it("a retry Telnyx still works on may have gone out", async () => {

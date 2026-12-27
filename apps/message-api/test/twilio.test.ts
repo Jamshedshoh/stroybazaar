@@ -13,12 +13,13 @@ const BASE = "https://api.twilio.com/2010-04-01/Accounts/AC123";
 type Call = { url: string; method: string; headers: Headers; body: string; signal: AbortSignal | null | undefined };
 
 /** A fetch that records each request and answers each with the next of `answers`: a status and a JSON body, or a thrown error. */
-function replies(...answers: ([status: number, body: unknown] | Error)[]) {
+function replies(...answers: ([status: number, body: unknown] | Error | Response)[]) {
   const calls: Call[] = [];
   const fetch = (async (url: string | URL, init?: RequestInit) => {
     calls.push({ url: String(url), method: init?.method ?? "GET", headers: new Headers(init?.headers), body: String(init?.body ?? ""), signal: init?.signal });
     const answer = answers.shift()!;
     if (answer instanceof Error) throw answer;
+    if (answer instanceof Response) return answer;
     const [status, body] = answer;
     return typeof body === "string"
       ? new Response(body, { status, headers: { "content-type": "text/html" } })
@@ -28,6 +29,9 @@ function replies(...answers: ([status: number, body: unknown] | Error)[]) {
 }
 const reply = (status: number, body: unknown) => replies([status, body]);
 const timeout = () => new DOMException("The operation was aborted due to timeout", "TimeoutError");
+/** An answer whose headers came (the provider took the request) but whose body broke off with `error`. */
+const brokenBody = (status: number, error: Error) =>
+  new Response(new ReadableStream({ start: (controller) => controller.error(error) }), { status, headers: { "content-type": "application/json" } });
 
 describe("Twilio", () => {
   it("serves any E.164 number", () => {
@@ -74,6 +78,14 @@ describe("Twilio", () => {
     expect(timedOut).toMatchObject({ code: "TIMEOUT", retriable: false });
     const lost = await createTwilioSms(S, replies(new TypeError("fetch failed")).fetch).send(msg).catch((e: unknown) => e);
     expect(lost).toBeInstanceOf(ProviderError);
+    expect(lost).toMatchObject({ code: "NETWORK_ERROR", retriable: false });
+  });
+
+  it("counts a 201 whose body broke off as a timeout or a lost connection, never retried", async () => {
+    const timedOut = await createTwilioSms(S, replies(brokenBody(201, timeout())).fetch).send(msg).catch((e: unknown) => e);
+    expect(timedOut).toBeInstanceOf(ProviderError);
+    expect(timedOut).toMatchObject({ code: "TIMEOUT", retriable: false });
+    const lost = await createTwilioSms(S, replies(brokenBody(201, new TypeError("terminated"))).fetch).send(msg).catch((e: unknown) => e);
     expect(lost).toMatchObject({ code: "NETWORK_ERROR", retriable: false });
   });
 

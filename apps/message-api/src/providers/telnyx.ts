@@ -57,9 +57,11 @@ export function createTelnyxSms(settings: TelnyxSettings, fetchImpl: typeof fetc
       body: json && JSON.stringify(json),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    // A body that breaks off is fetch's error too: retried under the same Idempotency-Key.
+    const text = await res.text();
     let body: unknown;
     try {
-      body = JSON.parse(await res.text());
+      body = JSON.parse(text);
     } catch {
       body = undefined;
     }
