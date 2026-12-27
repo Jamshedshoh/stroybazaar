@@ -245,6 +245,7 @@ describe("SMS provider switch", () => {
         { name: "twilio", ready: true, missing: [], balance: { amount: 12.35, currency: "USD" } },
         { name: "telnyx", ready: false, missing: ["TELNYX_API_KEY", "TELNYX_FROM"], balance: null },
       ],
+      chosen: null,
       changedAt: null,
       changedBy: null,
     });
@@ -262,7 +263,7 @@ describe("SMS provider switch", () => {
   it("switches SMS to another ready provider for the next SMS", async () => {
     const app = switchable();
     const res = await request(app).put("/v1/admin/sms-provider").set(bearer(adminToken)).send({ provider: "twilio" }).expect(200);
-    expect(res.body).toMatchObject({ active: "twilio", changedBy: { id: admin.id, name: "Dilnoza" } });
+    expect(res.body).toMatchObject({ active: "twilio", chosen: "twilio", changedBy: { id: admin.id, name: "Dilnoza" } });
     expect(res.body.changedAt).toEqual(expect.any(String));
 
     expect((await sendSms(app)).provider).toBe("twilio");
@@ -294,6 +295,7 @@ describe("SMS provider switch", () => {
     // message-api restarted after Twilio's settings were removed from .env.
     const restarted = appWith([{ name: "osonsms", provider: oson, missing: [] }, { name: "twilio", provider: null, missing: ["TWILIO_FROM"] }, telnyxNotSetUp]);
     expect((await sendSms(restarted)).provider).toBe("osonsms");
-    expect((await overview(restarted)).smsProviders.active).toBe("osonsms");
+    // The page must say what was chosen, not only what is in use: the choice comes back with Twilio's settings.
+    expect((await overview(restarted)).smsProviders).toMatchObject({ active: "osonsms", chosen: "twilio", changedBy: { id: admin.id } });
   });
 });

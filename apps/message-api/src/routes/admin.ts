@@ -1,7 +1,7 @@
 import { prisma, type MessageChannel, type Prisma } from "@stroybazaar/db";
 import { tajikDayStart, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import { addDays, tajikToday } from "@stroybazaar/shared";
-import type { Providers, SmsProvider, SmsProviderName } from "../providers/types";
+import { SMS_PROVIDER_NAMES, type Providers, type SmsProvider, type SmsProviderName } from "../providers/types";
 import * as S from "../schemas";
 import { sendMessage, type SendInput } from "../send";
 import { loadMessageSettings, saveMessageSettings } from "../settings";
@@ -31,6 +31,7 @@ async function balanceOf(sms: SmsProvider) {
 async function choicePayload(providers: Providers, choice: SmsChoice | null) {
   return {
     active: activeSms(providers, choice?.provider).name,
+    chosen: SMS_PROVIDER_NAMES.find((name) => name === choice?.provider) ?? null,
     changedAt: choice?.changedAt.toISOString() ?? null,
     changedBy: await adminRef(choice?.changedById),
   };

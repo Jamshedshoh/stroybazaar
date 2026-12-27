@@ -126,6 +126,11 @@ const AdminRef = z.object({ id: z.string(), name: z.string().nullable(), phone: 
 export const SmsProviderChoice = z
   .object({
     active: z.string().openapi({ example: "osonsms", description: "The provider the next SMS goes through (console before any is set up)." }),
+    // Its own enum: a nullable SmsProviderName would make the shared component nullable everywhere.
+    chosen: z.enum(SMS_PROVIDER_NAMES).nullable().openapi({
+      description:
+        "The provider admins last switched to; null before the first switch. Differs from active while it isn't set up: SMS then go through SMS_PROVIDER's, and go back to it once its settings return.",
+    }),
     changedAt: DateTime.nullable().openapi({ description: "When an admin last switched; null before the first switch." }),
     changedBy: AdminRef.nullable(),
   })

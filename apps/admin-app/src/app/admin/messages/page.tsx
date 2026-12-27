@@ -43,6 +43,7 @@ export default async function MessagesPage({
   ]);
 
   const sms = overview.smsProviders;
+  const smsName = (name: string) => (isSmsProvider(name) ? t(`provider.${name}`) : name);
 
   return (
     <div className="space-y-6">
@@ -67,6 +68,11 @@ export default async function MessagesPage({
         <Card className="p-6">
           <h2 className="mb-1 text-lg font-semibold">{t("messages.smsProvider")}</h2>
           <p className="mb-5 text-sm text-stone-600">{t("messages.smsProviderIntro")}</p>
+          {sms.chosen && sms.chosen !== sms.active && (
+            <div className="mb-4">
+              <Alert tone="warning">{t("messages.choiceNotReady", { chosen: smsName(sms.chosen), active: smsName(sms.active) })}</Alert>
+            </div>
+          )}
           <ActionForm action={switchSmsProvider} className="space-y-4">
             <div className="grid gap-3 md:grid-cols-3">
               {sms.options.map((o) => (
@@ -91,9 +97,9 @@ export default async function MessagesPage({
             </div>
             <SubmitButton>{t("messages.switch")}</SubmitButton>
           </ActionForm>
-          {sms.changedAt && sms.changedBy && (
+          {sms.chosen && sms.changedAt && sms.changedBy && (
             <p className="mt-4 text-xs text-stone-500">
-              {t("messages.switched", { name: isSmsProvider(sms.active) ? t(`provider.${sms.active}`) : sms.active, who: sms.changedBy.name ?? sms.changedBy.phone, when: dateTime(sms.changedAt) })}
+              {t("messages.switched", { name: smsName(sms.chosen), who: sms.changedBy.name ?? sms.changedBy.phone, when: dateTime(sms.changedAt) })}
             </p>
           )}
         </Card>

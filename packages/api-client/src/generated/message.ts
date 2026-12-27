@@ -599,6 +599,11 @@ export interface components {
              */
             active: string;
             /**
+             * @description The provider admins last switched to; null before the first switch. Differs from active while it isn't set up: SMS then go through SMS_PROVIDER's, and go back to it once its settings return.
+             * @enum {string|null}
+             */
+            chosen: "osonsms" | "twilio" | "telnyx" | null;
+            /**
              * Format: date-time
              * @description When an admin last switched; null before the first switch.
              */
