@@ -2,7 +2,8 @@ import { prisma } from "@stroybazaar/db";
 import { ApiError, conflict, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import { checkAppAccess, membershipsInclude, serializeUser } from "../account";
 import type { EmailSender } from "../email";
-import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
+import { consumeCode, deliverCode, issueCode, OTP_TTL_SECONDS, type CodeFor } from "../otp";
+import type { CodeMeta } from "../sms";
 import { checkAccountPassword } from "../lockout";
 import { assertStrongPassword, hashPassword } from "../password";
 import * as S from "../schemas";
@@ -17,8 +18,10 @@ const invalidCredentials = () => new ApiError(401, "INVALID_CREDENTIALS", "Email
  * a code emailed every time.
  */
 export function registerEmailRoutes(api: ApiRouter, email: EmailSender) {
-  const sendCode = (to: string, code: string, why: string) =>
-    email.send(to, `StroyBazaar code: ${code}`, `Your StroyBazaar code is ${code}. ${why} It expires in 5 minutes.`);
+  const sendCode = (which: CodeFor, code: string, why: string, meta: CodeMeta) =>
+    deliverCode(which, code, () =>
+      email.send(which.target, `StroyBazaar code: ${code}`, `Your StroyBazaar code is ${code}. ${why} It expires in 5 minutes.`, meta),
+    );
 
   api.route({
     method: "post",
@@ -30,7 +33,7 @@ export function registerEmailRoutes(api: ApiRouter, email: EmailSender) {
     access: "public",
     body: S.EmailSignInRequest,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.OtpRequestResult },
-    errors: [401, 429],
+    errors: [401, 429, 503],
     handler: async ({ body, req }) => {
       const user = await prisma.user.findUnique({
         where: { email: body.email },
@@ -40,8 +43,9 @@ export function registerEmailRoutes(api: ApiRouter, email: EmailSender) {
         console.warn(`[auth] email sign-in refused (credentials) email=${body.email} ip=${req.ip}`);
         throw invalidCredentials();
       }
-      const code = await issueCode({ target: body.email, channel: "email", purpose: "login" });
-      if (code) await sendCode(body.email, code, "Enter it to sign in.");
+      const which: CodeFor = { target: body.email, channel: "email", purpose: "login" };
+      const code = await issueCode(which);
+      if (code) await sendCode(which, code, "Enter it to sign in.", { purpose: "email_login_code", userId: user!.id });
       else console.warn(`[auth] email code throttled email=${body.email} ip=${req.ip}`);
       return { sent: true, expiresIn: OTP_TTL_SECONDS };
     },
@@ -77,11 +81,12 @@ export function registerEmailRoutes(api: ApiRouter, email: EmailSender) {
     access: "authenticated",
     body: S.LinkEmailRequest,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.OtpRequestResult },
-    errors: [409, 429],
+    errors: [409, 429, 503],
     handler: async ({ body, user }) => {
       await assertEmailFree(body.email, user.id);
-      const code = await issueCode({ target: body.email, channel: "email", purpose: "link_email", userId: user.id });
-      if (code) await sendCode(body.email, code, "Enter it to add this email to your StroyBazaar account.");
+      const which: CodeFor = { target: body.email, channel: "email", purpose: "link_email", userId: user.id };
+      const code = await issueCode(which);
+      if (code) await sendCode(which, code, "Enter it to add this email to your StroyBazaar account.", { purpose: "email_link_code", userId: user.id });
       return { sent: true, expiresIn: OTP_TTL_SECONDS };
     },
   });

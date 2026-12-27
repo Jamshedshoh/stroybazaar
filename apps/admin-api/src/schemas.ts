@@ -1,5 +1,6 @@
 import { City as CityEnum } from "@stroybazaar/db";
 import { BOOKING_STATES, CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, SPOT_PLACEMENTS, z } from "@stroybazaar/server";
+import { isTajikPhone, TAJIK_ONLY_MESSAGE } from "@stroybazaar/shared";
 
 const DateTime = z.string().openapi({ format: "date-time" });
 const Money = z.number().openapi({ format: "float", description: "Amount in TJS (Somoni)." });
@@ -116,7 +117,9 @@ export const AddStaffRequest = z
     phone: z
       .string()
       .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in E.164 format, e.g. +992925550101")
-      .openapi({ example: "+992925550101" }),
+      // Staff sign in with SMS codes, and OsonSMS reaches only Tajik numbers for now.
+      .refine(isTajikPhone, TAJIK_ONLY_MESSAGE)
+      .openapi({ example: "+992925550101", description: "Only Tajik numbers (+992) for now." }),
     name: z.string().trim().min(1).max(100).optional().openapi({ example: "Rustam (sales)" }),
   })
   .openapi("AddStaffRequest");
@@ -205,9 +208,6 @@ export const AuthSettings = z
     updatedAt: DateTime.nullable(),
     updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
     unverifiedUsers: z.number().int().openapi({ description: "Accounts whose phone no SMS code has proved." }),
-    smsDelivery: z.enum(["log", "provider"]).openapi({
-      description: "`log`: auth-api only writes SMS codes to its log (no provider connected). `provider`: codes are sent.",
-    }),
   })
   .openapi("AuthSettings");
 

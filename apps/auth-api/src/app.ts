@@ -8,6 +8,7 @@ import { registerAuthRoutes } from "./routes/auth";
 import { registerEmailRoutes } from "./routes/email";
 import { registerPasswordRoutes } from "./routes/password";
 import { registerSignUpRoutes } from "./routes/signup";
+import { createMessageApiSenders, notConfiguredSenders } from "./message-api";
 import { consoleSmsSender, type SmsSender } from "./sms";
 
 export interface AppOptions {
@@ -21,10 +22,26 @@ export interface AppOptions {
   publicUrl?: string;
 }
 
+/**
+ * message-api's senders when MESSAGE_API_URL and MESSAGE_API_KEY are set. A URL without its key is a broken setup:
+ * codes then fail with 503 rather than only reaching a log while the admin pages show a live provider. With no URL
+ * at all (local development), codes only go to the log.
+ */
+function defaultSenders() {
+  const url = process.env.MESSAGE_API_URL?.trim();
+  const key = process.env.MESSAGE_API_KEY?.trim();
+  if (url && key) return createMessageApiSenders({ url, key });
+  if (url) {
+    console.warn("MESSAGE_API_KEY is not set: no code can be sent (every code request answers 503 CODE_NOT_SENT)");
+    return notConfiguredSenders();
+  }
+  if (process.env.NODE_ENV === "production") console.warn("MESSAGE_API_URL is not set: codes only go to the log");
+  return { sms: consoleSmsSender, email: consoleEmailSender };
+}
+
 export function defaultOptions(): Required<AppOptions> {
   return {
-    sms: consoleSmsSender,
-    email: consoleEmailSender,
+    ...defaultSenders(),
     otpRateLimit: Number(process.env.OTP_RATE_LIMIT ?? 10),
     loginRateLimit: Number(process.env.LOGIN_RATE_LIMIT ?? 30),
     publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4004}`,

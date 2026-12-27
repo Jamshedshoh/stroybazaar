@@ -32,6 +32,7 @@ Check that everything is up:
 | supplier-api | http://localhost:4002/health, docs at http://localhost:4002/docs |
 | media-api | http://localhost:4003/health, docs at http://localhost:4003/docs |
 | auth-api | http://localhost:4004/health, docs at http://localhost:4004/docs |
+| message-api | http://localhost:4005/health, docs at http://localhost:4005/docs |
 | app | http://localhost:3000 |
 | admin-app | http://localhost:3001 |
 | supplier-app | http://localhost:3002 |
@@ -69,6 +70,14 @@ All apps read the root `.env`.
 | `MEDIA_API_URL` | supplier-app, admin-app | `http://localhost:4003/v1` | media-api base URL, called from the Next.js server only |
 | `MEDIA_PUBLIC_URL` | api, supplier-api, media-api | `http://localhost:4003` | Where browsers load images from; image URLs in API responses start with it |
 | `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins and supplier-mobile's web build (8082) | Comma-separated allowed CORS origins |
+| `MESSAGE_API_URL` | auth-api, admin-app | `http://localhost:4005/v1` (admin-app) | message-api base URL. auth-api sends codes through it with `MESSAGE_API_KEY`; set without the key, every code fails with 503. Unset, auth-api prints codes itself |
+| `MESSAGE_API_KEY` | auth-api | none | auth-api's key for message-api (one of `MESSAGE_API_KEYS`) |
+| `MESSAGE_API_KEYS` | message-api | none | Services allowed to send, as `name=key,name=key` |
+| `SMS_PROVIDER` | message-api | `console` | `osonsms` sends SMS through OsonSMS (needs `OSONSMS_LOGIN`, `OSONSMS_TOKEN`, `OSONSMS_SENDER`) |
+| `EMAIL_PROVIDER` | message-api | `console` | `smtp` sends email (needs `SMTP_HOST`, `SMTP_PORT`, `EMAIL_FROM`; optional `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`) |
+| `PUSH_PROVIDER` | message-api | `console` | `expo` sends pushes through Expo (optional `EXPO_ACCESS_TOKEN`) |
+| `EXPO_PUBLIC_MESSAGE_API_URL` | mobile-app, supplier-mobile | `http://localhost:4005/v1` | message-api base URL, where the app records the phone for push (read from `apps/<app>/.env`); same on a phone |
+| `EXPO_PUBLIC_EAS_PROJECT_ID` | mobile-app, supplier-mobile | none | The app's EAS project (`npx eas init`). Read by `app.config.ts` from `apps/<app>/.env` or the EAS build. Push addresses need it: without it the app records no device |
 
 The three web apps read their own `apps/<app>/.env.local` if present (see each app's `.env.example`).
 The defaults work for local development.
@@ -98,7 +107,8 @@ Postgres keeps running until you stop it with `podman compose down`. Your data i
 
 Everyone signs in with **phone + password**: no SMS. Codes are sent only to sign up, to set a
 password once on an account that has none, and to reset a forgotten password. There is no SMS or
-email provider yet, so auth-api prints codes to its console instead:
+email provider in development: message-api's providers are `console`, so it prints codes to its own
+console (auth-api prints them itself when `MESSAGE_API_URL` isn't set):
 
 ```
 [sms] to +992900000000: StroyBazaar code: 896514
@@ -114,11 +124,11 @@ letters, digits and spaces don't count). Five wrong passwords lock the account f
   **Code at every sign-in** (off by default). With the sign-up code off, sign-up skips the code and
   the account's phone stays unverified. Once it's back on, such accounts get one code at their next
   sign-in. With the every-sign-in code on, each phone sign-in asks for a code after the password.
-  The codes come from the auth-api console, like every other code.
+  The codes come from the message-api console, like every other code.
 - **Existing accounts without a password** (the seeded `ADMIN_PHONE` and `SUPPLIER_PHONE`
   accounts, and anyone who signed in before passwords): enter the phone and any password. The login
   form says the account has no password yet and offers **Text me a code**; type the code from the
-  auth-api console and choose a password. This happens once.
+  message-api console and choose a password. This happens once.
 - **Forgot password?** on the login form sends a code by email if the account has one, else by
   SMS, then asks for a new password.
 - **Change password** is under **Account** (buyer website), **Settings** (supplier website and

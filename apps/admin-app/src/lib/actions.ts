@@ -6,7 +6,7 @@ import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { admin, homeFor, media } from "./api";
+import { admin, homeFor, media, messages } from "./api";
 import { AUTH_API_URL } from "./config";
 import { lines, localized, localizedOrNull, text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -223,6 +223,29 @@ export async function saveAuthSettings(_prev: ActionState, form: FormData): Prom
 export async function saveCatalogSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
   const body = { showEmptyBranches: form.get("showEmptyBranches") === "on" };
   return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/catalog", { body })));
+}
+
+// Admin: messages
+
+/** The prices the message log's costs use, in TJS. */
+export async function saveMessagePrices(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const body = { smsPartPrice: Number(text(form, "smsPartPrice")), emailPrice: Number(text(form, "emailPrice")) };
+  return mutate(["/admin/messages"], async () => unwrap((await messages()).PUT("/admin/settings", { body })));
+}
+
+/** A test through the channel's real provider; `to` is a phone, an email address or (push) a user id. */
+export async function sendTestMessage(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const channel = text(form, "channel");
+  const to = text(form, "to").trim();
+  const message = text(form, "text");
+  const body =
+    channel === "email"
+      ? { channel: "email" as const, email: to, text: message }
+      : channel === "push"
+        ? { channel: "push" as const, userId: to, text: message }
+        : { channel: "sms" as const, phone: normalizePhone(to), text: message };
+  const result = await mutate(["/admin/messages"], async () => unwrap((await messages()).POST("/admin/test", { body })));
+  return result.ok ? { ...result, message: (await getI18n()).t("messages.testSent") } : result;
 }
 
 // Admin: promotion switches and campaigns

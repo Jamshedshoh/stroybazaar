@@ -2434,7 +2434,10 @@ export interface components {
          */
         UserRole: "buyer" | "admin";
         AddStaffRequest: {
-            /** @example +992925550101 */
+            /**
+             * @description Only Tajik numbers (+992) for now.
+             * @example +992925550101
+             */
             phone: string;
             /** @example Rustam (sales) */
             name?: string;
@@ -2897,11 +2900,6 @@ export interface components {
             } | null;
             /** @description Accounts whose phone no SMS code has proved. */
             unverifiedUsers: number;
-            /**
-             * @description `log`: auth-api only writes SMS codes to its log (no provider connected). `provider`: codes are sent.
-             * @enum {string}
-             */
-            smsDelivery: "log" | "provider";
         };
         UpdateAuthSettings: {
             signUpCode: boolean;
@@ -3207,6 +3205,24 @@ export interface components {
         };
         /** @description Unexpected error. */
         ServerError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description A provider this service relies on refused or failed the request. */
+        BadGateway: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description A service this one relies on couldn't do its part. Try again later. */
+        ServiceUnavailable: {
             headers: {
                 [name: string]: unknown;
             };

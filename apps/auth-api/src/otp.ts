@@ -38,6 +38,40 @@ export async function issueCode(which: CodeFor): Promise<string | null> {
   return code;
 }
 
+/** Takes back an unused code that never reached anyone, so it neither works nor counts against the 3 per 10 minutes. */
+export async function withdrawCode(which: CodeFor, code: string): Promise<void> {
+  await prisma.otpCode.deleteMany({
+    where: {
+      target: which.target,
+      channel: which.channel,
+      purpose: which.purpose,
+      userId: which.userId ?? null,
+      codeHash: hashCode(which.target, code),
+      consumedAt: null,
+    },
+  });
+}
+
+/**
+ * Sends the code `issueCode(which)` gave. When sending fails the request answers 503 CODE_NOT_SENT, so the person
+ * knows to try again instead of waiting for a code that isn't coming. The code is withdrawn, unless the failure
+ * says it may still arrive (`maybeSent`: a send that timed out): then it is kept, so it works if it does arrive
+ * and still counts against the 3 per 10 minutes.
+ */
+export async function deliverCode(which: CodeFor, code: string, send: () => Promise<void>): Promise<void> {
+  try {
+    await send();
+  } catch (error) {
+    const maybeSent = (error as { maybeSent?: unknown })?.maybeSent === true;
+    if (!maybeSent) await withdrawCode(which, code);
+    const reason = (error as { code?: unknown })?.code ?? (error instanceof Error ? error.message : String(error));
+    console.error(`[auth] code not sent purpose=${which.purpose} channel=${which.channel} error=${String(reason)}${maybeSent ? " (may still arrive: kept)" : ""}`);
+    throw codeNotSent();
+  }
+}
+
+export const codeNotSent = () => new ApiError(503, "CODE_NOT_SENT", "We couldn't send the code. Try again in a minute.");
+
 /**
  * Uses up the newest live code for `which` if `code` matches, else throws 401 OTP_INVALID. Wrong
  * guesses count against the code, which locks after 5; a code works once, for its own purpose only.

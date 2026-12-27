@@ -21,7 +21,7 @@ type Infer<T> = T extends ZodType ? zod.output<T> : undefined;
 /** `public` needs no token; `authenticated` needs any user; a role list restricts further. */
 export type Access = "public" | "authenticated" | readonly UserRole[];
 
-type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500;
+type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 | 502 | 503;
 
 const ERROR_RESPONSES: Record<ErrorStatus, [name: string, description: string]> = {
   400: ["BadRequest", "Malformed request."],
@@ -32,6 +32,8 @@ const ERROR_RESPONSES: Record<ErrorStatus, [name: string, description: string]> 
   422: ["ValidationError", "Request or business validation failed."],
   429: ["TooManyRequests", "Rate limited."],
   500: ["ServerError", "Unexpected error."],
+  502: ["BadGateway", "A provider this service relies on refused or failed the request."],
+  503: ["ServiceUnavailable", "A service this one relies on couldn't do its part. Try again later."],
 };
 
 /** A file sent as `multipart/form-data`, held in memory. */

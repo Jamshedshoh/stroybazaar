@@ -3,6 +3,7 @@ import type { components as AdminComponents, paths as AdminPaths } from "./gener
 import type { components as ApiComponents, paths as ApiPaths } from "./generated/api";
 import type { components as AuthComponents, paths as AuthPaths } from "./generated/auth";
 import type { components as MediaComponents, paths as MediaPaths } from "./generated/media";
+import type { components as MessageComponents, paths as MessagePaths } from "./generated/message";
 import type { components as SupplierComponents, paths as SupplierPaths } from "./generated/supplier";
 
 export type Api = ApiComponents["schemas"];
@@ -15,6 +16,8 @@ export type SupplierApi = SupplierComponents["schemas"];
 export type SupplierClient = ReturnType<typeof createSupplierClient>;
 export type MediaApi = MediaComponents["schemas"];
 export type MediaClient = ReturnType<typeof createMediaClient>;
+export type MessageApi = MessageComponents["schemas"];
+export type MessageClient = ReturnType<typeof createMessageClient>;
 
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
@@ -54,6 +57,15 @@ export function createMediaClient(baseUrl: string, token?: string, supplierId?: 
     baseUrl,
     headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
   });
+}
+
+/**
+ * Client for apps/message-api. `baseUrl` includes `/v1`.
+ * With a sign-in `token`: the mobile apps record their phone for push, admins read the message log.
+ * Services that send use their own `X-Service-Key` instead (auth-api calls it with fetch).
+ */
+export function createMessageClient(baseUrl: string, token?: string) {
+  return createClient<MessagePaths>({ baseUrl, headers: authHeaders(token) });
 }
 
 /** An error response from any of the APIs, carrying the standard `{ code, message, details }` body. */

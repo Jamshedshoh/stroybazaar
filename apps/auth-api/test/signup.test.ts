@@ -32,6 +32,12 @@ describe("sign-up", () => {
     expect(sent).toEqual([]);
   });
 
+  it("refuses to sign up a number outside Tajikistan, and sends nothing", async () => {
+    const res = await http().post("/v1/auth/signup/request").send({ phone: "+79161234567" }).expect(422);
+    expect(JSON.stringify(res.body)).toContain("Only Tajik phone numbers (+992) can be used for now");
+    expect(sent).toEqual([]);
+  });
+
   it("weak passwords are refused before the code is used", async () => {
     await http().post("/v1/auth/signup/request").send({ phone: NEW }).expect(200);
     const code = lastCodeFor(NEW);

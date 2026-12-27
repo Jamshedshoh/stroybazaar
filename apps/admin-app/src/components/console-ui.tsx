@@ -29,11 +29,11 @@ export function Td({ children, className }: { children?: React.ReactNode; classN
   return <td className={cx("px-4 py-3 align-middle", className)}>{children}</td>;
 }
 
-export function EmptyRow({ colSpan, t }: { colSpan: number; t: T["t"] }) {
+export function EmptyRow({ colSpan, t, text }: { colSpan: number; t: T["t"]; text?: string }) {
   return (
     <tr>
       <td colSpan={colSpan} className="px-4 py-10 text-center text-stone-500">
-        {t("common.empty")}
+        {text ?? t("common.empty")}
       </td>
     </tr>
   );

@@ -138,6 +138,13 @@ describe("admin-api", () => {
     await http().get("/v1/suppliers/nope/staff").set(bearer(adminToken)).expect(404);
   });
 
+  it("refuses to add staff with a number outside Tajikistan", async () => {
+    const supplier = await prisma.supplier.create({ data: { location: t("K"), phones: [], languages: ["ru"], name: "Mine" } });
+    const res = await http().post(`/v1/suppliers/${supplier.id}/staff`).set(bearer(adminToken)).send({ phone: "+79161234567" }).expect(422);
+    expect(JSON.stringify(res.body)).toContain("Only Tajik phone numbers (+992) can be used for now");
+    expect(await prisma.user.count({ where: { phone: "+79161234567" } })).toBe(0);
+  });
+
   it("makes one number staff of several suppliers", async () => {
     const data = { location: t("K"), phones: [], languages: ["ru" as const] };
     const mine = await prisma.supplier.create({ data: { ...data, name: "Mine" } });
@@ -301,7 +308,9 @@ describe("admin-api", () => {
 describe("sign-in settings", () => {
   it("admin reads default auth settings", async () => {
     const res = await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200);
-    expect(res.body).toMatchObject({ signUpCode: true, signInCode: false, updatedBy: null, smsDelivery: "log", unverifiedUsers: 0 });
+    expect(res.body).toMatchObject({ signUpCode: true, signInCode: false, updatedBy: null, unverifiedUsers: 0 });
+    // Whether SMS really go out is message-api's to say now (its admin overview).
+    expect(res.body).not.toHaveProperty("smsDelivery");
   });
 
   it("admin saves switches and is recorded", async () => {

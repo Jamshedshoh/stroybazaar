@@ -94,6 +94,8 @@ model User {
   logins      Login[]
   // Suppliers the user is staff of. Staff can still buy as themselves.
   memberships StaffMembership[]
+  // Phones with the buyer or supplier app, for push (apps/message-api).
+  devices     Device[]
 }
 
 /// A user working as staff of a supplier. One user can be staff of several suppliers.
@@ -725,4 +727,97 @@ model BookingStat {
   clicks    Int      @default(0)
 
   @@id([bookingId, day])
+}
+
+/// Where a message went: SMS, email, or push to a phone with an app (apps/message-api).
+enum MessageChannel {
+  sms
+  email
+  push
+}
+
+/// What became of a message: the provider took it (sent) or refused it (failed); then delivered or
+/// undelivered once the provider's delivery report is in (SMS and push only).
+enum MessageStatus {
+  sent
+  failed
+  delivered
+  undelivered
+}
+
+enum DeviceApp {
+  buyer
+  supplier
+}
+
+enum DevicePlatform {
+  ios
+  android
+}
+
+/// A phone with the buyer or supplier app, recorded at sign-in so pushes can reach it (apps/message-api).
+model Device {
+  id           String         @id @default(cuid())
+  /// Made by the app once and kept on the phone; it moves to whoever signs in on that phone.
+  deviceId     String         @unique
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  app          DeviceApp
+  platform     DevicePlatform
+  /// Expo push address, ExponentPushToken[...].
+  pushToken    String
+  appVersion   String?
+  /// The account's token version when recorded: pushes skip devices older than the account's current one,
+  /// so logging out everywhere or changing the password also stops pushes until the phone signs in again.
+  tokenVersion Int
+  lastSeenAt   DateTime
+  createdAt    DateTime       @default(now())
+
+  @@index([userId])
+}
+
+/// One message apps/message-api sent through a provider, with its result and cost.
+model Message {
+  id                String         @id @default(cuid())
+  createdAt         DateTime       @default(now())
+  channel           MessageChannel
+  /// The provider that sent it: osonsms, smtp, expo or console.
+  provider          String
+  /// What it was for (MESSAGE_PURPOSES in @stroybazaar/shared); the log groups costs by it.
+  purpose           String
+  /// The service that sent it (its service key's name), or admin:<userId> for a test send.
+  caller            String
+  /// Whose message it is, when the caller knows. No foreign key: deleting an account keeps the cost history.
+  userId            String?
+  /// The phone, the lowercase email address, or the Device's deviceId.
+  recipient         String
+  /// Confidential messages (codes) are stored with every run of 4 or more digits replaced by ••••.
+  text              String
+  subject           String?
+  title             String?
+  confidential      Boolean        @default(false)
+  status            MessageStatus
+  /// OsonSMS msg_id, SMTP message id or Expo ticket id.
+  providerMessageId String?
+  /// SMS parts billed (1 for email and push).
+  parts             Int            @default(1)
+  /// What it cost in TJS: SMS parts x price per part, the email price, or 0 for push.
+  cost              Decimal        @db.Decimal(12, 4)
+  errorCode         String?
+  errorMessage      String?
+  deliveryCheckedAt DateTime?
+
+  @@index([createdAt])
+  @@index([channel, createdAt])
+  @@index([status, channel, createdAt])
+}
+
+/// Prices for the message log's costs, set by admins in admin-app (one row; none means the defaults).
+model MessageSettings {
+  id           Int      @id @default(1)
+  /// TJS per SMS part (OsonSMS starts at 0.05).
+  smsPartPrice Decimal  @default(0.05) @db.Decimal(12, 4)
+  emailPrice   Decimal  @default(0) @db.Decimal(12, 4)
+  updatedAt    DateTime @updatedAt
+  updatedById  String?
 }

@@ -1,0 +1,99 @@
+import { prisma } from "@stroybazaar/db";
+import { beforeEach, describe, expect, it } from "vitest";
+import { ProviderError } from "../src/providers/types";
+import { emailSent, fakeSms, http, KEY, resetDatabase, sms, smsSent } from "./helpers";
+
+beforeEach(resetDatabase);
+
+describe("POST /v1/messages", () => {
+  it("refuses a request without a valid service key", async () => {
+    await http().post("/v1/messages").send(sms()).expect(401);
+    await http().post("/v1/messages").set({ "X-Service-Key": "wrong" }).send(sms()).expect(401);
+    expect(smsSent).toEqual([]);
+    expect(await prisma.message.count()).toBe(0);
+  });
+
+  it("sends an SMS, logs it with the code hidden, and prices it per part", async () => {
+    const res = await http()
+      .post("/v1/messages")
+      .set(KEY)
+      .send({ channel: "sms", to: { phone: "+992925550101" }, purpose: "signup_code", text: "StroyBazaar code: 123456", confidential: true })
+      .expect(201);
+    expect(res.body.messages).toEqual([
+      expect.objectContaining({ channel: "sms", status: "sent", provider: "fake", parts: 1, recipient: "+992925550101" }),
+    ]);
+    expect(smsSent[0]).toMatchObject({ id: res.body.messages[0].id, phone: "+992925550101", text: "StroyBazaar code: 123456", confidential: true });
+    const row = await prisma.message.findUniqueOrThrow({ where: { id: res.body.messages[0].id } });
+    expect(row).toMatchObject({ text: "StroyBazaar code: ••••", caller: "auth-api", purpose: "signup_code", status: "sent", providerMessageId: "sms-1" });
+    expect(Number(row.cost)).toBe(0.05);
+  });
+
+  it("keeps the text of an ordinary message", async () => {
+    const res = await http().post("/v1/messages").set(KEY).send(sms({ purpose: "test", text: "Order 12345 is ready", confidential: false })).expect(201);
+    expect(await prisma.message.findUniqueOrThrow({ where: { id: res.body.messages[0].id } })).toMatchObject({ text: "Order 12345 is ready", confidential: false });
+  });
+
+  it("sends an email to the lowercased address and prices it at the email price", async () => {
+    const res = await http()
+      .post("/v1/messages")
+      .set(KEY)
+      .send({ channel: "email", to: { email: "A@Example.COM" }, purpose: "email_login_code", subject: "StroyBazaar code: 123456", text: "Your StroyBazaar code is 123456.", confidential: true, userId: "u1" })
+      .expect(201);
+    expect(emailSent[0]).toMatchObject({ to: "a@example.com", subject: "StroyBazaar code: 123456", text: "Your StroyBazaar code is 123456." });
+    const row = await prisma.message.findUniqueOrThrow({ where: { id: res.body.messages[0].id } });
+    expect(row).toMatchObject({ recipient: "a@example.com", subject: "StroyBazaar code: ••••", text: "Your StroyBazaar code is ••••.", userId: "u1" });
+    expect(Number(row.cost)).toBe(0);
+  });
+
+  it("refuses an SMS to a number the provider doesn't serve, and writes nothing", async () => {
+    const res = await http().post("/v1/messages").set(KEY).send(sms({ to: { phone: "+79161234567" } })).expect(422);
+    expect(res.body.code).toBe("COUNTRY_NOT_SERVED");
+    expect(smsSent).toEqual([]);
+    expect(await prisma.message.count()).toBe(0);
+  });
+
+  it("refuses a phone that isn't E.164", async () => {
+    await http().post("/v1/messages").set(KEY).send(sms({ to: { phone: "+992 92 555 0101" } })).expect(422);
+  });
+
+  it("refuses an unknown purpose", async () => {
+    await http().post("/v1/messages").set(KEY).send(sms({ purpose: "marketing" })).expect(422);
+  });
+
+  it("retries a retriable failure once with the same id", async () => {
+    fakeSms.nextError = new ProviderError("113", "Unable to connect to smsc host.", true);
+    const res = await http().post("/v1/messages").set(KEY).send(sms()).expect(201);
+    expect(smsSent.map((s) => s.id)).toEqual([res.body.messages[0].id, res.body.messages[0].id]);
+    expect(await prisma.message.findFirstOrThrow()).toMatchObject({ status: "sent", errorCode: null });
+  });
+
+  it("doesn't retry a fatal failure; records it and answers NOT_SENT", async () => {
+    fakeSms.nextError = new ProviderError("119", "Balance overdraft limit has reached.", false);
+    const res = await http().post("/v1/messages").set(KEY).send(sms()).expect(502);
+    expect(res.body).toMatchObject({ code: "NOT_SENT", details: { retriable: false, maybeSent: false } });
+    expect(smsSent).toHaveLength(1);
+    const row = await prisma.message.findFirstOrThrow();
+    expect(row).toMatchObject({ status: "failed", errorCode: "119", errorMessage: "Balance overdraft limit has reached." });
+    expect(Number(row.cost)).toBe(0);
+  });
+
+  it("says the message may have gone out when every attempt timed out", async () => {
+    fakeSms.failAlways = Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+    const res = await http().post("/v1/messages").set(KEY).send(sms()).expect(502);
+    expect(res.body).toMatchObject({ code: "NOT_SENT", details: { retriable: true, maybeSent: true } });
+    expect(smsSent).toHaveLength(2);
+    expect(await prisma.message.findFirstOrThrow()).toMatchObject({ status: "failed", errorCode: "TIMEOUT" });
+  });
+
+  it("counts a thrown network error as retriable", async () => {
+    fakeSms.nextError = new TypeError("fetch failed");
+    await http().post("/v1/messages").set(KEY).send(sms()).expect(201);
+    expect(smsSent).toHaveLength(2);
+  });
+
+  it("serves docs and health", async () => {
+    await http().get("/health").expect(200, { status: "ok", service: "message-api" });
+    const doc = (await http().get("/openapi.json").expect(200)).body;
+    expect(Object.keys(doc.paths)).toContain("/messages");
+  });
+});

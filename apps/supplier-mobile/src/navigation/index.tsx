@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AppState } from 'react-native';
 import React, { useEffect } from 'react';
 import { ApiError, renewLogin } from '@/api/client';
+import { registerDevice, showNotifications } from '@/lib/pushDevice';
 import { ErrorState, LoadingState } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { useT } from '@/i18n';
@@ -82,6 +83,15 @@ export default function RootNavigator() {
   const { token, supplierId, chooseSupplier } = useSession();
   const me = useMe();
   const error = me.error instanceof ApiError ? me.error : null;
+
+  useEffect(() => {
+    showNotifications();
+  }, []);
+
+  useEffect(() => {
+    // Record the phone for push after every sign-in, renewal or password change (each gives a new token).
+    if (token) void registerDevice(token, 'supplier');
+  }, [token]);
 
   useEffect(() => {
     // Keep a login in regular use alive: renew on start and whenever the app comes back.
