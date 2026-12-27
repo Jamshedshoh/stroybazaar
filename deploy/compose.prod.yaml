@@ -70,7 +70,6 @@ services:
       <<: *api-env
       PORT: "4000"
       PUBLIC_URL: https://api.${BASE_DOMAIN}
-      COMMISSION_RATE: ${COMMISSION_RATE:-0.02}
       DEMO_ENDPOINTS: ${DEMO_ENDPOINTS:-false}
     labels:
       traefik.enable: "true"

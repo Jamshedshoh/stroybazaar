@@ -73,7 +73,7 @@ Public endpoints (catalog, suppliers, reviews) need no token. Everything under
 | `fetchOrders` | `GET /orders` | buyer | Current buyer only |
 | `createOrder(input)` | `POST /orders` | buyer | Server recalculates prices |
 | `advanceOrderStatus(id)` | `PATCH /orders/{orderId}` | supplier/admin | Remove the buyer-side "advance" button in production |
-| `confirmReceipt(id)` | `POST /orders/{orderId}/confirm-receipt` | buyer | Idempotent; triggers commission + review prompt |
+| `confirmReceipt(id)` | `POST /orders/{orderId}/confirm-receipt` | buyer | Idempotent; triggers the review prompt |
 | `submitReview(input)` | `POST /reviews` | buyer | One review per order |
 
 New endpoints the mock has no equivalent for: `POST /auth/otp/request`,
@@ -183,9 +183,9 @@ These come straight from the business model and must not be client-side only:
 1. **Price integrity** — on `POST /orders` and `POST /rfqs/{id}/quotes`,
    recompute unit prices from the catalog and wholesale tiers. Never trust
    `unitPrice`/`total` sent by a client (§3, §4).
-2. **Commission on confirmation only** — create a commission ledger entry when
-   an order transitions to `confirmed_receipt`. This prevents leakage from
-   cash-on-delivery (§4).
+2. **Receipt confirmation in the app** — `confirm-receipt` moves an order to
+   `confirmed_receipt` and opens it for a review (§4). The platform takes no
+   commission on sales.
 3. **Idempotency** — `confirm-receipt` and `POST /reviews` must be safe to retry;
    return `409` on duplicate review per order.
 4. **Role checks** — buyers cannot PATCH order status or submit supplier
@@ -266,7 +266,6 @@ quotes(id, rfq_id, supplier_id, total, delivery_days, note_json, created_at)
 orders(id, buyer_id, supplier_id, total, payment_method, status, delivery_address, created_at, has_review)
 order_lines(id, order_id, product_id, quantity, unit_price)
 reviews(id, supplier_id, order_id, author, rating, comment, created_at)
-commissions(id, order_id, amount, created_at)
 ```
 
 Useful indexes: `products(category_id)`, `rfq_items(rfq_id)`,

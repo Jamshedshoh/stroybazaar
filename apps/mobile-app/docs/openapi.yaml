@@ -6,7 +6,7 @@ info:
     Backend contract for the StroyBazaar construction-materials marketplace
     (Khujand). Implements the flows in `docs/business-model.md`: retail
     checkout, wholesale RFQ, supplier verification/ratings, and the
-    in-app receipt confirmation that triggers commission.
+    in-app receipt confirmation that opens an order for review.
 
     Conventions:
     - All request/response bodies are `application/json`.
@@ -379,7 +379,7 @@ paths:
         COD / bank transfer at launch (business model section 5). The server
         MUST recompute `unitPrice` and `total` from current catalog prices and
         wholesale tiers; client-sent prices are ignored. A new order starts at
-        `placed`. Commission is accrued only on receipt confirmation.
+        `placed`.
       requestBody:
         required: true
         content:
@@ -446,9 +446,8 @@ paths:
       tags: [Orders]
       summary: Buyer confirms receipt
       description: |
-        The core commission-leakage control (business model section 4).
-        Sets status to `confirmed_receipt`, marks the order commissionable,
-        and triggers the review request. Idempotent.
+        Sets status to `confirmed_receipt` and triggers the review request.
+        Idempotent.
       parameters:
         - $ref: '#/components/parameters/OrderId'
       responses:

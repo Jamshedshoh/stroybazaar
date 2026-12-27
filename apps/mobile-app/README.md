@@ -10,7 +10,7 @@ reviews, in the buyer's chosen city, with product images from `apps/media-api`.
 |---|---|
 | Retail flow (browse → cart → checkout) | Catalog → Product detail → Cart → Checkout (COD / bank transfer) |
 | Wholesale RFQ flow (the key differentiator) | **RFQ** tab → post a materials list → suppliers reply with quotes → accept a quote |
-| Low-touch commission model | Orders are only counted/confirmed when the buyer confirms receipt in-app |
+| Receipt confirmation | Orders are only counted as completed when the buyer confirms receipt in-app, which opens them for a review |
 | Supplier verification, ratings & reviews | Supplier list/detail with `verified` badge, rating and review screen |
 | Multilingual (Tajik / Russian / English) | Language selector in **Profile**; categories, units and UI translated via i18next |
 | Cities | City chip on **Home** and **Catalog** (and in **Profile**); the catalog, suppliers and quote requests show suppliers that deliver there, and the cart blocks items from suppliers that don't. Default Dushanbe |
