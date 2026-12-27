@@ -6,7 +6,7 @@ import type { MessagePurpose } from "@stroybazaar/shared";
 import { currentDevices } from "./devices";
 import { maskCodes } from "./mask";
 import { ProviderError, type Providers, type SendResult } from "./providers/types";
-import { loadMessageSettings } from "./settings";
+import { loadMessageSettings, smsPartPriceFor } from "./settings";
 
 export type SendInput =
   | { channel: "sms"; to: { phone: string }; purpose: MessagePurpose; text: string; confidential?: boolean; userId?: string }
@@ -128,7 +128,7 @@ export async function sendMessage(input: SendInput, caller: string, providers: P
     const outcome = await attempt(
       row,
       () => sms.send({ id: row.id, phone: input.to.phone, text: input.text, confidential }),
-      (result) => result.parts * prices.smsPartPrice,
+      (result) => result.parts * smsPartPriceFor(sms.name, prices),
     );
     return finish([outcome]);
   }

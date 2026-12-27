@@ -76,9 +76,11 @@ export default async function MessagesPage({
           <p className="mb-5 text-sm text-stone-600">{t("messages.pricesIntro")}</p>
           <ActionForm action={saveMessagePrices} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("messages.smsPartPrice")}>
-                <input name="smsPartPrice" type="number" min="0" step="0.0001" required defaultValue={settings.smsPartPrice} className={inputClass} />
-              </Field>
+              {(["smsPartPrice", "twilioSmsPartPrice", "telnyxSmsPartPrice"] as const).map((name) => (
+                <Field key={name} label={t(`messages.${name}`)}>
+                  <input name={name} type="number" min="0" step="0.0001" required defaultValue={settings[name]} className={inputClass} />
+                </Field>
+              ))}
               <Field label={t("messages.emailPrice")}>
                 <input name="emailPrice" type="number" min="0" step="0.0001" required defaultValue={settings.emailPrice} className={inputClass} />
               </Field>

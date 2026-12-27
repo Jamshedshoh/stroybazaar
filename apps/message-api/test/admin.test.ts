@@ -142,10 +142,20 @@ describe("admin", () => {
 
   it("saves prices, and later sends cost the new price", async () => {
     const defaults = await http().get("/v1/admin/settings").set(bearer(adminToken)).expect(200);
-    expect(defaults.body).toEqual({ smsPartPrice: 0.05, emailPrice: 0, updatedAt: null, updatedBy: null });
+    expect(defaults.body).toEqual({ smsPartPrice: 0.05, twilioSmsPartPrice: 0, telnyxSmsPartPrice: 0, emailPrice: 0, updatedAt: null, updatedBy: null });
 
-    const saved = await http().put("/v1/admin/settings").set(bearer(adminToken)).send({ smsPartPrice: 0.07, emailPrice: 0.01 }).expect(200);
-    expect(saved.body).toMatchObject({ smsPartPrice: 0.07, emailPrice: 0.01, updatedBy: { id: admin.id, name: "Dilnoza", phone: "+992900000001" } });
+    const saved = await http()
+      .put("/v1/admin/settings")
+      .set(bearer(adminToken))
+      .send({ smsPartPrice: 0.07, twilioSmsPartPrice: 0.3, telnyxSmsPartPrice: 0.2, emailPrice: 0.01 })
+      .expect(200);
+    expect(saved.body).toMatchObject({
+      smsPartPrice: 0.07,
+      twilioSmsPartPrice: 0.3,
+      telnyxSmsPartPrice: 0.2,
+      emailPrice: 0.01,
+      updatedBy: { id: admin.id, name: "Dilnoza", phone: "+992900000001" },
+    });
 
     const sent = await http().post("/v1/messages").set(KEY).send(sms()).expect(201);
     expect(Number((await prisma.message.findUniqueOrThrow({ where: { id: sent.body.messages[0].id } })).cost)).toBe(0.07);
@@ -154,7 +164,33 @@ describe("admin", () => {
     expect(read.body.updatedBy.id).toBe(admin.id);
     expect(read.body.updatedAt).toEqual(expect.any(String));
 
-    await http().put("/v1/admin/settings").set(bearer(adminToken)).send({ smsPartPrice: -1, emailPrice: 0 }).expect(422);
+    await http()
+      .put("/v1/admin/settings")
+      .set(bearer(adminToken))
+      .send({ smsPartPrice: -1, twilioSmsPartPrice: 0, telnyxSmsPartPrice: 0, emailPrice: 0 })
+      .expect(422);
+    await http().put("/v1/admin/settings").set(bearer(adminToken)).send({ smsPartPrice: 0.05, telnyxSmsPartPrice: 0, emailPrice: 0 }).expect(422);
+  });
+
+  it("prices each SMS at the price of the provider that sent it", async () => {
+    await http()
+      .put("/v1/admin/settings")
+      .set(bearer(adminToken))
+      .send({ smsPartPrice: 0.05, twilioSmsPartPrice: 0.3, telnyxSmsPartPrice: 0.2, emailPrice: 0 })
+      .expect(200);
+    const serviceKeys = new Map([["k-auth", "auth-api"]]);
+    const logged = [];
+    for (const sender of [{ ...fakeSms, name: "twilio" }, { ...fakeSms, name: "telnyx" }, fakeSms]) {
+      const app = createApp({ providers: { ...providers, sms: sender }, serviceKeys });
+      const sent = await request(app).post("/v1/messages").set(KEY).send(sms()).expect(201);
+      const row = await prisma.message.findUniqueOrThrow({ where: { id: sent.body.messages[0].id } });
+      logged.push([row.provider, Number(row.cost)]);
+    }
+    expect(logged).toEqual([
+      ["twilio", 0.3],
+      ["telnyx", 0.2],
+      ["fake", 0.05],
+    ]);
   });
 
   it("sends a test SMS as the admin", async () => {

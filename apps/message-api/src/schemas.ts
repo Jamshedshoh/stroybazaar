@@ -178,14 +178,18 @@ const Price = z.number().min(0).max(10_000);
 
 export const MessageSettings = z
   .object({
-    smsPartPrice: Money.openapi({ description: "TJS per SMS part." }),
+    smsPartPrice: Money.openapi({ description: "TJS per SMS part through OsonSMS (and the console)." }),
+    twilioSmsPartPrice: Money.openapi({ description: "TJS per SMS part through Twilio, the backup." }),
+    telnyxSmsPartPrice: Money.openapi({ description: "TJS per SMS part through Telnyx, the backup." }),
     emailPrice: Money.openapi({ description: "TJS per email." }),
     updatedAt: DateTime.nullable(),
     updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
   })
   .openapi("MessageSettings");
 
-export const MessageSettingsRequest = z.object({ smsPartPrice: Price, emailPrice: Price }).openapi("MessageSettingsRequest");
+export const MessageSettingsRequest = z
+  .object({ smsPartPrice: Price, twilioSmsPartPrice: Price, telnyxSmsPartPrice: Price, emailPrice: Price })
+  .openapi("MessageSettingsRequest");
 
 const TestText = z.string().trim().min(1).max(500);
 

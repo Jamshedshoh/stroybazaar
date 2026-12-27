@@ -229,7 +229,12 @@ export async function saveCatalogSettings(_prev: ActionState, form: FormData): P
 
 /** The prices the message log's costs use, in TJS. */
 export async function saveMessagePrices(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const body = { smsPartPrice: Number(text(form, "smsPartPrice")), emailPrice: Number(text(form, "emailPrice")) };
+  const body = {
+    smsPartPrice: Number(text(form, "smsPartPrice")),
+    twilioSmsPartPrice: Number(text(form, "twilioSmsPartPrice")),
+    telnyxSmsPartPrice: Number(text(form, "telnyxSmsPartPrice")),
+    emailPrice: Number(text(form, "emailPrice")),
+  };
   return mutate(["/admin/messages"], async () => unwrap((await messages()).PUT("/admin/settings", { body })));
 }
 

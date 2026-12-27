@@ -547,8 +547,12 @@ export interface components {
         /** @enum {string} */
         MessageStatus: "sent" | "failed" | "delivered" | "undelivered";
         MessageSettings: {
-            /** @description TJS per SMS part. */
+            /** @description TJS per SMS part through OsonSMS (and the console). */
             smsPartPrice: number;
+            /** @description TJS per SMS part through Twilio, the backup. */
+            twilioSmsPartPrice: number;
+            /** @description TJS per SMS part through Telnyx, the backup. */
+            telnyxSmsPartPrice: number;
             /** @description TJS per email. */
             emailPrice: number;
             /** Format: date-time */
@@ -561,6 +565,8 @@ export interface components {
         };
         MessageSettingsRequest: {
             smsPartPrice: number;
+            twilioSmsPartPrice: number;
+            telnyxSmsPartPrice: number;
             emailPrice: number;
         };
         TestMessageRequest: {

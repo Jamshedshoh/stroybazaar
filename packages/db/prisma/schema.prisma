@@ -814,10 +814,13 @@ model Message {
 
 /// Prices for the message log's costs, set by admins in admin-app (one row; none means the defaults).
 model MessageSettings {
-  id           Int      @id @default(1)
-  /// TJS per SMS part (OsonSMS starts at 0.05).
-  smsPartPrice Decimal  @default(0.05) @db.Decimal(12, 4)
-  emailPrice   Decimal  @default(0) @db.Decimal(12, 4)
-  updatedAt    DateTime @updatedAt
-  updatedById  String?
+  id                 Int      @id @default(1)
+  /// TJS per SMS part through OsonSMS, or the console (OsonSMS starts at 0.05).
+  smsPartPrice       Decimal  @default(0.05) @db.Decimal(12, 4)
+  /// TJS per SMS part through the backups, Twilio and Telnyx; 0 until an admin sets them.
+  twilioSmsPartPrice Decimal  @default(0) @db.Decimal(12, 4)
+  telnyxSmsPartPrice Decimal  @default(0) @db.Decimal(12, 4)
+  emailPrice         Decimal  @default(0) @db.Decimal(12, 4)
+  updatedAt          DateTime @updatedAt
+  updatedById        String?
 }

@@ -18,6 +18,8 @@ async function settingsPayload() {
     : null;
   return {
     smsPartPrice: settings.smsPartPrice,
+    twilioSmsPartPrice: settings.twilioSmsPartPrice,
+    telnyxSmsPartPrice: settings.telnyxSmsPartPrice,
     emailPrice: settings.emailPrice,
     updatedAt: settings.updatedAt?.toISOString() ?? null,
     updatedBy,
