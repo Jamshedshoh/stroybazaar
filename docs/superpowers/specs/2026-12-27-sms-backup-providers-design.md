@@ -20,7 +20,7 @@ Twilio and Telnyx available as **backups** (owner, 2026-12-27): ready on the ser
 ## Non-goals
 
 - Automatic fallback from OsonSMS to a backup (owner: "make it manual").
-- Choosing the provider in the admin site. It stays server configuration, as every provider setting is.
+- ~~Choosing the provider in the admin site.~~ Changed by the owner the same day: see "Switch in the admin site".
 - Numbers outside Tajikistan. New accounts stay Tajik-only (`+992`); the backups send to the same numbers.
 - Delivery webhooks. Delivery is polled, as for OsonSMS.
 
@@ -118,6 +118,26 @@ The Messages page shows the amount in that currency.
 - `docs/development.md`: the new variables.
 - Comments that say OsonSMS is the only SMS provider (`packages/shared/src/phones.ts`, admin-api's and
   auth-api's schemas, auth-api's `message-api.ts`) say the Tajik-only rule stays while the backups exist.
+
+## Switch in the admin site (owner, 2026-12-27, after the first review)
+
+The owner asked for a switch on admin-app's Messages page, so a switch needs no `.env` edit or restart.
+
+- message-api builds, at start, every SMS provider (OsonSMS, Twilio, Telnyx) whose settings are complete. One
+  whose settings are incomplete is listed with the settings it lacks (names only) and **no longer stops
+  message-api**, unless `SMS_PROVIDER` names it.
+- The admins' choice is stored in the database (one row: provider, when, which admin). Each SMS goes through
+  the chosen provider; the next SMS after a switch already does. `SMS_PROVIDER` is only the starting choice
+  until an admin switches, and the fallback if the chosen provider is no longer ready (its settings were
+  removed), with a warning in the log.
+- The Messages page has an **SMS provider** card: each provider, ready or "not set up: needs …", its balance,
+  the active one marked, a Switch button, and who switched last and when. Only ready providers can be chosen.
+  A choice that isn't ready is refused (422 `PROVIDER_NOT_READY`).
+- The delivery check asks every ready provider about the SMS it sent itself, so switching back and forth loses
+  no delivery reports.
+- My calls: only SMS gets a switch (email and push have one real provider each); "log only" (console) is not
+  offered, so an admin can't turn real SMS off by accident; only admins can switch.
+- Credentials still live only in `deploy/.env`; adding them still needs one restart.
 
 ## Sources
 

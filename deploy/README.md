@@ -76,8 +76,8 @@ IP, 187.77.6.137, to the allow list in the OsonSMS account: without it every SMS
 Messages log. The page also shows the OsonSMS balance. Only Tajik numbers (+992) can sign up for now.
 
 **Backup SMS (Twilio or Telnyx).** When OsonSMS can't send (it is down, the balance is used up, the IP left
-its allow list), switch SMS to a backup by hand. Nothing switches by itself. Put the backup's settings in
-`deploy/.env` ahead of time; they do nothing until `SMS_PROVIDER` names it.
+its allow list), an admin switches SMS to a backup on the Messages page. Nothing switches by itself. Put the
+backup's settings in `deploy/.env` ahead of time; they do nothing until an admin switches to it.
 
 - **Twilio:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (a Twilio number of the account, or
   a sender name of at most 11 letters and digits). In the Twilio account: a paid account (trial accounts can't
@@ -88,18 +88,24 @@ its allow list), switch SMS to a backup by hand. Nothing switches by itself. Put
   the sender name on the messaging profile, and Tajikistan in the profile's allowed destinations (else error
   40309).
 
-To switch, set `SMS_PROVIDER=twilio` (or `telnyx`) in `deploy/.env` and run
-`docker compose -f compose.prod.yaml up -d`. Switch back with `SMS_PROVIDER=osonsms` and the same command.
-Codes go to the same Tajik numbers; new accounts still take only those. Set the backup's price per SMS part on
-the Messages page before switching, so the log's costs stay right (it is 0 until set). The page shows the
-backup's balance in the account's currency (usually US dollars).
+After adding or changing a provider's settings, run `docker compose -f compose.prod.yaml up -d` once. Then
+the SMS provider card on the Messages page shows it as ready, with its balance in the account's currency
+(usually US dollars for a backup), or names the settings it still lacks (never their values). A half set-up
+backup doesn't stop message-api.
 
-After every switch, check that message-api came up:
+To switch, pick the provider on the card and press Switch: the next SMS goes through it, with no restart.
+Switch back the same way. The card says who switched last, and when. Codes go to the same Tajik numbers; new
+accounts still take only those. Set the backup's price per SMS part on the Messages page before switching,
+so the log's costs stay right (it is 0 until set).
+
+`SMS_PROVIDER` is the starting choice, before anyone switches, and the fallback when the chosen provider's
+settings are later removed from `deploy/.env`. It must name a provider whose settings are complete: a missing
+setting there stops message-api at start, naming the setting. Check after changing it:
 `docker compose -f compose.prod.yaml ps message-api` and `docker compose -f compose.prod.yaml logs --tail 20 message-api`.
-A missing or wrong setting stops it at start, naming the setting (never its value). While it is down, no code,
-email or push goes out. Switch back to fix it. Try each backup once before it is needed: switch to it, send a
-test SMS to your own phone from the Messages page, check that it arrived and that the log shows it sent, then
-switch back.
+While message-api is down, no code, email or push goes out.
+
+Try each backup once before it is needed: switch to it on the card, send a test SMS to your own phone from the
+Messages page, check that it arrived and that the log shows it sent, then switch back.
 
 **Email (SMTP).** In `deploy/.env`: `EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT` (465 with
 `SMTP_SECURE=true`, or 587), `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` (for example
