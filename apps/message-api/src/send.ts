@@ -3,6 +3,7 @@
 import { prisma, type MessageChannel } from "@stroybazaar/db";
 import { ApiError, unprocessable } from "@stroybazaar/server";
 import type { MessagePurpose } from "@stroybazaar/shared";
+import { currentDevices } from "./devices";
 import { maskCodes } from "./mask";
 import { ProviderError, type Providers, type SendResult } from "./providers/types";
 import { loadMessageSettings } from "./settings";
@@ -21,7 +22,10 @@ export type MessageSummary = {
   recipient: string;
 };
 
-type Outcome = MessageSummary & { retriable: boolean };
+type Outcome = MessageSummary & { retriable: boolean; errorCode: string | null };
+
+/** Expo's error for a push address whose app is gone from the phone. */
+export const DEVICE_NOT_REGISTERED = "DeviceNotRegistered";
 
 const ATTEMPTS = 2;
 
@@ -50,7 +54,7 @@ async function attempt(
         where: { id: row.id },
         data: { status: "sent", providerMessageId: result.providerMessageId, parts: result.parts, cost: costOf(result), errorCode: null, errorMessage: null },
       });
-      return { ...row, status: "sent", parts: result.parts, retriable: false };
+      return { ...row, status: "sent", parts: result.parts, retriable: false, errorCode: null };
     } catch (error) {
       failure = describeFailure(error);
       if (!failure.retriable) break;
@@ -61,7 +65,7 @@ async function attempt(
     data: { status: "failed", errorCode: failure!.code.slice(0, 100), errorMessage: failure!.message.slice(0, 500) },
   });
   console.warn(`[message] not sent id=${row.id} channel=${row.channel} provider=${row.provider} error=${failure!.code}`);
-  return { ...row, status: "failed", parts: 1, retriable: failure!.retriable };
+  return { ...row, status: "failed", parts: 1, retriable: failure!.retriable, errorCode: failure!.code };
 }
 
 /** Writes the row before sending: a crash mid-send leaves a failed row, never a message missing from the log. */
@@ -89,7 +93,7 @@ function finish(outcomes: Outcome[]): MessageSummary[] {
   if (outcomes.every((o) => o.status === "failed")) {
     throw new ApiError(502, "NOT_SENT", "The message could not be sent.", { retriable: outcomes.some((o) => o.retriable) });
   }
-  return outcomes.map(({ retriable: _retriable, ...summary }) => summary);
+  return outcomes.map(({ retriable: _retriable, errorCode: _errorCode, ...summary }) => summary);
 }
 
 export async function sendMessage(input: SendInput, caller: string, providers: Providers): Promise<MessageSummary[]> {
@@ -137,6 +141,36 @@ export async function sendMessage(input: SendInput, caller: string, providers: P
     return finish([outcome]);
   }
 
-  // Push to the user's phones: devices come with Task 4 of the plan.
-  throw unprocessable("NO_DEVICES", "This account has no phone with the app to push to.");
+  const { push } = providers;
+  const devices = await currentDevices(input.to.userId, input.to.app);
+  if (devices.length === 0) throw unprocessable("NO_DEVICES", "This account has no phone with the app to push to.");
+  // Each phone in parallel, so one slow push doesn't hold up the rest; summaries keep the devices' order.
+  const outcomes = await Promise.all(
+    devices.map(async (device) => {
+      const row = await record({
+        channel: "push",
+        provider: push.name,
+        purpose: input.purpose,
+        caller,
+        userId: input.to.userId,
+        recipient: device.deviceId,
+        text: input.text,
+        title: input.title,
+        confidential: false,
+      });
+      const outcome = await attempt(
+        row,
+        () => push.send({ id: row.id, pushToken: device.pushToken, title: input.title, text: input.text, data: input.data }),
+        () => 0,
+      );
+      if (outcome.errorCode === DEVICE_NOT_REGISTERED) await dropDeadDevice(device);
+      return outcome;
+    }),
+  );
+  return finish(outcomes);
+}
+
+/** The app is gone from the phone: forget it, unless the phone has since recorded a new push address. */
+async function dropDeadDevice(device: { id: string; pushToken: string }) {
+  await prisma.device.deleteMany({ where: { id: device.id, pushToken: device.pushToken } });
 }

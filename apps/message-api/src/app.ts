@@ -4,6 +4,7 @@ import express from "express";
 import helmet from "helmet";
 import { readProviders, readServiceKeys } from "./config";
 import type { Providers } from "./providers/types";
+import { registerDeviceRoutes } from "./routes/devices";
 import { registerMessageRoutes } from "./routes/messages";
 
 export interface AppOptions {
@@ -27,6 +28,7 @@ export function resolveOptions(overrides: AppOptions = {}): Required<AppOptions>
 export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
   registerMessageRoutes(api, options);
+  registerDeviceRoutes(api);
   return api;
 }
 
@@ -44,7 +46,10 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       ].join("\n"),
     },
     servers: [{ url: `${publicUrl}/v1`, description: "This server" }],
-    tags: [{ name: "Messages", description: "Sending, for StroyBazaar's services" }],
+    tags: [
+      { name: "Messages", description: "Sending, for StroyBazaar's services" },
+      { name: "Devices", description: "The phones the mobile apps record for push, with the user's sign-in token" },
+    ],
   });
 }
 

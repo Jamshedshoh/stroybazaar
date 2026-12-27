@@ -80,3 +80,27 @@ export const SendMessageResult = z.object({ messages: z.array(MessageSummary) })
 export const ServiceKeyHeaders = z.object({
   "x-service-key": z.string().optional().openapi({ description: "The calling service's key, one of MESSAGE_API_KEYS." }),
 });
+
+const DeviceId = z
+  .string()
+  .min(16)
+  .max(100)
+  .openapi({ example: "3f0c1a7e-4b2d-4c55-9e1a-2b7d8c9f0a11", description: "Made by the app once and kept on the phone." });
+
+export const RecordDeviceRequest = z
+  .object({
+    deviceId: DeviceId,
+    app: z.enum(["buyer", "supplier"]),
+    platform: z.enum(["ios", "android"]),
+    pushToken: z
+      .string()
+      .max(200)
+      .regex(/^Expo(nent)?PushToken\[.+\]$/, "Must be an Expo push token, ExponentPushToken[...]")
+      .openapi({ example: "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]" }),
+    appVersion: z.string().max(50).optional().openapi({ example: "1.2.0" }),
+  })
+  .openapi("RecordDeviceRequest");
+
+export const RecordDeviceResult = z.object({ deviceId: z.string() }).openapi("RecordDeviceResult");
+
+export const DeviceParams = z.object({ deviceId: z.string().min(1).max(100) });

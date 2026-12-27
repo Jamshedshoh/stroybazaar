@@ -1,7 +1,9 @@
 // Which provider each channel uses, and their settings, from the environment. Credentials live only here:
 // errors name the settings that are needed, never their values.
 import { consoleEmail, consolePush, consoleSms } from "./providers/console";
+import { createExpoPush } from "./providers/expo";
 import { createOsonSms } from "./providers/osonsms";
+import { createSmtp } from "./providers/smtp";
 import type { EmailProvider, Providers, PushProvider, SmsProvider } from "./providers/types";
 
 type Env = Record<string, string | undefined>;
@@ -27,12 +29,26 @@ function smsProvider(env: Env, fetchImpl: typeof fetch): SmsProvider {
 function emailProvider(env: Env): EmailProvider {
   const value = choice(env, "EMAIL_PROVIDER");
   if (value === "console") return consoleEmail;
+  if (value === "smtp") {
+    const s = settings(env, "EMAIL_PROVIDER", value, ["SMTP_HOST", "SMTP_PORT", "EMAIL_FROM"]);
+    const port = Number(s.SMTP_PORT);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("SMTP_PORT must be a port number, e.g. 465 or 587");
+    return createSmtp({
+      host: s.SMTP_HOST,
+      port,
+      secure: env.SMTP_SECURE?.trim() === "true",
+      user: env.SMTP_USER?.trim() || undefined,
+      password: env.SMTP_PASSWORD || undefined,
+      from: s.EMAIL_FROM,
+    });
+  }
   throw new Error(`Unknown EMAIL_PROVIDER "${value}"`);
 }
 
-function pushProvider(env: Env, _fetchImpl: typeof fetch): PushProvider {
+function pushProvider(env: Env, fetchImpl: typeof fetch): PushProvider {
   const value = choice(env, "PUSH_PROVIDER");
   if (value === "console") return consolePush;
+  if (value === "expo") return createExpoPush({ accessToken: env.EXPO_ACCESS_TOKEN?.trim() || undefined }, fetchImpl);
   throw new Error(`Unknown PUSH_PROVIDER "${value}"`);
 }
 
