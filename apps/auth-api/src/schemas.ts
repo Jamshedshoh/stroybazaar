@@ -1,4 +1,5 @@
 import { z } from "@stroybazaar/server";
+import { isTajikPhone, TAJIK_ONLY_MESSAGE } from "@stroybazaar/shared";
 
 // Component names match apps/api's, where these routes used to be, so clients keep their types.
 
@@ -133,7 +134,10 @@ export const LoginCodeResent = z
   .object({ sent: z.literal(true), expiresIn: z.number().int().openapi({ example: 300 }), to: MaskedTo })
   .openapi("LoginCodeResent");
 
-export const SignUpRequest = z.object({ phone: Phone }).openapi("SignUpRequest");
+// Only Tajik numbers can sign up for now: OsonSMS reaches no others, so the code could never arrive.
+export const SignUpRequest = z
+  .object({ phone: Phone.refine(isTajikPhone, TAJIK_ONLY_MESSAGE).openapi({ description: "E.164 format. Only Tajik numbers (+992) for now." }) })
+  .openapi("SignUpRequest");
 
 export const SignUpRequestResult = z
   .object({

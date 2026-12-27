@@ -138,6 +138,13 @@ describe("admin-api", () => {
     await http().get("/v1/suppliers/nope/staff").set(bearer(adminToken)).expect(404);
   });
 
+  it("refuses to add staff with a number outside Tajikistan", async () => {
+    const supplier = await prisma.supplier.create({ data: { location: t("K"), phones: [], languages: ["ru"], name: "Mine" } });
+    const res = await http().post(`/v1/suppliers/${supplier.id}/staff`).set(bearer(adminToken)).send({ phone: "+79161234567" }).expect(422);
+    expect(JSON.stringify(res.body)).toContain("Only Tajik phone numbers (+992) can be used for now");
+    expect(await prisma.user.count({ where: { phone: "+79161234567" } })).toBe(0);
+  });
+
   it("makes one number staff of several suppliers", async () => {
     const data = { location: t("K"), phones: [], languages: ["ru" as const] };
     const mine = await prisma.supplier.create({ data: { ...data, name: "Mine" } });

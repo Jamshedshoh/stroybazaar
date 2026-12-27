@@ -8,3 +8,4 @@ export * from "./catalog";
 export * from "./catalog-icons";
 export * from "./dates";
 export * from "./sponsored";
+export * from "./phones";
