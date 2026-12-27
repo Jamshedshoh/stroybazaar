@@ -25,7 +25,7 @@ export function registerAccountRoutes(api: ApiRouter) {
       const byId = new Map(suppliers.map((s) => [s.id, s]));
       const active = activeId ? byId.get(activeId) : undefined;
       return {
-        user: { id: user.id, phone: user.phone, email: user.email, name: user.name, language: user.language },
+        user: { id: user.id, phone: user.phone, name: user.name, language: user.language },
         supplier: active
           ? { ...serializeSupplier(active), features: await featuresOf(active), hasOpenCampaigns: await hasOpenCampaigns(active.id, tajikToday()), hasOpenBookings: await hasOpenBookings(active.id, tajikToday()) }
           : null,

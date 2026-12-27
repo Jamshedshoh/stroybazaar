@@ -4,8 +4,6 @@ export const MESSAGE_PURPOSES = [
   "password_setup_code",
   "login_code",
   "password_reset_code",
-  "email_login_code",
-  "email_link_code",
   "test",
 ] as const;
 

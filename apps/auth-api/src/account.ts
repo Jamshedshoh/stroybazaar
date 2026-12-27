@@ -10,7 +10,6 @@ export const membershipsInclude = {
 type UserRow = {
   id: string;
   phone: string;
-  email: string | null;
   name: string | null;
   role: "buyer" | "admin";
   language: "en" | "ru" | "tj";
@@ -34,7 +33,6 @@ export function checkAppAccess(user: UserRow | null, app: LoginApp, who: string)
 export const serializeUser = (user: UserRow) => ({
   id: user.id,
   phone: user.phone,
-  email: user.email,
   role: user.role,
   name: user.name,
   language: user.language,

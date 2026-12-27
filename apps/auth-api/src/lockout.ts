@@ -18,7 +18,7 @@ const locked = (lockedUntil: Date | null) =>
   });
 
 /**
- * Checks an account's password (phone or email sign-in, or a password change), counting wrong
+ * Checks an account's password (phone sign-in, or a password change), counting wrong
  * ones: the 5th in a row locks password sign-in for 15 minutes. While locked the answer is
  * 429 `ACCOUNT_LOCKED` whether or not the password is right, so guessing can't continue.
  * Unknown accounts (`null`) take the same time and return false.

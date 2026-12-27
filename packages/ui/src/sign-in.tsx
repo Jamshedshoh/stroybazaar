@@ -1,10 +1,10 @@
 "use client";
 
-import { passwordProblem } from "@stroybazaar/shared";
+import { passwordProblem, PHONE_FIELD_CODE, phoneRest } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/api-client";
 import { useActionState, useState } from "react";
 import { SubmitButton } from "./submit-button";
-import { Alert, buttonClass, cx, Field, inputClass } from "./ui";
+import { Alert, Field, inputClass } from "./ui";
 
 export type { SignInState } from "@stroybazaar/api-client";
 
@@ -15,20 +15,13 @@ type Translate<K extends string> = (key: K, vars?: Record<string, string | numbe
 
 /** Text the sign-in and sign-up forms need from the app's dictionary. */
 export type SignInTextKey =
-  | "login.usePhone"
-  | "login.useEmail"
   | "login.phone"
   | "login.sendCode"
   | "login.code"
   | "login.verify"
   | "login.codeSent"
   | "login.devHint"
-  | "login.email"
   | "login.password"
-  | "login.emailHint"
-  | "login.emailCode"
-  | "login.emailCodeSent"
-  | "login.changeEmail"
   | "login.forgot"
   | "login.needsPassword"
   | "login.sendSetupCode"
@@ -36,7 +29,6 @@ export type SignInTextKey =
   | "login.passwordHint"
   | "login.setPassword"
   | "login.resetIntro"
-  | "login.resetSentEmail"
   | "login.resetSentSms"
   | "login.resetSave"
   | "login.back"
@@ -56,9 +48,9 @@ export type SignUpTextKey =
   | "signup.haveAccount";
 
 /**
- * Sign-in for the websites. Phone tab: phone + password (no SMS); an account without a password
- * gets one SMS code to set one. Email tab: email + password, then an emailed code. Both offer
- * "Forgot password?". Every step posts to the app's one `signIn` server action with an `intent`.
+ * Sign-in for the websites, by phone only: phone + password (no SMS); an account without a password
+ * gets one SMS code to set one, and "Forgot password?" texts a code. Every step posts to the app's
+ * one `signIn` server action with an `intent`.
  */
 export function SignInForm({
   t,
@@ -74,29 +66,11 @@ export function SignInForm({
   /** Buyer website only (its `t` then also knows the sign-up keys): where "Sign up" goes. */
   signUpHref?: string;
 }) {
-  const [mode, setMode] = useState<"phone" | "email">("phone");
   const tSignUp = t as Translate<SignUpTextKey>;
   return (
     <div className="space-y-5">
-      <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-stone-100 p-1">
-        {(["phone", "email"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            role="tab"
-            aria-selected={mode === option}
-            onClick={() => setMode(option)}
-            className={cx(
-              "rounded-md px-3 py-1.5 text-sm font-medium transition",
-              mode === option ? "bg-white text-stone-900 shadow-sm" : "text-stone-600 hover:text-stone-900",
-            )}
-          >
-            {t(option === "phone" ? "login.usePhone" : "login.useEmail")}
-          </button>
-        ))}
-      </div>
       {/* Sign-in never reaches the sign-up steps, so their text keys are never asked for. */}
-      <Flow key={mode} t={tSignUp} next={next} devHint={devHint} signIn={signIn} start={{ step: mode === "phone" ? "password" : "email" }} />
+      <Flow t={tSignUp} next={next} devHint={devHint} signIn={signIn} start={{ step: "password" }} />
       {signUpHref && (
         <p className="text-center text-sm text-stone-600">
           {tSignUp("login.noAccount")}{" "}
@@ -206,12 +180,7 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
   );
   const phoneField = (
     <Field label={t("login.phone")}>
-      <input name="phone" type="tel" required autoComplete="tel" defaultValue={state.phone ?? "+992 "} className={inputClass} />
-    </Field>
-  );
-  const emailField = (
-    <Field label={t("login.email")}>
-      <input name="email" type="email" required autoComplete="email" defaultValue={state.email ?? ""} className={inputClass} />
+      <PhoneInput phone={state.phone} />
     </Field>
   );
   const error = state.error && <Alert>{state.error}</Alert>;
@@ -241,25 +210,22 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
       );
     case "setupCode":
     case "signupCode":
-    case "resetCode":
-    case "emailCode": {
-      const intent = { setupCode: "setupVerify", signupCode: "signupConfirm", resetCode: "resetConfirm", emailCode: "emailVerify" }[state.step];
+    case "resetCode": {
+      const intent = { setupCode: "setupVerify", signupCode: "signupConfirm", resetCode: "resetConfirm" }[state.step];
       const sent =
-        state.step === "emailCode"
-          ? t("login.emailCodeSent", { email: state.email ?? "" })
-          : state.step === "resetCode"
-            ? t(state.channel === "email" ? "login.resetSentEmail" : "login.resetSentSms", { to: state.sentTo ?? "" })
-            : t("login.codeSent", { phone: state.phone ?? "" });
+        state.step === "resetCode"
+          ? t("login.resetSentSms", { to: state.sentTo ?? "" })
+          : t("login.codeSent", { phone: state.phone ?? "" });
       const withPassword = state.step === "signupCode" || state.step === "resetCode";
       // The admins turned the sign-up code off: phone and password only.
       const withoutCode = state.step === "signupCode" && state.signupWithoutCode;
       return (
         <form action={action} className="space-y-4">
-          {hidden({ intent, phone: state.phone, email: state.email, sentTo: state.sentTo, signupWithoutCode: withoutCode ? "1" : undefined })}
+          {hidden({ intent, phone: state.phone, sentTo: state.sentTo, signupWithoutCode: withoutCode ? "1" : undefined })}
           {!withoutCode && (
             <>
               <p className="text-sm text-stone-600">{sent}</p>
-              <CodeField label={t(state.step === "emailCode" || state.channel === "email" ? "login.emailCode" : "login.code")} hint={devCodeHint} />
+              <CodeField label={t("login.code")} hint={devCodeHint} />
             </>
           )}
           {state.step === "signupCode" && (
@@ -272,11 +238,7 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
           <SubmitButton className="w-full" disabled={withPassword && blocked}>
             {t(state.step === "signupCode" ? "signup.create" : state.step === "resetCode" ? "login.resetSave" : "login.verify")}
           </SubmitButton>
-          {state.step === "emailCode"
-            ? linkButton(t("login.changeEmail"), () => goTo({ step: "email", email: state.email }))
-            : state.step === "signupCode"
-              ? back({ step: "signup", phone: state.phone })
-              : back(state.email ? { step: "email", email: state.email } : { step: "password", phone: state.phone })}
+          {state.step === "signupCode" ? back({ step: "signup", phone: state.phone }) : back({ step: "password", phone: state.phone })}
         </form>
       );
     }
@@ -318,22 +280,10 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
         <form action={action} className="space-y-4">
           {hidden({ intent: "resetRequest" })}
           <p className="text-sm text-stone-600">{t("login.resetIntro")}</p>
-          {state.email !== undefined ? emailField : phoneField}
+          {phoneField}
           {error}
           <SubmitButton className="w-full">{t("login.sendCode")}</SubmitButton>
-          {back(state.email !== undefined ? { step: "email", email: state.email } : { step: "password", phone: state.phone })}
-        </form>
-      );
-    case "email":
-      return (
-        <form action={action} className="space-y-4">
-          {hidden({ intent: "emailRequest" })}
-          <p className="text-sm text-stone-600">{t("login.emailHint")}</p>
-          {emailField}
-          <PasswordInput label={t("login.password")} autoComplete="current-password" />
-          {error}
-          <SubmitButton className="w-full">{t("login.sendCode")}</SubmitButton>
-          {linkButton(t("login.forgot"), () => goTo({ step: "forgot", email: state.email ?? "" }))}
+          {back({ step: "password", phone: state.phone })}
         </form>
       );
     case "signup":
@@ -366,139 +316,6 @@ function CodeField({ label, hint }: { label: string; hint?: string }) {
   );
 }
 
-/** Text the email settings need from the app's dictionary. */
-export type EmailSettingsTextKey =
-  | "emailSignIn.title"
-  | "emailSignIn.intro"
-  | "emailSignIn.current"
-  | "emailSignIn.add"
-  | "emailSignIn.change"
-  | "emailSignIn.cancel"
-  | "emailSignIn.address"
-  | "emailSignIn.sendCode"
-  | "emailSignIn.codeSent"
-  | "emailSignIn.code"
-  | "emailSignIn.save"
-  | "emailSignIn.saved"
-  | "login.devHint";
-
-/**
- * Adding (or changing) email sign-in on an account: the email, then a code emailed to it. Email
- * sign-in uses the account's password (the same as for the phone).
- */
-export function EmailSettings({
-  t,
-  email,
-  devHint,
-  requestLink,
-  confirmLink,
-}: {
-  t: Translate<EmailSettingsTextKey>;
-  /** The account's current email, if it has one. */
-  email: string | null;
-  devHint: boolean;
-  requestLink: SignInAction;
-  confirmLink: SignInAction;
-}) {
-  // Each attempt starts from a fresh form (its own key); a successful save closes it.
-  const [attempt, setAttempt] = useState(0);
-  const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  return (
-    <section className="space-y-3">
-      <h2 className="font-semibold">{t("emailSignIn.title")}</h2>
-      {email && <p className="text-sm">{t("emailSignIn.current", { email })}</p>}
-      {saved && !open && <Alert tone="success">{t("emailSignIn.saved")}</Alert>}
-      {open ? (
-        <AddEmailFlow
-          key={attempt}
-          t={t}
-          devHint={devHint}
-          requestLink={requestLink}
-          confirmLink={confirmLink}
-          onCancel={() => setOpen(false)}
-          onSaved={() => {
-            setSaved(true);
-            setOpen(false);
-          }}
-        />
-      ) : (
-        <>
-          {!email && <p className="text-sm text-stone-600">{t("emailSignIn.intro")}</p>}
-          <button
-            type="button"
-            className={buttonClass("secondary")}
-            onClick={() => {
-              setAttempt(attempt + 1);
-              setSaved(false);
-              setOpen(true);
-            }}
-          >
-            {t(email ? "emailSignIn.change" : "emailSignIn.add")}
-          </button>
-        </>
-      )}
-    </section>
-  );
-}
-
-function AddEmailFlow({
-  t,
-  devHint,
-  requestLink,
-  confirmLink,
-  onCancel,
-  onSaved,
-}: {
-  t: Translate<EmailSettingsTextKey>;
-  devHint: boolean;
-  requestLink: SignInAction;
-  confirmLink: SignInAction;
-  onCancel: () => void;
-  onSaved: () => void;
-}) {
-  const [requestState, requestAction] = useActionState(requestLink, { step: "email" });
-  const [confirmState, confirmAction] = useActionState(async (prev: SignInState, form: FormData) => {
-    const result = await confirmLink(prev, form);
-    if (result.ok) onSaved();
-    return result;
-  }, { step: "emailCode" });
-  const cancel = (
-    <button type="button" className={buttonClass("ghost")} onClick={onCancel}>
-      {t("emailSignIn.cancel")}
-    </button>
-  );
-
-  if (requestState.step !== "emailCode") {
-    return (
-      <form action={requestAction} className="space-y-3">
-        <p className="text-sm text-stone-600">{t("emailSignIn.intro")}</p>
-        <Field label={t("emailSignIn.address")}>
-          <input name="email" type="email" required autoComplete="email" defaultValue={requestState.email ?? ""} className={inputClass} />
-        </Field>
-        {requestState.error && <Alert>{requestState.error}</Alert>}
-        <div className="flex gap-2">
-          <SubmitButton>{t("emailSignIn.sendCode")}</SubmitButton>
-          {cancel}
-        </div>
-      </form>
-    );
-  }
-  return (
-    <form action={confirmAction} className="space-y-3">
-      <p className="text-sm text-stone-600">{t("emailSignIn.codeSent", { email: requestState.email ?? "" })}</p>
-      <input type="hidden" name="email" value={requestState.email} />
-      <CodeField label={t("emailSignIn.code")} hint={devHint ? t("login.devHint") : undefined} />
-      {confirmState.error && <Alert>{confirmState.error}</Alert>}
-      <div className="flex gap-2">
-        <SubmitButton>{t("emailSignIn.save")}</SubmitButton>
-        {cancel}
-      </div>
-    </form>
-  );
-}
-
 /** Text the password settings need from the app's dictionary. */
 export type PasswordSettingsTextKey =
   | "passwordSettings.title"
@@ -511,7 +328,7 @@ export type PasswordSettingsTextKey =
   | "password.short"
   | "password.special";
 
-/** Changing the account's password (used with the phone and the email). Other devices are signed out. */
+/** Changing the account's password. Other devices are signed out. */
 export function PasswordSettings({ t, changePassword }: { t: Translate<PasswordSettingsTextKey>; changePassword: SignInAction }) {
   const [attempt, setAttempt] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -565,5 +382,30 @@ function ChangePasswordForm({ t, changePassword, onSaved, onEdit }: {
       {state.error && <Alert>{state.error}</Alert>}
       <SubmitButton disabled={Boolean(problem) || !password}>{t("passwordSettings.save")}</SubmitButton>
     </form>
+  );
+}
+
+/**
+ * The phone field: +992 in gray on the left, the rest of the number typed after it (`phone`, a whole number, shows
+ * without its +992). A number pasted or autofilled in full loses its +992 as it comes in.
+ */
+function PhoneInput({ phone }: { phone?: string }) {
+  return (
+    <span className="flex w-full overflow-hidden rounded-lg border border-stone-300 bg-white text-sm transition focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
+      <span className="flex items-center border-r border-stone-300 bg-stone-50 px-3 text-stone-500 select-none">{PHONE_FIELD_CODE}</span>
+      <input
+        name="phone"
+        type="tel"
+        required
+        autoComplete="tel-national"
+        placeholder="92 555 01 01"
+        defaultValue={phoneRest(phone ?? "")}
+        onChange={(event) => {
+          const rest = phoneRest(event.currentTarget.value);
+          if (rest !== event.currentTarget.value) event.currentTarget.value = rest;
+        }}
+        className="min-w-0 flex-1 bg-white px-3 py-2 outline-none"
+      />
+    </span>
   );
 }

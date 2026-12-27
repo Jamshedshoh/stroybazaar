@@ -21,7 +21,7 @@ export interface ActionState {
   confirm?: string;
 }
 
-/** Where a sign-in (or adding an email) has got to; shared with the form in @stroybazaar/ui. */
+/** Where a sign-in has got to; shared with the form in @stroybazaar/ui. */
 export type LoginState = SignInState;
 
 async function errorMessage(error: unknown) {
@@ -53,8 +53,8 @@ const safeNext = (value: FormDataEntryValue | null) =>
   typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && value !== "/" ? value : undefined;
 
 /**
- * Every step of the sign-in form (phone + password, first password, forgot password, email
- * sign-in), chosen by the form's `intent`; redirects once signed in.
+ * Every step of the sign-in form (phone + password, first password, forgot password), chosen by
+ * the form's `intent`; redirects once signed in.
  */
 export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
   const result = await signInStep(form, { authUrl: AUTH_API_URL, app: "admin", allowSignUp: false, describe: refusalMessage });

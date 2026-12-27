@@ -1,8 +1,8 @@
-/** Shortest password allowed for email sign-in. */
+/** Shortest password allowed. */
 export const MIN_PASSWORD_LENGTH = 12;
 
 /**
- * Why a password for email sign-in is not allowed, or null when it is: at least 12 characters,
+ * Why a password is not allowed, or null when it is: at least 12 characters,
  * one of them a special character (not a letter, digit or space). Checked by auth-api and the apps.
  */
 export function passwordProblem(password: string): "short" | "special" | null {

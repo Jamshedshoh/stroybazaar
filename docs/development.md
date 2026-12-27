@@ -51,7 +51,7 @@ All apps read the root `.env`.
 | `JWT_SECRET` | all APIs | insecure dev value | auth-api signs login tokens with it and the other APIs check them, so it must be the same for all APIs. **Required in production** |
 | `COMMISSION_RATE` | api | `0.02` | Commission recorded when a buyer confirms receipt |
 | `DEMO_ENDPOINTS` | api | `true` outside production | Enables `POST /rfqs/{rfqId}/quotes/simulate` |
-| `OTP_RATE_LIMIT` | auth-api | `10` | Requests that send a code (SMS or email) per IP per 15 minutes |
+| `OTP_RATE_LIMIT` | auth-api | `10` | Requests that send an SMS code per IP per 15 minutes |
 | `LOGIN_RATE_LIMIT` | auth-api | `30` | Password and code checks per IP per 15 minutes |
 | `PUBLIC_URL` | all APIs | `http://localhost:<port>` | Server URL shown in the OpenAPI document |
 | `ADMIN_APP_ORIGIN` | admin-api | `http://localhost:3001` | Allowed CORS origin |
@@ -106,13 +106,12 @@ Postgres keeps running until you stop it with `podman compose down`. Your data i
 ## 5. Logging in during development
 
 Everyone signs in with **phone + password**: no SMS. Codes are sent only to sign up, to set a
-password once on an account that has none, and to reset a forgotten password. There is no SMS or
-email provider in development: message-api's providers are `console`, so it prints codes to its own
+password once on an account that has none, and to reset a forgotten password. There is no SMS
+provider in development: message-api's providers are `console`, so it prints codes to its own
 console (auth-api prints them itself when `MESSAGE_API_URL` isn't set):
 
 ```
 [sms] to +992900000000: StroyBazaar code: 896514
-[email] to someone@example.com: Your StroyBazaar sign-in code — Your code is 482913. ...
 ```
 
 Passwords need at least 12 characters with at least one special character (`! ? - # @` …;
@@ -129,8 +128,7 @@ letters, digits and spaces don't count). Five wrong passwords lock the account f
   accounts, and anyone who signed in before passwords): enter the phone and any password. The login
   form says the account has no password yet and offers **Text me a code**; type the code from the
   message-api console and choose a password. This happens once.
-- **Forgot password?** on the login form sends a code by email if the account has one, else by
-  SMS, then asks for a new password.
+- **Forgot password?** on the login form texts a code to the phone, then asks for a new password.
 - **Change password** is under **Account** (buyer website), **Settings** (supplier website and
   supplier app) and **Profile** (buyer app).
 
@@ -138,11 +136,7 @@ Logging out, changing or resetting the password signs the account out everywhere
 sign-in lasts 30 days and renews itself while the app or website is in use (once a day), so
 regular users never sign in again.
 
-**Email sign-in** is a second way in, for accounts that turn it on. Signed in, open **Account**,
-**Settings** or **Profile** and add an email: auth-api emails a code to confirm it. From then on,
-the login page's **Email** tab asks for the email and the account's password, then a fresh code
-emailed every time. A wrong password and an unknown email get the same answer, and no code is sent.
-The same app rules apply as for phone sign-in (supplier staff only, moderators only).
+Sign-in is **by phone only** in every app: there is no email sign-in.
 
 Users are **multirole**: one phone number can be a buyer, staff of any number of suppliers and a
 moderator at once. Each app lets in only the people it is for, and every login is recorded with its app:
@@ -187,7 +181,7 @@ For the other roles:
   `GET /me` works without it and lists their suppliers.
   Only suppliers with status `verified` can submit quotes.
 
-Each phone number or email gets at most 3 codes per 10 minutes. Each IP address gets at most
+Each phone number gets at most 3 codes per 10 minutes. Each IP address gets at most
 `OTP_RATE_LIMIT` requests that send a code and `LOGIN_RATE_LIMIT` password or code checks per 15
 minutes. These counters are kept in memory, so restarting auth-api resets them; the account lock
 after five wrong passwords is in the database.

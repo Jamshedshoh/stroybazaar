@@ -1,26 +1,22 @@
-import { passwordProblem } from '@stroybazaar/shared';
+import { passwordProblem, phoneFromField } from '@stroybazaar/shared';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ApiError, auth } from '@/api/client';
-import { Field, FormError, formStyles } from '@/components/Field';
-import { Button, Card, Chip } from '@/components/ui';
+import { Field, FormError, formStyles, PhoneField } from '@/components/Field';
+import { Button, Card } from '@/components/ui';
 import { LanguagePicker } from '@/components/LanguagePicker';
 import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { colors, radius, spacing } from '@/theme';
 import { stepAfterError } from '@/lib/signInSteps';
-import { normalizePhone } from '@/utils/phone';
 
 /**
- * Phone + password (no SMS), or email + password + an emailed code, like the supplier website.
- * Accounts without a password get one SMS code to set one; "Forgot password?" sends a code by
- * email when the account has one, else by SMS.
+ * Sign-in by phone only, like the supplier website: phone + password (no SMS). Accounts without a
+ * password get one SMS code to set one; "Forgot password?" texts a code.
  */
 export default function SignInScreen() {
   const { t } = useT();
-  const [mode, setMode] = useState<'phone' | 'email'>('phone');
-
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -33,11 +29,7 @@ export default function SignInScreen() {
         <Card>
           <Text style={formStyles.title}>{t('login.title')}</Text>
           <Text style={formStyles.hint}>{t('login.subtitle')}</Text>
-          <View style={styles.modes}>
-            <Chip label={t('login.usePhone')} selected={mode === 'phone'} onPress={() => setMode('phone')} />
-            <Chip label={t('login.useEmail')} selected={mode === 'email'} onPress={() => setMode('email')} />
-          </View>
-          <Flow key={mode} mode={mode} />
+          <Flow />
           {__DEV__ ? <Text style={styles.dev}>{t('login.devHint')}</Text> : null}
         </Card>
         <LanguagePicker />
@@ -51,25 +43,23 @@ type Step =
   | { kind: 'needsSetup' }
   | { kind: 'setupCode' }
   | { kind: 'setupPassword'; setupToken: string }
-  | { kind: 'emailCode' }
   | { kind: 'loginCode'; challengeToken: string; to: string }
   | { kind: 'forgot' }
-  | { kind: 'resetCode'; channel: 'sms' | 'email'; to: string };
+  | { kind: 'resetCode'; to: string };
 
-function Flow({ mode }: { mode: 'phone' | 'email' }) {
+function Flow() {
   const { t } = useT();
   const signIn = useSession((state) => state.signIn);
   const [step, setStep] = useState<Step>({ kind: 'start' });
-  const [phone, setPhone] = useState('+992 ');
-  const [email, setEmail] = useState('');
+  // What's typed after the gray +992.
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const identity = mode === 'phone' ? normalizePhone(phone) : email.trim().toLowerCase();
-  const who: { phone: string } | { email: string } = mode === 'phone' ? { phone: identity } : { email: identity };
+  const phoneTyped = phone.replace(/\D/g, '').length >= 9;
   const problem = newPassword ? passwordProblem(newPassword) : null;
   const go = (next: Step) => {
     setError(null);
@@ -122,32 +112,20 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
     case 'start':
       body = (
         <>
-          {mode === 'phone' ? (
-            <Field label={t('login.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="+992 92 555 01 01" />
-          ) : (
-            <>
-              <Text style={formStyles.hint}>{t('login.emailHint')}</Text>
-              <Field label={t('login.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
-            </>
-          )}
+          <PhoneField label={t('login.phone')} value={phone} onChangeText={setPhone} />
           <Field label={t('login.password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
           <Button
-            label={mode === 'phone' ? t('login.verify') : t('login.sendCode')}
-            icon={mode === 'phone' ? 'log-in-outline' : 'mail-outline'}
-            disabled={busy || !password || (mode === 'phone' ? phone.replace(/\D/g, '').length < 9 : !email.includes('@'))}
+            label={t('login.verify')}
+            icon="log-in-outline"
+            disabled={busy || !password || !phoneTyped}
             onPress={() =>
               run(async () => {
-                if (mode === 'email') {
-                  await auth.requestEmailCode(email, password);
-                  setPassword('');
-                  return go({ kind: 'emailCode' });
-                }
-                const result = await auth.passwordLogin(normalizePhone(phone), password);
+                const result = await auth.passwordLogin(phoneFromField(phone), password);
                 if ('codeRequired' in result) {
                   setPassword('');
                   return go({ kind: 'loginCode', challengeToken: result.challengeToken, to: result.to });
                 }
-                signIn(result.token, normalizePhone(phone));
+                signIn(result.token, phoneFromField(phone));
               })
             }
           />
@@ -163,7 +141,7 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
             label={t('login.sendSetupCode')}
             icon="chatbox-ellipses-outline"
             disabled={busy}
-            onPress={() => run(async () => { await auth.requestSetupCode(normalizePhone(phone)); go({ kind: 'setupCode' }); })}
+            onPress={() => run(async () => { await auth.requestSetupCode(phoneFromField(phone)); go({ kind: 'setupCode' }); })}
           />
           {back}
         </>
@@ -172,7 +150,7 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
     case 'setupCode':
       body = (
         <>
-          <Text style={formStyles.hint}>{t('login.codeSent', { phone: normalizePhone(phone) })}</Text>
+          <Text style={formStyles.hint}>{t('login.codeSent', { phone: phoneFromField(phone) })}</Text>
           {codeField(t('login.code'))}
           <Button
             label={t('login.verify')}
@@ -180,7 +158,7 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
             disabled={busy || code.length !== 6}
             onPress={() =>
               run(async () => {
-                const { setupToken } = await auth.verifySetupCode(normalizePhone(phone), code);
+                const { setupToken } = await auth.verifySetupCode(phoneFromField(phone), code);
                 go({ kind: 'setupPassword', setupToken });
               })
             }
@@ -200,26 +178,11 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
             onPress={() =>
               run(async () => {
                 const { token } = await auth.setPassword(step.setupToken, newPassword);
-                signIn(token, normalizePhone(phone));
+                signIn(token, phoneFromField(phone));
               })
             }
           />
           {back}
-        </>
-      );
-      break;
-    case 'emailCode':
-      body = (
-        <>
-          <Text style={formStyles.hint}>{t('login.emailCodeSent', { email: identity })}</Text>
-          {codeField(t('login.emailCode'))}
-          <Button
-            label={t('login.verify')}
-            icon="log-in-outline"
-            disabled={busy || code.length !== 6}
-            onPress={() => run(async () => signIn((await auth.verifyEmailCode(identity, code)).token, identity))}
-          />
-          <Button label={t('login.changeEmail')} variant="outline" small style={styles.secondary} onPress={() => go({ kind: 'start' })} />
         </>
       );
       break;
@@ -232,7 +195,7 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
             label={t('login.verify')}
             icon="log-in-outline"
             disabled={busy || code.length !== 6}
-            onPress={() => run(async () => signIn((await auth.verifyLoginCode(step.challengeToken, code)).token, normalizePhone(phone)))}
+            onPress={() => run(async () => signIn((await auth.verifyLoginCode(step.challengeToken, code)).token, phoneFromField(phone)))}
           />
           <Button
             label={t('login.resend')}
@@ -250,16 +213,12 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
       body = (
         <>
           <Text style={formStyles.hint}>{t('login.resetIntro')}</Text>
-          {mode === 'phone' ? (
-            <Field label={t('login.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
-          ) : (
-            <Field label={t('login.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
-          )}
+          <PhoneField label={t('login.phone')} value={phone} onChangeText={setPhone} />
           <Button
             label={t('login.sendCode')}
             icon="key-outline"
-            disabled={busy || !identity}
-            onPress={() => run(async () => { const sent = await auth.requestReset(who); go({ kind: 'resetCode', ...sent }); })}
+            disabled={busy || !phoneTyped}
+            onPress={() => run(async () => { const { to } = await auth.requestReset(phoneFromField(phone)); go({ kind: 'resetCode', to }); })}
           />
           {back}
         </>
@@ -268,14 +227,14 @@ function Flow({ mode }: { mode: 'phone' | 'email' }) {
     case 'resetCode':
       body = (
         <>
-          <Text style={formStyles.hint}>{t(step.channel === 'email' ? 'login.resetSentEmail' : 'login.resetSentSms', { to: step.to })}</Text>
-          {codeField(t(step.channel === 'email' ? 'login.emailCode' : 'login.code'))}
+          <Text style={formStyles.hint}>{t('login.resetSentSms', { to: step.to })}</Text>
+          {codeField(t('login.code'))}
           {newPasswordField}
           <Button
             label={t('login.resetSave')}
             icon="log-in-outline"
             disabled={busy || code.length !== 6 || !strong}
-            onPress={() => run(async () => signIn((await auth.confirmReset(who, code, newPassword)).token, identity))}
+            onPress={() => run(async () => signIn((await auth.confirmReset(phoneFromField(phone), code, newPassword)).token, phoneFromField(phone)))}
           />
           {back}
         </>
@@ -298,6 +257,5 @@ const styles = StyleSheet.create({
   logo: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   brandName: { fontSize: 18, fontWeight: '800', color: colors.ink, flexShrink: 1 },
   secondary: { marginTop: spacing.sm },
-  modes: { flexDirection: 'row', marginBottom: spacing.md },
   dev: { fontSize: 12, color: colors.muted, marginTop: spacing.md },
 });

@@ -17,7 +17,7 @@ export interface ActionState {
   error?: string;
 }
 
-/** Where a sign-in (or adding an email) has got to; shared with the form in @stroybazaar/ui. */
+/** Where a sign-in has got to; shared with the form in @stroybazaar/ui. */
 export type LoginState = SignInState;
 
 async function errorMessage(error: unknown) {
@@ -37,8 +37,8 @@ const safeNext = (value: FormDataEntryValue | null) =>
   typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 
 /**
- * Every step of the sign-in form (phone + password, first password, forgot password, email
- * sign-in, sign-up), chosen by the form's `intent`; redirects once signed in.
+ * Every step of the sign-in form (phone + password, first password, forgot password, sign-up),
+ * chosen by the form's `intent`; redirects once signed in.
  */
 export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
   const result = await signInStep(form, { authUrl: AUTH_API_URL, app: "buyer", allowSignUp: true, describe: errorMessage });
@@ -51,33 +51,6 @@ async function finishLogin(session: Auth["AuthToken"], form: FormData) {
   await setToken(session.token, session.expiresAt);
   (await cookies()).set(LOCALE_COOKIE, session.user.language, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   redirect(safeNext(form.get("next")));
-}
-
-/** Adding email sign-in, step 1: a code to the new email (for the signed-in account). */
-export async function requestEmailLink(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
-  try {
-    await unwrap(createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/email/link/request", { body: { email } }));
-    return { step: "emailCode", email };
-  } catch (error) {
-    return { step: "email", email, error: await errorMessage(error) };
-  }
-}
-
-/** Adding email sign-in, step 2: the emailed code (email sign-in then uses the account's password). */
-export async function confirmEmailLink(prev: LoginState, form: FormData): Promise<LoginState> {
-  const email = String(form.get("email") ?? prev.email ?? "");
-  try {
-    await unwrap(
-      createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/email/link/confirm", {
-        body: { email, code: String(form.get("code") ?? "").trim() },
-      }),
-    );
-  } catch (error) {
-    return { step: "emailCode", email, error: await errorMessage(error) };
-  }
-  revalidatePath("/", "layout");
-  return { step: "emailCode", email, ok: true };
 }
 
 /** Changing the password ends other sessions, so this device keeps the new token. */

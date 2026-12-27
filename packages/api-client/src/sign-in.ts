@@ -1,6 +1,7 @@
+import { phoneFromField } from "@stroybazaar/shared";
 import { createAuthClient, unwrap, ApiRequestError, type Auth } from "./index";
 
-/** Where a sign-in (or sign-up, a reset, or adding an email) has got to, for the forms. */
+/** Where a sign-in (or sign-up, or a reset) has got to, for the forms. */
 export type SignInStep =
   | "password"
   | "needsSetup"
@@ -8,8 +9,6 @@ export type SignInStep =
   | "setupPassword"
   | "forgot"
   | "resetCode"
-  | "email"
-  | "emailCode"
   | "signup"
   | "signupCode"
   | "loginCode";
@@ -17,18 +16,16 @@ export type SignInStep =
 export interface SignInState {
   step: SignInStep;
   phone?: string;
-  email?: string;
   /** From the setup code, for setting the first password. */
   setupToken?: string;
-  /** Where a reset or sign-in code went, masked (`a***@example.com`, `+992*****0101`). */
+  /** Where a reset or sign-in code went, masked (`+992*****0101`). */
   sentTo?: string;
   /** From a password answer that needs an SMS code too, for `/auth/password/login/verify`. */
   challengeToken?: string;
   /** The sign-up code is off: the sign-up form asks for no code. */
   signupWithoutCode?: boolean;
-  channel?: "sms" | "email";
   error?: string;
-  /** Adding an email or changing the password: saved. */
+  /** Changing the password: saved. */
   ok?: boolean;
 }
 
@@ -61,9 +58,8 @@ export async function signInStep(
   const intent = field("intent");
   const auth = createAuthClient(ctx.authUrl);
   const app = ctx.app;
-  const phone = form.has("phone") ? normalizePhone(field("phone")) : undefined;
-  const email = form.has("email") ? field("email").trim().toLowerCase() : undefined;
-  const who = { ...(phone && { phone }), ...(email && { email }) };
+  // The phone field shows +992 and takes the rest; the steps after it carry the whole number.
+  const phone = form.has("phone") ? phoneFromField(field("phone")) : undefined;
   const code = field("code").trim();
   const password = field("password");
 
@@ -125,26 +121,16 @@ export async function signInStep(
       return { state: r.state };
     }
     case "resetRequest": {
-      const r = await attempt({ step: "forgot", ...who }, () =>
-        unwrap(auth.POST("/auth/password/reset/request", { body: { ...who, app } })),
+      const r = await attempt({ step: "forgot", phone }, () =>
+        unwrap(auth.POST("/auth/password/reset/request", { body: { phone: phone!, app } })),
       );
-      return { state: r.ok ? { step: "resetCode", ...who, sentTo: r.value.to, channel: r.value.channel } : r.state };
+      return { state: r.ok ? { step: "resetCode", phone, sentTo: r.value.to } : r.state };
     }
     case "resetConfirm": {
       const sentTo = field("sentTo") || undefined;
-      const r = await attempt({ step: "resetCode", ...who, sentTo }, () =>
-        unwrap(auth.POST("/auth/password/reset/confirm", { body: { ...who, code, password, app } })),
+      const r = await attempt({ step: "resetCode", phone, sentTo }, () =>
+        unwrap(auth.POST("/auth/password/reset/confirm", { body: { phone: phone!, code, password, app } })),
       );
-      return r.ok ? { session: r.value } : { state: r.state };
-    }
-    case "emailRequest": {
-      const r = await attempt({ step: "email", email }, () =>
-        unwrap(auth.POST("/auth/email/request", { body: { email: email!, password } })),
-      );
-      return { state: r.ok ? { step: "emailCode", email } : r.state };
-    }
-    case "emailVerify": {
-      const r = await attempt({ step: "emailCode", email }, () => unwrap(auth.POST("/auth/email/verify", { body: { email: email!, code, app } })));
       return r.ok ? { session: r.value } : { state: r.state };
     }
     case "signupRequest":

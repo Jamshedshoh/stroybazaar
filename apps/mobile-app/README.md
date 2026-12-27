@@ -15,7 +15,7 @@ reviews, in the buyer's chosen city, with product images from `apps/media-api`.
 | Multilingual (Tajik / Russian / English) | Language selector in **Profile**; categories, units and UI translated via i18next |
 | Cities | City chip on **Home** and **Catalog** (and in **Profile**); the catalog, suppliers and quote requests show suppliers that deliver there, and the cart blocks items from suppliers that don't. Default Dushanbe |
 | Product images | Image chosen by the supplier from the media library or their uploads, with its moderator-approved caption (read by screen readers and shown on the product page); category icon otherwise |
-| Sign-in | Phone + password (no SMS), or email + password + emailed code, when ordering, requesting quotes, reviewing, or opening **Orders** / **RFQ**. New buyers sign up in the same card with one SMS code. Email sign-in and password changes are under **Profile**; the login renews itself while the app is used |
+| Sign-in | Phone + password (no SMS), when ordering, requesting quotes, reviewing, or opening **Orders** / **RFQ**. New buyers sign up in the same card with one SMS code. Password changes are under **Profile**; the login renews itself while the app is used |
 | Order tracking | **Orders** tab with status timeline and "Confirm receipt" action |
 | Metrics hooks | Data layer exposes orders, RFQs, response times (ready for analytics) |
 

@@ -1,7 +1,7 @@
 import { prisma } from "@stroybazaar/db";
 import { signAccessToken } from "@stroybazaar/server";
 import { beforeEach, describe, expect, it } from "vitest";
-import { bearer, emailed, http, lastCodeFor, resetDatabase, seedAccounts, sent, setPassword } from "./helpers";
+import { bearer, http, lastCodeFor, resetDatabase, seedAccounts, sent, setPassword } from "./helpers";
 
 const BUYER = "+992925550101";
 const STAFF = "+992900000001";
@@ -83,41 +83,33 @@ describe("lockout", () => {
     await prisma.user.update({ where: { phone: BUYER }, data: { lockedUntil: new Date(Date.now() - 1000) } });
     await passwordLogin(BUYER, PASSWORD).expect(200);
   });
-
-  it("email sign-in counts toward the lockout", async () => {
-    await prisma.user.update({ where: { phone: BUYER }, data: { email: "ali@example.com" } });
-    for (let i = 0; i < 5; i++) {
-      await http().post("/v1/auth/email/request").send({ email: "ali@example.com", password: "Not-the-password-1" }).expect(401);
-    }
-    await passwordLogin(BUYER, PASSWORD).expect(429);
-    await http().post("/v1/auth/email/request").send({ email: "ali@example.com", password: PASSWORD }).expect(429);
-  });
 });
 
 describe("forgot password", () => {
   const resetRequest = (body: object) => http().post("/v1/auth/password/reset/request").send({ app: "buyer", ...body });
   const NEW_PASSWORD = "Brand-new-pass-7";
 
-  it("reset by email when the account has one, else by SMS", async () => {
+  it("sends the reset code by SMS, even to an account with an email", async () => {
     await setPassword(BUYER, PASSWORD);
     const bySms = await resetRequest({ phone: BUYER }).expect(200);
     expect(bySms.body).toEqual({ sent: true, expiresIn: 300, channel: "sms", to: "+992*****0101" });
     expect(sent).toHaveLength(1);
 
     await prisma.user.update({ where: { phone: BUYER }, data: { email: "ali@example.com" } });
-    const byEmail = await resetRequest({ phone: BUYER }).expect(200);
-    expect(byEmail.body).toMatchObject({ channel: "email", to: "a***@example.com" });
-    expect(sent).toHaveLength(1);
-    expect(emailed.at(-1)?.to).toBe("ali@example.com");
-    // Asking by email works too.
-    expect((await resetRequest({ email: "ali@example.com" }).expect(200)).body.channel).toBe("email");
+    expect((await resetRequest({ phone: BUYER }).expect(200)).body).toMatchObject({ channel: "sms", to: "+992*****0101" });
+    expect(sent.map((m) => m.phone)).toEqual([BUYER, BUYER]);
+  });
+
+  it("only takes a phone: a reset asked for by email is refused", async () => {
+    await prisma.user.update({ where: { phone: BUYER }, data: { email: "ali@example.com" } });
+    await resetRequest({ email: "ali@example.com" }).expect(422);
+    expect(sent).toEqual([]);
   });
 
   it("refuses unknown accounts and other apps, sending nothing", async () => {
     expect((await resetRequest({ phone: "+992925559999" }).expect(404)).body.code).toBe("NO_ACCOUNT");
     expect((await resetRequest({ phone: BUYER, app: "supplier" }).expect(403)).body.code).toBe("NO_SUPPLIER");
     await resetRequest({}).expect(422);
-    await resetRequest({ phone: BUYER, email: "ali@example.com" }).expect(422);
     expect(sent).toEqual([]);
   });
 

@@ -83,7 +83,6 @@ const query = (params: Record<string, string | number | undefined>) => {
 // one SMS code to set one; new buyers sign up with one SMS code.
 
 type Token = { token: string };
-type ResetTarget = { phone: string } | { email: string };
 const authPost = <T>(path: string, body?: unknown) => request<T>('POST', path, body, AUTH_API_URL);
 
 /** The password was right and an SMS code is needed too (the admins' switches): verifyLoginCode. */
@@ -133,36 +132,13 @@ export async function confirmSignUp(phone: string, code: string | null, password
   return authPost('/auth/signup/confirm', { phone, ...(code && { code }), password, ...(name?.trim() && { name: name.trim() }) });
 }
 
-/** Forgot password: the code goes by email when the account has one, else by SMS. */
-export async function requestReset(target: ResetTarget): Promise<{ channel: 'sms' | 'email'; to: string }> {
-  return authPost('/auth/password/reset/request', {
-    ...('email' in target ? { email: target.email.trim().toLowerCase() } : target),
-    app: 'buyer',
-  });
+/** Forgot password: the code goes by SMS to the phone; `to` is where, masked. */
+export async function requestReset(phone: string): Promise<{ to: string }> {
+  return authPost('/auth/password/reset/request', { phone, app: 'buyer' });
 }
 
-export async function confirmReset(target: ResetTarget, code: string, password: string): Promise<Token> {
-  return authPost('/auth/password/reset/confirm', { ...target, code, password, app: 'buyer' });
-}
-
-/** Email sign-in, step 1: auth-api checks the password, then emails a code. */
-export async function requestEmailCode(email: string, password: string): Promise<{ sent: boolean; expiresIn: number }> {
-  return authPost('/auth/email/request', { email: email.trim().toLowerCase(), password });
-}
-
-/** Email sign-in, step 2: the emailed code. */
-export async function verifyEmailCode(email: string, code: string): Promise<Token> {
-  return authPost('/auth/email/verify', { email, code });
-}
-
-/** Adding email sign-in to the signed-in account, step 1: a code to the email. */
-export async function requestEmailLink(email: string): Promise<{ sent: boolean; expiresIn: number }> {
-  return authPost('/auth/email/link/request', { email: email.trim().toLowerCase() });
-}
-
-/** Step 2: the code. Email sign-in then uses the account's password. */
-export async function confirmEmailLink(email: string, code: string): Promise<User> {
-  return authPost('/auth/email/link/confirm', { email, code });
+export async function confirmReset(phone: string, code: string, password: string): Promise<Token> {
+  return authPost('/auth/password/reset/confirm', { phone, code, password, app: 'buyer' });
 }
 
 /** Ends the other sessions; returns the new token for this one. */
@@ -205,7 +181,7 @@ export async function renewLogin(): Promise<void> {
   if (renewed && current?.token === session.token) useStore.getState().setSession({ ...current, token: renewed.token });
 }
 
-/** The signed-in account, including its email if it added email sign-in. */
+/** The signed-in account. */
 export async function fetchMe(): Promise<User> {
   return request('GET', '/me');
 }

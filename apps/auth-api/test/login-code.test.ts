@@ -1,6 +1,6 @@
 import { prisma } from "@stroybazaar/db";
 import { beforeEach, describe, expect, it } from "vitest";
-import { emailed, http, lastCodeFor, lastEmailCodeFor, resetDatabase, seedAccounts, sent, setPassword, setSwitches } from "./helpers";
+import { http, lastCodeFor, resetDatabase, seedAccounts, sent, setPassword, setSwitches } from "./helpers";
 
 const BUYER = "+992925550101";
 const PASSWORD = "Cement-yard-2026";
@@ -114,26 +114,12 @@ describe("sign-in code step", () => {
     expect(res.body.code).toBe("CHALLENGE_INVALID");
   });
 
-  it("unverified phone: a reset asked for by email still goes by SMS to the phone", async () => {
-    await unverify();
+  it("verified phone with an email: reset goes by SMS and keeps the email", async () => {
     await prisma.user.update({ where: { phone: BUYER }, data: { email: "ali@example.com" } });
-    const res = await http().post("/v1/auth/password/reset/request").send({ email: "ali@example.com", app: "buyer" }).expect(200);
-    expect(res.body).toMatchObject({ channel: "sms", to: "+992*****0101" });
-    expect(emailed).toEqual([]);
-    expect(sent).toHaveLength(1);
+    expect((await http().post("/v1/auth/password/reset/request").send({ phone: BUYER, app: "buyer" }).expect(200)).body.channel).toBe("sms");
     await http()
       .post("/v1/auth/password/reset/confirm")
-      .send({ email: "ali@example.com", code: lastCodeFor(BUYER), password: NEW_PASSWORD, app: "buyer" })
-      .expect(200);
-    expect(await verifiedAt()).toBeInstanceOf(Date);
-  });
-
-  it("verified phone with an email: reset still goes by email and keeps the email", async () => {
-    await prisma.user.update({ where: { phone: BUYER }, data: { email: "ali@example.com" } });
-    expect((await http().post("/v1/auth/password/reset/request").send({ phone: BUYER, app: "buyer" }).expect(200)).body.channel).toBe("email");
-    await http()
-      .post("/v1/auth/password/reset/confirm")
-      .send({ phone: BUYER, code: lastEmailCodeFor("ali@example.com"), password: NEW_PASSWORD, app: "buyer" })
+      .send({ phone: BUYER, code: lastCodeFor(BUYER), password: NEW_PASSWORD, app: "buyer" })
       .expect(200);
     expect((await prisma.user.findUniqueOrThrow({ where: { phone: BUYER } })).email).toBe("ali@example.com");
   });
@@ -144,7 +130,6 @@ describe("sign-in code step", () => {
     await prisma.user.update({ where: { phone: BUYER }, data: { email: "squatter@example.com" } });
     const requested = await http().post("/v1/auth/password/reset/request").send({ phone: BUYER, app: "buyer" }).expect(200);
     expect(requested.body.channel).toBe("sms");
-    expect(emailed).toEqual([]);
     await http()
       .post("/v1/auth/password/reset/confirm")
       .send({ phone: BUYER, code: lastCodeFor(BUYER), password: NEW_PASSWORD, app: "buyer" })

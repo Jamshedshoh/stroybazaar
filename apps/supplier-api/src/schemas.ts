@@ -58,7 +58,6 @@ export const Me = z
     user: z.object({
       id: z.string(),
       phone: z.string(),
-      email: z.string().nullable().openapi({ description: "Set once the user adds email sign-in (on auth-api)." }),
       name: z.string().nullable(),
       language: Language,
     }),
