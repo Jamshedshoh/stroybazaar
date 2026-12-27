@@ -43,6 +43,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;
@@ -141,6 +142,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;
@@ -239,6 +241,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;
@@ -338,6 +341,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;
@@ -435,6 +439,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;
@@ -533,6 +538,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;
@@ -759,6 +765,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;

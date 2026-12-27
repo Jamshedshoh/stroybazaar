@@ -1,7 +1,7 @@
 import { prisma } from "@stroybazaar/db";
 import { conflict, loadAuthSettings, type ApiRouter } from "@stroybazaar/server";
 import { membershipsInclude } from "../account";
-import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
+import { consumeCode, deliverCode, issueCode, OTP_TTL_SECONDS, type CodeFor } from "../otp";
 import { assertStrongPassword, hashPassword } from "../password";
 import * as S from "../schemas";
 import { startSession } from "../session";
@@ -24,13 +24,14 @@ export function registerSignUpRoutes(api: ApiRouter, sms: SmsSender) {
     access: "public",
     body: S.SignUpRequest,
     response: { status: 200, description: "Whether a code was sent.", schema: S.SignUpRequestResult },
-    errors: [409, 429],
+    errors: [409, 429, 503],
     handler: async ({ body, req }) => {
       if (await prisma.user.findUnique({ where: { phone: body.phone }, select: { id: true } })) throw phoneTaken();
       if (!(await loadAuthSettings()).signUpCode) return { codeSent: false };
-      const code = await issueCode({ target: body.phone, channel: "sms", purpose: "signup" });
+      const which: CodeFor = { target: body.phone, channel: "sms", purpose: "signup" };
+      const code = await issueCode(which);
       if (code) {
-        await sms.send(body.phone, `StroyBazaar code: ${code}`);
+        await deliverCode(which, code, () => sms.send(body.phone, `StroyBazaar code: ${code}`, { purpose: "signup_code" }));
         console.info(`[auth] sign-up code phone=${body.phone} ip=${req.ip}`);
       } else console.warn(`[auth] sign-up code throttled phone=${body.phone} ip=${req.ip}`);
       return { codeSent: true, expiresIn: OTP_TTL_SECONDS };

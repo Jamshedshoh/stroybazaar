@@ -3,19 +3,19 @@ import request from "supertest";
 import { createApp } from "../src/app";
 import { hashPassword } from "../src/password";
 import type { EmailSender } from "../src/email";
-import type { SmsSender } from "../src/sms";
+import type { CodeMeta, SmsSender } from "../src/sms";
 
-export const sent: { phone: string; message: string }[] = [];
-const captureSms: SmsSender = {
-  async send(phone, message) {
-    sent.push({ phone, message });
+export const sent: { phone: string; message: string; meta: CodeMeta }[] = [];
+export const captureSms: SmsSender = {
+  async send(phone, message, meta) {
+    sent.push({ phone, message, meta });
   },
 };
 
-export const emailed: { to: string; subject: string; text: string }[] = [];
-const captureEmail: EmailSender = {
-  async send(to, subject, text) {
-    emailed.push({ to, subject, text });
+export const emailed: { to: string; subject: string; text: string; meta: CodeMeta }[] = [];
+export const captureEmail: EmailSender = {
+  async send(to, subject, text, meta) {
+    emailed.push({ to, subject, text, meta });
   },
 };
 

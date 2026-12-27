@@ -10,7 +10,7 @@ import {
 } from "@stroybazaar/server";
 import { checkAppAccess, markPhoneVerified, membershipsInclude, serializeUser } from "../account";
 import type { EmailSender } from "../email";
-import { consumeCode, issueCode, OTP_TTL_SECONDS } from "../otp";
+import { consumeCode, deliverCode, issueCode, OTP_TTL_SECONDS, type CodeFor } from "../otp";
 import type { SmsSender } from "../sms";
 import { checkAccountPassword } from "../lockout";
 import { assertStrongPassword, hashPassword } from "../password";
@@ -49,7 +49,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
     access: "public",
     body: S.PasswordLogin,
     response: { status: 200, description: "Authenticated, or a code step comes next.", schema: S.PasswordLoginResult },
-    errors: [401, 403, 409, 429],
+    errors: [401, 403, 409, 429, 503],
     handler: async ({ body, req }) => {
       const user = await prisma.user.findUnique({ where: { phone: body.phone }, include: membershipsInclude });
       if (user && !user.passwordHash) {
@@ -72,8 +72,9 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
 
   // The SMS code step of a phone sign-in. Throttled like every code: extra requests get no SMS.
   const sendLoginCode = async (user: { id: string; phone: string }, how: string) => {
-    const code = await issueCode({ target: user.phone, channel: "sms", purpose: "login", userId: user.id });
-    if (code) await sms.send(user.phone, `StroyBazaar code: ${code}`);
+    const which: CodeFor = { target: user.phone, channel: "sms", purpose: "login", userId: user.id };
+    const code = await issueCode(which);
+    if (code) await deliverCode(which, code, () => sms.send(user.phone, `StroyBazaar code: ${code}`, { purpose: "login_code", userId: user.id }));
     console.info(`[auth] sign-in ${code ? "code" : "code throttled"} user=${user.id} ${how}`);
   };
 
@@ -118,7 +119,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
     access: "public",
     body: S.LoginCodeResend,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.LoginCodeResent },
-    errors: [401, 429],
+    errors: [401, 429, 503],
     handler: async ({ body, req }) => {
       const { user } = await challengedUser(body.challengeToken);
       await sendLoginCode(user, `resend ip=${req.ip}`);
@@ -164,7 +165,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
     access: "public",
     body: S.PasswordResetRequest,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.PasswordResetSent },
-    errors: [403, 404, 422, 429],
+    errors: [403, 404, 422, 429, 503],
     handler: async ({ body, req }) => {
       const user = await prisma.user.findUnique({
         where: body.phone ? { phone: body.phone } : { email: body.email! },
@@ -174,11 +175,15 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
       checkAppAccess(user, body.app, `user=${user.id}`);
       const channel = resetChannel(user);
       const target = channel === "email" ? user.email! : user.phone;
-      const code = await issueCode({ target, channel, purpose: "password_reset", userId: user.id });
+      const which: CodeFor = { target, channel, purpose: "password_reset", userId: user.id };
+      const code = await issueCode(which);
+      const meta = { purpose: "password_reset_code", userId: user.id } as const;
       if (code && channel === "email") {
-        await email.send(target, `StroyBazaar code: ${code}`, `Your StroyBazaar code is ${code}. Enter it to set a new password. It expires in 5 minutes.`);
+        await deliverCode(which, code, () =>
+          email.send(target, `StroyBazaar code: ${code}`, `Your StroyBazaar code is ${code}. Enter it to set a new password. It expires in 5 minutes.`, meta),
+        );
       } else if (code) {
-        await sms.send(target, `StroyBazaar code: ${code}`);
+        await deliverCode(which, code, () => sms.send(target, `StroyBazaar code: ${code}`, meta));
       }
       console.info(`[auth] password reset ${code ? "code" : "throttled"} channel=${channel} user=${user.id} ip=${req.ip}`);
       return { sent: true, expiresIn: OTP_TTL_SECONDS, channel, to: maskTarget(target) } as const;
