@@ -121,7 +121,6 @@ const en = {
   "users.phoneVerified.false": "Unverified",
   "users.phoneVerified.true": "Verified",
   "nav.orders": "Orders",
-  "nav.commissions": "Commissions",
   "nav.logout": "Log out",
   "role.admin": "Administrator",
   "role.buyer": "Buyer",
@@ -196,7 +195,6 @@ const en = {
   "field.slug": "ID (slug)",
   "field.buyer": "Buyer",
   "field.total": "Total",
-  "field.commission": "Commission",
   "field.order": "Order",
   "field.rate": "Rate",
   "field.amount": "Amount",
@@ -222,7 +220,6 @@ const en = {
   "stats.ordersCompleted": "Orders received",
   "stats.confirmedShare": "Confirmed in app",
   "stats.repeatBuyers": "Repeat buyers",
-  "stats.commissionTotal": "Commission accrued",
 
   "suppliers.title": "Suppliers",
   "suppliers.new": "Add supplier",
@@ -282,10 +279,6 @@ const en = {
   "users.app": "App",
 
   "orders.title": "Orders",
-  "commissions.title": "Commissions",
-  "commissions.subtitle": "Recorded when a buyer confirms receipt. Use this to invoice suppliers.",
-  "commissions.total": "Total for period",
-  "commissions.count": "{count} entries",
 
   "nav.catalog": "Catalog",
   "catalog.title": "Catalog",
@@ -621,7 +614,6 @@ const ru: AdminDictionary = {
   "users.phoneVerified.false": "Не подтверждён",
   "users.phoneVerified.true": "Подтверждён",
   "nav.orders": "Заказы",
-  "nav.commissions": "Комиссии",
   "nav.logout": "Выйти",
   "role.admin": "Администратор",
   "role.buyer": "Покупатель",
@@ -696,7 +688,6 @@ const ru: AdminDictionary = {
   "field.slug": "ID (slug)",
   "field.buyer": "Покупатель",
   "field.total": "Сумма",
-  "field.commission": "Комиссия",
   "field.order": "Заказ",
   "field.rate": "Ставка",
   "field.amount": "Сумма",
@@ -722,7 +713,6 @@ const ru: AdminDictionary = {
   "stats.ordersCompleted": "Полученные заказы",
   "stats.confirmedShare": "Подтверждено в приложении",
   "stats.repeatBuyers": "Повторные покупатели",
-  "stats.commissionTotal": "Начислено комиссии",
 
   "suppliers.title": "Поставщики",
   "suppliers.new": "Добавить поставщика",
@@ -782,10 +772,6 @@ const ru: AdminDictionary = {
   "users.app": "Приложение",
 
   "orders.title": "Заказы",
-  "commissions.title": "Комиссии",
-  "commissions.subtitle": "Начисляются, когда покупатель подтверждает получение. Используйте для выставления счетов поставщикам.",
-  "commissions.total": "Итого за период",
-  "commissions.count": "Записей: {count}",
 
   "nav.catalog": "Каталог",
   "catalog.title": "Каталог",
@@ -1119,7 +1105,6 @@ const tj: AdminDictionary = {
   "users.phoneVerified.false": "Тасдиқнашуда",
   "users.phoneVerified.true": "Тасдиқшуда",
   "nav.orders": "Фармоишҳо",
-  "nav.commissions": "Комиссияҳо",
   "nav.logout": "Баромад",
   "role.admin": "Маъмур",
   "role.buyer": "Харидор",
@@ -1194,7 +1179,6 @@ const tj: AdminDictionary = {
   "field.slug": "ID (slug)",
   "field.buyer": "Харидор",
   "field.total": "Маблағ",
-  "field.commission": "Комиссия",
   "field.order": "Фармоиш",
   "field.rate": "Меъёр",
   "field.amount": "Маблағ",
@@ -1220,7 +1204,6 @@ const tj: AdminDictionary = {
   "stats.ordersCompleted": "Фармоишҳои гирифташуда",
   "stats.confirmedShare": "Дар барнома тасдиқ шуд",
   "stats.repeatBuyers": "Харидорони такрорӣ",
-  "stats.commissionTotal": "Комиссияи ҳисобшуда",
 
   "suppliers.title": "Таъминкунандагон",
   "suppliers.new": "Илова кардани таъминкунанда",
@@ -1280,10 +1263,6 @@ const tj: AdminDictionary = {
   "users.app": "Барнома",
 
   "orders.title": "Фармоишҳо",
-  "commissions.title": "Комиссияҳо",
-  "commissions.subtitle": "Вақте ки харидор гирифтанро тасдиқ мекунад, ҳисоб мешавад. Барои ҳисобнома ба таъминкунандагон истифода баред.",
-  "commissions.total": "Ҳамагӣ барои давра",
-  "commissions.count": "Сабтҳо: {count}",
 
   "nav.catalog": "Каталог",
   "catalog.title": "Каталог",

@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AdminDashboard() {
-  const [{ t, money, number }, stats] = await Promise.all([getI18n(), unwrap((await admin()).GET("/stats"))]);
+  const [{ t, number }, stats] = await Promise.all([getI18n(), unwrap((await admin()).GET("/stats"))]);
   const percent = (value: number | null) => (value === null ? "—" : `${Math.round(value * 100)}%`);
 
   return (
@@ -33,9 +33,6 @@ export default async function AdminDashboard() {
         </Link>
         <Stat label={t("stats.confirmedShare")} value={percent(stats.confirmedInAppShare)} />
         <Stat label={t("stats.repeatBuyers")} value={percent(stats.repeatBuyerRate)} />
-        <Link href="/admin/commissions">
-          <Stat label={t("stats.commissionTotal")} value={money(stats.commissionTotal)} />
-        </Link>
       </div>
     </>
   );
