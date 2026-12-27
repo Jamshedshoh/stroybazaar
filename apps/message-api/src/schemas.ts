@@ -104,3 +104,91 @@ export const RecordDeviceRequest = z
 export const RecordDeviceResult = z.object({ deviceId: z.string() }).openapi("RecordDeviceResult");
 
 export const DeviceParams = z.object({ deviceId: z.string().min(1).max(100) });
+
+// --- Admin ---
+
+const DateTime = z.string().openapi({ format: "date-time" });
+const Money = z.number().openapi({ description: "TJS (Somoni)." });
+const Day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "A date as YYYY-MM-DD.")
+  .openapi({ format: "date", example: "2026-12-27", description: "A day in Tajikistan time (UTC+5)." });
+const Status = z.enum(["sent", "failed", "delivered", "undelivered"]).openapi("MessageStatus");
+
+export const AdminOverview = z
+  .object({
+    channels: z.array(
+      z.object({
+        channel: Channel,
+        provider: z.string().openapi({ example: "osonsms" }),
+        logOnly: z.boolean().openapi({ description: "The console provider: messages are only written to the service's log, nobody gets them." }),
+        month: z
+          .object({ count: z.number().int(), failed: z.number().int(), cost: Money })
+          .openapi({ description: "This calendar month in Tajikistan time." }),
+      }),
+    ),
+    balance: z
+      .object({ provider: z.string(), amount: Money })
+      .nullable()
+      .openapi({ description: "The SMS account's balance; null when the provider has none or didn't answer." }),
+  })
+  .openapi("MessageOverview");
+
+export const MessagesQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+  channel: Channel.optional(),
+  status: Status.optional(),
+  purpose: Purpose.optional(),
+  from: Day.optional().openapi({ description: "First day, inclusive (Tajikistan time)." }),
+  to: Day.optional().openapi({ description: "Last day, inclusive (Tajikistan time)." }),
+  q: z.string().trim().max(100).optional().openapi({ description: "Part of a phone number, email address or device id." }),
+});
+
+export const MessageItem = z
+  .object({
+    id: z.string(),
+    createdAt: DateTime,
+    channel: Channel,
+    provider: z.string(),
+    purpose: z.string(),
+    caller: z.string().openapi({ description: "The sending service, or admin:<userId> for a test send." }),
+    userId: z.string().nullable(),
+    recipient: z.string(),
+    text: z.string().openapi({ description: "Codes are stored hidden (••••)." }),
+    subject: z.string().nullable(),
+    title: z.string().nullable(),
+    status: Status,
+    parts: z.number().int(),
+    cost: Money,
+    errorCode: z.string().nullable(),
+    errorMessage: z.string().nullable(),
+  })
+  .openapi("MessageItem");
+
+export const MessagePage = z
+  .object({ items: z.array(MessageItem), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() })
+  .openapi("MessagePage");
+
+const Price = z.number().min(0).max(10_000);
+
+export const MessageSettings = z
+  .object({
+    smsPartPrice: Money.openapi({ description: "TJS per SMS part." }),
+    emailPrice: Money.openapi({ description: "TJS per email." }),
+    updatedAt: DateTime.nullable(),
+    updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
+  })
+  .openapi("MessageSettings");
+
+export const MessageSettingsRequest = z.object({ smsPartPrice: Price, emailPrice: Price }).openapi("MessageSettingsRequest");
+
+const TestText = z.string().trim().min(1).max(500);
+
+export const TestMessageRequest = z
+  .discriminatedUnion("channel", [
+    z.object({ channel: z.literal("sms"), phone: Phone, text: TestText }),
+    z.object({ channel: z.literal("email"), email: Email, text: TestText }),
+    z.object({ channel: z.literal("push"), userId: z.string().min(1), text: TestText }),
+  ])
+  .openapi("TestMessageRequest");

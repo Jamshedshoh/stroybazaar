@@ -103,7 +103,7 @@ describe("devices", () => {
       .set(bearer(aliceToken))
       .send(device("dev-0009-abcdefgh", { pushToken: "ExponentPushToken[def]" }))
       .expect(200);
-    fakePush.nextError = new ProviderError("DeviceNotRegistered", "gone", false);
+    fakePush.failFor.set("ExponentPushToken[abc]", new ProviderError("DeviceNotRegistered", "gone", false));
 
     const res = await pushTo({ userId: alice.id }).expect(201);
     expect(res.body.messages.map((m: { status: string }) => m.status)).toEqual(["failed", "sent"]);

@@ -40,11 +40,15 @@ export const fakeEmail: Fake<EmailProvider> = {
 };
 
 export const pushSent: PushSend[] = [];
-export const fakePush: Fake<PushProvider> = {
+/** Pushes to a phone run at once, so failing one phone goes by its push address (`failFor`), not by send order. */
+export const fakePush: Fake<PushProvider> & { failFor: Map<string, Error> } = {
   name: "fake",
   nextError: null,
+  failFor: new Map(),
   async send(m) {
     pushSent.push(m);
+    const error = fakePush.failFor.get(m.pushToken);
+    if (error) throw error;
     takeError(fakePush);
     return { providerMessageId: `push-${pushSent.length}`, parts: 1 };
   },
@@ -64,6 +68,7 @@ export async function resetDatabase() {
   emailSent.length = 0;
   pushSent.length = 0;
   fakeSms.nextError = fakeEmail.nextError = fakePush.nextError = null;
+  fakePush.failFor.clear();
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(
