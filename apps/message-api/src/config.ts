@@ -1,6 +1,7 @@
 // Which provider each channel uses, and their settings, from the environment. Credentials live only here:
 // errors name the settings that are needed, never their values.
 import { consoleEmail, consolePush, consoleSms } from "./providers/console";
+import { createOsonSms } from "./providers/osonsms";
 import type { EmailProvider, Providers, PushProvider, SmsProvider } from "./providers/types";
 
 type Env = Record<string, string | undefined>;
@@ -8,14 +9,18 @@ type Env = Record<string, string | undefined>;
 const choice = (env: Env, variable: string) => env[variable]?.trim() || "console";
 
 /** The settings `required` for `variable=value`; throws naming all of them when any is missing. */
-export function settings(env: Env, variable: string, value: string, required: string[]): Record<string, string> {
+export function settings<K extends string>(env: Env, variable: string, value: string, required: K[]): Record<K, string> {
   if (required.some((name) => !env[name]?.trim())) throw new Error(`${variable}=${value} needs ${required.join(", ")}`);
-  return Object.fromEntries(required.map((name) => [name, env[name]!.trim()]));
+  return Object.fromEntries(required.map((name) => [name, env[name]!.trim()])) as Record<K, string>;
 }
 
-function smsProvider(env: Env, _fetchImpl: typeof fetch): SmsProvider {
+function smsProvider(env: Env, fetchImpl: typeof fetch): SmsProvider {
   const value = choice(env, "SMS_PROVIDER");
   if (value === "console") return consoleSms;
+  if (value === "osonsms") {
+    const s = settings(env, "SMS_PROVIDER", value, ["OSONSMS_LOGIN", "OSONSMS_TOKEN", "OSONSMS_SENDER"]);
+    return createOsonSms({ login: s.OSONSMS_LOGIN, token: s.OSONSMS_TOKEN, sender: s.OSONSMS_SENDER }, fetchImpl);
+  }
   throw new Error(`Unknown SMS_PROVIDER "${value}"`);
 }
 
