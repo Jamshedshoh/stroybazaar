@@ -37,7 +37,7 @@ describe("POST /v1/messages", () => {
     const res = await http()
       .post("/v1/messages")
       .set(KEY)
-      .send({ channel: "email", to: { email: "A@Example.COM" }, purpose: "email_login_code", subject: "StroyBazaar code: 123456", text: "Your StroyBazaar code is 123456.", confidential: true, userId: "u1" })
+      .send({ channel: "email", to: { email: "A@Example.COM" }, purpose: "test", subject: "StroyBazaar code: 123456", text: "Your StroyBazaar code is 123456.", confidential: true, userId: "u1" })
       .expect(201);
     expect(emailSent[0]).toMatchObject({ to: "a@example.com", subject: "StroyBazaar code: 123456", text: "Your StroyBazaar code is 123456." });
     const row = await prisma.message.findUniqueOrThrow({ where: { id: res.body.messages[0].id } });
@@ -58,6 +58,10 @@ describe("POST /v1/messages", () => {
 
   it("refuses an unknown purpose", async () => {
     await http().post("/v1/messages").set(KEY).send(sms({ purpose: "marketing" })).expect(422);
+    // Sign-in is by phone only: there are no email sign-in codes.
+    for (const purpose of ["email_login_code", "email_link_code"]) {
+      await http().post("/v1/messages").set(KEY).send(sms({ purpose })).expect(422);
+    }
   });
 
   it("retries a retriable failure once with the same id", async () => {

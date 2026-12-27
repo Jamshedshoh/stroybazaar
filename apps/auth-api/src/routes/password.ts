@@ -9,7 +9,6 @@ import {
   type ApiRouter,
 } from "@stroybazaar/server";
 import { checkAppAccess, markPhoneVerified, membershipsInclude, serializeUser } from "../account";
-import type { EmailSender } from "../email";
 import { consumeCode, deliverCode, issueCode, OTP_TTL_SECONDS, type CodeFor } from "../otp";
 import type { SmsSender } from "../sms";
 import { checkAccountPassword } from "../lockout";
@@ -20,25 +19,15 @@ import { startSession } from "../session";
 
 export const invalidPhoneCredentials = () => new ApiError(401, "INVALID_CREDENTIALS", "Phone or password is incorrect.");
 
-/** `a***@example.com` and `+992*****0101`: enough to recognise, not to read off. */
+/** `+992*****0101`: enough to recognise, not to read off. */
 export function maskTarget(target: string) {
-  const at = target.indexOf("@");
-  if (at > 0) return `${target[0]}***${target.slice(at)}`;
   return `${target.slice(0, 4)}${"*".repeat(Math.max(target.length - 8, 1))}${target.slice(-4)}`;
 }
 
-/**
- * Where a reset code goes: the email when the account has one (free), else the phone. While the
- * phone is unverified (signed up with the sign-up code off), always the phone, so the number's
- * real owner can take back an account someone else registered with it.
- */
-const resetChannel = (user: { email: string | null; phoneVerifiedAt: Date | null }) =>
-  user.email && user.phoneVerifiedAt ? ("email" as const) : ("sms" as const);
-
-const noAccount = () => new ApiError(404, "NO_ACCOUNT", "No account uses this phone number or email.");
+const noAccount = () => new ApiError(404, "NO_ACCOUNT", "No account uses this phone number.");
 
 /** Phone + password sign-in (no SMS), first password, reset, change, logout and renewal. */
-export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: EmailSender) {
+export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender) {
   api.route({
     method: "post",
     path: "/auth/password/login",
@@ -161,32 +150,22 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
     tags: ["Auth"],
     summary: "Send a code for setting a new password",
     description:
-      "By phone or by email. The code is emailed when the account has an email (free), otherwise sent by SMS; while the phone is unverified it always goes by SMS, and a successful reset then unlinks the email. The response says which, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.",
+      "By phone: the code is sent by SMS, and the response says where, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.",
     access: "public",
     body: S.PasswordResetRequest,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.PasswordResetSent },
     errors: [403, 404, 422, 429, 503],
     handler: async ({ body, req }) => {
-      const user = await prisma.user.findUnique({
-        where: body.phone ? { phone: body.phone } : { email: body.email! },
-        include: membershipsInclude,
-      });
+      const user = await prisma.user.findUnique({ where: { phone: body.phone }, include: membershipsInclude });
       if (!user) throw noAccount();
       checkAppAccess(user, body.app, `user=${user.id}`);
-      const channel = resetChannel(user);
-      const target = channel === "email" ? user.email! : user.phone;
-      const which: CodeFor = { target, channel, purpose: "password_reset", userId: user.id };
+      const which: CodeFor = { target: user.phone, channel: "sms", purpose: "password_reset", userId: user.id };
       const code = await issueCode(which);
-      const meta = { purpose: "password_reset_code", userId: user.id } as const;
-      if (code && channel === "email") {
-        await deliverCode(which, code, () =>
-          email.send(target, `StroyBazaar code: ${code}`, `Your StroyBazaar code is ${code}. Enter it to set a new password. It expires in 5 minutes.`, meta),
-        );
-      } else if (code) {
-        await deliverCode(which, code, () => sms.send(target, `StroyBazaar code: ${code}`, meta));
+      if (code) {
+        await deliverCode(which, code, () => sms.send(user.phone, `StroyBazaar code: ${code}`, { purpose: "password_reset_code", userId: user.id }));
       }
-      console.info(`[auth] password reset ${code ? "code" : "throttled"} channel=${channel} user=${user.id} ip=${req.ip}`);
-      return { sent: true, expiresIn: OTP_TTL_SECONDS, channel, to: maskTarget(target) } as const;
+      console.info(`[auth] password reset ${code ? "code" : "throttled"} user=${user.id} ip=${req.ip}`);
+      return { sent: true, expiresIn: OTP_TTL_SECONDS, channel: "sms", to: maskTarget(user.phone) } as const;
     },
   });
 
@@ -196,24 +175,16 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
     tags: ["Auth"],
     summary: "Set a new password with the code and sign in",
     description:
-      "Same phone or email as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout.",
+      "Same phone as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout.",
     access: "public",
     body: S.PasswordResetConfirm,
     response: { status: 200, description: "Password changed and signed in.", schema: S.AuthToken },
     errors: [401, 403, 422, 429],
     handler: async ({ body, req }) => {
       assertStrongPassword(body.password);
-      const user = await prisma.user.findUnique({
-        where: body.phone ? { phone: body.phone } : { email: body.email! },
-        include: membershipsInclude,
-      });
+      const user = await prisma.user.findUnique({ where: { phone: body.phone }, include: membershipsInclude });
       if (user) checkAppAccess(user, body.app, `user=${user.id}`);
-      const channel = user ? resetChannel(user) : "sms";
-      const target = user ? (channel === "email" ? user.email! : user.phone) : (body.phone ?? body.email!);
-      await consumeCode(
-        { target, channel, purpose: "password_reset", userId: user?.id ?? "none" },
-        body.code,
-      );
+      await consumeCode({ target: body.phone, channel: "sms", purpose: "password_reset", userId: user?.id ?? "none" }, body.code);
       const saved = await prisma.user.update({
         where: { id: user!.id },
         data: {
@@ -221,9 +192,9 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, email: Em
           failedLogins: 0,
           lockedUntil: null,
           tokenVersion: { increment: 1 },
-          // An SMS reset proves the phone; an emailed one proves only the email. Proving an unverified
-          // phone also unlinks any email, which whoever registered the number may have added.
-          ...(channel === "sms" && !user!.phoneVerifiedAt && { phoneVerifiedAt: new Date(), email: null }),
+          // The SMS code proves the phone. Proving an unverified one also unlinks any email (kept from
+          // when email sign-in existed), which whoever registered the number may have added.
+          ...(!user!.phoneVerifiedAt && { phoneVerifiedAt: new Date(), email: null }),
         },
         include: membershipsInclude,
       });

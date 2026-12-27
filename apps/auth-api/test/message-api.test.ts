@@ -5,13 +5,8 @@ import { createApp, defaultOptions } from "../src/app";
 import { createMessageApiSenders, MessageNotSent } from "../src/message-api";
 import type { SmsSender } from "../src/sms";
 import {
-  bearer,
-  captureEmail,
   captureSms,
-  emailed,
   http,
-  lastEmailCodeFor,
-  login,
   resetDatabase,
   seedAccounts,
   sent,
@@ -55,26 +50,6 @@ describe("message-api client", () => {
     });
   });
 
-  it("posts a confidential email with whose it is", async () => {
-    const { fetch, calls } = reply(201, { messages: [] });
-    await createMessageApiSenders({ url: "http://m/v1/", key: "k-auth" }, fetch).email.send(
-      "a@example.com",
-      "StroyBazaar code: 123456",
-      "Your StroyBazaar code is 123456.",
-      { purpose: "email_login_code", userId: "u1" },
-    );
-    expect(calls[0]!.url).toBe("http://m/v1/messages");
-    expect(JSON.parse(calls[0]!.body)).toEqual({
-      channel: "email",
-      to: { email: "a@example.com" },
-      purpose: "email_login_code",
-      subject: "StroyBazaar code: 123456",
-      text: "Your StroyBazaar code is 123456.",
-      confidential: true,
-      userId: "u1",
-    });
-  });
-
   it("throws when message-api refuses or can't be reached", async () => {
     const refused = reply(502, { code: "NOT_SENT", message: "The message could not be sent.", details: { retriable: true } });
     await expect(
@@ -113,7 +88,7 @@ describe("codes that can't be sent", () => {
         await captureSms.send(phone, message, meta);
       },
     };
-    const failingApp = createApp({ sms: flaky, email: captureEmail, otpRateLimit: 1000, loginRateLimit: 1000 });
+    const failingApp = createApp({ sms: flaky, otpRateLimit: 1000, loginRateLimit: 1000 });
 
     const res = await request(failingApp).post("/v1/auth/signup/request").send({ phone: NEW }).expect(503);
     expect(res.body).toEqual({ code: "CODE_NOT_SENT", message: "We couldn't send the code. Try again in a minute." });
@@ -130,7 +105,7 @@ describe("codes that can't be sent", () => {
         throw new MessageNotSent("TIMEOUT", "message-api didn't answer in time.", true);
       },
     };
-    const slowApp = createApp({ sms: slow, email: captureEmail, otpRateLimit: 1000, loginRateLimit: 1000 });
+    const slowApp = createApp({ sms: slow, otpRateLimit: 1000, loginRateLimit: 1000 });
     const res = await request(slowApp).post("/v1/auth/signup/request").send({ phone: NEW }).expect(503);
     expect(res.body.code).toBe("CODE_NOT_SENT");
     expect(await prisma.otpCode.count({ where: { target: NEW } })).toBe(1);
@@ -142,9 +117,8 @@ describe("codes that can't be sent", () => {
     try {
       process.env.MESSAGE_API_URL = "http://m/v1";
       delete process.env.MESSAGE_API_KEY;
-      const { sms, email } = defaultOptions();
+      const { sms } = defaultOptions();
       await expect(sms.send(NEW, "x", { purpose: "signup_code" })).rejects.toMatchObject({ code: "NOT_CONFIGURED", maybeSent: false });
-      await expect(email.send("a@example.com", "s", "t", { purpose: "email_link_code" })).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("MESSAGE_API_KEY is not set"));
     } finally {
       for (const [name, value] of [["MESSAGE_API_URL", saved.url], ["MESSAGE_API_KEY", saved.key]] as const) {
@@ -172,7 +146,7 @@ describe("what each code is for", () => {
     // Sign-up, then the first password of an account that has none.
     await http().post("/v1/auth/signup/request").send({ phone: NEW }).expect(200);
     await http().post("/v1/auth/otp/request").send({ phone: BUYER, app: "buyer" }).expect(200);
-    // A code at every sign-in, then a password reset by SMS (the account has no email).
+    // A code at every sign-in, then a password reset.
     await setPassword(BUYER, TEST_PASSWORD);
     await setSwitches({ signInCode: true });
     await http().post("/v1/auth/password/login").send({ phone: BUYER, password: TEST_PASSWORD, app: "buyer" }).expect(200);
@@ -182,21 +156,6 @@ describe("what each code is for", () => {
       { purpose: "password_setup_code", userId: buyer.id },
       { purpose: "login_code", userId: buyer.id },
       { purpose: "password_reset_code", userId: buyer.id },
-    ]);
-
-    // Adding an email, then signing in with it.
-    await setSwitches({ signInCode: false });
-    const { token } = await login(BUYER);
-    await http().post("/v1/auth/email/link/request").set(bearer(token)).send({ email: "ali@example.com" }).expect(200);
-    await http()
-      .post("/v1/auth/email/link/confirm")
-      .set(bearer(token))
-      .send({ email: "ali@example.com", code: lastEmailCodeFor("ali@example.com") })
-      .expect(200);
-    await http().post("/v1/auth/email/request").send({ email: "ali@example.com", password: TEST_PASSWORD }).expect(200);
-    expect(emailed.map((m) => m.meta)).toEqual([
-      { purpose: "email_link_code", userId: buyer.id },
-      { purpose: "email_login_code", userId: buyer.id },
     ]);
   });
 });

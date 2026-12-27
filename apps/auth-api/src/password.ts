@@ -18,7 +18,7 @@ export async function hashPassword(password: string): Promise<string> {
   return ["scrypt", N, R, P, salt.toString("base64"), hash.toString("base64")].join("$");
 }
 
-// Checked against when there is no account, so a wrong email takes as long as a wrong password.
+// Checked against when there is no account, so an unknown phone takes as long as a wrong password.
 const DUMMY = `scrypt$${N}$${R}$${P}$${Buffer.alloc(16).toString("base64")}$${Buffer.alloc(KEY_LENGTH).toString("base64")}`;
 
 /** Whether `password` matches `stored`; false (after the same work) when there is no stored hash. */

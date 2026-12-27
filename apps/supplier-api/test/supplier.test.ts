@@ -143,7 +143,8 @@ describe("supplier-api", () => {
     expect((await http().get("/v1/units").set(bearer(buyerToken)).expect(403)).body.code).toBe("NO_SUPPLIER");
 
     const me = await http().get("/v1/me").set(bearer(staffToken)).expect(200);
-    expect(me.body).toMatchObject({ user: { phone: "+992900000001", email: null }, supplier: { id: supplierId, status: "verified" } });
+    expect(me.body).toMatchObject({ user: { phone: "+992900000001" }, supplier: { id: supplierId, status: "verified" } });
+    expect(me.body.user).not.toHaveProperty("email");
   });
 
   it("lists, creates and updates only the supplier's own products", async () => {

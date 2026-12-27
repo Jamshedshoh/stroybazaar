@@ -1,5 +1,4 @@
-// Codes go out through apps/message-api, which picks the provider (OsonSMS, SMTP) and logs every message.
-import type { EmailSender } from "./email";
+// Codes go out by SMS through apps/message-api, which picks the provider (OsonSMS) and logs every message.
 import type { SmsSender } from "./sms";
 
 /**
@@ -26,7 +25,7 @@ export type MessageApiSettings = {
   timeoutMs?: number;
 };
 
-export function createMessageApiSenders(settings: MessageApiSettings, fetchImpl: typeof fetch = fetch): { sms: SmsSender; email: EmailSender } {
+export function createMessageApiSenders(settings: MessageApiSettings, fetchImpl: typeof fetch = fetch): { sms: SmsSender } {
   const url = `${settings.url.replace(/\/+$/, "")}/messages`;
   const timeoutMs = settings.timeoutMs ?? 30_000;
 
@@ -60,17 +59,13 @@ export function createMessageApiSenders(settings: MessageApiSettings, fetchImpl:
       send: (phone, text, meta) =>
         post({ channel: "sms", to: { phone }, purpose: meta.purpose, text, confidential: true, ...(meta.userId && { userId: meta.userId }) }),
     },
-    email: {
-      send: (to, subject, text, meta) =>
-        post({ channel: "email", to: { email: to }, purpose: meta.purpose, subject, text, confidential: true, ...(meta.userId && { userId: meta.userId }) }),
-    },
   };
 }
 
 /** Senders for an auth-api given MESSAGE_API_URL but no MESSAGE_API_KEY: every code fails honestly instead of only being logged. */
-export function notConfiguredSenders(): { sms: SmsSender; email: EmailSender } {
+export function notConfiguredSenders(): { sms: SmsSender } {
   const fail = async () => {
     throw new MessageNotSent("NOT_CONFIGURED", "MESSAGE_API_KEY is not set.");
   };
-  return { sms: { send: fail }, email: { send: fail } };
+  return { sms: { send: fail } };
 }

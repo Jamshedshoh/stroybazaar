@@ -87,8 +87,8 @@ describe('API client', () => {
     await auth.requestSetupCode('+992900000001');
     await auth.verifySetupCode('+992900000001', '123456');
     await auth.setPassword('st', 'Cement-yard-2026');
-    await auth.requestReset({ email: ' Ali@Example.com ' });
-    await auth.confirmReset({ phone: '+992900000001' }, '123456', 'Cement-yard-2026');
+    await auth.requestReset('+992900000001');
+    await auth.confirmReset('+992900000001', '123456', 'Cement-yard-2026');
     const calls = (fetch.mock.calls as unknown as [string, RequestInit][]).map(([url, init]) => [
       url.replace(AUTH_API_URL, ''),
       JSON.parse(String(init.body)),
@@ -98,7 +98,7 @@ describe('API client', () => {
       ['/auth/otp/request', { phone: '+992900000001', app: 'supplier' }, undefined],
       ['/auth/otp/verify', { phone: '+992900000001', code: '123456', app: 'supplier' }, undefined],
       ['/auth/password/setup', { setupToken: 'st', password: 'Cement-yard-2026' }, undefined],
-      ['/auth/password/reset/request', { email: 'ali@example.com', app: 'supplier' }, undefined],
+      ['/auth/password/reset/request', { phone: '+992900000001', app: 'supplier' }, undefined],
       ['/auth/password/reset/confirm', { phone: '+992900000001', code: '123456', password: 'Cement-yard-2026', app: 'supplier' }, undefined],
     ]);
   });
@@ -134,29 +134,8 @@ describe('API client', () => {
     expect(tokenAge('not-a-jwt')).toBe(0);
   });
 
-  it('signs in by email: password first, then the emailed code, without a stale login', async () => {
-    const fetch = respond(200, { sent: true, expiresIn: 300 });
-    vi.stubGlobal('fetch', fetch);
-    await auth.requestEmailCode(' Ali@Example.com ', 'Cement-yard-2026');
-    await auth.verifyEmailCode('ali@example.com', '123456');
-    const [[requestUrl, request], [verifyUrl, verify]] = fetch.mock.calls as unknown as [string, RequestInit][];
-    expect(requestUrl).toBe('http://localhost:4004/v1/auth/email/request');
-    expect(JSON.parse(String(request.body))).toEqual({ email: 'ali@example.com', password: 'Cement-yard-2026' });
-    expect(request.headers).not.toHaveProperty('Authorization');
-    expect(verifyUrl).toBe('http://localhost:4004/v1/auth/email/verify');
-    expect(JSON.parse(String(verify.body))).toEqual({ email: 'ali@example.com', code: '123456', app: 'supplier' });
-  });
-
-  it('adds an email to the signed-in account', async () => {
-    const fetch = respond(200, { sent: true, expiresIn: 300 });
-    vi.stubGlobal('fetch', fetch);
-    await auth.requestEmailLink('ali@example.com');
-    await auth.confirmEmailLink('ali@example.com', '123456');
-    const [[requestUrl, request], [confirmUrl, confirm]] = fetch.mock.calls as unknown as [string, RequestInit][];
-    expect(requestUrl).toBe('http://localhost:4004/v1/auth/email/link/request');
-    expect(request.headers).toMatchObject({ Authorization: 'Bearer tok' });
-    expect(confirmUrl).toBe('http://localhost:4004/v1/auth/email/link/confirm');
-    expect(JSON.parse(String(confirm.body))).toEqual({ email: 'ali@example.com', code: '123456' });
+  it('has no email sign-in: sign-in is by phone only', () => {
+    expect(Object.keys(auth).filter((name) => /email/i.test(name))).toEqual([]);
   });
 
   it('uploads an image as multipart, as the supplier', async () => {

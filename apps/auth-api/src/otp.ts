@@ -4,11 +4,11 @@ import { ApiError } from "@stroybazaar/server";
 
 export const OTP_TTL_SECONDS = 300;
 const OTP_MAX_ATTEMPTS = 5;
-// Codes sent to one phone or email per window and purpose; extra requests get the same response but no code.
+// Codes sent to one phone per window and purpose; extra requests get the same response but no code.
 const OTP_PER_TARGET_LIMIT = 3;
 const OTP_PER_TARGET_WINDOW_MS = 10 * 60 * 1000;
 
-/** Which code: sent to `target` over `channel`, for `purpose` (and, to link an email, by `userId`). */
+/** Which code: sent to `target` over `channel` (always SMS), for `purpose` (and, for an account, by `userId`). */
 export interface CodeFor {
   target: string;
   channel: OtpChannel;

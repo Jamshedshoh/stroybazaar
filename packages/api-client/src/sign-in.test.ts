@@ -24,6 +24,12 @@ const sentBody = async (fetch: ReturnType<typeof respond>) => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("signInStep", () => {
+  it("sends +992 and the digits typed after it, even when they are too few", async () => {
+    const fetch = respond(401, { code: "INVALID_CREDENTIALS", message: "Phone or password is incorrect." });
+    await signInStep(form({ intent: "password", phone: "92 555 01", password: "pw" }), ctx);
+    expect((await sentBody(fetch)).body).toMatchObject({ phone: "+9929255501" });
+  });
+
   it("signs in with phone and password for the app", async () => {
     const fetch = respond(200, session);
     const result = await signInStep(form({ intent: "password", phone: "92 555 01 01", password: "pw" }), ctx);
@@ -57,10 +63,18 @@ describe("signInStep", () => {
   });
 
   it("says where the reset code went", async () => {
-    const fetch = respond(200, { sent: true, expiresIn: 300, channel: "email", to: "a***@example.com" });
-    const result = await signInStep(form({ intent: "resetRequest", email: " Ali@Example.com " }), ctx);
-    expect(result).toEqual({ state: { step: "resetCode", email: "ali@example.com", sentTo: "a***@example.com", channel: "email" } });
-    expect((await sentBody(fetch)).body).toEqual({ email: "ali@example.com", app: "supplier" });
+    const fetch = respond(200, { sent: true, expiresIn: 300, channel: "sms", to: "+992*****0101" });
+    const result = await signInStep(form({ intent: "resetRequest", phone: "92 555 01 01" }), ctx);
+    expect(result).toEqual({ state: { step: "resetCode", phone: "+992925550101", sentTo: "+992*****0101" } });
+    expect((await sentBody(fetch)).body).toEqual({ phone: "+992925550101", app: "supplier" });
+  });
+
+  it("has no email sign-in: sign-in is by phone only", async () => {
+    const fetch = respond(200, {});
+    for (const intent of ["emailRequest", "emailVerify"]) {
+      await expect(signInStep(form({ intent, email: "ali@example.com", password: "Strong-pass-123" }), ctx)).rejects.toThrow("Unknown sign-in step");
+    }
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("refuses sign-up where the app doesn't offer it, without calling the API", async () => {

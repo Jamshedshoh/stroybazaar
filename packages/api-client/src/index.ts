@@ -22,7 +22,7 @@ export type MessageClient = ReturnType<typeof createMessageClient>;
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
 
-/** Client for apps/auth-api: sign-in for every app; `token` for adding email sign-in. `baseUrl` includes `/v1`. */
+/** Client for apps/auth-api: sign-in for every app; `token` for changing the password and logging out. `baseUrl` includes `/v1`. */
 export function createAuthClient(baseUrl: string, token?: string) {
   return createClient<AuthPaths>({ baseUrl, headers: authHeaders(token) });
 }

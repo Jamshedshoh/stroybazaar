@@ -109,7 +109,6 @@ export const media = {
   },
 };
 
-type ResetTarget = { phone: string } | { email: string };
 type Session = { token: string };
 /** The password was right and an SMS code is needed too. */
 export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string };
@@ -117,7 +116,7 @@ const publicAuth = <T>(path: string, body: unknown) => call<T>(AUTH_API_URL, pat
 const signedInAuth = <T>(path: string, body?: unknown) => call<T>(AUTH_API_URL, path, { method: 'POST', body });
 
 /**
- * Sign-in, first password, password reset and change, and adding email sign-in, from auth-api,
+ * Sign-in (by phone only), first password, password reset and change, from auth-api,
  * which every app shares. `app: 'supplier'`: auth-api refuses accounts that aren't supplier staff
  * (403 NO_SUPPLIER) and records logins as supplier-app logins, as for the supplier website.
  */
@@ -137,22 +136,10 @@ export const auth = {
   verifySetupCode: (phone: string, code: string) =>
     publicAuth<{ setupToken: string }>('/auth/otp/verify', { phone, code, app: 'supplier' }),
   setPassword: (setupToken: string, password: string) => publicAuth<Session>('/auth/password/setup', { setupToken, password }),
-  /** Forgot password: the code goes by email when the account has one, else SMS. */
-  requestReset: (target: ResetTarget) =>
-    publicAuth<{ channel: 'sms' | 'email'; to: string }>('/auth/password/reset/request', {
-      ...('email' in target ? { email: target.email.trim().toLowerCase() } : target),
-      app: 'supplier',
-    }),
-  confirmReset: (target: ResetTarget, code: string, password: string) =>
-    publicAuth<Session>('/auth/password/reset/confirm', { ...target, code, password, app: 'supplier' }),
-  /** Email sign-in, step 1: auth-api checks the password, then emails a code. */
-  requestEmailCode: (email: string, password: string) =>
-    publicAuth<{ sent: boolean }>('/auth/email/request', { email: email.trim().toLowerCase(), password }),
-  /** Email sign-in, step 2: the emailed code. */
-  verifyEmailCode: (email: string, code: string) => publicAuth<Session>('/auth/email/verify', { email, code, app: 'supplier' }),
-  /** Adding email sign-in to the signed-in account: a code to the email, then the code. */
-  requestEmailLink: (email: string) => signedInAuth<{ sent: boolean }>('/auth/email/link/request', { email: email.trim().toLowerCase() }),
-  confirmEmailLink: (email: string, code: string) => signedInAuth<{ email: string | null }>('/auth/email/link/confirm', { email, code }),
+  /** Forgot password: the code goes by SMS to the phone; `to` is where, masked. */
+  requestReset: (phone: string) => publicAuth<{ to: string }>('/auth/password/reset/request', { phone, app: 'supplier' }),
+  confirmReset: (phone: string, code: string, password: string) =>
+    publicAuth<Session>('/auth/password/reset/confirm', { phone, code, password, app: 'supplier' }),
   /** Ends other sessions; returns the new token for this one. */
   changePassword: (currentPassword: string, newPassword: string) =>
     signedInAuth<Session>('/auth/password/change', { currentPassword, newPassword }),

@@ -4,7 +4,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 import CityPicker from '@/components/CityPicker';
 import { SignInForm } from '@/components/SignIn';
-import { EmailSignInCard } from '@/components/EmailSignInCard';
 import { PasswordCard } from '@/components/PasswordCard';
 import { logOut } from '@/api/client';
 import { Button, Card, SectionHeader } from '@/components/ui';
@@ -37,7 +36,6 @@ export default function ProfileScreen({ navigation }: TabProps<'Profile'>) {
       {session ? (
         <>
           <Button label={t('auth.signOut')} icon="log-out-outline" variant="outline" small onPress={() => void logOut()} />
-          <EmailSignInCard />
           <PasswordCard />
         </>
       ) : (

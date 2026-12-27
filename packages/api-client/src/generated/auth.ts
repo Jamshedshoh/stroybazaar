@@ -102,203 +102,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/email/request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check email and password, then email a sign-in code
-         * @description A wrong password and an email no account uses get the same 401 `INVALID_CREDENTIALS`, and nothing is sent. With the right password a code is emailed (at most 3 per 10 minutes; extra requests get the same response). Rate limited per IP.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["EmailSignInRequest"];
-                };
-            };
-            responses: {
-                /** @description Code sent (or throttled). */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["OtpRequestResult"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                422: components["responses"]["ValidationError"];
-                429: components["responses"]["TooManyRequests"];
-                500: components["responses"]["ServerError"];
-                503: components["responses"]["ServiceUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/email/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Verify the emailed code and receive a JWT
-         * @description Second step of email sign-in, after `POST /auth/email/request`. Same `app` rules and token as phone sign-in; never creates an account.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["EmailVerifyRequest"];
-                };
-            };
-            responses: {
-                /** @description Authenticated. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AuthToken"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                422: components["responses"]["ValidationError"];
-                429: components["responses"]["TooManyRequests"];
-                500: components["responses"]["ServerError"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/email/link/request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Email a code to confirm an email for your account
-         * @description First step of adding (or replacing) your email and password. 409 `EMAIL_TAKEN` when another account uses the email.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["LinkEmailRequest"];
-                };
-            };
-            responses: {
-                /** @description Code sent (or throttled). */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["OtpRequestResult"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                409: components["responses"]["Conflict"];
-                422: components["responses"]["ValidationError"];
-                429: components["responses"]["TooManyRequests"];
-                500: components["responses"]["ServerError"];
-                503: components["responses"]["ServiceUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/email/link/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Confirm the code and save your email
-         * @description Only the account that requested the code can use it. Replaces an earlier email. The account keeps one password for phone and email sign-in: if it has one, `password` may be left out, and when given it must be that password (401 `INVALID_CREDENTIALS`; it is not changed here). An account without a password (signed in before passwords) must give one (422 `PASSWORD_REQUIRED`), with at least 12 characters including a special character (422 `WEAK_PASSWORD`).
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["LinkEmailConfirm"];
-                };
-            };
-            responses: {
-                /** @description Saved; the updated account. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["User"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                409: components["responses"]["Conflict"];
-                422: components["responses"]["ValidationError"];
-                429: components["responses"]["TooManyRequests"];
-                500: components["responses"]["ServerError"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/auth/password/login": {
         parameters: {
             query?: never;
@@ -508,7 +311,7 @@ export interface paths {
         put?: never;
         /**
          * Send a code for setting a new password
-         * @description By phone or by email. The code is emailed when the account has an email (free), otherwise sent by SMS; while the phone is unverified it always goes by SMS, and a successful reset then unlinks the email. The response says which, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.
+         * @description By phone: the code is sent by SMS, and the response says where, masked. Unknown accounts get 404 `NO_ACCOUNT`, accounts that can't use `app` 403; nothing is sent then. At most 3 codes per 10 minutes (extra requests get the same response). Rate limited per IP.
          */
         post: {
             parameters: {
@@ -558,7 +361,7 @@ export interface paths {
         put?: never;
         /**
          * Set a new password with the code and sign in
-         * @description Same phone or email as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout.
+         * @description Same phone as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout.
          */
         post: {
             parameters: {
@@ -881,15 +684,8 @@ export interface components {
              */
             app: "buyer" | "supplier" | "admin";
         };
-        EmailSignInRequest: {
-            /**
-             * @description Compared without case or surrounding spaces.
-             * @example ali@example.com
-             */
-            email: string;
-            /** Format: password */
-            password: string;
-        };
+        /** @description Signed in (`AuthToken`), or a code step comes next (`CodeRequired`). */
+        PasswordLoginResult: components["schemas"]["AuthToken"] | components["schemas"]["CodeRequired"];
         AuthToken: {
             /** @description JWT, accepted by every StroyBazaar API */
             token: string;
@@ -909,8 +705,6 @@ export interface components {
              * @example +992925550101
              */
             phone: string;
-            /** @description Set once added with a password; then usable to sign in. */
-            email: string | null;
             /**
              * @description `admin` is a moderator. Everyone can buy.
              * @enum {string}
@@ -923,44 +717,6 @@ export interface components {
         };
         /** @enum {string} */
         Language: "en" | "ru" | "tj";
-        EmailVerifyRequest: {
-            /**
-             * @description Compared without case or surrounding spaces.
-             * @example ali@example.com
-             */
-            email: string;
-            /** @example 123456 */
-            code: string;
-            /**
-             * @description As for phone sign-in; never creates an account.
-             * @default buyer
-             * @enum {string}
-             */
-            app: "buyer" | "supplier" | "admin";
-        };
-        LinkEmailRequest: {
-            /**
-             * @description Compared without case or surrounding spaces.
-             * @example ali@example.com
-             */
-            email: string;
-        };
-        LinkEmailConfirm: {
-            /**
-             * @description Compared without case or surrounding spaces.
-             * @example ali@example.com
-             */
-            email: string;
-            /** @example 123456 */
-            code: string;
-            /**
-             * Format: password
-             * @description The account's password: optional when it has one (then checked, not changed); required otherwise, with at least 12 characters including a special character.
-             */
-            password?: string;
-        };
-        /** @description Signed in (`AuthToken`), or a code step comes next (`CodeRequired`). */
-        PasswordLoginResult: components["schemas"]["AuthToken"] | components["schemas"]["CodeRequired"];
         /** @description The password was right, and an SMS code is needed too: send it with `POST /auth/password/login/verify`. */
         CodeRequired: {
             /** @enum {boolean} */
@@ -1028,13 +784,13 @@ export interface components {
              */
             expiresIn: number;
             /**
-             * @description Email when the account has one (free), else SMS.
+             * @description Always SMS: reset codes go to the account's phone.
              * @enum {string}
              */
-            channel: "sms" | "email";
+            channel: "sms";
             /**
              * @description Where the code went, masked.
-             * @example a***@example.com
+             * @example +992*****0101
              */
             to: string;
         };
@@ -1043,12 +799,7 @@ export interface components {
              * @description E.164 format.
              * @example +992925550101
              */
-            phone?: string;
-            /**
-             * @description Compared without case or surrounding spaces.
-             * @example ali@example.com
-             */
-            email?: string;
+            phone: string;
             /**
              * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
              * @default buyer
@@ -1061,12 +812,7 @@ export interface components {
              * @description E.164 format.
              * @example +992925550101
              */
-            phone?: string;
-            /**
-             * @description Compared without case or surrounding spaces.
-             * @example ali@example.com
-             */
-            email?: string;
+            phone: string;
             /** @example 123456 */
             code: string;
             /** Format: password */

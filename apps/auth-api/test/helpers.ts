@@ -2,7 +2,6 @@ import { prisma } from "@stroybazaar/db";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { hashPassword } from "../src/password";
-import type { EmailSender } from "../src/email";
 import type { CodeMeta, SmsSender } from "../src/sms";
 
 export const sent: { phone: string; message: string; meta: CodeMeta }[] = [];
@@ -12,19 +11,11 @@ export const captureSms: SmsSender = {
   },
 };
 
-export const emailed: { to: string; subject: string; text: string; meta: CodeMeta }[] = [];
-export const captureEmail: EmailSender = {
-  async send(to, subject, text, meta) {
-    emailed.push({ to, subject, text, meta });
-  },
-};
-
-export const app = createApp({ sms: captureSms, email: captureEmail, otpRateLimit: 1000, loginRateLimit: 1000 });
+export const app = createApp({ sms: captureSms, otpRateLimit: 1000, loginRateLimit: 1000 });
 export const http = () => request(app);
 
 export async function resetDatabase() {
   sent.length = 0;
-  emailed.length = 0;
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(
@@ -78,13 +69,6 @@ export function lastCodeFor(phone: string) {
   const message = sent.filter((m) => m.phone === phone).at(-1)?.message;
   const code = message?.match(/\d{6}/)?.[0];
   if (!code) throw new Error(`No OTP sent to ${phone}`);
-  return code;
-}
-
-/** The code in the newest email to `to`. */
-export function lastEmailCodeFor(to: string) {
-  const code = emailed.filter((m) => m.to === to).at(-1)?.text.match(/\b\d{6}\b/)?.[0];
-  if (!code) throw new Error(`No code emailed to ${to}`);
   return code;
 }
 

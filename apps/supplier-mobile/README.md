@@ -7,7 +7,7 @@ Expo app for supplier staff: everything the supplier website (`apps/supplier-app
 - **Quote requests**: open / quoted / awarded, send a quote with a catalog estimate.
 - **Products**: add and edit in Tajik, Russian and English, wholesale tiers, hide/show,
   image from the library, your uploads, or the camera/gallery (shrunk to fit 5 MB).
-- **Settings**: cities you serve, email sign-in, language, switch supplier, log out.
+- **Settings**: cities you serve, password, language, switch supplier, log out.
 
 Sign-in is phone + password (no SMS), or email + password + emailed code once added in Settings, as on the website. An account without a password gets one SMS code to set one; **Forgot password?** sends a code by email or SMS. The password is changed in Settings, and the login renews itself while the app is used. Only phone numbers that are staff of a
 supplier get in; staff of several suppliers choose one (and can switch later).

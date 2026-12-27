@@ -45,14 +45,15 @@ describe("first sign-in: code, then a password", () => {
     const res = await verify(buyer).then((r) => r.ok ? r : Promise.reject(r.body));
     expect(res.body).toEqual({ setupToken: expect.any(String), expiresIn: 600 });
     expect(await verifyAccessToken(res.body.setupToken)).toBeNull();
-    await http().post("/v1/auth/email/link/request").set(bearer(res.body.setupToken)).send({ email: "a@example.com" }).expect(401);
+    await http().post("/v1/auth/password/change").set(bearer(res.body.setupToken)).send({ currentPassword: "Cement-yard-2026", newPassword: "Brand-new-pass-7" }).expect(401);
     expect(await prisma.login.count()).toBe(0);
   });
 
   it("setting the password signs in and ends code sign-in", async () => {
     const { body } = await verify(buyer);
     const res = await http().post("/v1/auth/password/setup").send({ setupToken: body.setupToken, password: TEST_PASSWORD }).expect(200);
-    expect(res.body.user).toMatchObject({ phone: buyer, email: null, role: "buyer", supplierIds: [] });
+    expect(res.body.user).toMatchObject({ phone: buyer, role: "buyer", supplierIds: [] });
+    expect(res.body.user).not.toHaveProperty("email");
     expect(await verifyAccessToken(res.body.token)).toEqual({ userId: res.body.user.id, tv: 0 });
     expect((await request(buyer).expect(409)).body.code).toBe("PASSWORD_SET");
     await http().post("/v1/auth/password/setup").send({ setupToken: body.setupToken, password: TEST_PASSWORD }).expect(409);
@@ -175,10 +176,6 @@ describe("server", () => {
     const res = await http().get("/openapi.json").expect(200);
     await expect(SwaggerParser.validate(structuredClone(res.body) as OpenAPI.Document)).resolves.toBeTruthy();
     expect(Object.keys(res.body.paths).sort()).toEqual([
-      "/auth/email/link/confirm",
-      "/auth/email/link/request",
-      "/auth/email/request",
-      "/auth/email/verify",
       "/auth/logout",
       "/auth/otp/request",
       "/auth/otp/verify",
@@ -193,6 +190,12 @@ describe("server", () => {
       "/auth/signup/confirm",
       "/auth/signup/request",
     ]);
+  });
+
+  it("has no email sign-in: sign-in is by phone only", async () => {
+    for (const path of ["/v1/auth/email/request", "/v1/auth/email/verify", "/v1/auth/email/link/request", "/v1/auth/email/link/confirm"]) {
+      await http().post(path).send({ email: "ali@example.com", password: "Cement-yard-2026" }).expect(404);
+    }
   });
 
   it("lets the Expo web builds call it from the browser", async () => {
