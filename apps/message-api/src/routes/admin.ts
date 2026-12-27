@@ -57,7 +57,7 @@ export function registerAdminRoutes(api: ApiRouter, deps: { providers: Providers
         };
       });
 
-      let balance: { provider: string; amount: number } | null = null;
+      let balance: { provider: string; amount: number; currency: string } | null = null;
       if (providers.sms.balance) {
         try {
           balance = { provider: providers.sms.name, ...(await providers.sms.balance()) };
