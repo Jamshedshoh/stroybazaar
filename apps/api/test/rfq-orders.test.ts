@@ -232,10 +232,15 @@ describe("orders", () => {
 
     const confirmed = await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.buyer)).expect(200);
     expect(confirmed.body.status).toBe("confirmed_receipt");
+    const { receiptConfirmedAt } = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(receiptConfirmedAt).not.toBeNull();
+    // Confirming again changes nothing.
     await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.buyer)).expect(200);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).receiptConfirmedAt).toEqual(receiptConfirmedAt);
 
     // The platform takes no commission on sales: nothing records one, and there is no table to hold it.
-    const [table] = await prisma.$queryRaw<{ name: string | null }[]>`SELECT to_regclass('public."Commission"')::text AS name`;
+    // Unqualified, so it looks in the schema the tests run in (test), not the developer's.
+    const [table] = await prisma.$queryRaw<{ name: string | null }[]>`SELECT to_regclass('"Commission"')::text AS name`;
     expect(table!.name).toBeNull();
   });
 

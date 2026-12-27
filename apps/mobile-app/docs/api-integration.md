@@ -182,7 +182,7 @@ These come straight from the business model and must not be client-side only:
 
 1. **Price integrity** — on `POST /orders` and `POST /rfqs/{id}/quotes`,
    recompute unit prices from the catalog and wholesale tiers. Never trust
-   `unitPrice`/`total` sent by a client (§3, §4).
+   `unitPrice`/`total` sent by a client; suppliers set prices and tiers (§1).
 2. **Receipt confirmation in the app** — `confirm-receipt` moves an order to
    `confirmed_receipt` and opens it for a review (§4). The platform takes no
    commission on sales.

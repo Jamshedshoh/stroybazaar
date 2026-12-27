@@ -196,8 +196,6 @@ const en = {
   "field.buyer": "Buyer",
   "field.total": "Total",
   "field.order": "Order",
-  "field.rate": "Rate",
-  "field.amount": "Amount",
   "field.payment": "Payment",
 
   "supplierStatus.pending": "Pending",
@@ -689,8 +687,6 @@ const ru: AdminDictionary = {
   "field.buyer": "Покупатель",
   "field.total": "Сумма",
   "field.order": "Заказ",
-  "field.rate": "Ставка",
-  "field.amount": "Сумма",
   "field.payment": "Оплата",
 
   "supplierStatus.pending": "На проверке",
@@ -1180,8 +1176,6 @@ const tj: AdminDictionary = {
   "field.buyer": "Харидор",
   "field.total": "Маблағ",
   "field.order": "Фармоиш",
-  "field.rate": "Меъёр",
-  "field.amount": "Маблағ",
   "field.payment": "Пардохт",
 
   "supplierStatus.pending": "Дар санҷиш",
