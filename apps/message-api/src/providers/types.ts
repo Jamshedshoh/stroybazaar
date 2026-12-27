@@ -46,8 +46,18 @@ export interface PushProvider {
   receipts?(ids: string[]): Promise<Record<string, { ok: true } | { ok: false; error: string }>>;
 }
 
+/** The SMS providers admins can switch between on the Messages page (never the console). */
+export const SMS_PROVIDER_NAMES = ["osonsms", "twilio", "telnyx"] as const;
+export type SmsProviderName = (typeof SMS_PROVIDER_NAMES)[number];
+
+/** A switchable SMS provider: built when its settings are complete, else null with the names of those it lacks. */
+export type SmsOption = { name: SmsProviderName; provider: SmsProvider | null; missing: string[] };
+
 export interface Providers {
+  /** SMS_PROVIDER's: the starting choice, and the fallback when the admins' choice isn't ready. */
   sms: SmsProvider;
+  /** Every switchable SMS provider, in SMS_PROVIDER_NAMES order. */
+  smsOptions?: SmsOption[];
   email: EmailProvider;
   push: PushProvider;
 }

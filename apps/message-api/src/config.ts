@@ -6,7 +6,15 @@ import { createOsonSms } from "./providers/osonsms";
 import { createSmtp } from "./providers/smtp";
 import { createTelnyxSms } from "./providers/telnyx";
 import { createTwilioSms } from "./providers/twilio";
-import type { EmailProvider, Providers, PushProvider, SmsProvider } from "./providers/types";
+import {
+  SMS_PROVIDER_NAMES,
+  type EmailProvider,
+  type Providers,
+  type PushProvider,
+  type SmsOption,
+  type SmsProvider,
+  type SmsProviderName,
+} from "./providers/types";
 
 type Env = Record<string, string | undefined>;
 
@@ -18,27 +26,57 @@ export function settings<K extends string>(env: Env, variable: string, value: st
   return Object.fromEntries(required.map((name) => [name, env[name]!.trim()])) as Record<K, string>;
 }
 
-function smsProvider(env: Env, fetchImpl: typeof fetch): SmsProvider {
+const SMS_SETTINGS: Record<SmsProviderName, string[]> = {
+  osonsms: ["OSONSMS_LOGIN", "OSONSMS_TOKEN", "OSONSMS_SENDER"],
+  twilio: ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"],
+  telnyx: ["TELNYX_API_KEY", "TELNYX_FROM"],
+};
+const SENDER_NAME_NEEDS_PROFILE = "TELNYX_MESSAGING_PROFILE_ID";
+
+const read = (env: Env, name: string) => env[name]?.trim() ?? "";
+
+function buildSms(name: SmsProviderName, env: Env, fetchImpl: typeof fetch): SmsProvider {
+  if (name === "osonsms") {
+    return createOsonSms({ login: read(env, "OSONSMS_LOGIN"), token: read(env, "OSONSMS_TOKEN"), sender: read(env, "OSONSMS_SENDER") }, fetchImpl);
+  }
+  if (name === "twilio") {
+    return createTwilioSms(
+      { accountSid: read(env, "TWILIO_ACCOUNT_SID"), authToken: read(env, "TWILIO_AUTH_TOKEN"), from: read(env, "TWILIO_FROM") },
+      fetchImpl,
+    );
+  }
+  return createTelnyxSms(
+    { apiKey: read(env, "TELNYX_API_KEY"), from: read(env, "TELNYX_FROM"), messagingProfileId: read(env, "TELNYX_MESSAGING_PROFILE_ID") || undefined },
+    fetchImpl,
+  );
+}
+
+/**
+ * Every SMS provider admins can switch to: built when its settings are complete, else listed with the names of the
+ * settings it lacks (never their values). An incomplete one stops nothing unless SMS_PROVIDER names it.
+ */
+function smsOptions(env: Env, fetchImpl: typeof fetch): SmsOption[] {
+  return SMS_PROVIDER_NAMES.map((name) => {
+    const missing = SMS_SETTINGS[name].filter((setting) => !read(env, setting));
+    // Telnyx sends from a sender name only through a messaging profile.
+    if (name === "telnyx" && missing.length === 0 && !read(env, "TELNYX_FROM").startsWith("+") && !read(env, SENDER_NAME_NEEDS_PROFILE)) {
+      missing.push(SENDER_NAME_NEEDS_PROFILE);
+    }
+    return { name, missing, provider: missing.length === 0 ? buildSms(name, env, fetchImpl) : null };
+  });
+}
+
+/** SMS_PROVIDER's provider: the console, or one of `options`, which must then be ready. */
+function smsProvider(env: Env, options: SmsOption[]): SmsProvider {
   const value = choice(env, "SMS_PROVIDER");
   if (value === "console") return consoleSms;
-  if (value === "osonsms") {
-    const s = settings(env, "SMS_PROVIDER", value, ["OSONSMS_LOGIN", "OSONSMS_TOKEN", "OSONSMS_SENDER"]);
-    return createOsonSms({ login: s.OSONSMS_LOGIN, token: s.OSONSMS_TOKEN, sender: s.OSONSMS_SENDER }, fetchImpl);
+  const option = options.find((o) => o.name === value);
+  if (!option) throw new Error(`Unknown SMS_PROVIDER "${value}"`);
+  if (option.provider) return option.provider;
+  if (option.missing.length === 1 && option.missing[0] === SENDER_NAME_NEEDS_PROFILE) {
+    throw new Error(`TELNYX_FROM is a sender name: it needs ${SENDER_NAME_NEEDS_PROFILE}`);
   }
-  if (value === "twilio") {
-    const s = settings(env, "SMS_PROVIDER", value, ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"]);
-    return createTwilioSms({ accountSid: s.TWILIO_ACCOUNT_SID, authToken: s.TWILIO_AUTH_TOKEN, from: s.TWILIO_FROM }, fetchImpl);
-  }
-  if (value === "telnyx") {
-    const s = settings(env, "SMS_PROVIDER", value, ["TELNYX_API_KEY", "TELNYX_FROM"]);
-    const messagingProfileId = env.TELNYX_MESSAGING_PROFILE_ID?.trim() || undefined;
-    // Telnyx sends from a sender name only through a messaging profile.
-    if (!s.TELNYX_FROM.startsWith("+") && !messagingProfileId) {
-      throw new Error("TELNYX_FROM is a sender name: it needs TELNYX_MESSAGING_PROFILE_ID");
-    }
-    return createTelnyxSms({ apiKey: s.TELNYX_API_KEY, from: s.TELNYX_FROM, messagingProfileId }, fetchImpl);
-  }
-  throw new Error(`Unknown SMS_PROVIDER "${value}"`);
+  throw new Error(`SMS_PROVIDER=${value} needs ${SMS_SETTINGS[option.name].join(", ")}`);
 }
 
 function emailProvider(env: Env): EmailProvider {
@@ -69,7 +107,8 @@ function pushProvider(env: Env, fetchImpl: typeof fetch): PushProvider {
 
 /** The provider of each channel: `console` unless SMS_PROVIDER, EMAIL_PROVIDER or PUSH_PROVIDER names another. */
 export function readProviders(env: Env = process.env, fetchImpl: typeof fetch = fetch): Providers {
-  return { sms: smsProvider(env, fetchImpl), email: emailProvider(env), push: pushProvider(env, fetchImpl) };
+  const options = smsOptions(env, fetchImpl);
+  return { sms: smsProvider(env, options), smsOptions: options, email: emailProvider(env), push: pushProvider(env, fetchImpl) };
 }
 
 /**
