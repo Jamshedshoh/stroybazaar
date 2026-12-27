@@ -138,7 +138,7 @@ Public endpoints (catalog, suppliers, reviews) need no token. Everything under
 | `fetchOrders` | `GET /orders` | buyer | Current buyer only |
 | `createOrder(input)` | `POST /orders` | buyer | Server recalculates prices |
 | `advanceOrderStatus(id)` | `PATCH /orders/{orderId}` | supplier/admin | Remove the buyer-side "advance" button in production |
-| `confirmReceipt(id)` | `POST /orders/{orderId}/confirm-receipt` | buyer | Idempotent; triggers commission + review prompt |
+| `confirmReceipt(id)` | `POST /orders/{orderId}/confirm-receipt` | buyer | Idempotent; triggers the review prompt |
 | `submitReview(input)` | `POST /reviews` | buyer | One review per order |
 
 New endpoints the mock has no equivalent for: the sign-in and sign-up routes on auth-api
@@ -330,10 +330,10 @@ These come straight from the business model and must not be client-side only:
 
 1. **Price integrity** — on `POST /orders` and `POST /rfqs/{id}/quotes`,
    recompute unit prices from the catalog and wholesale tiers. Never trust
-   `unitPrice`/`total` sent by a client (§3, §4).
-2. **Commission on confirmation only** — create a commission ledger entry when
-   an order transitions to `confirmed_receipt`. This prevents leakage from
-   cash-on-delivery (§4).
+   `unitPrice`/`total` sent by a client; suppliers set prices and tiers (§1).
+2. **Receipt confirmation in the app** — `confirm-receipt` moves an order to
+   `confirmed_receipt` and opens it for a review (§4). The platform takes no
+   commission on sales.
 3. **Idempotency** — `confirm-receipt` and `POST /reviews` must be safe to retry;
    return `409` on duplicate review per order.
 4. **Access checks** — only supplier staff can PATCH order status or submit
@@ -417,8 +417,7 @@ in `packages/db/prisma/schema.prisma`. Decisions behind the rules in section 5:
   Suppliers own their stock figures (business model section 1).
 - **Receipt confirmation** is allowed once the supplier has accepted the order
   (`confirmed`, `out_for_delivery` or `delivered`), so a supplier cannot block
-  commission by never marking an order delivered. Commission rate is
-  `COMMISSION_RATE` (default `0.02`).
+  the buyer's confirmation and review by never marking an order delivered.
 - **Supplier accounts:** users sign up as buyers; an admin links them to a
   supplier with `PATCH /v1/users/{userId}` on `admin-api`. Only `verified`
   suppliers can quote. Suspended suppliers vanish from the catalog.

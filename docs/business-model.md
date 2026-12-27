@@ -13,7 +13,6 @@ An asset-light, supplier-fulfilled marketplace. Suppliers hold the stock, set th
 - Supplier onboarding and verification
 - Customer acquisition and support
 - Dispute mediation
-- Commission collection
 
 **Suppliers do:**
 - Stock and listing their products
@@ -41,23 +40,20 @@ An asset-light, supplier-fulfilled marketplace. Suppliers hold the stock, set th
 | Stream | How it works | When |
 |---|---|---|
 | Supplier subscription | Monthly fee for a listing and dashboard, with a free trial period | Launch |
-| Commission | A percentage on confirmed, delivered orders | Launch (low) |
 | Featured listings | Suppliers pay for top placement in a category | After traffic grows |
 | RFQ lead fee | Small fee when a supplier wins a quote | Phase 2 |
 | Payment or financing fees | Escrow-like payments, contractor credit via a partner | Phase 3 |
 
-Material margins for suppliers tend to be thin, so keep commission low and rely more on subscriptions and lead fees early. Check actual margins with suppliers before fixing numbers.
+The platform takes no commission on sales (owner, 2026-12-27). Material margins for suppliers are thin, and a cut of every order would push buyers and suppliers to trade off the platform. Revenue comes from the streams above, none of which depends on tracking every order.
 
 ---
 
-## 4. The hardest problem: commission leakage
+## 4. Keeping buyers and suppliers on the platform
 
-If cash is paid to the supplier on delivery, a buyer and supplier can simply trade directly the second time. Ways to handle it:
+If cash is paid to the supplier on delivery, a buyer and supplier can simply trade directly the second time. With no commission that costs the platform no fee, but it does cost the demand that subscriptions and placements are worth paying for. Ways to keep them:
 
-- **Charge on confirmed orders only**, with the customer confirming receipt in the app. This also triggers the review request.
-- **Invoice suppliers weekly or monthly** for commission, with a prepaid balance or deposit for new suppliers.
-- **Give people reasons to stay on the platform:** verified suppliers, ratings, price comparison, order history, dispute protection, and later buyer credit.
-- **Lean on subscriptions early**, since they don't depend on tracking every order.
+- **Receipt confirmed in the app:** the customer confirms receipt, which completes the order and triggers the review request.
+- **Reasons to stay on the platform:** verified suppliers, ratings, price comparison, order history, dispute protection, and later buyer credit.
 
 ---
 
@@ -88,7 +84,7 @@ If cash is paid to the supplier on delivery, a buyer and supplier can simply tra
 ## 8. Legal and trust items to settle early
 
 - Platform terms: who is the seller of record, who handles defects and returns, and the platform's liability.
-- Business registration and tax treatment of commissions and subscriptions in Tajikistan.
+- Business registration and tax treatment of subscriptions and placement fees in Tajikistan.
 - A supplier verification process, such as business license, shop visit and sample orders.
 
 *Confirm these with a local lawyer or accountant before launch.*
@@ -99,7 +95,7 @@ If cash is paid to the supplier on delivery, a buyer and supplier can simply tra
 
 | Phase | Duration | Focus |
 |---|---|---|
-| 1. Validate | 4–6 weeks | Interview about 10 suppliers and 20 contractors, run the concierge RFQ test, agree commission or subscription terms in principle |
+| 1. Validate | 4–6 weeks | Interview about 10 suppliers and 20 contractors, run the concierge RFQ test, agree subscription terms in principle |
 | 2. MVP | 8–10 weeks | Supplier dashboard, catalog, retail checkout, RFQ, COD and bank transfer, order tracking, ratings |
 | 3. Growth | Ongoing | Wallet payments, featured listings, more cities, delivery partners, contractor credit |
 

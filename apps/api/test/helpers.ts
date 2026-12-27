@@ -3,7 +3,7 @@ import { signAccessToken } from "@stroybazaar/server";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { seedCatalog } from "./catalog-helpers";
-export const app = createApp({ demoEndpoints: true, commissionRate: 0.02 });
+export const app = createApp({ demoEndpoints: true });
 export const http = () => request(app);
 
 export async function resetDatabase() {

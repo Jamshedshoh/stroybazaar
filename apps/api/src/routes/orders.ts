@@ -52,7 +52,7 @@ async function soldOrder(user: AuthUser, orderId: string) {
   return order;
 }
 
-export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: number }) {
+export function registerOrderRoutes(api: ApiRouter) {
   api.route({
     method: "get",
     path: "/orders",
@@ -79,7 +79,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     tags: ["Orders"],
     summary: "Place a retail order",
     description:
-      "Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`; commission accrues only on receipt confirmation.",
+      "Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`.",
     access: "authenticated",
     body: S.CreateOrderRequest,
     response: { status: 201, description: "Created.", schema: S.Order },
@@ -203,7 +203,7 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
     tags: ["Orders"],
     summary: "Buyer confirms receipt",
     description:
-      "The core commission-leakage control (business model section 4). Sets status to `confirmed_receipt`, records the commission, and makes the order reviewable. Allowed once the supplier has accepted the order. Idempotent: confirming again returns the order unchanged.",
+      "Sets status to `confirmed_receipt` and makes the order reviewable. Allowed once the supplier has accepted the order. Idempotent: confirming again returns the order unchanged.",
     access: "authenticated",
     params: S.OrderParams,
     response: { status: 200, description: "Confirmed order.", schema: S.Order },
@@ -215,17 +215,10 @@ export function registerOrderRoutes(api: ApiRouter, options: { commissionRate: n
         throw conflict("ORDER_NOT_ACCEPTED", "The supplier has not accepted this order yet.");
       }
 
-      const rate = new Prisma.Decimal(options.commissionRate);
-      await prisma.$transaction(async (tx) => {
-        const updated = await tx.order.updateMany({
-          where: { id: order.id, status: { in: CONFIRMABLE } },
-          data: { status: "confirmed_receipt", receiptConfirmedAt: new Date() },
-        });
-        // A concurrent request already confirmed it; nothing more to record.
-        if (updated.count === 0) return;
-        await tx.commission.create({
-          data: { orderId: order.id, rate, amount: roundMoney(order.total.times(rate)) },
-        });
+      // Conditional, so a concurrent confirmation keeps its own receiptConfirmedAt.
+      await prisma.order.updateMany({
+        where: { id: order.id, status: { in: CONFIRMABLE } },
+        data: { status: "confirmed_receipt", receiptConfirmedAt: new Date() },
       });
 
       return serializeOrder(await visibleOrder(user, order.id));

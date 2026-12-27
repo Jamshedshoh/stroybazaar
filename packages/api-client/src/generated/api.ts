@@ -1220,7 +1220,7 @@ export interface paths {
         put?: never;
         /**
          * Place a retail order
-         * @description Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`; commission accrues only on receipt confirmation.
+         * @description Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`.
          */
         post: {
             parameters: {
@@ -1346,7 +1346,7 @@ export interface paths {
         put?: never;
         /**
          * Buyer confirms receipt
-         * @description The core commission-leakage control (business model section 4). Sets status to `confirmed_receipt`, records the commission, and makes the order reviewable. Allowed once the supplier has accepted the order. Idempotent: confirming again returns the order unchanged.
+         * @description Sets status to `confirmed_receipt` and makes the order reviewable. Allowed once the supplier has accepted the order. Idempotent: confirming again returns the order unchanged.
          */
         post: {
             parameters: {

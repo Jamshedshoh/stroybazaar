@@ -13,7 +13,7 @@ export function registerStatsRoutes(api: ApiRouter) {
     access: ["admin"],
     response: { status: 200, description: "OK.", schema: S.Stats },
     handler: async () => {
-      const [activeSuppliers, pendingSuppliers, rfqsPosted, ordersCompleted, deliveredOrLater, buyers, commission, response] =
+      const [activeSuppliers, pendingSuppliers, rfqsPosted, ordersCompleted, deliveredOrLater, buyers, response] =
         await Promise.all([
           prisma.supplier.count({ where: { status: "verified" } }),
           prisma.supplier.count({ where: { status: "pending" } }),
@@ -21,7 +21,6 @@ export function registerStatsRoutes(api: ApiRouter) {
           prisma.order.count({ where: { status: "confirmed_receipt" } }),
           prisma.order.count({ where: { status: { in: ["delivered", "confirmed_receipt"] } } }),
           prisma.order.groupBy({ by: ["buyerId"], _count: true }),
-          prisma.commission.aggregate({ _sum: { amount: true } }),
           prisma.$queryRaw<{ hours: number | null }[]>`
             SELECT AVG(EXTRACT(EPOCH FROM (q."createdAt" - r."createdAt")) / 3600)::float AS hours
             FROM "Quote" q JOIN "Rfq" r ON r.id = q."rfqId"`,
@@ -35,7 +34,6 @@ export function registerStatsRoutes(api: ApiRouter) {
         ordersCompleted,
         confirmedInAppShare: ratio(ordersCompleted, deliveredOrLater),
         repeatBuyerRate: ratio(buyers.filter((b) => b._count > 1).length, buyers.length),
-        commissionTotal: Number(commission._sum.amount ?? 0),
       };
     },
   });

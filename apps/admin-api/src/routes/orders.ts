@@ -5,7 +5,6 @@ import * as S from "../schemas";
 const orderInclude = {
   buyer: { select: { phone: true } },
   supplier: { select: { name: true } },
-  commission: { select: { amount: true } },
   _count: { select: { lines: true } },
 } satisfies Prisma.OrderInclude;
 
@@ -22,7 +21,6 @@ function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInc
     city: order.city,
     deliveryAddress: order.deliveryAddress,
     lineCount: order._count.lines,
-    commission: order.commission ? Number(order.commission.amount) : null,
     createdAt: order.createdAt.toISOString(),
     receiptConfirmedAt: order.receiptConfirmedAt?.toISOString() ?? null,
   };
@@ -68,43 +66,6 @@ export function registerOrderRoutes(api: ApiRouter) {
         prisma.order.count({ where }),
       ]);
       return { items: items.map(serializeOrder), total, page: query.page, pageSize: query.pageSize };
-    },
-  });
-
-  api.route({
-    method: "get",
-    path: "/commissions",
-    tags: ["Commissions"],
-    summary: "Commission ledger",
-    description:
-      "Entries are created when a buyer confirms receipt. Use the totals to invoice suppliers weekly or monthly (business model section 4).",
-    access: ["admin"],
-    query: DateRange,
-    response: { status: 200, description: "OK, newest first.", schema: S.CommissionReport },
-    handler: async ({ query }) => {
-      const commissions = await prisma.commission.findMany({
-        where: {
-          createdAt: createdBetween(query.from, query.to),
-          order: { supplierId: query.supplierId },
-        },
-        include: { order: { select: { supplierId: true, total: true, supplier: { select: { name: true } } } } },
-        orderBy: { createdAt: "desc" },
-      });
-      const totalAmount = commissions.reduce((sum, c) => sum.plus(c.amount), new Prisma.Decimal(0));
-      return {
-        items: commissions.map((c) => ({
-          id: c.id,
-          orderId: c.orderId,
-          supplierId: c.order.supplierId,
-          supplierName: c.order.supplier.name,
-          orderTotal: Number(c.order.total),
-          rate: Number(c.rate),
-          amount: Number(c.amount),
-          createdAt: c.createdAt.toISOString(),
-        })),
-        totalAmount: Number(totalAmount),
-        count: commissions.length,
-      };
     },
   });
 }

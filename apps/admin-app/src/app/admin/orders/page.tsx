@@ -60,9 +60,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         </Field>
       </FilterBar>
       <Table
-        head={[t("field.order"), t("common.created"), t("field.buyer"), t("field.supplier"), t("field.city"), t("field.total"), t("field.payment"), t("field.status"), t("field.commission")]}
+        head={[t("field.order"), t("common.created"), t("field.buyer"), t("field.supplier"), t("field.city"), t("field.total"), t("field.payment"), t("field.status")]}
       >
-        {orders.items.length === 0 && <EmptyRow colSpan={9} t={t} />}
+        {orders.items.length === 0 && <EmptyRow colSpan={8} t={t} />}
         {orders.items.map((order) => (
           <tr key={order.id}>
             <Td className="font-mono text-xs">#{shortId(order.id)}</Td>
@@ -75,7 +75,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             <Td>
               <OrderStatusBadge status={order.status} t={t} />
             </Td>
-            <Td className="whitespace-nowrap">{order.commission === null ? "—" : money(order.commission)}</Td>
           </tr>
         ))}
       </Table>

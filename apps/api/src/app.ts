@@ -21,8 +21,6 @@ import { registerSupplierRoutes } from "./routes/suppliers";
 export interface AppOptions {
   /** Enables `POST /rfqs/{rfqId}/quotes/simulate`. */
   demoEndpoints?: boolean;
-  /** Commission accrued on receipt confirmation, as a fraction of the order total. */
-  commissionRate?: number;
   /** Public base URL, used as the server in the OpenAPI document. */
   publicUrl?: string;
 }
@@ -32,7 +30,6 @@ export function defaultOptions(): Required<AppOptions> {
     demoEndpoints: process.env.DEMO_ENDPOINTS
       ? process.env.DEMO_ENDPOINTS === "true"
       : process.env.NODE_ENV !== "production",
-    commissionRate: Number(process.env.COMMISSION_RATE ?? 0.02),
     publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,
   };
 }
@@ -46,7 +43,7 @@ export function buildApi(options: Required<AppOptions>) {
   registerSponsoredRoutes(api);
   registerSupplierRoutes(api);
   registerRfqRoutes(api, options);
-  registerOrderRoutes(api, options);
+  registerOrderRoutes(api);
   registerReviewRoutes(api);
   return api;
 }

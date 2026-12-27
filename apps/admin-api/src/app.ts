@@ -49,7 +49,6 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       { name: "Catalog", description: "Platform-owned, translated categories" },
       { name: "Users" },
       { name: "Orders" },
-      { name: "Commissions" },
       { name: "Settings", description: "Sign-in switches auth-api follows" },
     ],
   });

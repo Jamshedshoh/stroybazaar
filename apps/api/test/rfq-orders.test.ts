@@ -218,7 +218,7 @@ describe("orders", () => {
     expect(supplier.body.reviewCount).toBe(1);
   });
 
-  it("accrues commission once on receipt confirmation", async () => {
+  it("finishes an order on receipt confirmation, with no commission", async () => {
     const order = await placeOrder();
     const early = await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.buyer)).expect(409);
     expect(early.body.code).toBe("ORDER_NOT_ACCEPTED");
@@ -232,11 +232,16 @@ describe("orders", () => {
 
     const confirmed = await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.buyer)).expect(200);
     expect(confirmed.body.status).toBe("confirmed_receipt");
+    const { receiptConfirmedAt } = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(receiptConfirmedAt).not.toBeNull();
+    // Confirming again changes nothing.
     await http().post(`/v1/orders/${order.id}/confirm-receipt`).set(bearer(world.tokens.buyer)).expect(200);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).receiptConfirmedAt).toEqual(receiptConfirmedAt);
 
-    const commissions = await prisma.commission.findMany();
-    expect(commissions).toHaveLength(1);
-    expect(Number(commissions[0]!.amount)).toBe(216); // 2% of 10800
+    // The platform takes no commission on sales: nothing records one, and there is no table to hold it.
+    // Unqualified, so it looks in the schema the tests run in (test), not the developer's.
+    const [table] = await prisma.$queryRaw<{ name: string | null }[]>`SELECT to_regclass('"Commission"')::text AS name`;
+    expect(table!.name).toBeNull();
   });
 
   it("allows one review per confirmed order and updates the rating", async () => {

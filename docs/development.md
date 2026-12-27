@@ -49,7 +49,6 @@ All apps read the root `.env`.
 | `MONGO_URL` | media-api, api, supplier-api | `mongodb://127.0.0.1:27018/stroybazaar` | MongoDB holding product images (GridFS) and their captions and descriptions |
 | `TEST_MONGO_URL` | tests | `MONGO_URL` with database `stroybazaar_test_<app>` | MongoDB used by `pnpm test` |
 | `JWT_SECRET` | all APIs | insecure dev value | auth-api signs login tokens with it and the other APIs check them, so it must be the same for all APIs. **Required in production** |
-| `COMMISSION_RATE` | api | `0.02` | Commission recorded when a buyer confirms receipt |
 | `DEMO_ENDPOINTS` | api | `true` outside production | Enables `POST /rfqs/{rfqId}/quotes/simulate` |
 | `OTP_RATE_LIMIT` | auth-api | `10` | Requests that send an SMS code per IP per 15 minutes |
 | `LOGIN_RATE_LIMIT` | auth-api | `30` | Password and code checks per IP per 15 minutes |
@@ -336,7 +335,7 @@ Run a single file or test:
 
 ```sh
 pnpm --filter @stroybazaar/api exec vitest run test/rfq-orders.test.ts
-pnpm --filter @stroybazaar/api exec vitest run -t "accrues commission"
+pnpm --filter @stroybazaar/api exec vitest run -t "finishes an order on receipt confirmation"
 ```
 
 ## 10. Troubleshooting
