@@ -30,7 +30,8 @@ export interface SmsProvider {
   /** `id` is message-api's message id, unique per message: providers use it to avoid sending twice. */
   send(m: { id: string; phone: string; text: string; confidential: boolean }): Promise<SendResult>;
   status?(providerMessageId: string): Promise<DeliveryState>;
-  balance?(): Promise<number>;
+  /** What is left on the account, in `currency` (ISO 4217: TJS for OsonSMS, USD for a dollar account). */
+  balance?(): Promise<{ amount: number; currency: string }>;
 }
 
 export interface EmailProvider {

@@ -62,7 +62,7 @@ export default async function MessagesPage({
           {overview.balance ? (
             <>
               <p className="text-sm text-stone-500">{t("messages.provider", { name: overview.balance.provider })}</p>
-              <p className="text-2xl font-semibold">{money(overview.balance.amount)}</p>
+              <p className="text-2xl font-semibold">{money(overview.balance.amount, overview.balance.currency)}</p>
             </>
           ) : (
             <p className="text-sm text-stone-600">{t("messages.balanceUnknown")}</p>

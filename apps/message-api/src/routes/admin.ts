@@ -60,7 +60,7 @@ export function registerAdminRoutes(api: ApiRouter, deps: { providers: Providers
       let balance: { provider: string; amount: number } | null = null;
       if (providers.sms.balance) {
         try {
-          balance = { provider: providers.sms.name, amount: await providers.sms.balance() };
+          balance = { provider: providers.sms.name, ...(await providers.sms.balance()) };
         } catch (error) {
           console.warn(`[admin] SMS balance unavailable: ${error instanceof Error ? error.message : String(error)}`);
         }

@@ -508,8 +508,12 @@ export interface components {
             /** @description The SMS account's balance; null when the provider has none or didn't answer. */
             balance: {
                 provider: string;
-                /** @description TJS (Somoni). */
                 amount: number;
+                /**
+                 * @description ISO 4217: TJS for OsonSMS, the account's currency for Twilio and Telnyx.
+                 * @example TJS
+                 */
+                currency: string;
             } | null;
         };
         MessagePage: {

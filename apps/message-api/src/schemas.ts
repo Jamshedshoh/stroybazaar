@@ -128,7 +128,11 @@ export const AdminOverview = z
       }),
     ),
     balance: z
-      .object({ provider: z.string(), amount: Money })
+      .object({
+        provider: z.string(),
+        amount: z.number(),
+        currency: z.string().openapi({ example: "TJS", description: "ISO 4217: TJS for OsonSMS, the account's currency for Twilio and Telnyx." }),
+      })
       .nullable()
       .openapi({ description: "The SMS account's balance; null when the provider has none or didn't answer." }),
   })

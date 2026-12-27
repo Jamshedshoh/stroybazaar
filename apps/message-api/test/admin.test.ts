@@ -70,10 +70,11 @@ describe("admin", () => {
     expect(logOnly.body.channels[0]).toMatchObject({ channel: "sms", provider: "console", logOnly: true });
     expect(logOnly.body.balance).toBeNull();
 
-    const withBalance = createApp({ providers: { ...providers, sms: { ...fakeSms, balance: async () => 42 } }, serviceKeys: new Map() });
+    const withBalance = createApp({ providers: { ...providers, sms: { ...fakeSms, balance: async () => ({ amount: 42, currency: "USD" }) } }, serviceKeys: new Map() });
     expect((await request(withBalance).get("/v1/admin/overview").set(bearer(adminToken)).expect(200)).body.balance).toEqual({
       provider: "fake",
       amount: 42,
+      currency: "USD",
     });
 
     const failingBalance = createApp({
