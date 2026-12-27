@@ -26,6 +26,7 @@ x-web-env: &web-env
   ADMIN_API_URL: http://admin-api:4001/v1
   SUPPLIER_API_URL: http://supplier-api:4002/v1
   MEDIA_API_URL: http://media-api:4003/v1
+  MESSAGE_API_URL: http://message-api:4005/v1
   SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
 
 services:
@@ -138,6 +139,9 @@ services:
       <<: *api-env
       PORT: "4004"
       PUBLIC_URL: https://auth-api.${BASE_DOMAIN}
+      # Codes go out through message-api; without the key auth-api only writes them to its log.
+      MESSAGE_API_URL: http://message-api:4005/v1
+      MESSAGE_API_KEY: ${MESSAGE_API_KEY_AUTH:-}
     labels:
       traefik.enable: "true"
       traefik.docker.network: n8n_default
@@ -145,6 +149,38 @@ services:
       traefik.http.routers.sb-auth-api.entrypoints: web,websecure
       traefik.http.routers.sb-auth-api.tls.certresolver: mytlschallenge
       traefik.http.services.sb-auth-api.loadbalancer.server.port: "4004"
+
+  # SMS, email and push (see README.md, "Messages"). Each channel is console (written to this log) until its
+  # provider is set in .env. Public for the mobile apps' devices and admin-app's Messages page.
+  message-api:
+    <<: *app
+    working_dir: /repo/apps/message-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4005"
+      PUBLIC_URL: https://message-api.${BASE_DOMAIN}
+      MESSAGE_API_KEYS: auth-api=${MESSAGE_API_KEY_AUTH:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-console}
+      OSONSMS_LOGIN: ${OSONSMS_LOGIN:-}
+      OSONSMS_TOKEN: ${OSONSMS_TOKEN:-}
+      OSONSMS_SENDER: ${OSONSMS_SENDER:-}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-console}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-message-api.rule: Host(`message-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-message-api.entrypoints: web,websecure
+      traefik.http.routers.sb-message-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-message-api.loadbalancer.server.port: "4005"
 
   app:
     <<: *app
