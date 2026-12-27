@@ -112,7 +112,8 @@ export const LoginCodeResent = z
   .object({ sent: z.literal(true), expiresIn: z.number().int().openapi({ example: 300 }), to: MaskedTo })
   .openapi("LoginCodeResent");
 
-// Only Tajik numbers can sign up for now: OsonSMS reaches no others, so the code could never arrive.
+// Only Tajik numbers can sign up for now: OsonSMS reaches no others, so the code could never arrive. Twilio and
+// Telnyx are only backups for the same numbers.
 export const SignUpRequest = z
   .object({ phone: Phone.refine(isTajikPhone, TAJIK_ONLY_MESSAGE).openapi({ description: "E.164 format. Only Tajik numbers (+992) for now." }) })
   .openapi("SignUpRequest");

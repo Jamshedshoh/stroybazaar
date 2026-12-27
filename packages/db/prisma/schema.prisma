@@ -781,7 +781,7 @@ model Message {
   id                String         @id @default(cuid())
   createdAt         DateTime       @default(now())
   channel           MessageChannel
-  /// The provider that sent it: osonsms, smtp, expo or console.
+  /// The provider that sent it: osonsms, twilio, telnyx, smtp, expo or console.
   provider          String
   /// What it was for (MESSAGE_PURPOSES in @stroybazaar/shared); the log groups costs by it.
   purpose           String

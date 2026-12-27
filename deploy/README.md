@@ -75,6 +75,25 @@ from the OsonSMS account) and `OSONSMS_SENDER` (the sender name OsonSMS register
 IP, 187.77.6.137, to the allow list in the OsonSMS account: without it every SMS fails with error 114 in the
 Messages log. The page also shows the OsonSMS balance. Only Tajik numbers (+992) can sign up for now.
 
+**Backup SMS (Twilio or Telnyx).** When OsonSMS can't send (it is down, the balance is used up, the IP left
+its allow list), switch SMS to a backup by hand. Nothing switches by itself. Put the backup's settings in
+`deploy/.env` ahead of time; they do nothing until `SMS_PROVIDER` names it.
+
+- **Twilio:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (a Twilio number of the account, or
+  a sender name of at most 11 letters and digits). In the Twilio account: a paid account (trial accounts can't
+  send from a sender name), Tajikistan turned on in Messaging Geo Permissions (else error 21408 in the
+  Messages log), and a sender name Twilio accepts for Tajikistan (else 21212 or 21606).
+- **Telnyx:** `TELNYX_API_KEY`, `TELNYX_FROM` (a number of the account, or a sender name) and, for a sender
+  name, `TELNYX_MESSAGING_PROFILE_ID`. In the Telnyx account: Level 2 verification (needed for a sender name),
+  the sender name on the messaging profile, and Tajikistan in the profile's allowed destinations (else error
+  40309).
+
+To switch, set `SMS_PROVIDER=twilio` (or `telnyx`) in `deploy/.env` and run
+`docker compose -f compose.prod.yaml up -d`. Switch back with `SMS_PROVIDER=osonsms` and the same command.
+Codes go to the same Tajik numbers; new accounts still take only those. Set the backup's price per SMS part on
+the Messages page before switching, so the log's costs stay right (it is 0 until set). The page shows the
+backup's balance in the account's currency (usually US dollars).
+
 **Email (SMTP).** In `deploy/.env`: `EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT` (465 with
 `SMTP_SECURE=true`, or 587), `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` (for example
 `StroyBazaar <no-reply@example.tj>`).

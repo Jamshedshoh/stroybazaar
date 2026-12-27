@@ -2,7 +2,7 @@
 // settings in config.ts; the services that send never change.
 
 export type SendResult = {
-  /** The provider's id for the message (OsonSMS msg_id, SMTP message id, Expo ticket id), when it gives one. */
+  /** The provider's id for the message (OsonSMS msg_id, Twilio sid, Telnyx id, SMTP message id, Expo ticket id), when it gives one. */
   providerMessageId: string | null;
   /** SMS parts billed; 1 for email and push. */
   parts: number;
