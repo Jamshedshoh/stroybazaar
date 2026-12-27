@@ -4,6 +4,7 @@ import { consoleEmail, consolePush, consoleSms } from "./providers/console";
 import { createExpoPush } from "./providers/expo";
 import { createOsonSms } from "./providers/osonsms";
 import { createSmtp } from "./providers/smtp";
+import { createTwilioSms } from "./providers/twilio";
 import type { EmailProvider, Providers, PushProvider, SmsProvider } from "./providers/types";
 
 type Env = Record<string, string | undefined>;
@@ -22,6 +23,10 @@ function smsProvider(env: Env, fetchImpl: typeof fetch): SmsProvider {
   if (value === "osonsms") {
     const s = settings(env, "SMS_PROVIDER", value, ["OSONSMS_LOGIN", "OSONSMS_TOKEN", "OSONSMS_SENDER"]);
     return createOsonSms({ login: s.OSONSMS_LOGIN, token: s.OSONSMS_TOKEN, sender: s.OSONSMS_SENDER }, fetchImpl);
+  }
+  if (value === "twilio") {
+    const s = settings(env, "SMS_PROVIDER", value, ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"]);
+    return createTwilioSms({ accountSid: s.TWILIO_ACCOUNT_SID, authToken: s.TWILIO_AUTH_TOKEN, from: s.TWILIO_FROM }, fetchImpl);
   }
   throw new Error(`Unknown SMS_PROVIDER "${value}"`);
 }
