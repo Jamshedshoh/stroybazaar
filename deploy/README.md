@@ -67,8 +67,8 @@ in `/opt/stroybazaar/deploy`: it recreates the services whose settings changed.
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Compose gives it to both services. Without it auth-api can't reach message-api and writes codes to its own log
-(it warns `MESSAGE_API_URL is not set` at start).
+Compose gives it to both services. Without it no code can be sent: sign-up and every other code request answer
+"We couldn't send the code", and auth-api warns `MESSAGE_API_KEY is not set` at start.
 
 **SMS (OsonSMS).** In `deploy/.env`: `SMS_PROVIDER=osonsms`, `OSONSMS_LOGIN`, `OSONSMS_TOKEN` (the API token
 from the OsonSMS account) and `OSONSMS_SENDER` (the sender name OsonSMS registered for us). Add the server's

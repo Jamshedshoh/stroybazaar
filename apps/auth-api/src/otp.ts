@@ -53,16 +53,19 @@ export async function withdrawCode(which: CodeFor, code: string): Promise<void> 
 }
 
 /**
- * Sends the code `issueCode(which)` gave. When sending fails the code is withdrawn and the request answers 503
- * CODE_NOT_SENT, so the person knows to try again instead of waiting for a code that isn't coming.
+ * Sends the code `issueCode(which)` gave. When sending fails the request answers 503 CODE_NOT_SENT, so the person
+ * knows to try again instead of waiting for a code that isn't coming. The code is withdrawn, unless the failure
+ * says it may still arrive (`maybeSent`: a send that timed out): then it is kept, so it works if it does arrive
+ * and still counts against the 3 per 10 minutes.
  */
 export async function deliverCode(which: CodeFor, code: string, send: () => Promise<void>): Promise<void> {
   try {
     await send();
   } catch (error) {
-    await withdrawCode(which, code);
+    const maybeSent = (error as { maybeSent?: unknown })?.maybeSent === true;
+    if (!maybeSent) await withdrawCode(which, code);
     const reason = (error as { code?: unknown })?.code ?? (error instanceof Error ? error.message : String(error));
-    console.error(`[auth] code not sent purpose=${which.purpose} channel=${which.channel} error=${String(reason)}`);
+    console.error(`[auth] code not sent purpose=${which.purpose} channel=${which.channel} error=${String(reason)}${maybeSent ? " (may still arrive: kept)" : ""}`);
     throw codeNotSent();
   }
 }

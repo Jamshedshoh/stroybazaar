@@ -139,7 +139,7 @@ services:
       <<: *api-env
       PORT: "4004"
       PUBLIC_URL: https://auth-api.${BASE_DOMAIN}
-      # Codes go out through message-api; without the key auth-api only writes them to its log.
+      # Codes go out through message-api; without the key no code can be sent (503 CODE_NOT_SENT).
       MESSAGE_API_URL: http://message-api:4005/v1
       MESSAGE_API_KEY: ${MESSAGE_API_KEY_AUTH:-}
     labels:

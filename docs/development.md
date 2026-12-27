@@ -70,7 +70,7 @@ All apps read the root `.env`.
 | `MEDIA_API_URL` | supplier-app, admin-app | `http://localhost:4003/v1` | media-api base URL, called from the Next.js server only |
 | `MEDIA_PUBLIC_URL` | api, supplier-api, media-api | `http://localhost:4003` | Where browsers load images from; image URLs in API responses start with it |
 | `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins and supplier-mobile's web build (8082) | Comma-separated allowed CORS origins |
-| `MESSAGE_API_URL` | auth-api, admin-app | `http://localhost:4005/v1` (admin-app) | message-api base URL. auth-api sends codes through it only when this and `MESSAGE_API_KEY` are set; otherwise it prints them itself |
+| `MESSAGE_API_URL` | auth-api, admin-app | `http://localhost:4005/v1` (admin-app) | message-api base URL. auth-api sends codes through it with `MESSAGE_API_KEY`; set without the key, every code fails with 503. Unset, auth-api prints codes itself |
 | `MESSAGE_API_KEY` | auth-api | none | auth-api's key for message-api (one of `MESSAGE_API_KEYS`) |
 | `MESSAGE_API_KEYS` | message-api | none | Services allowed to send, as `name=key,name=key` |
 | `SMS_PROVIDER` | message-api | `console` | `osonsms` sends SMS through OsonSMS (needs `OSONSMS_LOGIN`, `OSONSMS_TOKEN`, `OSONSMS_SENDER`) |
@@ -108,7 +108,7 @@ Postgres keeps running until you stop it with `podman compose down`. Your data i
 Everyone signs in with **phone + password**: no SMS. Codes are sent only to sign up, to set a
 password once on an account that has none, and to reset a forgotten password. There is no SMS or
 email provider in development: message-api's providers are `console`, so it prints codes to its own
-console (auth-api prints them itself when `MESSAGE_API_URL` or `MESSAGE_API_KEY` isn't set):
+console (auth-api prints them itself when `MESSAGE_API_URL` isn't set):
 
 ```
 [sms] to +992900000000: StroyBazaar code: 896514

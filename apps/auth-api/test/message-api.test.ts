@@ -1,8 +1,8 @@
 import { prisma } from "@stroybazaar/db";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../src/app";
-import { createMessageApiSenders } from "../src/message-api";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp, defaultOptions } from "../src/app";
+import { createMessageApiSenders, MessageNotSent } from "../src/message-api";
 import type { SmsSender } from "../src/sms";
 import {
   bearer,
@@ -79,14 +79,28 @@ describe("message-api client", () => {
     const refused = reply(502, { code: "NOT_SENT", message: "The message could not be sent.", details: { retriable: true } });
     await expect(
       createMessageApiSenders({ url: "http://m/v1", key: "k" }, refused.fetch).sms.send(BUYER, "x", { purpose: "signup_code" }),
-    ).rejects.toMatchObject({ code: "NOT_SENT" });
+    ).rejects.toMatchObject({ code: "NOT_SENT", maybeSent: false });
 
     const down = (async () => {
       throw new TypeError("fetch failed");
     }) as typeof globalThis.fetch;
     await expect(createMessageApiSenders({ url: "http://m/v1", key: "k" }, down).sms.send(BUYER, "x", { purpose: "signup_code" })).rejects.toMatchObject({
       code: "UNREACHABLE",
+      maybeSent: false,
     });
+  });
+
+  it("says a code may have gone out when message-api doesn't answer in time, or says so itself", async () => {
+    const silent = ((_url: string | URL, init?: RequestInit) =>
+      new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal!.reason)))) as typeof globalThis.fetch;
+    await expect(
+      createMessageApiSenders({ url: "http://m/v1", key: "k", timeoutMs: 50 }, silent).sms.send(BUYER, "x", { purpose: "signup_code" }),
+    ).rejects.toMatchObject({ code: "TIMEOUT", maybeSent: true });
+
+    const timedOut = reply(502, { code: "NOT_SENT", message: "The message could not be sent.", details: { retriable: true, maybeSent: true } });
+    await expect(
+      createMessageApiSenders({ url: "http://m/v1", key: "k" }, timedOut.fetch).sms.send(BUYER, "x", { purpose: "signup_code" }),
+    ).rejects.toMatchObject({ code: "NOT_SENT", maybeSent: true });
   });
 });
 
@@ -108,6 +122,37 @@ describe("codes that can't be sent", () => {
     await request(failingApp).post("/v1/auth/signup/request").send({ phone: NEW }).expect(200);
     expect(sent).toHaveLength(1);
     expect(await prisma.otpCode.count({ where: { target: NEW } })).toBe(1);
+  });
+
+  it("keeps a code that may have gone out, so it works if it arrives and still counts", async () => {
+    const slow: SmsSender = {
+      async send() {
+        throw new MessageNotSent("TIMEOUT", "message-api didn't answer in time.", true);
+      },
+    };
+    const slowApp = createApp({ sms: slow, email: captureEmail, otpRateLimit: 1000, loginRateLimit: 1000 });
+    const res = await request(slowApp).post("/v1/auth/signup/request").send({ phone: NEW }).expect(503);
+    expect(res.body.code).toBe("CODE_NOT_SENT");
+    expect(await prisma.otpCode.count({ where: { target: NEW } })).toBe(1);
+  });
+
+  it("refuses to send codes when MESSAGE_API_URL is set without MESSAGE_API_KEY", async () => {
+    const saved = { url: process.env.MESSAGE_API_URL, key: process.env.MESSAGE_API_KEY };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      process.env.MESSAGE_API_URL = "http://m/v1";
+      delete process.env.MESSAGE_API_KEY;
+      const { sms, email } = defaultOptions();
+      await expect(sms.send(NEW, "x", { purpose: "signup_code" })).rejects.toMatchObject({ code: "NOT_CONFIGURED", maybeSent: false });
+      await expect(email.send("a@example.com", "s", "t", { purpose: "email_link_code" })).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("MESSAGE_API_KEY is not set"));
+    } finally {
+      for (const [name, value] of [["MESSAGE_API_URL", saved.url], ["MESSAGE_API_KEY", saved.key]] as const) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+      warn.mockRestore();
+    }
   });
 
   it("answers CODE_NOT_SENT when message-api isn't running", async () => {

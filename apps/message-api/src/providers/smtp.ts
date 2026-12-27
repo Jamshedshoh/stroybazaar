@@ -28,7 +28,24 @@ function toProviderError(error: SmtpFailure): ProviderError {
   return new ProviderError(code, error.message, retriable);
 }
 
-export function createSmtp(settings: SmtpSettings, transport?: Transporter): EmailProvider {
+/**
+ * `sendMail`, given up on after `ms` as a retriable TIMEOUT: nodemailer's own timeouts limit each step of the
+ * conversation, not the whole send. The abandoned send may still finish; its late failure is dropped.
+ */
+async function within<T>(send: Promise<T>, ms: number): Promise<T> {
+  send.catch(() => undefined);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new ProviderError("TIMEOUT", `The mail server didn't finish within ${ms / 1000} s.`, true)), ms);
+  });
+  try {
+    return await Promise.race([send, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function createSmtp(settings: SmtpSettings, transport?: Transporter, timeoutMs = TIMEOUT_MS): EmailProvider {
   const mailer =
     transport ??
     nodemailer.createTransport({
@@ -45,9 +62,10 @@ export function createSmtp(settings: SmtpSettings, transport?: Transporter): Ema
     name: "smtp",
     async send(m) {
       try {
-        const info = await mailer.sendMail({ from: settings.from, to: m.to, subject: m.subject, text: m.text });
+        const info = await within(mailer.sendMail({ from: settings.from, to: m.to, subject: m.subject, text: m.text }), timeoutMs);
         return { providerMessageId: info.messageId ?? null, parts: 1 };
       } catch (error) {
+        if (error instanceof ProviderError) throw error;
         throw toProviderError(error as SmtpFailure);
       }
     },

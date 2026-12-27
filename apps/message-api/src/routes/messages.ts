@@ -15,7 +15,7 @@ export function registerMessageRoutes(api: ApiRouter, deps: { providers: Provide
       "",
       "Answers once the provider has: one entry per send (a push to several phones has one per phone, and some may have failed). A failure that may pass on a second try is retried once with the same message id.",
       "",
-      "Errors: `COUNTRY_NOT_SERVED` (422) for an SMS to a number no provider reaches; `NO_DEVICES` (422) for a push to an account with no current phone; `NOT_SENT` (502) when every send failed, with `details.retriable`.",
+      "Errors: `COUNTRY_NOT_SERVED` (422) for an SMS to a number no provider reaches; `NO_DEVICES` (422) for a push to an account with no current phone; `NOT_SENT` (502) when every send failed, with `details.retriable` and `details.maybeSent` (the last attempt timed out or lost its connection, so the message may still arrive).",
     ].join("\n"),
     access: "public",
     headers: S.ServiceKeyHeaders,

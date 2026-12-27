@@ -88,10 +88,19 @@ async function record(data: {
   });
 }
 
-/** The summaries, or 502 NOT_SENT when every send failed (the rows stay in the log). */
+// Failures after which the provider may still deliver: it took the message but its answer never came.
+const MAYBE_SENT = new Set(["TIMEOUT", "NETWORK_ERROR", "ETIMEDOUT"]);
+
+/**
+ * The summaries, or 502 NOT_SENT when every send failed (the rows stay in the log). `details.maybeSent`: the last
+ * attempt timed out or lost its connection, so the message may still arrive (auth-api then keeps the code).
+ */
 function finish(outcomes: Outcome[]): MessageSummary[] {
   if (outcomes.every((o) => o.status === "failed")) {
-    throw new ApiError(502, "NOT_SENT", "The message could not be sent.", { retriable: outcomes.some((o) => o.retriable) });
+    throw new ApiError(502, "NOT_SENT", "The message could not be sent.", {
+      retriable: outcomes.some((o) => o.retriable),
+      maybeSent: outcomes.some((o) => o.errorCode !== null && MAYBE_SENT.has(o.errorCode)),
+    });
   }
   return outcomes.map(({ retriable: _retriable, errorCode: _errorCode, ...summary }) => summary);
 }

@@ -70,11 +70,19 @@ describe("POST /v1/messages", () => {
   it("doesn't retry a fatal failure; records it and answers NOT_SENT", async () => {
     fakeSms.nextError = new ProviderError("119", "Balance overdraft limit has reached.", false);
     const res = await http().post("/v1/messages").set(KEY).send(sms()).expect(502);
-    expect(res.body).toMatchObject({ code: "NOT_SENT", details: { retriable: false } });
+    expect(res.body).toMatchObject({ code: "NOT_SENT", details: { retriable: false, maybeSent: false } });
     expect(smsSent).toHaveLength(1);
     const row = await prisma.message.findFirstOrThrow();
     expect(row).toMatchObject({ status: "failed", errorCode: "119", errorMessage: "Balance overdraft limit has reached." });
     expect(Number(row.cost)).toBe(0);
+  });
+
+  it("says the message may have gone out when every attempt timed out", async () => {
+    fakeSms.failAlways = Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+    const res = await http().post("/v1/messages").set(KEY).send(sms()).expect(502);
+    expect(res.body).toMatchObject({ code: "NOT_SENT", details: { retriable: true, maybeSent: true } });
+    expect(smsSent).toHaveLength(2);
+    expect(await prisma.message.findFirstOrThrow()).toMatchObject({ status: "failed", errorCode: "TIMEOUT" });
   });
 
   it("counts a thrown network error as retriable", async () => {

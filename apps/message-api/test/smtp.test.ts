@@ -39,6 +39,18 @@ describe("SMTP", () => {
     await expect(createSmtp(S, failing(undefined, "ETIMEDOUT")).send(mail)).rejects.toMatchObject({ code: "ETIMEDOUT", retriable: true });
   });
 
+  it("gives up on a mail server that doesn't finish in time, and its late answer breaks nothing", async () => {
+    const hung = { sendMail: () => new Promise(() => undefined) } as unknown as Transporter;
+    await expect(createSmtp(S, hung, 30).send(mail)).rejects.toMatchObject({ code: "TIMEOUT", retriable: true });
+
+    const late = {
+      sendMail: () => new Promise((_, reject) => setTimeout(() => reject(new Error("421 too late")), 60)),
+    } as unknown as Transporter;
+    await expect(createSmtp(S, late, 20).send(mail)).rejects.toMatchObject({ code: "TIMEOUT" });
+    // The abandoned send fails after the deadline: an unhandled rejection here would fail the run.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  });
+
   it("is chosen by EMAIL_PROVIDER=smtp, and names the missing settings without their values", () => {
     expect(readProviders({ EMAIL_PROVIDER: "smtp", SMTP_HOST: "h", SMTP_PORT: "587", EMAIL_FROM: "a@b.tj" }).email.name).toBe("smtp");
     expect(() => readProviders({ EMAIL_PROVIDER: "smtp", SMTP_HOST: "h", SMTP_PASSWORD: "secret-pw" })).toThrow(
