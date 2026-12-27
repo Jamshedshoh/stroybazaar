@@ -9,3 +9,4 @@ export * from "./catalog-icons";
 export * from "./dates";
 export * from "./sponsored";
 export * from "./phones";
+export * from "./messages";

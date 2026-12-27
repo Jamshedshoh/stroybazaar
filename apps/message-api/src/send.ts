@@ -1,0 +1,142 @@
+// Sending one message: a log row per provider send, one retry for failures that may pass on a second try,
+// and the cost at today's prices.
+import { prisma, type MessageChannel } from "@stroybazaar/db";
+import { ApiError, unprocessable } from "@stroybazaar/server";
+import type { MessagePurpose } from "@stroybazaar/shared";
+import { maskCodes } from "./mask";
+import { ProviderError, type Providers, type SendResult } from "./providers/types";
+import { loadMessageSettings } from "./settings";
+
+export type SendInput =
+  | { channel: "sms"; to: { phone: string }; purpose: MessagePurpose; text: string; confidential?: boolean; userId?: string }
+  | { channel: "email"; to: { email: string }; purpose: MessagePurpose; subject: string; text: string; confidential?: boolean; userId?: string }
+  | { channel: "push"; to: { userId: string; app?: "buyer" | "supplier" }; purpose: MessagePurpose; title: string; text: string; data?: Record<string, unknown> };
+
+export type MessageSummary = {
+  id: string;
+  channel: MessageChannel;
+  provider: string;
+  status: "sent" | "failed";
+  parts: number;
+  recipient: string;
+};
+
+type Outcome = MessageSummary & { retriable: boolean };
+
+const ATTEMPTS = 2;
+
+/** What a failed attempt says, for the log. Anything that isn't a ProviderError (network, timeout) may pass on a retry. */
+function describeFailure(error: unknown): { code: string; message: string; retriable: boolean } {
+  if (error instanceof ProviderError) return { code: error.code, message: error.message, retriable: error.retriable };
+  const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+  return { code: timedOut ? "TIMEOUT" : "NETWORK_ERROR", message: error instanceof Error ? error.message : String(error), retriable: true };
+}
+
+/**
+ * Sends through `send` and records the result on the row `id`: sent with the provider's id, parts and cost, or
+ * failed with the error. A retriable failure is tried once more with the same id, so a provider that saw the first
+ * attempt (OsonSMS's txn_id) doesn't send twice.
+ */
+async function attempt(
+  row: { id: string; channel: MessageChannel; provider: string; recipient: string },
+  send: () => Promise<SendResult>,
+  costOf: (result: SendResult) => number,
+): Promise<Outcome> {
+  let failure: ReturnType<typeof describeFailure> | undefined;
+  for (let i = 0; i < ATTEMPTS; i++) {
+    try {
+      const result = await send();
+      await prisma.message.update({
+        where: { id: row.id },
+        data: { status: "sent", providerMessageId: result.providerMessageId, parts: result.parts, cost: costOf(result), errorCode: null, errorMessage: null },
+      });
+      return { ...row, status: "sent", parts: result.parts, retriable: false };
+    } catch (error) {
+      failure = describeFailure(error);
+      if (!failure.retriable) break;
+    }
+  }
+  await prisma.message.update({
+    where: { id: row.id },
+    data: { status: "failed", errorCode: failure!.code.slice(0, 100), errorMessage: failure!.message.slice(0, 500) },
+  });
+  console.warn(`[message] not sent id=${row.id} channel=${row.channel} provider=${row.provider} error=${failure!.code}`);
+  return { ...row, status: "failed", parts: 1, retriable: failure!.retriable };
+}
+
+/** Writes the row before sending: a crash mid-send leaves a failed row, never a message missing from the log. */
+async function record(data: {
+  channel: MessageChannel;
+  provider: string;
+  purpose: MessagePurpose;
+  caller: string;
+  userId?: string;
+  recipient: string;
+  text: string;
+  subject?: string;
+  title?: string;
+  confidential: boolean;
+}) {
+  const hide = (value: string | undefined) => (value !== undefined && data.confidential ? maskCodes(value) : value);
+  return prisma.message.create({
+    data: { ...data, text: hide(data.text)!, subject: hide(data.subject), status: "failed", cost: 0 },
+    select: { id: true, channel: true, provider: true, recipient: true },
+  });
+}
+
+/** The summaries, or 502 NOT_SENT when every send failed (the rows stay in the log). */
+function finish(outcomes: Outcome[]): MessageSummary[] {
+  if (outcomes.every((o) => o.status === "failed")) {
+    throw new ApiError(502, "NOT_SENT", "The message could not be sent.", { retriable: outcomes.some((o) => o.retriable) });
+  }
+  return outcomes.map(({ retriable: _retriable, ...summary }) => summary);
+}
+
+export async function sendMessage(input: SendInput, caller: string, providers: Providers): Promise<MessageSummary[]> {
+  const prices = await loadMessageSettings();
+
+  if (input.channel === "sms") {
+    const { sms } = providers;
+    if (!sms.serves(input.to.phone)) {
+      throw unprocessable("COUNTRY_NOT_SERVED", "SMS can't be sent to numbers in this country yet.");
+    }
+    const confidential = input.confidential ?? false;
+    const row = await record({
+      channel: "sms",
+      provider: sms.name,
+      purpose: input.purpose,
+      caller,
+      userId: input.userId,
+      recipient: input.to.phone,
+      text: input.text,
+      confidential,
+    });
+    const outcome = await attempt(
+      row,
+      () => sms.send({ id: row.id, phone: input.to.phone, text: input.text, confidential }),
+      (result) => result.parts * prices.smsPartPrice,
+    );
+    return finish([outcome]);
+  }
+
+  if (input.channel === "email") {
+    const { email } = providers;
+    const to = input.to.email.trim().toLowerCase();
+    const row = await record({
+      channel: "email",
+      provider: email.name,
+      purpose: input.purpose,
+      caller,
+      userId: input.userId,
+      recipient: to,
+      text: input.text,
+      subject: input.subject,
+      confidential: input.confidential ?? false,
+    });
+    const outcome = await attempt(row, () => email.send({ id: row.id, to, subject: input.subject, text: input.text }), () => prices.emailPrice);
+    return finish([outcome]);
+  }
+
+  // Push to the user's phones: devices come with Task 4 of the plan.
+  throw unprocessable("NO_DEVICES", "This account has no phone with the app to push to.");
+}

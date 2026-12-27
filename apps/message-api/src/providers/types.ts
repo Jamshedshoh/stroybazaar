@@ -1,0 +1,52 @@
+// What every provider of a channel does. Adding a provider means implementing one of these and adding its
+// settings in config.ts; the services that send never change.
+
+export type SendResult = {
+  /** The provider's id for the message (OsonSMS msg_id, SMTP message id, Expo ticket id), when it gives one. */
+  providerMessageId: string | null;
+  /** SMS parts billed; 1 for email and push. */
+  parts: number;
+};
+
+/** A provider refused or failed a send. `retriable`: the same message may be sent again with the same id. */
+export class ProviderError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly retriable: boolean,
+  ) {
+    super(message);
+    this.name = "ProviderError";
+  }
+}
+
+/** What a delivery report says: still on its way (sent), delivered, or not delivered. */
+export type DeliveryState = "sent" | "delivered" | "undelivered";
+
+export interface SmsProvider {
+  name: string;
+  /** Whether this provider can reach the E.164 number. */
+  serves(phone: string): boolean;
+  /** `id` is message-api's message id, unique per message: providers use it to avoid sending twice. */
+  send(m: { id: string; phone: string; text: string; confidential: boolean }): Promise<SendResult>;
+  status?(providerMessageId: string): Promise<DeliveryState>;
+  balance?(): Promise<number>;
+}
+
+export interface EmailProvider {
+  name: string;
+  send(m: { id: string; to: string; subject: string; text: string }): Promise<SendResult>;
+}
+
+export interface PushProvider {
+  name: string;
+  send(m: { id: string; pushToken: string; title: string; text: string; data?: Record<string, unknown> }): Promise<SendResult>;
+  /** Delivery receipts for ticket ids (providerMessageId), keyed by id; ids without a receipt yet are left out. */
+  receipts?(ids: string[]): Promise<Record<string, { ok: true } | { ok: false; error: string }>>;
+}
+
+export interface Providers {
+  sms: SmsProvider;
+  email: EmailProvider;
+  push: PushProvider;
+}
