@@ -10,6 +10,7 @@ import '@/i18n';
 import { setI18nLanguage } from '@/i18n';
 import AppNavigator from '@/navigation';
 import { useStore } from '@/store/useStore';
+import { registerDevice, showNotifications } from '@/utils/pushDevice';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,6 +29,15 @@ export default function App() {
   useEffect(() => {
     setI18nLanguage(language);
   }, [language]);
+
+  useEffect(() => {
+    showNotifications();
+  }, []);
+
+  useEffect(() => {
+    // Record the phone for push after every sign-in, renewal or password change (each gives a new token).
+    if (token) void registerDevice(token, 'buyer');
+  }, [token]);
 
   useEffect(() => {
     // Keep a login in regular use alive: renew once the saved login loads and whenever the app comes back.

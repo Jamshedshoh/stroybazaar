@@ -2,6 +2,7 @@ import type { MediaApi, SupplierApi } from '@stroybazaar/api-client';
 import { onHost, parseOnHost } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
+import { unregisterDevice } from '@/lib/pushDevice';
 import { translator } from '@/i18n';
 import { useLocale } from '@/store/locale';
 import { useSession } from '@/store/session';
@@ -15,6 +16,8 @@ const base = (value: string | undefined, fallback: string) => onHost((value ?? f
 export const AUTH_API_URL = base(process.env.EXPO_PUBLIC_AUTH_API_URL, 'http://localhost:4004/v1');
 export const SUPPLIER_API_URL = base(process.env.EXPO_PUBLIC_SUPPLIER_API_URL, 'http://localhost:4002/v1');
 export const MEDIA_API_URL = base(process.env.EXPO_PUBLIC_MEDIA_API_URL, 'http://localhost:4003/v1');
+/** apps/message-api, where the phone is recorded for push (lib/pushDevice.ts). */
+export { MESSAGE_API_URL } from '@/lib/pushDevice';
 
 /** An error response from an API (`{ code, message }`), or 0 / NETWORK when it can't be reached. */
 export class ApiError extends Error {
@@ -177,6 +180,9 @@ export function tokenAge(token: string): number {
 
 /** Logs out everywhere on auth-api, then forgets the login here (even when offline). */
 export async function logOut() {
+  // Forget the phone for push first, while the login still works.
+  const { token } = useSession.getState();
+  if (token) await unregisterDevice(token);
   await auth.logout().catch(() => undefined);
   useSession.getState().signOut();
 }

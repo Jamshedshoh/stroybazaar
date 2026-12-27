@@ -1,6 +1,7 @@
 import { onHost, parseOnHost } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
+import { unregisterDevice } from '@/utils/pushDevice';
 import type {
   CartItem,
   CartPricing,
@@ -24,6 +25,8 @@ import type {
 export const API_URL = onHost((process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000/v1').replace(/\/$/, ''), devHost);
 /** Phone/SMS sign-in (apps/auth-api), shared by every app. */
 export const AUTH_API_URL = onHost((process.env.EXPO_PUBLIC_AUTH_API_URL ?? 'http://localhost:4004/v1').replace(/\/$/, ''), devHost);
+/** apps/message-api, where the phone is recorded for push (utils/pushDevice.ts). */
+export { MESSAGE_API_URL } from '@/utils/pushDevice';
 
 /** An error response from the API: `{ code, message, details? }`. */
 export class ApiError extends Error {
@@ -169,6 +172,9 @@ export async function changePassword(currentPassword: string, newPassword: strin
 
 /** Logs out everywhere on auth-api, then forgets the login here (even when offline). */
 export async function logOut(): Promise<void> {
+  // Forget the phone for push first, while the login still works.
+  const token = useStore.getState().session?.token;
+  if (token) await unregisterDevice(token);
   await authPost('/auth/logout').catch(() => undefined);
   useStore.getState().setSession(null);
 }
