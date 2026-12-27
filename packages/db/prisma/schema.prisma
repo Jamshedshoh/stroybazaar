@@ -520,9 +520,8 @@ model Order {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
-  lines      OrderLine[]
-  review     Review?
-  commission Commission?
+  lines  OrderLine[]
+  review Review?
 
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([supplierId, createdAt(sort: Desc)])
@@ -559,16 +558,6 @@ model Review {
   createdAt  DateTime @default(now())
 
   @@index([supplierId, createdAt(sort: Desc)])
-}
-
-// Accrued only when the buyer confirms receipt (business model section 4).
-model Commission {
-  id        String   @id @default(cuid())
-  orderId   String   @unique
-  order     Order    @relation(fields: [orderId], references: [id])
-  rate      Decimal  @db.Decimal(5, 4)
-  amount    Decimal  @db.Decimal(12, 2)
-  createdAt DateTime @default(now())
 }
 
 /// What a campaign does to its products' prices: a percent off, or a sale price per product.
