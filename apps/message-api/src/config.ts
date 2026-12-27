@@ -4,6 +4,7 @@ import { consoleEmail, consolePush, consoleSms } from "./providers/console";
 import { createExpoPush } from "./providers/expo";
 import { createOsonSms } from "./providers/osonsms";
 import { createSmtp } from "./providers/smtp";
+import { createTelnyxSms } from "./providers/telnyx";
 import { createTwilioSms } from "./providers/twilio";
 import type { EmailProvider, Providers, PushProvider, SmsProvider } from "./providers/types";
 
@@ -27,6 +28,15 @@ function smsProvider(env: Env, fetchImpl: typeof fetch): SmsProvider {
   if (value === "twilio") {
     const s = settings(env, "SMS_PROVIDER", value, ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"]);
     return createTwilioSms({ accountSid: s.TWILIO_ACCOUNT_SID, authToken: s.TWILIO_AUTH_TOKEN, from: s.TWILIO_FROM }, fetchImpl);
+  }
+  if (value === "telnyx") {
+    const s = settings(env, "SMS_PROVIDER", value, ["TELNYX_API_KEY", "TELNYX_FROM"]);
+    const messagingProfileId = env.TELNYX_MESSAGING_PROFILE_ID?.trim() || undefined;
+    // Telnyx sends from a sender name only through a messaging profile.
+    if (!s.TELNYX_FROM.startsWith("+") && !messagingProfileId) {
+      throw new Error("TELNYX_FROM is a sender name: it needs TELNYX_MESSAGING_PROFILE_ID");
+    }
+    return createTelnyxSms({ apiKey: s.TELNYX_API_KEY, from: s.TELNYX_FROM, messagingProfileId }, fetchImpl);
   }
   throw new Error(`Unknown SMS_PROVIDER "${value}"`);
 }

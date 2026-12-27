@@ -88,8 +88,9 @@ async function record(data: {
   });
 }
 
-// Failures after which the provider may still deliver: it took the message but its answer never came.
-const MAYBE_SENT = new Set(["TIMEOUT", "NETWORK_ERROR", "ETIMEDOUT"]);
+// Failures after which the provider may still deliver: it took the message but its answer never came, or (Telnyx's
+// IN_PROGRESS) the retry found the first attempt still being processed.
+const MAYBE_SENT = new Set(["TIMEOUT", "NETWORK_ERROR", "ETIMEDOUT", "IN_PROGRESS"]);
 
 /**
  * The summaries, or 502 NOT_SENT when every send failed (the rows stay in the log). `details.maybeSent`: the last
