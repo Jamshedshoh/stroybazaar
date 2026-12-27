@@ -1,4 +1,5 @@
-// Codes go out by SMS through apps/message-api, which picks the provider (OsonSMS) and logs every message.
+// Codes go out by SMS through apps/message-api, which picks the provider (OsonSMS, or a backup: Twilio or
+// Telnyx) and logs every message.
 import type { SmsSender } from "./sms";
 
 /**

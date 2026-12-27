@@ -36,7 +36,9 @@ export function createTranslator<D extends Dictionary>(dictionary: D, locale: Lo
       return vars ? template.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`)) : template;
     },
     text: (value: LocalizedText | null | undefined) => pickText(value, locale),
-    money: (amount: number) => money.format(amount),
+    /** An amount in TJS, or in `currency` (ISO 4217), such as a USD SMS balance. */
+    money: (amount: number, currency = "TJS") =>
+      (currency === "TJS" ? money : new Intl.NumberFormat(tag, { style: "currency", currency, maximumFractionDigits: 2 })).format(amount),
     number: (value: number) => number.format(value),
     date: (value: string | Date) => date.format(new Date(value)),
     dateTime: (value: string | Date) => dateTime.format(new Date(value)),

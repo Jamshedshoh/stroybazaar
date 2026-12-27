@@ -94,7 +94,7 @@ describe("OsonSMS", () => {
       [200, { status: "ACCEPTED" }],
     );
     const sms = createOsonSms(S, fetch);
-    expect(await sms.balance!()).toBe(125.5);
+    expect(await sms.balance!()).toEqual({ amount: 125.5, currency: "TJS" });
     expect(await sms.status!("9001")).toBe("delivered");
     expect(await sms.status!("9001")).toBe("undelivered");
     expect(await sms.status!("9001")).toBe("sent");

@@ -14,4 +14,11 @@ describe("createTranslator", () => {
     expect(en.weekdays()).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
     expect(createTranslator({}, "ru").month("2027-01")).toMatch(/^Январь 2027/);
   });
+
+  it("formats money in another currency when given one", () => {
+    const { money } = createTranslator({}, "en");
+    expect(money(12.5, "USD")).toContain("$");
+    expect(money(12.5, "USD")).toContain("12.50");
+    expect(money(12.5)).toContain("TJS");
+  });
 });

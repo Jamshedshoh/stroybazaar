@@ -1,5 +1,6 @@
 // OsonSMS, the SMS provider, reaches only Tajik numbers, so new accounts take only those for now:
-// an account with another number could never get a code. Lift this when a second SMS provider is added.
+// an account with another number could never get a code. Twilio and Telnyx are only backups for the same
+// Tajik numbers, so the rule stays: lift it when numbers outside Tajikistan are wanted.
 
 const TAJIK_PHONE = /^\+992\d{9}$/;
 

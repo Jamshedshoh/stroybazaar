@@ -117,7 +117,8 @@ export const AddStaffRequest = z
     phone: z
       .string()
       .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in E.164 format, e.g. +992925550101")
-      // Staff sign in with SMS codes, and OsonSMS reaches only Tajik numbers for now.
+      // Staff sign in with SMS codes, and OsonSMS reaches only Tajik numbers for now (the backups, Twilio and
+      // Telnyx, send to the same numbers).
       .refine(isTajikPhone, TAJIK_ONLY_MESSAGE)
       .openapi({ example: "+992925550101", description: "Only Tajik numbers (+992) for now." }),
     name: z.string().trim().min(1).max(100).optional().openapi({ example: "Rustam (sales)" }),

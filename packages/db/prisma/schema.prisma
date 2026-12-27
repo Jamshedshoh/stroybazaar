@@ -781,7 +781,7 @@ model Message {
   id                String         @id @default(cuid())
   createdAt         DateTime       @default(now())
   channel           MessageChannel
-  /// The provider that sent it: osonsms, smtp, expo or console.
+  /// The provider that sent it: osonsms, twilio, telnyx, smtp, expo or console.
   provider          String
   /// What it was for (MESSAGE_PURPOSES in @stroybazaar/shared); the log groups costs by it.
   purpose           String
@@ -814,10 +814,23 @@ model Message {
 
 /// Prices for the message log's costs, set by admins in admin-app (one row; none means the defaults).
 model MessageSettings {
-  id           Int      @id @default(1)
-  /// TJS per SMS part (OsonSMS starts at 0.05).
-  smsPartPrice Decimal  @default(0.05) @db.Decimal(12, 4)
-  emailPrice   Decimal  @default(0) @db.Decimal(12, 4)
-  updatedAt    DateTime @updatedAt
-  updatedById  String?
+  id                 Int      @id @default(1)
+  /// TJS per SMS part through OsonSMS, or the console (OsonSMS starts at 0.05).
+  smsPartPrice       Decimal  @default(0.05) @db.Decimal(12, 4)
+  /// TJS per SMS part through the backups, Twilio and Telnyx; 0 until an admin sets them.
+  twilioSmsPartPrice Decimal  @default(0) @db.Decimal(12, 4)
+  telnyxSmsPartPrice Decimal  @default(0) @db.Decimal(12, 4)
+  emailPrice         Decimal  @default(0) @db.Decimal(12, 4)
+  updatedAt          DateTime @updatedAt
+  updatedById        String?
+}
+
+/// The SMS provider admins chose on the Messages page (one row; none means SMS_PROVIDER's). Its own row, so a
+/// switch doesn't show as a price change.
+model SmsProviderChoice {
+  id          Int      @id @default(1)
+  /// osonsms, twilio or telnyx.
+  provider    String
+  changedAt   DateTime @updatedAt
+  changedById String
 }

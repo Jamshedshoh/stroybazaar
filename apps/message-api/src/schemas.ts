@@ -1,5 +1,6 @@
 import { z } from "@stroybazaar/server";
 import { MESSAGE_PURPOSES } from "@stroybazaar/shared";
+import { SMS_PROVIDER_NAMES } from "./providers/types";
 
 export const Channel = z.enum(["sms", "email", "push"]).openapi("MessageChannel");
 
@@ -115,6 +116,28 @@ const Day = z
   .openapi({ format: "date", example: "2026-12-27", description: "A day in Tajikistan time (UTC+5)." });
 const Status = z.enum(["sent", "failed", "delivered", "undelivered"]).openapi("MessageStatus");
 
+const SmsProviderName = z.enum(SMS_PROVIDER_NAMES).openapi("SmsProviderName");
+const Balance = z.object({
+  amount: z.number(),
+  currency: z.string().openapi({ example: "TJS", description: "ISO 4217: TJS for OsonSMS, the account's currency for Twilio and Telnyx." }),
+});
+const AdminRef = z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() });
+
+export const SmsProviderChoice = z
+  .object({
+    active: z.string().openapi({ example: "osonsms", description: "The provider the next SMS goes through (console before any is set up)." }),
+    // Its own enum: a nullable SmsProviderName would make the shared component nullable everywhere.
+    chosen: z.enum(SMS_PROVIDER_NAMES).nullable().openapi({
+      description:
+        "The provider admins last switched to; null before the first switch. Differs from active while it isn't set up: SMS then go through SMS_PROVIDER's, and go back to it once its settings return.",
+    }),
+    changedAt: DateTime.nullable().openapi({ description: "When an admin last switched; null before the first switch." }),
+    changedBy: AdminRef.nullable(),
+  })
+  .openapi("SmsProviderChoice");
+
+export const SmsProviderRequest = z.object({ provider: SmsProviderName }).openapi("SmsProviderRequest");
+
 export const AdminOverview = z
   .object({
     channels: z.array(
@@ -127,10 +150,19 @@ export const AdminOverview = z
           .openapi({ description: "This calendar month in Tajikistan time." }),
       }),
     ),
-    balance: z
-      .object({ provider: z.string(), amount: Money })
+    balance: Balance.extend({ provider: z.string() })
       .nullable()
-      .openapi({ description: "The SMS account's balance; null when the provider has none or didn't answer." }),
+      .openapi({ description: "The active SMS provider's balance; null when it has none or didn't answer." }),
+    smsProviders: SmsProviderChoice.extend({
+      options: z.array(
+        z.object({
+          name: SmsProviderName,
+          ready: z.boolean().openapi({ description: "Its settings are complete: it can be switched to." }),
+          missing: z.array(z.string()).openapi({ description: "The settings it lacks, by name.", example: ["TWILIO_FROM"] }),
+          balance: Balance.nullable().openapi({ description: "Null when not ready, or it didn't answer." }),
+        }),
+      ),
+    }).openapi({ description: "The SMS providers admins can switch between, in a fixed order." }),
   })
   .openapi("MessageOverview");
 
@@ -174,14 +206,18 @@ const Price = z.number().min(0).max(10_000);
 
 export const MessageSettings = z
   .object({
-    smsPartPrice: Money.openapi({ description: "TJS per SMS part." }),
+    smsPartPrice: Money.openapi({ description: "TJS per SMS part through OsonSMS (and the console)." }),
+    twilioSmsPartPrice: Money.openapi({ description: "TJS per SMS part through Twilio, the backup." }),
+    telnyxSmsPartPrice: Money.openapi({ description: "TJS per SMS part through Telnyx, the backup." }),
     emailPrice: Money.openapi({ description: "TJS per email." }),
     updatedAt: DateTime.nullable(),
     updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
   })
   .openapi("MessageSettings");
 
-export const MessageSettingsRequest = z.object({ smsPartPrice: Price, emailPrice: Price }).openapi("MessageSettingsRequest");
+export const MessageSettingsRequest = z
+  .object({ smsPartPrice: Price, twilioSmsPartPrice: Price, telnyxSmsPartPrice: Price, emailPrice: Price })
+  .openapi("MessageSettingsRequest");
 
 const TestText = z.string().trim().min(1).max(500);
 

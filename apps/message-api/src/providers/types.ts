@@ -2,7 +2,7 @@
 // settings in config.ts; the services that send never change.
 
 export type SendResult = {
-  /** The provider's id for the message (OsonSMS msg_id, SMTP message id, Expo ticket id), when it gives one. */
+  /** The provider's id for the message (OsonSMS msg_id, Twilio sid, Telnyx id, SMTP message id, Expo ticket id), when it gives one. */
   providerMessageId: string | null;
   /** SMS parts billed; 1 for email and push. */
   parts: number;
@@ -30,7 +30,8 @@ export interface SmsProvider {
   /** `id` is message-api's message id, unique per message: providers use it to avoid sending twice. */
   send(m: { id: string; phone: string; text: string; confidential: boolean }): Promise<SendResult>;
   status?(providerMessageId: string): Promise<DeliveryState>;
-  balance?(): Promise<number>;
+  /** What is left on the account, in `currency` (ISO 4217: TJS for OsonSMS, USD for a dollar account). */
+  balance?(): Promise<{ amount: number; currency: string }>;
 }
 
 export interface EmailProvider {
@@ -45,8 +46,18 @@ export interface PushProvider {
   receipts?(ids: string[]): Promise<Record<string, { ok: true } | { ok: false; error: string }>>;
 }
 
+/** The SMS providers admins can switch between on the Messages page (never the console). */
+export const SMS_PROVIDER_NAMES = ["osonsms", "twilio", "telnyx"] as const;
+export type SmsProviderName = (typeof SMS_PROVIDER_NAMES)[number];
+
+/** A switchable SMS provider: built when its settings are complete, else null with the names of those it lacks. */
+export type SmsOption = { name: SmsProviderName; provider: SmsProvider | null; missing: string[] };
+
 export interface Providers {
+  /** SMS_PROVIDER's: the starting choice, and the fallback when the admins' choice isn't ready. */
   sms: SmsProvider;
+  /** Every switchable SMS provider, in SMS_PROVIDER_NAMES order. */
+  smsOptions?: SmsOption[];
   email: EmailProvider;
   push: PushProvider;
 }

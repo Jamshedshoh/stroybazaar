@@ -5,6 +5,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { consoleSms } from "../src/providers/console";
+import type { Providers, SmsOption, SmsProvider } from "../src/providers/types";
 import { bearer, fakeEmail, fakePush, fakeSms, http, KEY, providers, resetDatabase, sms } from "./helpers";
 
 let admin: User;
@@ -70,10 +71,11 @@ describe("admin", () => {
     expect(logOnly.body.channels[0]).toMatchObject({ channel: "sms", provider: "console", logOnly: true });
     expect(logOnly.body.balance).toBeNull();
 
-    const withBalance = createApp({ providers: { ...providers, sms: { ...fakeSms, balance: async () => 42 } }, serviceKeys: new Map() });
+    const withBalance = createApp({ providers: { ...providers, sms: { ...fakeSms, balance: async () => ({ amount: 42, currency: "USD" }) } }, serviceKeys: new Map() });
     expect((await request(withBalance).get("/v1/admin/overview").set(bearer(adminToken)).expect(200)).body.balance).toEqual({
       provider: "fake",
       amount: 42,
+      currency: "USD",
     });
 
     const failingBalance = createApp({
@@ -141,10 +143,20 @@ describe("admin", () => {
 
   it("saves prices, and later sends cost the new price", async () => {
     const defaults = await http().get("/v1/admin/settings").set(bearer(adminToken)).expect(200);
-    expect(defaults.body).toEqual({ smsPartPrice: 0.05, emailPrice: 0, updatedAt: null, updatedBy: null });
+    expect(defaults.body).toEqual({ smsPartPrice: 0.05, twilioSmsPartPrice: 0, telnyxSmsPartPrice: 0, emailPrice: 0, updatedAt: null, updatedBy: null });
 
-    const saved = await http().put("/v1/admin/settings").set(bearer(adminToken)).send({ smsPartPrice: 0.07, emailPrice: 0.01 }).expect(200);
-    expect(saved.body).toMatchObject({ smsPartPrice: 0.07, emailPrice: 0.01, updatedBy: { id: admin.id, name: "Dilnoza", phone: "+992900000001" } });
+    const saved = await http()
+      .put("/v1/admin/settings")
+      .set(bearer(adminToken))
+      .send({ smsPartPrice: 0.07, twilioSmsPartPrice: 0.3, telnyxSmsPartPrice: 0.2, emailPrice: 0.01 })
+      .expect(200);
+    expect(saved.body).toMatchObject({
+      smsPartPrice: 0.07,
+      twilioSmsPartPrice: 0.3,
+      telnyxSmsPartPrice: 0.2,
+      emailPrice: 0.01,
+      updatedBy: { id: admin.id, name: "Dilnoza", phone: "+992900000001" },
+    });
 
     const sent = await http().post("/v1/messages").set(KEY).send(sms()).expect(201);
     expect(Number((await prisma.message.findUniqueOrThrow({ where: { id: sent.body.messages[0].id } })).cost)).toBe(0.07);
@@ -153,7 +165,33 @@ describe("admin", () => {
     expect(read.body.updatedBy.id).toBe(admin.id);
     expect(read.body.updatedAt).toEqual(expect.any(String));
 
-    await http().put("/v1/admin/settings").set(bearer(adminToken)).send({ smsPartPrice: -1, emailPrice: 0 }).expect(422);
+    await http()
+      .put("/v1/admin/settings")
+      .set(bearer(adminToken))
+      .send({ smsPartPrice: -1, twilioSmsPartPrice: 0, telnyxSmsPartPrice: 0, emailPrice: 0 })
+      .expect(422);
+    await http().put("/v1/admin/settings").set(bearer(adminToken)).send({ smsPartPrice: 0.05, telnyxSmsPartPrice: 0, emailPrice: 0 }).expect(422);
+  });
+
+  it("prices each SMS at the price of the provider that sent it", async () => {
+    await http()
+      .put("/v1/admin/settings")
+      .set(bearer(adminToken))
+      .send({ smsPartPrice: 0.05, twilioSmsPartPrice: 0.3, telnyxSmsPartPrice: 0.2, emailPrice: 0 })
+      .expect(200);
+    const serviceKeys = new Map([["k-auth", "auth-api"]]);
+    const logged = [];
+    for (const sender of [{ ...fakeSms, name: "twilio" }, { ...fakeSms, name: "telnyx" }, fakeSms]) {
+      const app = createApp({ providers: { ...providers, sms: sender }, serviceKeys });
+      const sent = await request(app).post("/v1/messages").set(KEY).send(sms()).expect(201);
+      const row = await prisma.message.findUniqueOrThrow({ where: { id: sent.body.messages[0].id } });
+      logged.push([row.provider, Number(row.cost)]);
+    }
+    expect(logged).toEqual([
+      ["twilio", 0.3],
+      ["telnyx", 0.2],
+      ["fake", 0.05],
+    ]);
   });
 
   it("sends a test SMS as the admin", async () => {
@@ -179,5 +217,85 @@ describe("admin", () => {
     expect(push.body.code).toBe("NO_DEVICES");
     const abroad = await http().post("/v1/admin/test").set(bearer(adminToken)).send({ channel: "sms", phone: "+79161234567", text: "Hello" }).expect(422);
     expect(abroad.body.code).toBe("COUNTRY_NOT_SERVED");
+  });
+});
+
+describe("SMS provider switch", () => {
+  const serviceKeys = new Map([["k-auth", "auth-api"]]);
+  const oson: SmsProvider = { ...fakeSms, name: "osonsms", balance: async () => ({ amount: 125.5, currency: "TJS" }) };
+  const twilio: SmsProvider = { ...fakeSms, name: "twilio", balance: async () => ({ amount: 12.35, currency: "USD" }) };
+  const telnyxNotSetUp: SmsOption = { name: "telnyx", provider: null, missing: ["TELNYX_API_KEY", "TELNYX_FROM"] };
+  const appWith = (options: SmsOption[], sms: SmsProvider = oson) => {
+    const p: Providers = { ...providers, sms, smsOptions: options };
+    return createApp({ providers: p, serviceKeys });
+  };
+  const switchable = (twilioProvider: SmsProvider = twilio) =>
+    appWith([{ name: "osonsms", provider: oson, missing: [] }, { name: "twilio", provider: twilioProvider, missing: [] }, telnyxNotSetUp]);
+  const overview = async (app: ReturnType<typeof createApp>) => (await request(app).get("/v1/admin/overview").set(bearer(adminToken)).expect(200)).body;
+  const sendSms = async (app: ReturnType<typeof createApp>) => {
+    const sent = await request(app).post("/v1/messages").set(KEY).send(sms()).expect(201);
+    return prisma.message.findUniqueOrThrow({ where: { id: sent.body.messages[0].id } });
+  };
+
+  it("lists each provider with its balance", async () => {
+    expect((await overview(switchable())).smsProviders).toEqual({
+      active: "osonsms",
+      options: [
+        { name: "osonsms", ready: true, missing: [], balance: { amount: 125.5, currency: "TJS" } },
+        { name: "twilio", ready: true, missing: [], balance: { amount: 12.35, currency: "USD" } },
+        { name: "telnyx", ready: false, missing: ["TELNYX_API_KEY", "TELNYX_FROM"], balance: null },
+      ],
+      chosen: null,
+      changedAt: null,
+      changedBy: null,
+    });
+
+    const failing: SmsProvider = {
+      ...twilio,
+      balance: async () => {
+        throw new TypeError("fetch failed");
+      },
+    };
+    const options = (await overview(switchable(failing))).smsProviders.options;
+    expect(options.map((o: { balance: unknown }) => o.balance)).toEqual([{ amount: 125.5, currency: "TJS" }, null, null]);
+  });
+
+  it("switches SMS to another ready provider for the next SMS", async () => {
+    const app = switchable();
+    const res = await request(app).put("/v1/admin/sms-provider").set(bearer(adminToken)).send({ provider: "twilio" }).expect(200);
+    expect(res.body).toMatchObject({ active: "twilio", chosen: "twilio", changedBy: { id: admin.id, name: "Dilnoza" } });
+    expect(res.body.changedAt).toEqual(expect.any(String));
+
+    expect((await sendSms(app)).provider).toBe("twilio");
+    const after = await overview(app);
+    expect(after.channels[0]).toMatchObject({ channel: "sms", provider: "twilio", logOnly: false });
+    expect(after.smsProviders).toMatchObject({ active: "twilio", changedBy: { id: admin.id } });
+    // A switch is not a price change.
+    expect((await request(app).get("/v1/admin/settings").set(bearer(adminToken)).expect(200)).body).toMatchObject({ updatedAt: null, updatedBy: null });
+  });
+
+  it("refuses a provider that isn't set up, and names that can't be chosen", async () => {
+    const app = switchable();
+    const res = await request(app).put("/v1/admin/sms-provider").set(bearer(adminToken)).send({ provider: "telnyx" }).expect(422);
+    expect(res.body.code).toBe("PROVIDER_NOT_READY");
+    expect(res.body.message).toContain("TELNYX_API_KEY");
+    await request(app).put("/v1/admin/sms-provider").set(bearer(adminToken)).send({ provider: "console" }).expect(422);
+    await request(app).put("/v1/admin/sms-provider").set(bearer(adminToken)).send({ provider: "nope" }).expect(422);
+    expect((await overview(app)).smsProviders.active).toBe("osonsms");
+  });
+
+  it("lets only admins switch", async () => {
+    const app = switchable();
+    await request(app).put("/v1/admin/sms-provider").set(bearer(buyerToken)).send({ provider: "twilio" }).expect(403);
+    await request(app).put("/v1/admin/sms-provider").send({ provider: "twilio" }).expect(401);
+  });
+
+  it("falls back to SMS_PROVIDER's provider when the chosen one is no longer ready", async () => {
+    await request(switchable()).put("/v1/admin/sms-provider").set(bearer(adminToken)).send({ provider: "twilio" }).expect(200);
+    // message-api restarted after Twilio's settings were removed from .env.
+    const restarted = appWith([{ name: "osonsms", provider: oson, missing: [] }, { name: "twilio", provider: null, missing: ["TWILIO_FROM"] }, telnyxNotSetUp]);
+    expect((await sendSms(restarted)).provider).toBe("osonsms");
+    // The page must say what was chosen, not only what is in use: the choice comes back with Twilio's settings.
+    expect((await overview(restarted)).smsProviders).toMatchObject({ active: "osonsms", chosen: "twilio", changedBy: { id: admin.id } });
   });
 });

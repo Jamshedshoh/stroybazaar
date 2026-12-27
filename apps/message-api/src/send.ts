@@ -6,7 +6,8 @@ import type { MessagePurpose } from "@stroybazaar/shared";
 import { currentDevices } from "./devices";
 import { maskCodes } from "./mask";
 import { ProviderError, type Providers, type SendResult } from "./providers/types";
-import { loadMessageSettings } from "./settings";
+import { loadMessageSettings, smsPartPriceFor } from "./settings";
+import { activeSms, loadSmsChoice } from "./sms-choice";
 
 export type SendInput =
   | { channel: "sms"; to: { phone: string }; purpose: MessagePurpose; text: string; confidential?: boolean; userId?: string }
@@ -22,12 +23,17 @@ export type MessageSummary = {
   recipient: string;
 };
 
-type Outcome = MessageSummary & { retriable: boolean; errorCode: string | null };
+/** `maybeSent`: some attempt timed out or lost its connection, so the message may still arrive. */
+type Outcome = MessageSummary & { retriable: boolean; errorCode: string | null; maybeSent: boolean };
 
 /** Expo's error for a push address whose app is gone from the phone. */
 export const DEVICE_NOT_REGISTERED = "DeviceNotRegistered";
 
 const ATTEMPTS = 2;
+
+// Failures after which the provider may still deliver: it took the message but its answer never came, or (Telnyx's
+// IN_PROGRESS) the retry found the first attempt still being processed.
+const MAYBE_SENT = new Set(["TIMEOUT", "NETWORK_ERROR", "ETIMEDOUT", "IN_PROGRESS"]);
 
 /** What a failed attempt says, for the log. Anything that isn't a ProviderError (network, timeout) may pass on a retry. */
 function describeFailure(error: unknown): { code: string; message: string; retriable: boolean } {
@@ -47,6 +53,8 @@ async function attempt(
   costOf: (result: SendResult) => number,
 ): Promise<Outcome> {
   let failure: ReturnType<typeof describeFailure> | undefined;
+  // Kept across attempts: a first attempt that timed out may still deliver, whatever the retry answers.
+  let maybeSent = false;
   for (let i = 0; i < ATTEMPTS; i++) {
     try {
       const result = await send();
@@ -54,9 +62,10 @@ async function attempt(
         where: { id: row.id },
         data: { status: "sent", providerMessageId: result.providerMessageId, parts: result.parts, cost: costOf(result), errorCode: null, errorMessage: null },
       });
-      return { ...row, status: "sent", parts: result.parts, retriable: false, errorCode: null };
+      return { ...row, status: "sent", parts: result.parts, retriable: false, errorCode: null, maybeSent: false };
     } catch (error) {
       failure = describeFailure(error);
+      maybeSent ||= MAYBE_SENT.has(failure.code);
       if (!failure.retriable) break;
     }
   }
@@ -65,7 +74,7 @@ async function attempt(
     data: { status: "failed", errorCode: failure!.code.slice(0, 100), errorMessage: failure!.message.slice(0, 500) },
   });
   console.warn(`[message] not sent id=${row.id} channel=${row.channel} provider=${row.provider} error=${failure!.code}`);
-  return { ...row, status: "failed", parts: 1, retriable: failure!.retriable, errorCode: failure!.code };
+  return { ...row, status: "failed", parts: 1, retriable: failure!.retriable, errorCode: failure!.code, maybeSent };
 }
 
 /** Writes the row before sending: a crash mid-send leaves a failed row, never a message missing from the log. */
@@ -88,8 +97,6 @@ async function record(data: {
   });
 }
 
-// Failures after which the provider may still deliver: it took the message but its answer never came.
-const MAYBE_SENT = new Set(["TIMEOUT", "NETWORK_ERROR", "ETIMEDOUT"]);
 
 /**
  * The summaries, or 502 NOT_SENT when every send failed (the rows stay in the log). `details.maybeSent`: the last
@@ -99,17 +106,18 @@ function finish(outcomes: Outcome[]): MessageSummary[] {
   if (outcomes.every((o) => o.status === "failed")) {
     throw new ApiError(502, "NOT_SENT", "The message could not be sent.", {
       retriable: outcomes.some((o) => o.retriable),
-      maybeSent: outcomes.some((o) => o.errorCode !== null && MAYBE_SENT.has(o.errorCode)),
+      maybeSent: outcomes.some((o) => o.maybeSent),
     });
   }
-  return outcomes.map(({ retriable: _retriable, errorCode: _errorCode, ...summary }) => summary);
+  return outcomes.map(({ retriable: _retriable, errorCode: _errorCode, maybeSent: _maybeSent, ...summary }) => summary);
 }
 
 export async function sendMessage(input: SendInput, caller: string, providers: Providers): Promise<MessageSummary[]> {
   const prices = await loadMessageSettings();
 
   if (input.channel === "sms") {
-    const { sms } = providers;
+    // The admins' choice on the Messages page, read for every SMS: a switch takes effect with the next one.
+    const sms = activeSms(providers, (await loadSmsChoice())?.provider);
     if (!sms.serves(input.to.phone)) {
       throw unprocessable("COUNTRY_NOT_SERVED", "SMS can't be sent to numbers in this country yet.");
     }
@@ -127,7 +135,7 @@ export async function sendMessage(input: SendInput, caller: string, providers: P
     const outcome = await attempt(
       row,
       () => sms.send({ id: row.id, phone: input.to.phone, text: input.text, confidential }),
-      (result) => result.parts * prices.smsPartPrice,
+      (result) => result.parts * smsPartPriceFor(sms.name, prices),
     );
     return finish([outcome]);
   }

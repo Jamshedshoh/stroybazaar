@@ -95,7 +95,7 @@ export function createOsonSms(settings: OsonSmsSettings, fetchImpl: typeof fetch
       const { body } = await call("check_balance.php", { txn_id: randomUUID() });
       const balance = Number(body.balance);
       if (!Number.isFinite(balance)) throw new ProviderError("BAD_RESPONSE", "OsonSMS gave no balance.", true);
-      return balance;
+      return { amount: balance, currency: "TJS" };
     },
   };
 }
