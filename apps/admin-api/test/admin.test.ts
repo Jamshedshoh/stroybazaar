@@ -39,9 +39,10 @@ describe("admin-api", () => {
         "/suppliers/{supplierId}/staff",
         "/suppliers/{supplierId}/staff/{userId}",
         "/users/{userId}",
-        "/commissions",
       ]),
     );
+    // The platform takes no commission on sales.
+    expect(Object.keys(res.body.paths)).not.toContain("/commissions");
   });
 
   it("is admin-only", async () => {
@@ -269,23 +270,18 @@ describe("admin-api", () => {
     await http().post("/v1/categories").set(bearer(adminToken)).send({ id: "insulation" }).expect(404);
   });
 
-  it("reports commissions and marketplace stats", async () => {
+  it("reports marketplace stats, with no commission", async () => {
     const supplier = await prisma.supplier.create({
       data: { name: "S", status: "verified", location: t("K"), phones: [], languages: ["ru"] },
     });
     const buyer = await prisma.user.findUniqueOrThrow({ where: { phone: "+992925550101" } });
     for (const [status, total] of [["confirmed_receipt", 1000], ["delivered", 500], ["placed", 200]] as const) {
-      const order = await prisma.order.create({
+      await prisma.order.create({
         data: { buyerId: buyer.id, supplierId: supplier.id, total, paymentMethod: "cod", status, city: "khujand", deliveryAddress: "X" },
       });
-      if (status === "confirmed_receipt") {
-        await prisma.commission.create({ data: { orderId: order.id, rate: 0.02, amount: 20 } });
-      }
     }
 
-    const commissions = await http().get("/v1/commissions").set(bearer(adminToken)).expect(200);
-    expect(commissions.body).toMatchObject({ count: 1, totalAmount: 20 });
-    expect(commissions.body.items[0]).toMatchObject({ supplierName: "S", orderTotal: 1000, rate: 0.02 });
+    await http().get("/v1/commissions").set(bearer(adminToken)).expect(404);
 
     const stats = await http().get("/v1/stats").set(bearer(adminToken)).expect(200);
     expect(stats.body).toEqual({
@@ -296,12 +292,12 @@ describe("admin-api", () => {
       ordersCompleted: 1,
       confirmedInAppShare: 0.5,
       repeatBuyerRate: 1,
-      commissionTotal: 20,
     });
 
     const orders = await http().get("/v1/orders?status=placed").set(bearer(adminToken)).expect(200);
     expect(orders.body.items).toHaveLength(1);
-    expect(orders.body.items[0]).toMatchObject({ buyerPhone: "+992925550101", supplierName: "S", commission: null });
+    expect(orders.body.items[0]).toMatchObject({ buyerPhone: "+992925550101", supplierName: "S" });
+    expect(orders.body.items[0]).not.toHaveProperty("commission");
   });
 });
 

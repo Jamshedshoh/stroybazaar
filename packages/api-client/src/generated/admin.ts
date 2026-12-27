@@ -1698,57 +1698,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/commissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Commission ledger
-         * @description Entries are created when a buyer confirms receipt. Use the totals to invoice suppliers weekly or monthly (business model section 4).
-         *
-         *     **Roles:** admin
-         */
-        get: {
-            parameters: {
-                query?: {
-                    supplierId?: string;
-                    /** @description Inclusive, YYYY-MM-DD. */
-                    from?: string;
-                    /** @description Inclusive, YYYY-MM-DD. */
-                    to?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK, newest first. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["CommissionReport"];
-                    };
-                };
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["ServerError"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/settings/catalog": {
         parameters: {
             query?: never;
@@ -2340,11 +2289,6 @@ export interface components {
             confirmedInAppShare: number | null;
             /** @description Share of buyers with more than one order (0-1). */
             repeatBuyerRate: number | null;
-            /**
-             * Format: float
-             * @description Amount in TJS (Somoni).
-             */
-            commissionTotal: number;
         };
         SupplierPage: {
             items: components["schemas"]["AdminSupplier"][];
@@ -2831,11 +2775,6 @@ export interface components {
             city: components["schemas"]["City"];
             deliveryAddress: string;
             lineCount: number;
-            /**
-             * Format: float
-             * @description Amount in TJS (Somoni).
-             */
-            commission: number | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2843,34 +2782,6 @@ export interface components {
         };
         /** @enum {string} */
         OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt";
-        CommissionReport: {
-            items: components["schemas"]["Commission"][];
-            /**
-             * Format: float
-             * @description Amount in TJS (Somoni).
-             */
-            totalAmount: number;
-            count: number;
-        };
-        Commission: {
-            id: string;
-            orderId: string;
-            supplierId: string;
-            supplierName: string;
-            /**
-             * Format: float
-             * @description Amount in TJS (Somoni).
-             */
-            orderTotal: number;
-            rate: number;
-            /**
-             * Format: float
-             * @description Amount in TJS (Somoni).
-             */
-            amount: number;
-            /** Format: date-time */
-            createdAt: string;
-        };
         CatalogSettings: {
             /** @description On: buyers see every category, group and subgroup, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way. */
             showEmptyBranches: boolean;

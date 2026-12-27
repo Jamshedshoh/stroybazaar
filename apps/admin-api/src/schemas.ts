@@ -146,33 +146,11 @@ export const AdminOrder = z
     city: City,
     deliveryAddress: z.string(),
     lineCount: z.number().int(),
-    commission: Money.nullable(),
     createdAt: DateTime,
     receiptConfirmedAt: DateTime.nullable(),
   })
   .openapi("AdminOrder");
 export const OrderPage = paginated(AdminOrder, "OrderPage");
-
-export const Commission = z
-  .object({
-    id: z.string(),
-    orderId: z.string(),
-    supplierId: z.string(),
-    supplierName: z.string(),
-    orderTotal: Money,
-    rate: z.number(),
-    amount: Money,
-    createdAt: DateTime,
-  })
-  .openapi("Commission");
-
-export const CommissionReport = z
-  .object({
-    items: z.array(Commission),
-    totalAmount: Money,
-    count: z.number().int(),
-  })
-  .openapi("CommissionReport");
 
 export const Stats = z
   .object({
@@ -192,7 +170,6 @@ export const Stats = z
       .number()
       .nullable()
       .openapi({ description: "Share of buyers with more than one order (0-1)." }),
-    commissionTotal: Money,
   })
   .openapi("Stats", { description: "Metrics from business model section 10." });
 
