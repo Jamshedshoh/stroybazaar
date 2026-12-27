@@ -1,21 +1,44 @@
 import { prisma, type MessageChannel, type Prisma } from "@stroybazaar/db";
-import { tajikDayStart, type ApiRouter } from "@stroybazaar/server";
+import { tajikDayStart, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import { addDays, tajikToday } from "@stroybazaar/shared";
-import type { Providers } from "../providers/types";
+import type { Providers, SmsProvider, SmsProviderName } from "../providers/types";
 import * as S from "../schemas";
 import { sendMessage, type SendInput } from "../send";
 import { loadMessageSettings, saveMessageSettings } from "../settings";
+import { activeSms, loadSmsChoice, saveSmsChoice, type SmsChoice } from "../sms-choice";
 
 const CHANNELS: MessageChannel[] = ["sms", "email", "push"];
 
 /** Sums of TJS amounts, kept to the 4 decimals the log stores. */
 const tjs = (value: number) => Math.round(value * 10_000) / 10_000;
 
+const LABELS: Record<SmsProviderName, string> = { osonsms: "OsonSMS", twilio: "Twilio", telnyx: "Telnyx" };
+
+const adminRef = (id: string | null | undefined) =>
+  id ? prisma.user.findUnique({ where: { id }, select: { id: true, name: true, phone: true } }) : Promise.resolve(null);
+
+/** A provider's balance, or null when it has none or doesn't answer (logged): one provider down hides nothing else. */
+async function balanceOf(sms: SmsProvider) {
+  if (!sms.balance) return null;
+  try {
+    return await sms.balance();
+  } catch (error) {
+    console.warn(`[admin] ${sms.name} balance unavailable: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
+}
+
+async function choicePayload(providers: Providers, choice: SmsChoice | null) {
+  return {
+    active: activeSms(providers, choice?.provider).name,
+    changedAt: choice?.changedAt.toISOString() ?? null,
+    changedBy: await adminRef(choice?.changedById),
+  };
+}
+
 async function settingsPayload() {
   const settings = await loadMessageSettings();
-  const updatedBy = settings.updatedById
-    ? await prisma.user.findUnique({ where: { id: settings.updatedById }, select: { id: true, name: true, phone: true } })
-    : null;
+  const updatedBy = await adminRef(settings.updatedById);
   return {
     smsPartPrice: settings.smsPartPrice,
     twilioSmsPartPrice: settings.twilioSmsPartPrice,
@@ -38,6 +61,8 @@ export function registerAdminRoutes(api: ApiRouter, deps: { providers: Providers
     response: { status: 200, description: "The overview.", schema: S.AdminOverview },
     handler: async () => {
       const since = tajikDayStart(`${tajikToday().slice(0, 7)}-01`);
+      const choice = await loadSmsChoice();
+      const sms = activeSms(providers, choice?.provider);
       const groups = await prisma.message.groupBy({
         by: ["channel", "status"],
         where: { createdAt: { gte: since } },
@@ -46,7 +71,7 @@ export function registerAdminRoutes(api: ApiRouter, deps: { providers: Providers
       });
       const channels = CHANNELS.map((channel) => {
         const rows = groups.filter((g) => g.channel === channel);
-        const provider = providers[channel].name;
+        const provider = channel === "sms" ? sms.name : providers[channel].name;
         return {
           channel,
           provider,
@@ -59,15 +84,19 @@ export function registerAdminRoutes(api: ApiRouter, deps: { providers: Providers
         };
       });
 
-      let balance: { provider: string; amount: number; currency: string } | null = null;
-      if (providers.sms.balance) {
-        try {
-          balance = { provider: providers.sms.name, ...(await providers.sms.balance()) };
-        } catch (error) {
-          console.warn(`[admin] SMS balance unavailable: ${error instanceof Error ? error.message : String(error)}`);
-        }
-      }
-      return { channels, balance };
+      const options = providers.smsOptions ?? [];
+      // Every balance at once: a provider that is down (often why an admin is here) delays the page once, not per provider.
+      const balances = await Promise.all(options.map((o) => (o.provider ? balanceOf(o.provider) : Promise.resolve(null))));
+      const listed = options.findIndex((o) => o.provider === sms);
+      const active = listed >= 0 ? balances[listed]! : await balanceOf(sms);
+      return {
+        channels,
+        balance: active && { provider: sms.name, ...active },
+        smsProviders: {
+          ...(await choicePayload(providers, choice)),
+          options: options.map((o, i) => ({ name: o.name, ready: o.provider !== null, missing: o.missing, balance: balances[i] ?? null })),
+        },
+      };
     },
   });
 
@@ -149,6 +178,29 @@ export function registerAdminRoutes(api: ApiRouter, deps: { providers: Providers
     handler: async ({ body, user }) => {
       await saveMessageSettings(body, user!.id);
       return settingsPayload();
+    },
+  });
+
+  api.route({
+    method: "put",
+    path: "/admin/sms-provider",
+    tags: ["Admin"],
+    summary: "Switch the SMS provider",
+    description:
+      "The next SMS goes through it. Only a provider whose settings are complete in message-api's environment can be chosen; the console never can.",
+    access: ["admin"],
+    body: S.SmsProviderRequest,
+    response: { status: 200, description: "Switched.", schema: S.SmsProviderChoice },
+    errors: [422],
+    handler: async ({ body, user }) => {
+      const option = providers.smsOptions?.find((o) => o.name === body.provider);
+      if (!option?.provider) {
+        const needs = option?.missing.length ? `: it needs ${option.missing.join(", ")}` : "";
+        throw unprocessable("PROVIDER_NOT_READY", `${LABELS[body.provider]} isn't set up${needs}.`);
+      }
+      const choice = await saveSmsChoice(body.provider, user!.id);
+      console.info(`[admin] SMS provider switched to ${body.provider} by ${user!.id}`);
+      return choicePayload(providers, choice);
     },
   });
 

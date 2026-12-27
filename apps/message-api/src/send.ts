@@ -7,6 +7,7 @@ import { currentDevices } from "./devices";
 import { maskCodes } from "./mask";
 import { ProviderError, type Providers, type SendResult } from "./providers/types";
 import { loadMessageSettings, smsPartPriceFor } from "./settings";
+import { activeSms, loadSmsChoice } from "./sms-choice";
 
 export type SendInput =
   | { channel: "sms"; to: { phone: string }; purpose: MessagePurpose; text: string; confidential?: boolean; userId?: string }
@@ -115,7 +116,8 @@ export async function sendMessage(input: SendInput, caller: string, providers: P
   const prices = await loadMessageSettings();
 
   if (input.channel === "sms") {
-    const { sms } = providers;
+    // The admins' choice on the Messages page, read for every SMS: a switch takes effect with the next one.
+    const sms = activeSms(providers, (await loadSmsChoice())?.provider);
     if (!sms.serves(input.to.phone)) {
       throw unprocessable("COUNTRY_NOT_SERVED", "SMS can't be sent to numbers in this country yet.");
     }

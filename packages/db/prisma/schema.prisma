@@ -824,3 +824,13 @@ model MessageSettings {
   updatedAt          DateTime @updatedAt
   updatedById        String?
 }
+
+/// The SMS provider admins chose on the Messages page (one row; none means SMS_PROVIDER's). Its own row, so a
+/// switch doesn't show as a price change.
+model SmsProviderChoice {
+  id          Int      @id @default(1)
+  /// osonsms, twilio or telnyx.
+  provider    String
+  changedAt   DateTime @updatedAt
+  changedById String
+}

@@ -1,5 +1,6 @@
 import { z } from "@stroybazaar/server";
 import { MESSAGE_PURPOSES } from "@stroybazaar/shared";
+import { SMS_PROVIDER_NAMES } from "./providers/types";
 
 export const Channel = z.enum(["sms", "email", "push"]).openapi("MessageChannel");
 
@@ -115,6 +116,23 @@ const Day = z
   .openapi({ format: "date", example: "2026-12-27", description: "A day in Tajikistan time (UTC+5)." });
 const Status = z.enum(["sent", "failed", "delivered", "undelivered"]).openapi("MessageStatus");
 
+const SmsProviderName = z.enum(SMS_PROVIDER_NAMES).openapi("SmsProviderName");
+const Balance = z.object({
+  amount: z.number(),
+  currency: z.string().openapi({ example: "TJS", description: "ISO 4217: TJS for OsonSMS, the account's currency for Twilio and Telnyx." }),
+});
+const AdminRef = z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() });
+
+export const SmsProviderChoice = z
+  .object({
+    active: z.string().openapi({ example: "osonsms", description: "The provider the next SMS goes through (console before any is set up)." }),
+    changedAt: DateTime.nullable().openapi({ description: "When an admin last switched; null before the first switch." }),
+    changedBy: AdminRef.nullable(),
+  })
+  .openapi("SmsProviderChoice");
+
+export const SmsProviderRequest = z.object({ provider: SmsProviderName }).openapi("SmsProviderRequest");
+
 export const AdminOverview = z
   .object({
     channels: z.array(
@@ -127,14 +145,19 @@ export const AdminOverview = z
           .openapi({ description: "This calendar month in Tajikistan time." }),
       }),
     ),
-    balance: z
-      .object({
-        provider: z.string(),
-        amount: z.number(),
-        currency: z.string().openapi({ example: "TJS", description: "ISO 4217: TJS for OsonSMS, the account's currency for Twilio and Telnyx." }),
-      })
+    balance: Balance.extend({ provider: z.string() })
       .nullable()
-      .openapi({ description: "The SMS account's balance; null when the provider has none or didn't answer." }),
+      .openapi({ description: "The active SMS provider's balance; null when it has none or didn't answer." }),
+    smsProviders: SmsProviderChoice.extend({
+      options: z.array(
+        z.object({
+          name: SmsProviderName,
+          ready: z.boolean().openapi({ description: "Its settings are complete: it can be switched to." }),
+          missing: z.array(z.string()).openapi({ description: "The settings it lacks, by name.", example: ["TWILIO_FROM"] }),
+          balance: Balance.nullable().openapi({ description: "Null when not ready, or it didn't answer." }),
+        }),
+      ),
+    }).openapi({ description: "The SMS providers admins can switch between, in a fixed order." }),
   })
   .openapi("MessageOverview");
 
