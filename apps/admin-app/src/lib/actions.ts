@@ -1,6 +1,6 @@
 "use server";
 
-import { ApiRequestError, createAuthClient, normalizePhone, signInStep, unwrap, type Admin, type Auth } from "@stroybazaar/api-client";
+import { ApiRequestError, createAuthClient, normalizePhone, signInStep, unwrap, type Admin, type Auth, type MessageApi } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
@@ -236,6 +236,12 @@ export async function saveMessagePrices(_prev: ActionState, form: FormData): Pro
     emailPrice: Number(text(form, "emailPrice")),
   };
   return mutate(["/admin/messages"], async () => unwrap((await messages()).PUT("/admin/settings", { body })));
+}
+
+/** Which provider sends SMS from the next one on: message-api refuses one whose settings aren't complete. */
+export async function switchSmsProvider(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const provider = text(form, "provider") as MessageApi["SmsProviderRequest"]["provider"];
+  return mutate(["/admin/messages", "/admin/settings"], async () => unwrap((await messages()).PUT("/admin/sms-provider", { body: { provider } })));
 }
 
 /** A test through the channel's real provider; `to` is a phone, an email address or (push) a user id. */

@@ -4,7 +4,7 @@ import { Alert, Badge, Card, Field, inputClass, PageHeader, SubmitButton } from 
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { EmptyRow, FilterBar, FilterSelect, Pagination, Table, Td } from "@/components/console-ui";
-import { saveMessagePrices, sendTestMessage } from "@/lib/actions";
+import { saveMessagePrices, sendTestMessage, switchSmsProvider } from "@/lib/actions";
 import { messages, requireRole, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
@@ -12,6 +12,8 @@ const CHANNELS: MessageApi["MessageChannel"][] = ["sms", "email", "push"];
 const STATUSES: MessageApi["MessageStatus"][] = ["sent", "failed", "delivered", "undelivered"];
 const STATUS_TONES = { sent: "info", failed: "danger", delivered: "success", undelivered: "warning" } as const;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const SMS_PROVIDERS = ["osonsms", "twilio", "telnyx"] as const;
+const isSmsProvider = (name: string): name is (typeof SMS_PROVIDERS)[number] => (SMS_PROVIDERS as readonly string[]).includes(name);
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("messages.title") };
@@ -40,11 +42,13 @@ export default async function MessagesPage({
     unwrap(client.GET("/admin/messages", { params: { query: { channel, status, purpose, from, to, q, page, pageSize: 50 } } })),
   ]);
 
+  const sms = overview.smsProviders;
+
   return (
     <div className="space-y-6">
       <PageHeader title={t("messages.title")} subtitle={t("messages.intro")} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {overview.channels.map((c) => (
           <Card key={c.channel} className="space-y-2 p-5">
             <p className="font-semibold">{t(`channel.${c.channel}`)}</p>
@@ -57,18 +61,43 @@ export default async function MessagesPage({
             {c.logOnly && <Alert tone="warning">{t("messages.logOnly")}</Alert>}
           </Card>
         ))}
-        <Card className="space-y-2 p-5">
-          <p className="font-semibold">{t("messages.balance")}</p>
-          {overview.balance ? (
-            <>
-              <p className="text-sm text-stone-500">{t("messages.provider", { name: overview.balance.provider })}</p>
-              <p className="text-2xl font-semibold">{money(overview.balance.amount, overview.balance.currency)}</p>
-            </>
-          ) : (
-            <p className="text-sm text-stone-600">{t("messages.balanceUnknown")}</p>
+      </div>
+
+      {sms.options.length > 0 && (
+        <Card className="p-6">
+          <h2 className="mb-1 text-lg font-semibold">{t("messages.smsProvider")}</h2>
+          <p className="mb-5 text-sm text-stone-600">{t("messages.smsProviderIntro")}</p>
+          <ActionForm action={switchSmsProvider} className="space-y-4">
+            <div className="grid gap-3 md:grid-cols-3">
+              {sms.options.map((o) => (
+                <label
+                  key={o.name}
+                  className={`flex items-start gap-3 rounded-xl border border-stone-200 p-4 ${o.ready ? "cursor-pointer hover:border-stone-400" : "opacity-60"}`}
+                >
+                  <input type="radio" name="provider" value={o.name} disabled={!o.ready} defaultChecked={o.name === sms.active} className="mt-1" />
+                  <span className="space-y-1">
+                    <span className="flex items-center gap-2 font-medium">
+                      {t(`provider.${o.name}`)}
+                      {o.name === sms.active && <Badge tone="success">{t("messages.providerActive")}</Badge>}
+                    </span>
+                    <span className="block text-sm text-stone-600">
+                      {o.ready
+                        ? `${t("messages.providerReady")} · ${o.balance ? money(o.balance.amount, o.balance.currency) : t("messages.balanceUnknown")}`
+                        : t("messages.providerMissing", { names: o.missing.join(", ") })}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <SubmitButton>{t("messages.switch")}</SubmitButton>
+          </ActionForm>
+          {sms.changedAt && sms.changedBy && (
+            <p className="mt-4 text-xs text-stone-500">
+              {t("messages.switched", { name: isSmsProvider(sms.active) ? t(`provider.${sms.active}`) : sms.active, who: sms.changedBy.name ?? sms.changedBy.phone, when: dateTime(sms.changedAt) })}
+            </p>
           )}
         </Card>
-      </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-6">
