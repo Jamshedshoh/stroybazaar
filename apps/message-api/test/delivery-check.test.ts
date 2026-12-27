@@ -86,6 +86,16 @@ describe("checkDeliveries", () => {
     expect(asked).toEqual(["3"]);
   });
 
+  it("after a switch, asks the SMS provider only about its own messages", async () => {
+    await row("ours", "sms", "1", ago(10));
+    await row("oson", "sms", "2", ago(10), { provider: "osonsms" });
+    const { providers: p, asked } = providers({ "1": "delivered", "2": "delivered" });
+
+    await checkDeliveries(p, NOW);
+    expect(asked).toEqual(["1"]);
+    expect(await prisma.message.findUniqueOrThrow({ where: { id: "oson" } })).toMatchObject({ status: "sent", deliveryCheckedAt: null });
+  });
+
   it("skips SMS when the provider can't tell delivery", async () => {
     await row("a", "sms", "1", ago(10));
     const { providers: p } = providers({});

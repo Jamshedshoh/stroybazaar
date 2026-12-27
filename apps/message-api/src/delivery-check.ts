@@ -1,5 +1,7 @@
 // Fills in whether sent messages arrived: OsonSMS's delivery state for SMS, Expo's receipts for push. Email has no
 // delivery report, so it stays "sent". Runs every few minutes in the service (index.ts), never in tests.
+// Each provider is asked only about the SMS it sent itself: after a switch from OsonSMS to a backup (Twilio,
+// Telnyx), OsonSMS's ids mean nothing to the backup; those messages stay "sent".
 import { prisma } from "@stroybazaar/db";
 import type { Providers } from "./providers/types";
 import { DEVICE_NOT_REGISTERED } from "./send";
@@ -26,6 +28,7 @@ async function checkSms(providers: Providers, now: Date): Promise<Result> {
   const rows = await prisma.message.findMany({
     where: {
       channel: "sms",
+      provider: providers.sms.name,
       status: "sent",
       providerMessageId: { not: null },
       createdAt: { gte: new Date(now.getTime() - CHECK_FOR_MS) },
