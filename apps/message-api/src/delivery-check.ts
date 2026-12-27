@@ -1,10 +1,11 @@
 // Fills in whether sent messages arrived: OsonSMS's delivery state for SMS, Expo's receipts for push. Email has no
 // delivery report, so it stays "sent". Runs every few minutes in the service (index.ts), never in tests.
-// Each provider is asked only about the SMS it sent itself: after a switch from OsonSMS to a backup (Twilio,
-// Telnyx), OsonSMS's ids mean nothing to the backup; those messages stay "sent".
+// Every ready SMS provider is asked about the SMS it sent itself, so switching between OsonSMS and a backup
+// (Twilio, Telnyx) on the Messages page loses no delivery reports, and no provider sees another's ids.
 import { prisma } from "@stroybazaar/db";
-import type { Providers } from "./providers/types";
+import type { Providers, SmsProvider } from "./providers/types";
 import { DEVICE_NOT_REGISTERED } from "./send";
+import { smsProvidersOf } from "./sms-choice";
 
 const MINUTE = 60_000;
 /** After a day a state no longer changes, and OsonSMS and Expo stop keeping it. */
@@ -22,13 +23,24 @@ type Result = { checked: number; failed: number };
 
 async function checkSms(providers: Providers, now: Date): Promise<Result> {
   const result = { checked: 0, failed: 0 };
-  const status = providers.sms.status?.bind(providers.sms);
+  for (const sms of smsProvidersOf(providers)) {
+    const { checked, failed } = await checkSmsOf(sms, now);
+    result.checked += checked;
+    result.failed += failed;
+  }
+  return result;
+}
+
+/** The SMS that `sms` sent and that still wait for a delivery report. */
+async function checkSmsOf(sms: SmsProvider, now: Date): Promise<Result> {
+  const result = { checked: 0, failed: 0 };
+  const status = sms.status?.bind(sms);
   if (!status) return result;
 
   const rows = await prisma.message.findMany({
     where: {
       channel: "sms",
-      provider: providers.sms.name,
+      provider: sms.name,
       status: "sent",
       providerMessageId: { not: null },
       createdAt: { gte: new Date(now.getTime() - CHECK_FOR_MS) },

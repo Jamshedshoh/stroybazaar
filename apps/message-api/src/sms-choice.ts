@@ -30,3 +30,9 @@ export function activeSms(providers: Providers, chosen: string | null | undefine
   if (chosen !== providers.sms.name) console.warn(`[sms] chosen provider ${chosen} isn't ready; using ${providers.sms.name}`);
   return providers.sms;
 }
+
+/** Every SMS provider that can be asked about its messages: SMS_PROVIDER's, then each ready option, once each. */
+export function smsProvidersOf(providers: Providers): SmsProvider[] {
+  const all = [providers.sms, ...(providers.smsOptions ?? []).flatMap((o) => (o.provider ? [o.provider] : []))];
+  return all.filter((sms, i) => all.findIndex((other) => other.name === sms.name) === i);
+}

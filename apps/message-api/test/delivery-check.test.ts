@@ -1,7 +1,7 @@
 import { prisma, type MessageChannel } from "@stroybazaar/db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { checkDeliveries } from "../src/delivery-check";
-import type { DeliveryState, Providers } from "../src/providers/types";
+import type { DeliveryState, Providers, SmsProvider } from "../src/providers/types";
 import { fakeEmail, resetDatabase } from "./helpers";
 
 const NOW = new Date("2026-12-27T12:00:00Z");
@@ -94,6 +94,39 @@ describe("checkDeliveries", () => {
     await checkDeliveries(p, NOW);
     expect(asked).toEqual(["1"]);
     expect(await prisma.message.findUniqueOrThrow({ where: { id: "oson" } })).toMatchObject({ status: "sent", deliveryCheckedAt: null });
+  });
+
+  it("asks every ready provider about its own SMS, after switching back too", async () => {
+    await row("o", "sms", "1", ago(10), { provider: "osonsms" });
+    await row("t", "sms", "2", ago(10), { provider: "twilio" });
+    const askedOson: string[] = [];
+    const askedTwilio: string[] = [];
+    const smsAnswering = (name: string, asked: string[], state: DeliveryState): SmsProvider => ({
+      name,
+      serves: () => true,
+      send: async () => ({ providerMessageId: null, parts: 1 }),
+      async status(id) {
+        asked.push(id);
+        return state;
+      },
+    });
+    const oson = smsAnswering("osonsms", askedOson, "delivered");
+    const twilio = smsAnswering("twilio", askedTwilio, "undelivered");
+    const { providers: base } = providers({});
+    const p: Providers = {
+      ...base,
+      sms: oson,
+      smsOptions: [
+        { name: "osonsms", provider: oson, missing: [] },
+        { name: "twilio", provider: twilio, missing: [] },
+        { name: "telnyx", provider: null, missing: ["TELNYX_API_KEY"] },
+      ],
+    };
+
+    await checkDeliveries(p, NOW);
+    expect(askedOson).toEqual(["1"]);
+    expect(askedTwilio).toEqual(["2"]);
+    expect(await statuses()).toEqual({ o: "delivered", t: "undelivered" });
   });
 
   it("skips SMS when the provider can't tell delivery", async () => {
