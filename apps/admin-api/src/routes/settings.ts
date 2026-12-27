@@ -24,8 +24,6 @@ async function describeSettings(settings: AuthSettingsValues) {
     updatedAt: settings.updatedAt?.toISOString() ?? null,
     updatedBy,
     unverifiedUsers,
-    // auth-api has only the console sender until an SMS provider is plugged in and SMS_PROVIDER set.
-    smsDelivery: process.env.SMS_PROVIDER ? ("provider" as const) : ("log" as const),
   };
 }
 

@@ -208,9 +208,6 @@ export const AuthSettings = z
     updatedAt: DateTime.nullable(),
     updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
     unverifiedUsers: z.number().int().openapi({ description: "Accounts whose phone no SMS code has proved." }),
-    smsDelivery: z.enum(["log", "provider"]).openapi({
-      description: "`log`: auth-api only writes SMS codes to its log (no provider connected). `provider`: codes are sent.",
-    }),
   })
   .openapi("AuthSettings");
 

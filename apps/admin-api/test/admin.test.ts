@@ -308,7 +308,9 @@ describe("admin-api", () => {
 describe("sign-in settings", () => {
   it("admin reads default auth settings", async () => {
     const res = await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200);
-    expect(res.body).toMatchObject({ signUpCode: true, signInCode: false, updatedBy: null, smsDelivery: "log", unverifiedUsers: 0 });
+    expect(res.body).toMatchObject({ signUpCode: true, signInCode: false, updatedBy: null, unverifiedUsers: 0 });
+    // Whether SMS really go out is message-api's to say now (its admin overview).
+    expect(res.body).not.toHaveProperty("smsDelivery");
   });
 
   it("admin saves switches and is recorded", async () => {

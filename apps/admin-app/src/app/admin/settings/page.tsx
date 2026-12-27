@@ -3,21 +3,35 @@ import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { PromotionForm } from "@/components/promotion-form";
 import { saveAuthSettings, saveCatalogSettings } from "@/lib/actions";
-import { admin, unwrap } from "@/lib/api";
+import { admin, messages, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("settings.title") };
 }
 
+/**
+ * Why SMS codes may not reach people, from message-api: only logged (no SMS provider connected), or unknown
+ * (message-api didn't answer). Null when SMS go out.
+ */
+async function smsDeliveryWarning(): Promise<"settings.smsLog" | "settings.smsUnknown" | null> {
+  try {
+    const overview = await unwrap((await messages()).GET("/admin/overview"));
+    return overview.channels.find((c) => c.channel === "sms")?.logOnly === false ? null : "settings.smsLog";
+  } catch {
+    return "settings.smsUnknown";
+  }
+}
+
 export default async function SettingsPage() {
   const api = await admin();
-  const [{ t, dateTime }, settings, catalog, promotion, supplierPage] = await Promise.all([
+  const [{ t, dateTime }, settings, catalog, promotion, supplierPage, smsDelivery] = await Promise.all([
     getI18n(),
     unwrap(api.GET("/settings/auth")),
     unwrap(api.GET("/settings/catalog")),
     unwrap(api.GET("/settings/promotion")),
     unwrap(api.GET("/suppliers", { params: { query: { pageSize: 100 } } })),
+    smsDeliveryWarning(),
   ]);
   // Every supplier to pick from, plus chosen ones beyond the first page.
   const suppliers = new Map(supplierPage.items.map((s) => [s.id, { id: s.id, name: s.name, status: s.status }]));
@@ -50,7 +64,7 @@ export default async function SettingsPage() {
             </label>
           ))}
           {catchUp && <p className="text-sm text-stone-700">{t("settings.unverified", { n: settings.unverifiedUsers })}</p>}
-          {settings.smsDelivery === "log" && <Alert tone="warning">{t("settings.smsLog")}</Alert>}
+          {smsDelivery && <Alert tone="warning">{t(smsDelivery)}</Alert>}
           <SubmitButton>{t("common.save")}</SubmitButton>
         </ActionForm>
         {changed(settings)}
