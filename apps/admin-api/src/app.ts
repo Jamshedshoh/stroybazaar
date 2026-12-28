@@ -17,6 +17,7 @@ import { registerSupplierRoutes } from "./routes/suppliers";
 import { registerUserRoutes } from "./routes/users";
 import { registerSettingsRoutes } from "./routes/settings";
 import { registerPromotionRoutes } from "./routes/promotion";
+import { registerHelpRoutes } from "./routes/help";
 import { registerSpotRoutes } from "./routes/spots";
 
 export function buildApi() {
@@ -31,6 +32,7 @@ export function buildApi() {
   registerSettingsRoutes(api);
   registerPromotionRoutes(api);
   registerSpotRoutes(api);
+  registerHelpRoutes(api);
   return api;
 }
 
@@ -50,6 +52,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       { name: "Users" },
       { name: "Orders" },
       { name: "Settings", description: "Sign-in switches auth-api follows" },
+      { name: "Help", description: "FAQs and Telegram links on the buyer and supplier Help pages" },
     ],
   });
 }
