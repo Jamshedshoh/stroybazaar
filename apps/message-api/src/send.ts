@@ -12,7 +12,8 @@ import { activeSms, loadSmsChoice } from "./sms-choice";
 export type SendInput =
   | { channel: "sms"; to: { phone: string }; purpose: MessagePurpose; text: string; confidential?: boolean; userId?: string }
   | { channel: "email"; to: { email: string }; purpose: MessagePurpose; subject: string; text: string; confidential?: boolean; userId?: string }
-  | { channel: "push"; to: { userId: string; app?: "buyer" | "supplier" }; purpose: MessagePurpose; title: string; text: string; data?: Record<string, unknown> };
+  | { channel: "push"; to: { userId: string; app?: "buyer" | "supplier" }; purpose: MessagePurpose; title: string; text: string; data?: Record<string, unknown> }
+  | { channel: "telegram"; to: { chatId: string }; purpose: MessagePurpose; text: string; confidential?: boolean; userId?: string };
 
 export type MessageSummary = {
   id: string;
@@ -155,6 +156,23 @@ export async function sendMessage(input: SendInput, caller: string, providers: P
       confidential: input.confidential ?? false,
     });
     const outcome = await attempt(row, () => email.send({ id: row.id, to, subject: input.subject, text: input.text }), () => prices.emailPrice);
+    return finish([outcome]);
+  }
+
+  if (input.channel === "telegram") {
+    const { telegram } = providers;
+    const row = await record({
+      channel: "telegram",
+      provider: telegram.name,
+      purpose: input.purpose,
+      caller,
+      userId: input.userId,
+      recipient: input.to.chatId,
+      text: input.text,
+      confidential: input.confidential ?? false,
+    });
+    // Free: Telegram doesn't charge bots.
+    const outcome = await attempt(row, () => telegram.send({ id: row.id, chatId: input.to.chatId, text: input.text }), () => 0);
     return finish([outcome]);
   }
 

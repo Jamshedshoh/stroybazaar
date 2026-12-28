@@ -7,7 +7,7 @@ import { sendMessage, type SendInput } from "../send";
 import { loadMessageSettings, saveMessageSettings } from "../settings";
 import { activeSms, loadSmsChoice, saveSmsChoice, type SmsChoice } from "../sms-choice";
 
-const CHANNELS: MessageChannel[] = ["sms", "email", "push"];
+const CHANNELS: MessageChannel[] = ["sms", "email", "push", "telegram"];
 
 /** Sums of TJS amounts, kept to the 4 decimals the log stores. */
 const tjs = (value: number) => Math.round(value * 10_000) / 10_000;

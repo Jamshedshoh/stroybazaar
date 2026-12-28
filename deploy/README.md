@@ -157,3 +157,10 @@ for Telegram requests, and under Help → My requests (plus a push to the app) f
 
 Check it: `docker compose -f compose.prod.yaml logs --tail 20 help-api`, then send `/start` to the bot. A reply that
 couldn't be delivered (for example, the person blocked the bot) is marked on the request in admin-app.
+
+## Sign-in codes in Telegram
+
+People can connect Telegram on their profile; from then on every sign-in asks for a code that the bot sends to
+Telegram, and SMS is the fallback when Telegram refuses. message-api sends through the same bot: compose gives it
+`TELEGRAM_BOT_TOKEN` too, and its Messages page counts Telegram messages (free). Without the token every Telegram
+send fails, and the code goes by SMS.

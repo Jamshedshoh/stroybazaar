@@ -1,7 +1,10 @@
 import { prisma } from "@stroybazaar/db";
+import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/app";
+import { notConfiguredTelegram } from "../src/providers/telegram";
 import { ProviderError } from "../src/providers/types";
-import { emailSent, fakeSms, http, KEY, resetDatabase, sms, smsSent } from "./helpers";
+import { emailSent, fakeSms, fakeTelegram, http, KEY, providers, resetDatabase, sms, smsSent, telegram, telegramSent } from "./helpers";
 
 beforeEach(resetDatabase);
 
@@ -93,6 +96,51 @@ describe("POST /v1/messages", () => {
     fakeSms.nextError = new TypeError("fetch failed");
     await http().post("/v1/messages").set(KEY).send(sms()).expect(201);
     expect(smsSent).toHaveLength(2);
+  });
+
+  it("a Telegram code is logged masked, free, by provider telegram", async () => {
+    const res = await http().post("/v1/messages").set(KEY).send(telegram({ userId: "u1" })).expect(201);
+    expect(res.body.messages).toEqual([
+      expect.objectContaining({ channel: "telegram", status: "sent", provider: "telegram", parts: 1, recipient: "987654321" }),
+    ]);
+    expect(telegramSent).toEqual([{ id: res.body.messages[0].id, chatId: "987654321", text: "StroyBazaar code: 123456" }]);
+    const row = await prisma.message.findUniqueOrThrow({ where: { id: res.body.messages[0].id } });
+    expect(row).toMatchObject({
+      channel: "telegram",
+      text: "StroyBazaar code: ••••",
+      caller: "auth-api",
+      purpose: "login_code",
+      userId: "u1",
+      status: "sent",
+      providerMessageId: "tg-1",
+    });
+    expect(Number(row.cost)).toBe(0);
+  });
+
+  it("keeps the text of a Telegram notice", async () => {
+    const text = "Sign-in codes for your StroyBazaar account no longer come to this chat.";
+    const res = await http().post("/v1/messages").set(KEY).send(telegram({ purpose: "telegram_notice", text, confidential: false })).expect(201);
+    expect(await prisma.message.findUniqueOrThrow({ where: { id: res.body.messages[0].id } })).toMatchObject({ text, purpose: "telegram_notice" });
+  });
+
+  it("refuses a chat id that isn't a number", async () => {
+    await http().post("/v1/messages").set(KEY).send(telegram({ to: { chatId: "@someone" } })).expect(422);
+    expect(telegramSent).toEqual([]);
+  });
+
+  it("a blocked bot: 502 NOT_SENT, not retried", async () => {
+    fakeTelegram.nextError = new ProviderError("TELEGRAM_BLOCKED", "Forbidden: bot was blocked by the user", false);
+    const res = await http().post("/v1/messages").set(KEY).send(telegram()).expect(502);
+    expect(res.body).toMatchObject({ code: "NOT_SENT", details: { retriable: false, maybeSent: false } });
+    expect(telegramSent).toHaveLength(1);
+    expect(await prisma.message.findFirstOrThrow()).toMatchObject({ channel: "telegram", status: "failed", errorCode: "TELEGRAM_BLOCKED" });
+  });
+
+  it("no bot token: 502 NOT_SENT, not retriable", async () => {
+    const app = createApp({ providers: { ...providers, telegram: notConfiguredTelegram }, serviceKeys: new Map([["k-auth", "auth-api"]]) });
+    const res = await request(app).post("/v1/messages").set(KEY).send(telegram()).expect(502);
+    expect(res.body).toMatchObject({ code: "NOT_SENT", details: { retriable: false, maybeSent: false } });
+    expect(await prisma.message.findFirstOrThrow()).toMatchObject({ channel: "telegram", provider: "none", status: "failed", errorCode: "NOT_CONFIGURED" });
   });
 
   it("serves docs and health", async () => {

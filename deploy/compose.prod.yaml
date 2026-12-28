@@ -180,6 +180,8 @@ services:
       EMAIL_FROM: ${EMAIL_FROM:-}
       PUSH_PROVIDER: ${PUSH_PROVIDER:-console}
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      # The help bot's token: sign-in codes and notices go to connected Telegram chats through it (send only).
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
     labels:
       traefik.enable: "true"
       traefik.docker.network: n8n_default

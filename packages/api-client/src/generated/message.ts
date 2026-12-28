@@ -448,12 +448,12 @@ export interface components {
             status: "sent" | "failed";
             /** @description SMS parts billed; 1 for email and push. */
             parts: number;
-            /** @description The phone, the lowercase email address, or the device id. */
+            /** @description The phone, the lowercase email address, the device id, or the Telegram chat id. */
             recipient: string;
         };
         /** @enum {string} */
-        MessageChannel: "sms" | "email" | "push";
-        SendMessageRequest: components["schemas"]["SmsMessageRequest"] | components["schemas"]["EmailMessageRequest"] | components["schemas"]["PushMessageRequest"];
+        MessageChannel: "sms" | "email" | "push" | "telegram";
+        SendMessageRequest: components["schemas"]["SmsMessageRequest"] | components["schemas"]["EmailMessageRequest"] | components["schemas"]["PushMessageRequest"] | components["schemas"]["TelegramMessageRequest"];
         SmsMessageRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -478,7 +478,7 @@ export interface components {
          * @description What the message is for; the log groups costs by it.
          * @enum {string}
          */
-        MessagePurpose: "signup_code" | "password_setup_code" | "login_code" | "password_reset_code" | "test" | "help_reply";
+        MessagePurpose: "signup_code" | "password_setup_code" | "login_code" | "password_reset_code" | "test" | "help_reply" | "telegram_notice";
         EmailMessageRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -521,6 +521,27 @@ export interface components {
             data?: {
                 [key: string]: unknown;
             };
+        };
+        /** @description Through the StroyBazaar bot (TELEGRAM_BOT_TOKEN); free. */
+        TelegramMessageRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            channel: "telegram";
+            to: {
+                /**
+                 * @description The chat's id, as text: the chat must have started the bot.
+                 * @example 987654321
+                 */
+                chatId: string;
+            };
+            purpose: components["schemas"]["MessagePurpose"];
+            text: string;
+            /** @description The message carries a code: the log keeps it with every run of 4 or more digits hidden, and OsonSMS doesn't keep the text. */
+            confidential?: boolean;
+            /** @description Whose message it is, when the caller knows; links the log to the account. */
+            userId?: string;
         };
         RecordDeviceResult: {
             deviceId: string;

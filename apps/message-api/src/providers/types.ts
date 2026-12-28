@@ -46,6 +46,12 @@ export interface PushProvider {
   receipts?(ids: string[]): Promise<Record<string, { ok: true } | { ok: false; error: string }>>;
 }
 
+export interface TelegramProvider {
+  name: string;
+  /** `chatId`: Telegram's chat id, as text. */
+  send(m: { id: string; chatId: string; text: string }): Promise<SendResult>;
+}
+
 /** The SMS providers admins can switch between on the Messages page (never the console). */
 export const SMS_PROVIDER_NAMES = ["osonsms", "twilio", "telnyx"] as const;
 export type SmsProviderName = (typeof SMS_PROVIDER_NAMES)[number];
@@ -60,4 +66,6 @@ export interface Providers {
   smsOptions?: SmsOption[];
   email: EmailProvider;
   push: PushProvider;
+  /** The StroyBazaar bot (TELEGRAM_BOT_TOKEN); without it every Telegram send fails. */
+  telegram: TelegramProvider;
 }

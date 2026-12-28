@@ -8,7 +8,9 @@ import { saveMessagePrices, sendTestMessage, switchSmsProvider } from "@/lib/act
 import { messages, requireRole, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
-const CHANNELS: MessageApi["MessageChannel"][] = ["sms", "email", "push"];
+const CHANNELS: MessageApi["MessageChannel"][] = ["sms", "email", "push", "telegram"];
+// A test message goes by SMS, email or push; Telegram only reaches chats connected for sign-in codes.
+const TEST_CHANNELS = CHANNELS.filter((value) => value !== "telegram");
 const STATUSES: MessageApi["MessageStatus"][] = ["sent", "failed", "delivered", "undelivered"];
 const STATUS_TONES = { sent: "info", failed: "danger", delivered: "success", undelivered: "warning" } as const;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -136,7 +138,7 @@ export default async function MessagesPage({
             <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
               <Field label={t("messages.channel")}>
                 <select name="channel" defaultValue="sms" className={inputClass}>
-                  {CHANNELS.map((value) => (
+                  {TEST_CHANNELS.map((value) => (
                     <option key={value} value={value}>
                       {t(`channel.${value}`)}
                     </option>

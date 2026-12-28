@@ -4,6 +4,7 @@ import { consoleEmail, consolePush, consoleSms } from "./providers/console";
 import { createExpoPush } from "./providers/expo";
 import { createOsonSms } from "./providers/osonsms";
 import { createSmtp } from "./providers/smtp";
+import { notConfiguredTelegram, telegramProvider } from "./providers/telegram";
 import { createTelnyxSms } from "./providers/telnyx";
 import { createTwilioSms } from "./providers/twilio";
 import {
@@ -14,6 +15,7 @@ import {
   type SmsOption,
   type SmsProvider,
   type SmsProviderName,
+  type TelegramProvider,
 } from "./providers/types";
 
 type Env = Record<string, string | undefined>;
@@ -105,10 +107,25 @@ function pushProvider(env: Env, fetchImpl: typeof fetch): PushProvider {
   throw new Error(`Unknown PUSH_PROVIDER "${value}"`);
 }
 
-/** The provider of each channel: `console` unless SMS_PROVIDER, EMAIL_PROVIDER or PUSH_PROVIDER names another. */
+/** The bot, when TELEGRAM_BOT_TOKEN is set (help-api's bot: the same token). TELEGRAM_API_URL stands in Telegram for local checks. */
+function telegramProviderFor(env: Env, fetchImpl: typeof fetch): TelegramProvider {
+  const token = read(env, "TELEGRAM_BOT_TOKEN");
+  return token ? telegramProvider(token, fetchImpl, read(env, "TELEGRAM_API_URL") || undefined) : notConfiguredTelegram;
+}
+
+/**
+ * The provider of each channel: `console` unless SMS_PROVIDER, EMAIL_PROVIDER or PUSH_PROVIDER names another.
+ * Telegram has no console: without TELEGRAM_BOT_TOKEN its sends fail, and auth-api sends codes by SMS instead.
+ */
 export function readProviders(env: Env = process.env, fetchImpl: typeof fetch = fetch): Providers {
   const options = smsOptions(env, fetchImpl);
-  return { sms: smsProvider(env, options), smsOptions: options, email: emailProvider(env), push: pushProvider(env, fetchImpl) };
+  return {
+    sms: smsProvider(env, options),
+    smsOptions: options,
+    email: emailProvider(env),
+    push: pushProvider(env, fetchImpl),
+    telegram: telegramProviderFor(env, fetchImpl),
+  };
 }
 
 /**

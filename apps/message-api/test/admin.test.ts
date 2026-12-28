@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { consoleSms } from "../src/providers/console";
 import type { Providers, SmsOption, SmsProvider } from "../src/providers/types";
-import { bearer, fakeEmail, fakePush, fakeSms, http, KEY, providers, resetDatabase, sms } from "./helpers";
+import { bearer, fakeEmail, fakePush, fakeSms, fakeTelegram, http, KEY, providers, resetDatabase, sms } from "./helpers";
 
 let admin: User;
 let adminToken: string;
@@ -54,6 +54,7 @@ describe("admin", () => {
     await row("sms", "delivered", { cost: 0.05 });
     await row("sms", "failed");
     await row("email", "sent");
+    await row("telegram", "sent");
     await row("sms", "sent", { cost: 0.05, createdAt: new Date(monthStart().getTime() - 60_000) });
 
     const res = await http().get("/v1/admin/overview").set(bearer(adminToken)).expect(200);
@@ -61,12 +62,13 @@ describe("admin", () => {
       { channel: "sms", provider: "fake", logOnly: false, month: { count: 3, failed: 1, cost: 0.1 } },
       { channel: "email", provider: "fake", logOnly: false, month: { count: 1, failed: 0, cost: 0 } },
       { channel: "push", provider: "fake", logOnly: false, month: { count: 0, failed: 0, cost: 0 } },
+      { channel: "telegram", provider: "telegram", logOnly: false, month: { count: 1, failed: 0, cost: 0 } },
     ]);
     expect(res.body.balance).toBeNull();
   });
 
   it("reports log only for console providers, and the balance when the SMS provider has one", async () => {
-    const consoleApp = createApp({ providers: { sms: consoleSms, email: fakeEmail, push: fakePush }, serviceKeys: new Map() });
+    const consoleApp = createApp({ providers: { sms: consoleSms, email: fakeEmail, push: fakePush, telegram: fakeTelegram }, serviceKeys: new Map() });
     const logOnly = await request(consoleApp).get("/v1/admin/overview").set(bearer(adminToken)).expect(200);
     expect(logOnly.body.channels[0]).toMatchObject({ channel: "sms", provider: "console", logOnly: true });
     expect(logOnly.body.balance).toBeNull();

@@ -1,11 +1,12 @@
 import { prisma } from "@stroybazaar/db";
 import request from "supertest";
 import { createApp } from "../src/app";
-import type { EmailProvider, Providers, PushProvider, SmsProvider } from "../src/providers/types";
+import type { EmailProvider, Providers, PushProvider, SmsProvider, TelegramProvider } from "../src/providers/types";
 
 type SmsSend = Parameters<SmsProvider["send"]>[0];
 type EmailSend = Parameters<EmailProvider["send"]>[0];
 type PushSend = Parameters<PushProvider["send"]>[0];
+type TelegramSend = Parameters<TelegramProvider["send"]>[0];
 
 /** A provider whose next send can be made to fail once (`nextError`) or every time (`failAlways`), recording every attempt. */
 type Fake<P> = P & { nextError: Error | null; failAlways: Error | null };
@@ -58,7 +59,19 @@ export const fakePush: Fake<PushProvider> & { failFor: Map<string, Error> } = {
   },
 };
 
-export const providers: Providers = { sms: fakeSms, email: fakeEmail, push: fakePush };
+export const telegramSent: TelegramSend[] = [];
+export const fakeTelegram: Fake<TelegramProvider> = {
+  name: "telegram",
+  nextError: null,
+  failAlways: null,
+  async send(m) {
+    telegramSent.push(m);
+    takeError(fakeTelegram);
+    return { providerMessageId: `tg-${telegramSent.length}`, parts: 1 };
+  },
+};
+
+export const providers: Providers = { sms: fakeSms, email: fakeEmail, push: fakePush, telegram: fakeTelegram };
 
 /** auth-api's key in these tests. */
 export const KEY = { "X-Service-Key": "k-auth" };
@@ -71,8 +84,9 @@ export async function resetDatabase() {
   smsSent.length = 0;
   emailSent.length = 0;
   pushSent.length = 0;
-  fakeSms.nextError = fakeEmail.nextError = fakePush.nextError = null;
-  fakeSms.failAlways = fakeEmail.failAlways = fakePush.failAlways = null;
+  telegramSent.length = 0;
+  fakeSms.nextError = fakeEmail.nextError = fakePush.nextError = fakeTelegram.nextError = null;
+  fakeSms.failAlways = fakeEmail.failAlways = fakePush.failAlways = fakeTelegram.failAlways = null;
   fakePush.failFor.clear();
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
@@ -80,6 +94,16 @@ export async function resetDatabase() {
     `TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`,
   );
 }
+
+/** A valid Telegram request: a sign-in code to a chat. */
+export const telegram = (overrides: Record<string, unknown> = {}) => ({
+  channel: "telegram",
+  to: { chatId: "987654321" },
+  purpose: "login_code",
+  text: "StroyBazaar code: 123456",
+  confidential: true,
+  ...overrides,
+});
 
 /** A valid SMS request to a Tajik number. */
 export const sms = (overrides: Record<string, unknown> = {}) => ({

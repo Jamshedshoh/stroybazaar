@@ -2,7 +2,7 @@ import { z } from "@stroybazaar/server";
 import { MESSAGE_PURPOSES } from "@stroybazaar/shared";
 import { SMS_PROVIDER_NAMES } from "./providers/types";
 
-export const Channel = z.enum(["sms", "email", "push"]).openapi("MessageChannel");
+export const Channel = z.enum(["sms", "email", "push", "telegram"]).openapi("MessageChannel");
 
 const Phone = z
   .string()
@@ -63,7 +63,25 @@ const PushRequest = z
   })
   .openapi("PushMessageRequest");
 
-export const SendMessageRequest = z.discriminatedUnion("channel", [SmsRequest, EmailRequest, PushRequest]).openapi("SendMessageRequest");
+const TelegramRequest = z
+  .object({
+    channel: z.literal("telegram"),
+    to: z.object({
+      chatId: z
+        .string()
+        .regex(/^-?\d{1,20}$/, "chatId must be a Telegram chat id")
+        .openapi({ example: "987654321", description: "The chat's id, as text: the chat must have started the bot." }),
+    }),
+    purpose: Purpose,
+    text: z.string().min(1).max(1000),
+    confidential: Confidential,
+    userId: UserId,
+  })
+  .openapi("TelegramMessageRequest", { description: "Through the StroyBazaar bot (TELEGRAM_BOT_TOKEN); free." });
+
+export const SendMessageRequest = z
+  .discriminatedUnion("channel", [SmsRequest, EmailRequest, PushRequest, TelegramRequest])
+  .openapi("SendMessageRequest");
 
 export const MessageSummary = z
   .object({
@@ -72,7 +90,7 @@ export const MessageSummary = z
     provider: z.string().openapi({ example: "osonsms" }),
     status: z.enum(["sent", "failed"]),
     parts: z.number().int().openapi({ description: "SMS parts billed; 1 for email and push." }),
-    recipient: z.string().openapi({ description: "The phone, the lowercase email address, or the device id." }),
+    recipient: z.string().openapi({ description: "The phone, the lowercase email address, the device id, or the Telegram chat id." }),
   })
   .openapi("MessageSummary");
 
