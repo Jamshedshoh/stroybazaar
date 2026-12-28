@@ -23,6 +23,14 @@ export class ProviderError extends Error {
 /** What a delivery report says: still on its way (sent), delivered, or not delivered. */
 export type DeliveryState = "sent" | "delivered" | "undelivered";
 
+/** A provider's own one-time codes (Twilio Verify): it makes the code, sends it and checks it. */
+export interface CodeVerifier {
+  /** Starts a code to `phone` (Twilio repeats the same code within its 10 minutes); providerMessageId is the verification SID. */
+  start(phone: string): Promise<SendResult>;
+  /** Whether `code` is the code sent to `phone`. Throws ProviderError when the provider can't tell. */
+  check(phone: string, code: string): Promise<boolean>;
+}
+
 export interface SmsProvider {
   name: string;
   /** Whether this provider can reach the E.164 number. */
@@ -30,6 +38,8 @@ export interface SmsProvider {
   /** `id` is message-api's message id, unique per message: providers use it to avoid sending twice. */
   send(m: { id: string; phone: string; text: string; confidential: boolean }): Promise<SendResult>;
   status?(providerMessageId: string): Promise<DeliveryState>;
+  /** Sends one-time codes its own way instead of our text: Twilio with TWILIO_VERIFY_SERVICE_SID. */
+  verify?: CodeVerifier;
   /** What is left on the account, in `currency` (ISO 4217: TJS for OsonSMS, USD for a dollar account). */
   balance?(): Promise<{ amount: number; currency: string }>;
 }

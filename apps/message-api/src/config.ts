@@ -7,6 +7,7 @@ import { createSmtp } from "./providers/smtp";
 import { notConfiguredTelegram, telegramProvider } from "./providers/telegram";
 import { createTelnyxSms } from "./providers/telnyx";
 import { createTwilioSms } from "./providers/twilio";
+import { createTwilioVerify } from "./providers/twilio-verify";
 import {
   SMS_PROVIDER_NAMES,
   type EmailProvider,
@@ -42,10 +43,12 @@ function buildSms(name: SmsProviderName, env: Env, fetchImpl: typeof fetch): Sms
     return createOsonSms({ login: read(env, "OSONSMS_LOGIN"), token: read(env, "OSONSMS_TOKEN"), sender: read(env, "OSONSMS_SENDER") }, fetchImpl);
   }
   if (name === "twilio") {
-    return createTwilioSms(
-      { accountSid: read(env, "TWILIO_ACCOUNT_SID"), authToken: read(env, "TWILIO_AUTH_TOKEN"), from: read(env, "TWILIO_FROM") },
-      fetchImpl,
-    );
+    const accountSid = read(env, "TWILIO_ACCOUNT_SID");
+    const authToken = read(env, "TWILIO_AUTH_TOKEN");
+    const sms = createTwilioSms({ accountSid, authToken, from: read(env, "TWILIO_FROM") }, fetchImpl);
+    // Optional: with a Verify service, one-time codes go through Twilio Verify (send.ts).
+    const serviceSid = read(env, "TWILIO_VERIFY_SERVICE_SID");
+    return serviceSid ? { ...sms, verify: createTwilioVerify({ accountSid, authToken, serviceSid }) } : sms;
   }
   return createTelnyxSms(
     { apiKey: read(env, "TELNYX_API_KEY"), from: read(env, "TELNYX_FROM"), messagingProfileId: read(env, "TELNYX_MESSAGING_PROFILE_ID") || undefined },

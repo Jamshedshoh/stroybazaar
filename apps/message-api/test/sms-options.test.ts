@@ -22,6 +22,18 @@ describe("SMS providers to switch between", () => {
     expect(p.smsOptions![1]!.provider!.name).toBe("twilio");
   });
 
+  it("Twilio gets Verify only when TWILIO_VERIFY_SERVICE_SID is set too", () => {
+    const twilio = (p: Providers) => p.smsOptions!.find((o) => o.name === "twilio")!.provider!;
+    const telnyx = (p: Providers) => p.smsOptions!.find((o) => o.name === "telnyx")!.provider!;
+    const TELNYX = { TELNYX_API_KEY: "secret-tx", TELNYX_FROM: "+15550100" };
+    expect(twilio(readProviders({ ...TWILIO, ...TELNYX })).verify).toBeUndefined();
+    const withVerify = readProviders({ ...TWILIO, ...TELNYX, TWILIO_VERIFY_SERVICE_SID: "VA123" });
+    expect(twilio(withVerify).verify).toBeDefined();
+    expect(telnyx(withVerify).verify).toBeUndefined();
+    // The service id alone doesn't make Twilio ready.
+    expect(options(readProviders({ TWILIO_VERIFY_SERVICE_SID: "VA123" }))[1]!.ready).toBe(false);
+  });
+
   it("a half set-up provider doesn't stop message-api unless SMS_PROVIDER names it", () => {
     const p = readProviders({ SMS_PROVIDER: "osonsms", ...OSONSMS, TWILIO_AUTH_TOKEN: "secret-tw" });
     expect(options(p)[1]).toEqual({ name: "twilio", ready: false, missing: ["TWILIO_ACCOUNT_SID", "TWILIO_FROM"] });
