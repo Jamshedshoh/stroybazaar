@@ -34,6 +34,14 @@ describe("SMS providers to switch between", () => {
     expect(options(readProviders({ TWILIO_VERIFY_SERVICE_SID: "VA123" }))[1]!.ready).toBe(false);
   });
 
+  it("a Twilio account SID the twilio package refuses doesn't stop message-api; codes through Verify fail with the reason", async () => {
+    // An API key's SID (SK…) pasted as the account SID: the twilio package throws when its client is built.
+    const p = readProviders({ SMS_PROVIDER: "osonsms", ...OSONSMS, ...TWILIO, TWILIO_ACCOUNT_SID: "SK123", TWILIO_VERIFY_SERVICE_SID: "VA123" });
+    const verify = p.smsOptions!.find((o) => o.name === "twilio")!.provider!.verify!;
+    await expect(verify.start("+12895550101")).rejects.toMatchObject({ code: "NOT_CONFIGURED", retriable: false });
+    await expect(verify.check("+12895550101", "123456")).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+  });
+
   it("a half set-up provider doesn't stop message-api unless SMS_PROVIDER names it", () => {
     const p = readProviders({ SMS_PROVIDER: "osonsms", ...OSONSMS, TWILIO_AUTH_TOKEN: "secret-tw" });
     expect(options(p)[1]).toEqual({ name: "twilio", ready: false, missing: ["TWILIO_ACCOUNT_SID", "TWILIO_FROM"] });

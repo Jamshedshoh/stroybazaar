@@ -92,7 +92,8 @@ backup's settings in `deploy/.env` ahead of time; they do nothing until an admin
   own English wording ("Your StroyBazaar verification code is: 123456") and checks it; auth-api keeps its own
   limits. Asking again within 10 minutes resends the same code. To set it up: in the Twilio Console, Verify →
   Services → Create, friendly name "StroyBazaar", code length 6 (the default; the sites only take 6 digits);
-  put its Service SID (`VA…`) in `deploy/.env` as `TWILIO_VERIFY_SERVICE_SID` and restart message-api. A trial
+  put its Service SID (`VA…`) in `deploy/.env` as `TWILIO_VERIFY_SERVICE_SID` and run
+  `docker compose -f compose.prod.yaml up -d` (a plain restart doesn't read `deploy/.env` again). A trial
   account can send Verify codes, but only to its verified numbers (Phone Numbers → Verified Caller IDs). The
   Messages page's test send still uses Twilio's Messages API, which a trial account refuses (error 572006).
 - **Telnyx:** `TELNYX_API_KEY`, `TELNYX_FROM` (a number of the account, or a sender name) and, for a sender

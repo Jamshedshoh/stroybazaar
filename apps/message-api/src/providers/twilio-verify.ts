@@ -53,11 +53,27 @@ function failure(error: unknown, retriable: (status: number, code: number | unde
   return new ProviderError(String(code ?? `HTTP_${status}`), message, retriable(status, code));
 }
 
-export function createTwilioVerify(settings: TwilioVerifySettings, client: VerifyClient = packageClient(settings)): CodeVerifier {
+export function createTwilioVerify(settings: TwilioVerifySettings, injected?: VerifyClient): CodeVerifier {
+  let client = injected;
+  /**
+   * Built on first use: the twilio package refuses some settings outright (an account SID that doesn't start with
+   * AC), and that must fail the code it was for, with the reason in the log, not stop message-api's every channel.
+   */
+  const clientNow = (): VerifyClient => {
+    if (client) return client;
+    try {
+      client = packageClient(settings);
+      return client;
+    } catch (error) {
+      throw new ProviderError("NOT_CONFIGURED", error instanceof Error ? error.message : String(error), false);
+    }
+  };
+
   return {
     async start(phone) {
+      const verify = clientNow();
       try {
-        const verification = await client.createVerification(phone);
+        const verification = await verify.createVerification(phone);
         return { providerMessageId: verification.sid, parts: 1 };
       } catch (error) {
         throw failure(error, (status, code) => status === 429 && (code === undefined || code === TOO_MANY_REQUESTS));
@@ -65,8 +81,9 @@ export function createTwilioVerify(settings: TwilioVerifySettings, client: Verif
     },
 
     async check(phone, code) {
+      const verify = clientNow();
       try {
-        return (await client.createCheck(phone, code)).status === "approved";
+        return (await verify.createCheck(phone, code)).status === "approved";
       } catch (error) {
         const answer = answerOf(error);
         // Gone (expired, already approved, out of attempts) or out of attempts: not approved.
