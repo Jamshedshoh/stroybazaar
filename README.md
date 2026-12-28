@@ -17,8 +17,9 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 | `apps/supplier-api` | Supplier API: own products, quote requests, orders and dashboard numbers (supplier staff only) | 4002 |
 | `apps/auth-api` | Sign-in for every app: by phone only: phone + password (no SMS) and buyer sign-up; issues the token the other APIs accept | 4004 |
 | `apps/media-api` | Media API: product image library kept by moderators, supplier uploads, caption moderation; serves the image files | 4003 |
-| `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews, Help (FAQs and Telegram links) | 3000 |
-| `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, the Help pages' FAQs and Telegram links | 3001 |
+| `apps/help-api` | Help requests: the Telegram bot, the websites' and apps' "Write to us", the admin site's Requests page; replies go back the way each request came | 4006 |
+| `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews, Help (FAQs, Telegram links, write to us) | 3000 |
+| `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, the Help pages' FAQs and Telegram links, help requests | 3001 |
 | `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders, Help | 3002 |
 | `apps/mobile-app` | Expo / React Native app (Expo Go, Android, iOS, web) | 8081 (Metro) |
 | `apps/supplier-mobile` | Expo app for suppliers: the supplier website's features on a phone | 8082 (Metro) |
@@ -31,13 +32,14 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 
 ## API docs
 
-All five APIs generate their OpenAPI document from their route definitions:
+Every API generates its OpenAPI document from its route definitions:
 
 - api: http://localhost:4000/docs (Swagger UI), http://localhost:4000/openapi.json
 - admin-api: http://localhost:4001/docs, http://localhost:4001/openapi.json
 - supplier-api: http://localhost:4002/docs, http://localhost:4002/openapi.json
 - media-api: http://localhost:4003/docs, http://localhost:4003/openapi.json
 - auth-api: http://localhost:4004/docs, http://localhost:4004/openapi.json
+- help-api: http://localhost:4006/docs, http://localhost:4006/openapi.json
 
 Routes are declared with `api.route({ ... })` from `@stroybazaar/server`, which validates requests
 and responses with the same Zod schemas it documents.

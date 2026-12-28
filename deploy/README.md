@@ -9,14 +9,15 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 | `app.<BASE_DOMAIN>` | buyer website |
 | `admin.<BASE_DOMAIN>` | admin website |
 | `supplier.<BASE_DOMAIN>` | supplier website |
-| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`) |
+| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.` / `help-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`); help-api also serves the Telegram bot's webhook at `/telegram` |
 
 `BASE_DOMAIN` is `187-77-6-137.sslip.io` until a real domain is pointed at the server.
 
 ## Secrets
 
 `/opt/stroybazaar/deploy/.env` (mode 600, only on the server) holds `BASE_DOMAIN`, `POSTGRES_PASSWORD`,
-`JWT_SECRET`, `DEMO_ENDPOINTS`, and the message settings below (`MESSAGE_API_KEY_AUTH` and each provider's).
+`JWT_SECRET`, `DEMO_ENDPOINTS`, the message settings below (`MESSAGE_API_KEY_AUTH` and each provider's) and the
+help requests' (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MESSAGE_API_KEY_HELP`).
 It is never copied into the image or the repository.
 
 ## Redeploy
@@ -117,7 +118,8 @@ project:
 1. With an Expo account, run `npx eas init` in `apps/mobile-app` and in `apps/supplier-mobile`. Each app gets its
    own project id.
 2. Build each app with `EXPO_PUBLIC_EAS_PROJECT_ID=<its project id>` and
-   `EXPO_PUBLIC_MESSAGE_API_URL=https://message-api.<BASE_DOMAIN>/v1` (in its `eas.json` build profile, or
+   `EXPO_PUBLIC_MESSAGE_API_URL=https://message-api.<BASE_DOMAIN>/v1` and
+   `EXPO_PUBLIC_HELP_API_URL=https://help-api.<BASE_DOMAIN>/v1` (in its `eas.json` build profile, or
    `apps/<app>/.env`). Without a project id the app records no device. Android pushes also need the app's
    Firebase (FCM) key, and iOS an APNs key: add them with `npx eas credentials`.
 3. To really send pushes, set `PUSH_PROVIDER=expo` in `deploy/.env`, plus `EXPO_ACCESS_TOKEN` if the Expo
@@ -131,3 +133,27 @@ ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.p
 
 Until SMS is really sent, admins can also turn the SMS code steps off in admin-app (**Sign-in settings**); the
 page warns while SMS only goes to the log.
+
+## Help requests and the Telegram bot
+
+help-api takes requests to StroyBazaar from a Telegram bot and from "Write to us" on the websites and in the apps;
+admins answer them on admin-app's **Requests** page. A reply goes back the way the request came: through the bot
+for Telegram requests, and under Help → My requests (plus a push to the app) for the others.
+
+1. **Create the bot.** In Telegram, message [@BotFather](https://t.me/BotFather): `/newbot`, a name and a username
+   ending in `bot`. BotFather answers with the bot's token. Create a second bot the same way for development:
+   Telegram sends a bot's messages either to a webhook or to polling, never both, so one bot can't serve
+   production and a developer's machine.
+2. **Settings** in `deploy/.env` (never in the repository):
+   - `TELEGRAM_BOT_TOKEN=<the production bot's token>`
+   - `TELEGRAM_WEBHOOK_SECRET=<a random string>`: Telegram sends it with every update, and help-api refuses updates
+     without it. Generate one with the `node -e` line above (letters, digits, `_` and `-` only).
+   - `MESSAGE_API_KEY_HELP=<another generated key>`: help-api's key for message-api, for the "you have a reply"
+     pushes. Compose gives it to both services. Without it the pushes are only written to help-api's log.
+3. `docker compose -f compose.prod.yaml up -d`. On start help-api registers `https://help-api.<BASE_DOMAIN>/telegram`
+   as the bot's webhook and sets its commands (`/start`, `/menu`, `/language`); its log says
+   `Telegram webhook set to …`. Without `TELEGRAM_BOT_TOKEN` the bot is off and help-api warns at start.
+4. On admin-app's **Help** page, point the **Support** link at the bot (`https://t.me/<bot username>`).
+
+Check it: `docker compose -f compose.prod.yaml logs --tail 20 help-api`, then send `/start` to the bot. A reply that
+couldn't be delivered (for example, the person blocked the bot) is marked on the request in admin-app.
