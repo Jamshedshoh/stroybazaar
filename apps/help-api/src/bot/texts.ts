@@ -23,6 +23,13 @@ type Texts = {
   tooLong: string;
   limit: string;
   gone: string;
+  /** Sign-in codes (auth-api): a "Connect Telegram" link connected this chat to the account with `phone` (masked). */
+  signInConnected: (phone: string) => string;
+  signInLinkUsed: string;
+  /** Also for a link the bot doesn't know. */
+  signInLinkExpired: string;
+  /** To the chat that got the account's codes before another one connected. */
+  signInMoved: (phone: string) => string;
 };
 
 const ru: Texts = {
@@ -47,6 +54,10 @@ const ru: Texts = {
   tooLong: "Сообщение слишком длинное: не больше 4000 символов.",
   limit: "Сегодня вы открыли много обращений. Напишите в открытое обращение или попробуйте завтра.",
   gone: "Этого раздела больше нет.",
+  signInConnected: (phone) => `Готово: коды для входа в аккаунт StroyBazaar ${phone} будут приходить в этот чат.`,
+  signInLinkUsed: "Эта ссылка уже использована. Чтобы подключить Telegram, снова нажмите «Подключить Telegram».",
+  signInLinkExpired: "Срок действия ссылки истёк. Нажмите «Подключить Telegram» ещё раз, чтобы получить новую.",
+  signInMoved: (phone) => `StroyBazaar: коды для входа в аккаунт ${phone} теперь приходят в другой аккаунт Telegram.`,
 };
 
 const tj: Texts = {
@@ -71,6 +82,10 @@ const tj: Texts = {
   tooLong: "Паём хеле дароз аст: на бештар аз 4000 аломат.",
   limit: "Имрӯз шумо дархостҳои зиёд кушодед. Дар дархости кушода нависед ё фардо кӯшиш кунед.",
   gone: "Ин бахш дигар нест.",
+  signInConnected: (phone) => `Тайёр: рамзҳои вуруд ба аккаунти StroyBazaar ${phone} ба ин чат меоянд.`,
+  signInLinkUsed: "Ин пайванд аллакай истифода шудааст. Барои пайваст кардани Telegram боз «Пайваст кардани Telegram»-ро пахш кунед.",
+  signInLinkExpired: "Мӯҳлати ин пайванд гузаштааст. Барои гирифтани пайванди нав «Пайваст кардани Telegram»-ро боз пахш кунед.",
+  signInMoved: (phone) => `StroyBazaar: рамзҳои вуруд ба аккаунти ${phone} акнун ба аккаунти дигари Telegram меоянд.`,
 };
 
 const en: Texts = {
@@ -95,6 +110,10 @@ const en: Texts = {
   tooLong: "That message is too long: 4000 characters at most.",
   limit: "You've opened many requests today. Please write in your open request or try again tomorrow.",
   gone: "That section is no longer there.",
+  signInConnected: (phone) => `Done: sign-in codes for the StroyBazaar account ${phone} will come to this chat.`,
+  signInLinkUsed: "This link has already been used. To connect Telegram, press “Connect Telegram” again.",
+  signInLinkExpired: "This link has expired. Press “Connect Telegram” again to get a new one.",
+  signInMoved: (phone) => `StroyBazaar: sign-in codes for the account ${phone} now go to another Telegram account.`,
 };
 
 export const TEXTS = {

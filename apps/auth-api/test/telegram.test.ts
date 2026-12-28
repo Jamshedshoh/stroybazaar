@@ -102,7 +102,7 @@ describe("Telegram connection", () => {
     expect(sentTelegram).toEqual([
       {
         chatId: "555000111",
-        message: "StroyBazaar: коды входа для аккаунта +992*****0101 больше не приходят в этот чат.",
+        message: "StroyBazaar: коды для входа в аккаунт +992 ••• 0101 больше не приходят в этот чат.",
         meta: { purpose: "telegram_notice", userId: user.id, confidential: false },
       },
     ]);

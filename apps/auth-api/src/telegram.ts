@@ -1,5 +1,6 @@
 // Sign-in codes and notices to a person's connected Telegram chat, through message-api's telegram channel.
 import type { Language } from "@stroybazaar/db";
+import { maskPhone } from "@stroybazaar/shared";
 import { MessageNotSent } from "./message-api";
 import type { CodeMeta } from "./sms";
 
@@ -20,12 +21,16 @@ export const noTelegramSender: TelegramSender = {
   },
 };
 
-/** The bot's message to a chat that no longer gets the account's codes, in the language it was connected in. */
-export function disconnectedNotice(language: Language, maskedPhone: string): string {
+/**
+ * The bot's message to a chat that no longer gets the account's codes, in the language it was connected in. The
+ * phone is masked as in the bot's own messages (apps/help-api/src/bot/texts.ts): one chat may serve several accounts.
+ */
+export function disconnectedNotice(language: Language, phone: string): string {
+  const masked = maskPhone(phone);
   const texts: Record<Language, string> = {
-    en: `StroyBazaar: sign-in codes for the account ${maskedPhone} no longer come to this chat.`,
-    ru: `StroyBazaar: коды входа для аккаунта ${maskedPhone} больше не приходят в этот чат.`,
-    tj: `StroyBazaar: рамзҳои вуруд барои ҳисоби ${maskedPhone} дигар ба ин чат намеоянд.`,
+    en: `StroyBazaar: sign-in codes for the account ${masked} no longer come to this chat.`,
+    ru: `StroyBazaar: коды для входа в аккаунт ${masked} больше не приходят в этот чат.`,
+    tj: `StroyBazaar: рамзҳои вуруд ба аккаунти ${masked} дигар ба ин чат намеоянд.`,
   };
   return texts[language];
 }

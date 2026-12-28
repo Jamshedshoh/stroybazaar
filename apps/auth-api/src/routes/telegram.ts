@@ -2,7 +2,6 @@ import { prisma } from "@stroybazaar/db";
 import { ApiError, newTelegramLinkToken, TELEGRAM_LINK_TTL_SECONDS, telegramLinkHash, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { disconnectedNotice, type TelegramSender } from "../telegram";
-import { maskTarget } from "./password";
 
 /** Links one account may ask for in `LINK_WINDOW_MS`: enough for a few tries, not for filling the table. */
 const LINKS_PER_WINDOW = 5;
@@ -88,7 +87,7 @@ export function registerTelegramRoutes(api: ApiRouter, { telegram, botUsername }
         // Best effort: the codes have stopped either way.
         if (count > 0) {
           await telegram
-            .send(connection.chatId, disconnectedNotice(connection.language, maskTarget(connection.user.phone)), {
+            .send(connection.chatId, disconnectedNotice(connection.language, connection.user.phone), {
               purpose: "telegram_notice",
               userId: user.id,
               confidential: false,
