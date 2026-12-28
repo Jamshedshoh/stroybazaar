@@ -1,7 +1,7 @@
 import { prisma } from "@stroybazaar/db";
 import request from "supertest";
 import { createApp } from "../src/app";
-import type { EmailProvider, Providers, PushProvider, SmsProvider, TelegramProvider } from "../src/providers/types";
+import type { CodeVerifier, EmailProvider, Providers, PushProvider, SmsProvider, TelegramProvider } from "../src/providers/types";
 
 type SmsSend = Parameters<SmsProvider["send"]>[0];
 type EmailSend = Parameters<EmailProvider["send"]>[0];
@@ -73,11 +73,45 @@ export const fakeTelegram: Fake<TelegramProvider> = {
 
 export const providers: Providers = { sms: fakeSms, email: fakeEmail, push: fakePush, telegram: fakeTelegram };
 
+/** Phones Twilio Verify was asked to send a code to, and the codes it was asked to check. */
+export const verifyStarted: string[] = [];
+export const verifyChecks: { phone: string; code: string }[] = [];
+/** Twilio Verify: a start fails once with `nextError` or every time with `failAlways`; a check answers `answer` (an Error is thrown). */
+export const fakeVerify: CodeVerifier & { nextError: Error | null; failAlways: Error | null; answer: boolean | Error } = {
+  nextError: null,
+  failAlways: null,
+  answer: true,
+  async start(phone) {
+    verifyStarted.push(phone);
+    takeError(fakeVerify);
+    return { providerMessageId: `VE${verifyStarted.length}`, parts: 1 };
+  },
+  async check(phone, code) {
+    verifyChecks.push({ phone, code });
+    if (fakeVerify.answer instanceof Error) throw fakeVerify.answer;
+    return fakeVerify.answer;
+  },
+};
+/** Twilio with a Verify service: reaches every number; ordinary SMS go to smsSent. */
+export const fakeTwilio: SmsProvider = {
+  name: "twilio",
+  serves: () => true,
+  async send(m) {
+    smsSent.push(m);
+    return { providerMessageId: `SM${smsSent.length}`, parts: 1 };
+  },
+  verify: fakeVerify,
+};
+
 /** auth-api's key in these tests. */
 export const KEY = { "X-Service-Key": "k-auth" };
 
 export const app = createApp({ providers, serviceKeys: new Map([["k-auth", "auth-api"]]) });
 export const http = () => request(app);
+
+/** message-api whose SMS provider is Twilio with Verify. */
+export const verifyApp = createApp({ providers: { ...providers, sms: fakeTwilio }, serviceKeys: new Map([["k-auth", "auth-api"]]) });
+export const verifyHttp = () => request(verifyApp);
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 export async function resetDatabase() {
@@ -88,6 +122,10 @@ export async function resetDatabase() {
   fakeSms.nextError = fakeEmail.nextError = fakePush.nextError = fakeTelegram.nextError = null;
   fakeSms.failAlways = fakeEmail.failAlways = fakePush.failAlways = fakeTelegram.failAlways = null;
   fakePush.failFor.clear();
+  verifyStarted.length = 0;
+  verifyChecks.length = 0;
+  fakeVerify.nextError = fakeVerify.failAlways = null;
+  fakeVerify.answer = true;
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(

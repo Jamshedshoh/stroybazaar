@@ -4,7 +4,22 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { notConfiguredTelegram } from "../src/providers/telegram";
 import { ProviderError } from "../src/providers/types";
-import { emailSent, fakeSms, fakeTelegram, http, KEY, providers, resetDatabase, sms, smsSent, telegram, telegramSent } from "./helpers";
+import {
+  emailSent,
+  fakeSms,
+  fakeTelegram,
+  fakeVerify,
+  http,
+  KEY,
+  providers,
+  resetDatabase,
+  sms,
+  smsSent,
+  telegram,
+  telegramSent,
+  verifyHttp,
+  verifyStarted,
+} from "./helpers";
 
 beforeEach(resetDatabase);
 
@@ -45,6 +60,7 @@ describe("POST /v1/messages", () => {
     expect(emailSent[0]).toMatchObject({ to: "a@example.com", subject: "StroyBazaar code: 123456", text: "Your StroyBazaar code is 123456." });
     const row = await prisma.message.findUniqueOrThrow({ where: { id: res.body.messages[0].id } });
     expect(row).toMatchObject({ recipient: "a@example.com", subject: "StroyBazaar code: ••••", text: "Your StroyBazaar code is ••••.", userId: "u1" });
+    expect(res.body.messages[0].providerCode).toBe(false);
     expect(Number(row.cost)).toBe(0);
   });
 
@@ -147,5 +163,64 @@ describe("POST /v1/messages", () => {
     await http().get("/health").expect(200, { status: "ok", service: "message-api" });
     const doc = (await http().get("/openapi.json").expect(200)).body;
     expect(Object.keys(doc.paths)).toContain("/messages");
+  });
+});
+
+describe("codes through Twilio Verify", () => {
+  const CODE = { to: { phone: "+12895550101" }, purpose: "login_code", oneTimeCode: true };
+
+  it("an SMS marked oneTimeCode goes through Verify when the number's provider has it", async () => {
+    const res = await verifyHttp().post("/v1/messages").set(KEY).send(sms(CODE)).expect(201);
+    expect(res.body.messages).toEqual([expect.objectContaining({ provider: "twilio", status: "sent", providerCode: true })]);
+    expect(verifyStarted).toEqual(["+12895550101"]);
+    expect(smsSent).toEqual([]);
+    expect(await prisma.message.findUniqueOrThrow({ where: { id: res.body.messages[0].id } })).toMatchObject({
+      text: "Twilio Verify code",
+      confidential: true,
+      providerMessageId: "VE1",
+      providerCode: true,
+      parts: 1,
+      status: "sent",
+      purpose: "login_code",
+      recipient: "+12895550101",
+    });
+  });
+
+  it("without oneTimeCode the text is sent, even through Twilio", async () => {
+    const res = await verifyHttp()
+      .post("/v1/messages")
+      .set(KEY)
+      .send(sms({ to: { phone: "+12895550101" } }))
+      .expect(201);
+    expect(res.body.messages[0]).toMatchObject({ provider: "twilio", providerCode: false });
+    expect(smsSent[0]).toMatchObject({ phone: "+12895550101", text: "StroyBazaar code: 123456" });
+    expect(verifyStarted).toEqual([]);
+  });
+
+  it("oneTimeCode through a provider without Verify sends the text", async () => {
+    const res = await http().post("/v1/messages").set(KEY).send(sms({ oneTimeCode: true })).expect(201);
+    expect(res.body.messages[0]).toMatchObject({ provider: "fake", providerCode: false });
+    expect(smsSent[0]).toMatchObject({ phone: "+992925550101", text: "StroyBazaar code: 123456" });
+  });
+
+  it("Twilio's 429 on a Verify start is tried once more", async () => {
+    fakeVerify.nextError = new ProviderError("20429", "Too many requests", true);
+    const res = await verifyHttp().post("/v1/messages").set(KEY).send(sms(CODE)).expect(201);
+    expect(res.body.messages[0]).toMatchObject({ status: "sent", providerCode: true });
+    expect(verifyStarted).toHaveLength(2);
+  });
+
+  it("a Verify start that can't reach Twilio is not sent and not maybe sent", async () => {
+    fakeVerify.failAlways = new ProviderError("VERIFY_UNREACHABLE", "socket hang up", false);
+    const res = await verifyHttp().post("/v1/messages").set(KEY).send(sms(CODE)).expect(502);
+    expect(res.body).toMatchObject({ code: "NOT_SENT", details: { retriable: false, maybeSent: false } });
+    expect(verifyStarted).toHaveLength(1);
+    expect(await prisma.message.findFirstOrThrow()).toMatchObject({ status: "failed", errorCode: "VERIFY_UNREACHABLE", providerCode: true });
+  });
+
+  it("a refused Verify start is logged with Twilio's error", async () => {
+    fakeVerify.failAlways = new ProviderError("60200", "Invalid parameter `To`", false);
+    await verifyHttp().post("/v1/messages").set(KEY).send(sms(CODE)).expect(502);
+    expect(await prisma.message.findFirstOrThrow()).toMatchObject({ status: "failed", errorCode: "60200", errorMessage: "Invalid parameter `To`" });
   });
 });

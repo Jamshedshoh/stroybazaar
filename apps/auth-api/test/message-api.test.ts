@@ -2,7 +2,7 @@ import { prisma } from "@stroybazaar/db";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defaultOptions } from "../src/app";
-import { createMessageApiSenders, MessageNotSent } from "../src/message-api";
+import { CodeNotChecked, createMessageApiSenders, MessageNotSent } from "../src/message-api";
 import type { SmsSender } from "../src/sms";
 import {
   captureSms,
@@ -47,7 +47,45 @@ describe("message-api client", () => {
       purpose: "signup_code",
       text: "StroyBazaar code: 123456",
       confidential: true,
+      oneTimeCode: true,
     });
+  });
+
+  it("an answer with providerCode gives its message id", async () => {
+    const { fetch } = reply(201, { messages: [{ id: "m1", channel: "sms", provider: "twilio", status: "sent", parts: 1, recipient: BUYER, providerCode: true }] });
+    const result = await createMessageApiSenders({ url: "http://m/v1", key: "k-auth" }, fetch).sms.send(BUYER, "StroyBazaar code: 123456", { purpose: "login_code" });
+    expect(result).toEqual({ providerCodeId: "m1" });
+  });
+
+  it("an ordinary answer holds nothing", async () => {
+    const { fetch } = reply(201, { messages: [{ id: "m1", channel: "sms", provider: "osonsms", status: "sent", parts: 1, recipient: BUYER, providerCode: false }] });
+    const result = await createMessageApiSenders({ url: "http://m/v1", key: "k-auth" }, fetch).sms.send(BUYER, "StroyBazaar code: 123456", { purpose: "login_code" });
+    expect(result?.providerCodeId).toBeUndefined();
+  });
+
+  it("checks a held code with the service key", async () => {
+    const { fetch, calls } = reply(200, { approved: true });
+    expect(await createMessageApiSenders({ url: "http://m/v1", key: "k-auth" }, fetch).sms.check!("m1", "123456")).toBe(true);
+    expect(calls[0]!.url).toBe("http://m/v1/messages/m1/code-check");
+    expect(calls[0]!.headers.get("x-service-key")).toBe("k-auth");
+    expect(JSON.parse(calls[0]!.body)).toEqual({ code: "123456" });
+
+    const wrong = reply(200, { approved: false });
+    expect(await createMessageApiSenders({ url: "http://m/v1", key: "k-auth" }, wrong.fetch).sms.check!("m1", "654321")).toBe(false);
+  });
+
+  it("a check message-api refuses or can't answer throws CodeNotChecked", async () => {
+    const refused = reply(502, { code: "CHECK_FAILED", message: "The code could not be checked." });
+    const error = await createMessageApiSenders({ url: "http://m/v1", key: "k" }, refused.fetch)
+      .sms.check!("m1", "123456")
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(CodeNotChecked);
+    expect(error).toMatchObject({ code: "CHECK_FAILED" });
+
+    const down = (async () => {
+      throw new TypeError("fetch failed");
+    }) as typeof globalThis.fetch;
+    await expect(createMessageApiSenders({ url: "http://m/v1", key: "k" }, down).sms.check!("m1", "123456")).rejects.toMatchObject({ code: "UNREACHABLE" });
   });
 
   it("throws when message-api refuses or can't be reached", async () => {

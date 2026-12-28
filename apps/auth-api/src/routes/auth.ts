@@ -50,15 +50,15 @@ export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
     tags: ["Auth"],
     summary: "Verify the SMS code and get a token for setting the password",
     description:
-      "Returns a setup token (10 minutes) for `POST /auth/password/setup`, not a session: the account signs in once it has a password. The same `app` rules apply. Never creates an account.",
+      "Returns a setup token (10 minutes) for `POST /auth/password/setup`, not a session: the account signs in once it has a password. The same `app` rules apply. Never creates an account. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).",
     access: "public",
     body: S.OtpVerify,
     response: { status: 200, description: "Code accepted.", schema: S.SetupTokenResult },
-    errors: [401, 403, 409, 422, 429],
+    errors: [401, 403, 409, 422, 429, 503],
     handler: async ({ body, req }) => {
       await assertPhoneAllowed(body.phone);
       try {
-        await consumeCode({ target: body.phone, channel: "sms", purpose: "login" }, body.code);
+        await consumeCode({ target: body.phone, channel: "sms", purpose: "login" }, body.code, sms);
       } catch (error) {
         console.warn(`[auth] otp verify failed phone=${body.phone} ip=${req.ip}`);
         throw error;

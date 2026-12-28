@@ -63,7 +63,7 @@ export interface paths {
         put?: never;
         /**
          * Verify the SMS code and get a token for setting the password
-         * @description Returns a setup token (10 minutes) for `POST /auth/password/setup`, not a session: the account signs in once it has a password. The same `app` rules apply. Never creates an account.
+         * @description Returns a setup token (10 minutes) for `POST /auth/password/setup`, not a session: the account signs in once it has a password. The same `app` rules apply. Never creates an account. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).
          */
         post: {
             parameters: {
@@ -94,6 +94,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;
@@ -164,7 +165,7 @@ export interface paths {
         put?: never;
         /**
          * Finish a phone sign-in with the code
-         * @description After `POST /auth/password/login` answered `CodeRequired`. Any live code of this sign-in works, from Telegram or by SMS. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code, a wrong one counting against each). An SMS code marks the phone verified; a Telegram code doesn't.
+         * @description After `POST /auth/password/login` answered `CodeRequired`. Any live code of this sign-in works, from Telegram or by SMS. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code, a wrong one counting against each). An SMS code marks the phone verified; a Telegram code doesn't. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).
          */
         post: {
             parameters: {
@@ -194,6 +195,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;
@@ -362,7 +364,7 @@ export interface paths {
         put?: never;
         /**
          * Set a new password with the code and sign in
-         * @description Same phone as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout.
+         * @description Same phone as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).
          */
         post: {
             parameters: {
@@ -392,6 +394,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;
@@ -590,7 +593,7 @@ export interface paths {
         put?: never;
         /**
          * Finish a buyer sign-up with a password (and the SMS code, if the sign-up code is on)
-         * @description The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). While the sign-up code is on, `code` is required (409 `CODE_REQUIRED` without one: request a code again) and the account is created with a verified phone; while it is off, `code` is ignored and the phone stays unverified. Creates the buyer account and signs in.
+         * @description The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). While the sign-up code is on, `code` is required (409 `CODE_REQUIRED` without one: request a code again) and the account is created with a verified phone; while it is off, `code` is ignored and the phone stays unverified. Creates the buyer account and signs in. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).
          */
         post: {
             parameters: {
@@ -621,6 +624,7 @@ export interface paths {
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
             };
         };
         delete?: never;

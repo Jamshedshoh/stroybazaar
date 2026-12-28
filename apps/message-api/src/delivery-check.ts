@@ -42,6 +42,8 @@ async function checkSmsOf(sms: SmsProvider, now: Date): Promise<Result> {
       channel: "sms",
       provider: sms.name,
       status: "sent",
+      // A Twilio Verify send's id is a verification, not a message Twilio reports on.
+      providerCode: false,
       providerMessageId: { not: null },
       createdAt: { gte: new Date(now.getTime() - CHECK_FOR_MS) },
       OR: [{ deliveryCheckedAt: null }, { deliveryCheckedAt: { lt: new Date(now.getTime() - SMS_RECHECK_MS) } }],

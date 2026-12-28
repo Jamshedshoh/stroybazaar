@@ -124,17 +124,17 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
     tags: ["Auth"],
     summary: "Finish a phone sign-in with the code",
     description:
-      "After `POST /auth/password/login` answered `CodeRequired`. Any live code of this sign-in works, from Telegram or by SMS. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code, a wrong one counting against each). An SMS code marks the phone verified; a Telegram code doesn't.",
+      "After `POST /auth/password/login` answered `CodeRequired`. Any live code of this sign-in works, from Telegram or by SMS. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code, a wrong one counting against each). An SMS code marks the phone verified; a Telegram code doesn't. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).",
     access: "public",
     body: S.LoginCodeVerify,
     response: { status: 200, description: "Authenticated.", schema: S.AuthToken },
-    errors: [401, 403, 429],
+    errors: [401, 403, 429, 503],
     handler: async ({ body, req }) => {
       const { user, app } = await challengedUser(body.challengeToken);
       const candidates: CodeFor[] = [{ target: user.phone, channel: "sms", purpose: "login", userId: user.id }];
       const connection = await prisma.telegramSignIn.findUnique({ where: { userId: user.id } });
       if (connection) candidates.push({ target: connection.chatId, channel: "telegram", purpose: "login", userId: user.id });
-      const used = await consumeAnyCode(candidates, body.code);
+      const used = await consumeAnyCode(candidates, body.code, sms);
       checkAppAccess(user, app, `user=${user.id}`);
       // Only an SMS code proves the phone: the help bot and the admins' count of unverified accounts rely on it.
       if (used.channel === "sms") await markPhoneVerified(user.id);
@@ -226,17 +226,17 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
     tags: ["Auth"],
     summary: "Set a new password with the code and sign in",
     description:
-      "Same phone as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout.",
+      "Same phone as the request. The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`). Ends every other session and clears a lockout. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).",
     access: "public",
     body: S.PasswordResetConfirm,
     response: { status: 200, description: "Password changed and signed in.", schema: S.AuthToken },
-    errors: [401, 403, 422, 429],
+    errors: [401, 403, 422, 429, 503],
     handler: async ({ body, req }) => {
       await assertPhoneAllowed(body.phone);
       assertStrongPassword(body.password);
       const user = await prisma.user.findUnique({ where: { phone: body.phone }, include: membershipsInclude });
       if (user) checkAppAccess(user, body.app, `user=${user.id}`);
-      await consumeCode({ target: body.phone, channel: "sms", purpose: "password_reset", userId: user?.id ?? "none" }, body.code);
+      await consumeCode({ target: body.phone, channel: "sms", purpose: "password_reset", userId: user?.id ?? "none" }, body.code, sms);
       const saved = await prisma.user.update({
         where: { id: user!.id },
         data: {

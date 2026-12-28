@@ -219,7 +219,10 @@ model OtpCode {
   purpose    OtpPurpose @default(login)
   /// The account a `link_email` code was requested by.
   userId     String?
-  codeHash   String
+  /// Null when the provider holds the code (`messageId`).
+  codeHash   String?
+  /// message-api's message id when the provider holds the code (Twilio Verify); codeHash is then null.
+  messageId  String?
   attempts   Int        @default(0)
   expiresAt  DateTime
   consumedAt DateTime?
@@ -845,6 +848,8 @@ model Message {
   errorCode         String?
   errorMessage      String?
   deliveryCheckedAt DateTime?
+  /// The provider sent its own code (Twilio Verify) instead of the text; check it with POST /messages/{id}/code-check.
+  providerCode      Boolean        @default(false)
 
   @@index([createdAt])
   @@index([channel, createdAt])
