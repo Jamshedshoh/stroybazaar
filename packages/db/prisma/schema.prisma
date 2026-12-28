@@ -823,3 +823,60 @@ model SmsProviderChoice {
   changedAt   DateTime @updatedAt
   changedById String
 }
+
+// --- Help ------------------------------------------------------------------------------------
+
+/// Who a set of FAQs is for: the buyer apps (website and mobile) or the supplier apps.
+enum HelpAudience {
+  buyer
+  supplier
+}
+
+/// A group of questions on one audience's Help page, written by admins in admin-app.
+model FaqSection {
+  id          String       @id @default(cuid())
+  audience    HelpAudience
+  /// LocalizedText: { en, ru, tj }, all three filled.
+  title       Json
+  /// Order on the page, lowest first; gaps are fine.
+  position    Int
+  /// Hidden sections show only in admin-app.
+  visible     Boolean      @default(true)
+  entries     FaqEntry[]
+  updatedAt   DateTime     @updatedAt
+  updatedById String?
+
+  @@index([audience, position])
+}
+
+/// One question and its answer. The answer is plain text, a blank line between paragraphs.
+model FaqEntry {
+  id          String     @id @default(cuid())
+  sectionId   String
+  section     FaqSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  /// LocalizedText.
+  question    Json
+  /// LocalizedText.
+  answer      Json
+  position    Int
+  visible     Boolean    @default(true)
+  updatedAt   DateTime   @updatedAt
+  updatedById String?
+
+  @@index([sectionId, position])
+}
+
+/// The Telegram links on the Help pages (one row; none means no links). Each is an https://t.me/… link or null.
+model HelpSettings {
+  id               Int      @id @default(1)
+  /// The news channel, on every Help page.
+  newsUrl          String?
+  /// The buyers' group, on the buyer apps' Help pages.
+  buyerGroupUrl    String?
+  /// The suppliers' group, only on the supplier apps' Help pages (supplier-api, for supplier staff).
+  supplierGroupUrl String?
+  /// The support account, for private matters, on every Help page.
+  supportUrl       String?
+  updatedAt        DateTime @updatedAt
+  updatedById      String?
+}

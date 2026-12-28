@@ -9,3 +9,4 @@ export * from "./features";
 export * from "./promotion-settings";
 export * from "./campaigns";
 export * from "./spots";
+export * from "./help";

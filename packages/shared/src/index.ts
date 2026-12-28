@@ -11,3 +11,4 @@ export * from "./dates";
 export * from "./sponsored";
 export * from "./phones";
 export * from "./messages";
+export * from "./help";
