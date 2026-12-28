@@ -103,6 +103,16 @@ export const MessageSummary = z
 
 export const SendMessageResult = z.object({ messages: z.array(MessageSummary) }).openapi("SendMessageResult");
 
+export const MessageParams = z.object({ id: z.string().min(1).max(100) });
+
+export const CodeCheckRequest = z
+  .object({ code: z.string().regex(/^\d{4,10}$/).openapi({ example: "123456", description: "The code the person typed." }) })
+  .openapi("CodeCheckRequest");
+
+export const CodeCheckResult = z
+  .object({ approved: z.boolean().openapi({ description: "The code is the one the provider sent, and it is now used up." }) })
+  .openapi("CodeCheckResult");
+
 export const ServiceKeyHeaders = z.object({
   "x-service-key": z.string().optional().openapi({ description: "The calling service's key, one of MESSAGE_API_KEYS." }),
 });
