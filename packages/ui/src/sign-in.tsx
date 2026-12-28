@@ -44,6 +44,9 @@ export type SignInTextKey =
   | "login.codeSentTo"
   | "login.codeSentTelegram"
   | "login.codeTelegram"
+  | "login.chooseTitle"
+  | "login.chooseTelegram"
+  | "login.chooseSms"
   | "login.resend"
   | "login.sendSmsInstead"
   | "password.short"
@@ -264,6 +267,27 @@ function Steps({ t, next, devHint, signIn, countries, start, goTo }: FlowProps &
           </SubmitButton>
           {state.step === "signupCode" ? back({ step: "signup", phone: state.phone }) : back({ step: "password", phone: state.phone })}
         </form>
+      );
+    }
+    case "loginChoose": {
+      // Telegram connected: nothing was sent yet. Each choice is its own form, posting the step's fields.
+      const choice = { phone: state.phone, challengeToken: state.challengeToken, sentTo: state.sentTo };
+      return (
+        <div className="space-y-4">
+          <p className="text-sm text-stone-600">{t("login.chooseTitle")}</p>
+          <form action={action}>
+            {hidden({ intent: "chooseTelegram", ...choice })}
+            <SubmitButton className="w-full">{t("login.chooseTelegram")}</SubmitButton>
+          </form>
+          <form action={action}>
+            {hidden({ intent: "chooseSms", ...choice })}
+            <SubmitButton variant="secondary" className="w-full">
+              {t("login.chooseSms", { to: state.sentTo ?? "" })}
+            </SubmitButton>
+          </form>
+          {error}
+          {back({ step: "password", phone: state.phone })}
+        </div>
       );
     }
     case "loginCode": {

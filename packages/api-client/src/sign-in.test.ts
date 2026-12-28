@@ -180,6 +180,40 @@ describe("signInStep", () => {
     });
   });
 
+  const choice = { phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101" };
+
+  it("a connected account's password leads to the choice", async () => {
+    respond(200, { codeRequired: true, challengeToken: "c-1", expiresIn: 300, to: "+992*****0101", channel: null });
+    const result = await signInStep(form({ intent: "password", phone: "+992925550101", password: "pw" }), ctx);
+    expect(result).toEqual({ state: { step: "loginChoose", ...choice } });
+  });
+
+  it("choosing Telegram sends it there and opens the code step", async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "telegram" });
+    const result = await signInStep(form({ intent: "chooseTelegram", ...choice }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "telegram" } });
+    expect(await sentBody(fetch)).toEqual({ url: "http://auth/v1/auth/password/login/resend", body: { challengeToken: "c-1", channel: "telegram" } });
+  });
+
+  it("choosing SMS sends an SMS", async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
+    const result = await signInStep(form({ intent: "chooseSms", ...choice }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms" } });
+    expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1", channel: "sms" });
+  });
+
+  it("a failed send keeps the choice on screen", async () => {
+    respond(503, { code: "CODE_NOT_SENT", message: "The code could not be sent." });
+    const result = await signInStep(form({ intent: "chooseTelegram", ...choice }), ctx);
+    expect(result).toEqual({ state: { step: "loginChoose", ...choice, error: "The code could not be sent." } });
+  });
+
+  it("an expired choice goes back to the password", async () => {
+    respond(401, { code: "CHALLENGE_INVALID", message: "Enter your password again." });
+    const result = await signInStep(form({ intent: "chooseSms", ...choice }), ctx);
+    expect(result).toEqual({ state: { step: "password", phone: "+992925550101", error: "Enter your password again." } });
+  });
+
   const buyer: SignInContext = { ...ctx, app: "buyer", allowSignUp: true };
 
   it("signupRequest with codeSent false skips the code", async () => {

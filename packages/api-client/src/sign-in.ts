@@ -11,6 +11,7 @@ export type SignInStep =
   | "resetCode"
   | "signup"
   | "signupCode"
+  | "loginChoose"
   | "loginCode";
 
 export interface SignInState {
@@ -20,7 +21,7 @@ export interface SignInState {
   setupToken?: string;
   /** Where a reset or sign-in code went, masked (`+992*****0101`). */
   sentTo?: string;
-  /** From a password answer that needs a code too, for `/auth/password/login/verify`. */
+  /** From a password answer that needs a code too, for choosing where it goes and `/auth/password/login/verify`. */
   challengeToken?: string;
   /** Which way the sign-in code went: to the account's connected Telegram, or by SMS (`sentTo`). */
   codeChannel?: "sms" | "telegram";
@@ -116,13 +117,28 @@ export async function signInStep(
       );
       if (r.ok) {
         if ("codeRequired" in r.value) {
-          return {
-            state: { step: "loginCode", phone, challengeToken: r.value.challengeToken, sentTo: r.value.to, codeChannel: r.value.channel },
-          };
+          const { challengeToken, to, channel } = r.value;
+          // Telegram connected: nothing was sent yet, the person chooses Telegram or SMS first.
+          if (channel === null) return { state: { step: "loginChoose", phone, challengeToken, sentTo: to } };
+          return { state: { step: "loginCode", phone, challengeToken, sentTo: to, codeChannel: channel } };
         }
         return { session: r.value };
       }
       if (r.error instanceof ApiRequestError && r.error.code === "PASSWORD_NOT_SET") return { state: { step: "needsSetup", phone } };
+      return { state: r.state };
+    }
+    case "chooseTelegram":
+    case "chooseSms": {
+      // The first code of a Telegram-connected sign-in, sent the way the person chose.
+      const challengeToken = field("challengeToken");
+      const onChoose: SignInState = { step: "loginChoose", phone, challengeToken, sentTo: field("sentTo") || undefined };
+      const channel = intent === "chooseTelegram" ? ("telegram" as const) : ("sms" as const);
+      const r = await attempt(onChoose, () => unwrap(auth.POST("/auth/password/login/resend", { body: { challengeToken, channel } })));
+      if (r.ok) return { state: { step: "loginCode", phone, challengeToken, sentTo: r.value.to, codeChannel: r.value.channel } };
+      // The 10 minutes ran out, or a reset or logout came meanwhile: enter the password again.
+      if (r.error instanceof ApiRequestError && r.error.code === "CHALLENGE_INVALID") {
+        return { state: { step: "password", phone, error: r.state.error } };
+      }
       return { state: r.state };
     }
     case "loginVerify":
