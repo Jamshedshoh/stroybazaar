@@ -2,12 +2,41 @@ import { prisma, type Supplier } from "@stroybazaar/db";
 import { signAccessToken } from "@stroybazaar/server";
 import request from "supertest";
 import { createApp } from "../src/app";
+import type { PushSender, TelegramSender } from "../src/delivery";
 
-export const app = createApp({ publicUrl: "http://localhost:4006" });
+type PushInput = Parameters<PushSender["send"]>[0];
+
+/** Every Telegram reply sent, as [chatId, text]; `failNext` makes the next send throw. */
+export const telegramSent: [string, string][] = [];
+export const fakeTelegram: TelegramSender & { failNext: Error | null } = {
+  failNext: null,
+  async send(chatId, text) {
+    const error = fakeTelegram.failNext;
+    fakeTelegram.failNext = null;
+    if (error) throw error;
+    telegramSent.push([chatId, text]);
+  },
+};
+
+export const pushSent: PushInput[] = [];
+export const fakePush: PushSender & { failNext: Error | null } = {
+  failNext: null,
+  async send(input) {
+    const error = fakePush.failNext;
+    fakePush.failNext = null;
+    if (error) throw error;
+    pushSent.push(input);
+  },
+};
+
+export const app = createApp({ publicUrl: "http://localhost:4006", telegram: fakeTelegram, push: fakePush });
 export const http = () => request(app);
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 export async function resetDatabase() {
+  telegramSent.length = 0;
+  pushSent.length = 0;
+  fakeTelegram.failNext = fakePush.failNext = null;
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(

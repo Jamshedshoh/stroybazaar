@@ -2,23 +2,33 @@ import { ApiRouter, authenticate, errorHandler, notFoundHandler, openApiDocs } f
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import type { PushSender, TelegramSender } from "./delivery";
+import { readPushSender } from "./message-api";
+import { registerAdminRoutes } from "./routes/admin";
 import { registerRequestRoutes } from "./routes/requests";
 
 export interface AppOptions {
   /** Public base URL, used as the server in the OpenAPI document. */
   publicUrl?: string;
+  /** Sends admins' replies to Telegram requests; null while the bot isn't set up (replies are marked undelivered). */
+  telegram?: TelegramSender | null;
+  /** Pushes "you have a reply" to the apps; from MESSAGE_API_URL and MESSAGE_API_KEY when left out. */
+  push?: PushSender | null;
 }
 
 /** The options, reading the environment only for what `overrides` leaves out. */
 export function resolveOptions(overrides: AppOptions = {}): Required<AppOptions> {
   return {
     publicUrl: overrides.publicUrl ?? process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4006}`,
+    telegram: overrides.telegram ?? null,
+    push: overrides.push === undefined ? readPushSender() : overrides.push,
   };
 }
 
-export function buildApi(_options: Required<AppOptions>) {
+export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
   registerRequestRoutes(api);
+  registerAdminRoutes(api, { telegram: options.telegram, push: options.push });
   return api;
 }
 
@@ -39,6 +49,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
     tags: [
       { name: "Requests", description: "A buyer's requests, from the buyer website and app" },
       { name: "Supplier requests", description: "A supplier's requests, from the supplier website and app" },
+      { name: "Admin", description: "The admin site's Requests page: the inbox, replies, statuses and assignees" },
     ],
   });
 }

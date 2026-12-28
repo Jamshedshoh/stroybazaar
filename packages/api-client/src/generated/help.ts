@@ -353,6 +353,239 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The inbox
+         * @description Requests by status group, newest activity first, with counts per status. Phones are masked here.
+         *
+         *     **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description `needs_answer`: new and open requests. */
+                    group?: "needs_answer" | "waiting" | "closed" | "all";
+                    audience?: components["schemas"]["HelpRequestAudience"];
+                    /** @description Where the request came in. Replies go back the same way: the Telegram bot, or the thread plus a push to the app. */
+                    source?: components["schemas"]["HelpRequestSource"];
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminHelpRequestList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A request
+         * @description The thread, the person (account and Telegram chat), the supplier and the order.
+         *
+         *     **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminHelpRequest"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the status or the assignee
+         * @description `assigneeId` must be an admin (422 `NOT_AN_ADMIN`); null unassigns.
+         *
+         *     **Roles:** admin
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateHelpRequest"];
+                };
+            };
+            responses: {
+                /** @description Updated. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminHelpRequest"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        trace?: never;
+    };
+    "/admin/requests/{requestId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply
+         * @description Saves the reply and sends it the way the request came in: through the Telegram bot, or as a push to the person's app (the website shows it in the thread). A Telegram reply that couldn't be delivered keeps the reason in `deliveryError`; the request's status becomes `status` (`waiting` by default).
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminHelpReply"];
+                };
+            };
+            responses: {
+                /** @description Saved; see `deliveryError`. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminHelpMessage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The admins a request can be assigned to
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HelpAssignees"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -427,6 +660,117 @@ export interface components {
             /** @description Trimmed; 1 to 4000 characters. */
             text: string;
         };
+        AdminHelpRequestList: {
+            items: components["schemas"]["AdminHelpRequestItem"][];
+            total: number;
+            page: number;
+            pageSize: number;
+            counts: components["schemas"]["HelpStatusCounts"];
+        };
+        AdminHelpRequestItem: {
+            id: string;
+            number: number;
+            audience: components["schemas"]["HelpRequestAudience"];
+            topic: components["schemas"]["HelpTopic"];
+            status: components["schemas"]["HelpRequestStatus"];
+            source: components["schemas"]["HelpRequestSource"];
+            person: components["schemas"]["HelpPersonSummary"];
+            assignee: components["schemas"]["HelpAdminRef"];
+            createdAt: string;
+            lastMessageAt: string;
+        };
+        /** @enum {string} */
+        HelpRequestAudience: "buyer" | "supplier";
+        HelpPersonSummary: {
+            name: string | null;
+            /** @description Masked: +992 ••• 0101. */
+            phone: string | null;
+            telegram: {
+                name: string;
+                username: string | null;
+            } | null;
+        };
+        HelpAdminRef: {
+            id: string;
+            name: string | null;
+        } | null;
+        HelpStatusCounts: {
+            new: number;
+            open: number;
+            waiting: number;
+            closed: number;
+        };
+        AdminHelpRequest: {
+            id: string;
+            number: number;
+            audience: components["schemas"]["HelpRequestAudience"];
+            topic: components["schemas"]["HelpTopic"];
+            status: components["schemas"]["HelpRequestStatus"];
+            source: components["schemas"]["HelpRequestSource"];
+            createdAt: string;
+            lastMessageAt: string;
+            assignee: components["schemas"]["HelpAdminRef"];
+            /** @description The person's account, when known. */
+            account: {
+                id: string;
+                name: string | null;
+                phone: string;
+                suppliers: {
+                    id: string;
+                    name: string;
+                }[];
+            } | null;
+            /** @description The Telegram chat, for requests from the bot. */
+            telegram: {
+                name: string;
+                username: string | null;
+                phone: string | null;
+                blocked: boolean;
+            } | null;
+            /** @description The supplier a staff member wrote for. */
+            supplier: {
+                id: string;
+                name: string;
+            } | null;
+            order: {
+                id: string;
+                status: string;
+                total: number;
+                supplierName: string;
+                createdAt: string;
+            } | null;
+            messages: components["schemas"]["AdminHelpMessage"][];
+        };
+        AdminHelpMessage: {
+            id: string;
+            /** @enum {string} */
+            author: "person" | "admin";
+            authorName: string | null;
+            text: string;
+            createdAt: string;
+            /** @description Why an admin's reply didn't reach the person's Telegram. */
+            deliveryError: string | null;
+        };
+        AdminHelpReply: {
+            /** @description Trimmed; 1 to 4000 characters. */
+            text: string;
+            /**
+             * @description The status after the reply; `waiting` (for the person) by default.
+             * @default waiting
+             * @enum {string}
+             */
+            status: "new" | "open" | "waiting" | "closed";
+        };
+        UpdateHelpRequest: {
+            status?: components["schemas"]["HelpRequestStatus"];
+            /** @description An admin's id; null unassigns. */
+            assigneeId?: string | null;
+        };
+        HelpAssignees: {
+            id: string;
+            name: string | null;
+            phone: string;
+        }[];
     };
     responses: {
         /** @description Malformed request. */
