@@ -1,8 +1,8 @@
 import "server-only";
-import { createApiClient, unwrap, type Api } from "@stroybazaar/api-client";
+import { createApiClient, createHelpClient, unwrap, type Api } from "@stroybazaar/api-client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { API_URL } from "./config";
+import { API_URL, HELP_API_URL } from "./config";
 import { getToken } from "./session";
 
 /**
@@ -27,6 +27,11 @@ export async function requireViewer(next: string) {
   const viewer = await getViewer();
   if (!viewer) redirect(`/login?next=${encodeURIComponent(next)}`);
   return viewer;
+}
+
+/** apps/help-api client as the signed-in buyer (Help → My requests). */
+export async function helpApi() {
+  return createHelpClient(HELP_API_URL, await getToken());
 }
 
 /** Supplier id -> name, for labelling quotes and orders. */

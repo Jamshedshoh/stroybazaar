@@ -1,0 +1,47 @@
+import { Card, PageHeader, RequestReplyForm, RequestStatus, RequestThread } from "@stroybazaar/ui";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { helpApi, requireViewer, unwrap } from "@/lib/api";
+import { shortId } from "@/lib/format";
+import { getI18n } from "@/lib/i18n";
+import { addMessage } from "../actions";
+
+type Params = { params: Promise<{ requestId: string }> };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getI18n()).t("requests.title") };
+}
+
+/** One request and its messages; opening it marks StroyBazaar's replies read. */
+export default async function RequestPage({ params }: Params) {
+  const { requestId } = await params;
+  await requireViewer(`/help/requests/${requestId}`);
+  const [{ t, locale }, result] = await Promise.all([getI18n(), (await helpApi()).GET("/requests/{requestId}", { params: { path: { requestId } } })]);
+  if (result.response.status === 404) notFound();
+  const request = await unwrap(Promise.resolve(result));
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div>
+        <Link href="/help/requests" className="text-sm text-stone-500 hover:text-stone-900">
+          ← {t("requests.back")}
+        </Link>
+        <PageHeader
+          title={t("requests.number", { number: request.number })}
+          subtitle={t(`requests.topic.${request.topic}`)}
+          action={<RequestStatus status={request.status} t={t} />}
+        />
+        {request.order && (
+          <Link href={`/orders/${request.order.id}`} className="text-sm text-brand-700 hover:underline">
+            {t("requests.order", { id: shortId(request.order.id) })}
+          </Link>
+        )}
+      </div>
+      <RequestThread request={request} locale={locale} t={t} />
+      <Card className="space-y-3 p-5">
+        {request.status === "closed" && <p className="text-sm text-stone-500">{t("requests.closedNote")}</p>}
+        <RequestReplyForm action={addMessage} hidden={{ requestId: request.id }} labels={{ text: t("requests.reply"), send: t("requests.send") }} />
+      </Card>
+    </div>
+  );
+}
