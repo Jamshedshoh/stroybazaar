@@ -1,5 +1,5 @@
 import type { Auth, HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
-import { onHost, parseOnHost, type Locale } from '@stroybazaar/shared';
+import { isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
 import { unregisterDevice } from '@/lib/pushDevice';
@@ -21,12 +21,16 @@ export const HELP_API_URL = base(process.env.EXPO_PUBLIC_HELP_API_URL, 'http://l
 /** apps/message-api, where the phone is recorded for push (lib/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/lib/pushDevice';
 
-/** An error response from an API (`{ code, message }`), or 0 / NETWORK when it can't be reached. */
+/**
+ * An error response from an API (`{ code, message, details }`), or 0 / NETWORK when it can't be reached. `details`
+ * names, for one, the country of a refused phone number.
+ */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -68,7 +72,7 @@ async function call<T>(root: string, path: string, { method = 'GET', body, form,
     // An expired or ended login: forget it so the app asks again. (Other 401s, such as a wrong
     // current password, keep it.)
     if (response.status === 401 && data.code === 'UNAUTHORIZED' && asSupplier && token) signOut();
-    throw new ApiError(response.status, data.code ?? 'HTTP_ERROR', data.message ?? translator(locale).t('common.error'));
+    throw new ApiError(response.status, data.code ?? 'HTTP_ERROR', data.message ?? translator(locale).t('common.error'), data.details);
   }
   return data as T;
 }
@@ -167,6 +171,9 @@ export const auth = {
   refresh: () => signedInAuth<Session>('/auth/refresh'),
   /** Ends every session of the account. */
   logout: () => signedInAuth<void>('/auth/logout'),
+  /** The countries whose phone numbers can sign in (admin Settings); no login needed. */
+  countries: async (): Promise<CountryId[]> =>
+    (await call<Auth['SignInCountries']>(AUTH_API_URL, '/auth/countries', { asSupplier: false })).countries.filter(isCountryId),
   /** Sign-in codes in Telegram: whether it can be connected, and the connection. */
   telegramStatus: () => call<Auth['TelegramStatus']>(AUTH_API_URL, '/auth/telegram'),
   /** A one-time link to the bot (10 minutes); the bot answers in `language`. */

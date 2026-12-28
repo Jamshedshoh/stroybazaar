@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeLabel, resendChannel, stepAfterError } from './signInSteps';
+import { codeLabel, countryRefusal, resendChannel, stepAfterError } from './signInSteps';
 
 describe('stepAfterError', () => {
   it('an expired setup goes back to asking for a new code', () => {
@@ -36,5 +36,26 @@ describe('the sign-in code step', () => {
   it("a Telegram code step's field says Code from Telegram", () => {
     expect(codeLabel('telegram')).toBe('login.codeTelegram');
     expect(codeLabel('sms')).toBe('login.code');
+  });
+});
+
+describe('countryRefusal', () => {
+  it("a refused country names it in the app's language", () => {
+    expect(countryRefusal('COUNTRY_NOT_ALLOWED', { country: 'uz' }, 'ru')).toEqual({ key: 'login.countryNotAllowed', vars: { country: 'Узбекистан' } });
+  });
+
+  it('a number of no served country gets the general text', () => {
+    expect(countryRefusal('COUNTRY_NOT_ALLOWED', { country: null }, 'en')).toEqual({ key: 'login.countryUnknown', vars: {} });
+  });
+
+  it('an incomplete number says how many digits its country has', () => {
+    expect(countryRefusal('PHONE_INCOMPLETE', { country: 'kz' }, 'en')).toEqual({
+      key: 'login.phoneIncomplete',
+      vars: { country: 'Kazakhstan', digits: 10, code: '+7' },
+    });
+  });
+
+  it("other errors keep the server's message", () => {
+    expect(countryRefusal('INVALID_CREDENTIALS', {}, 'en')).toBeNull();
   });
 });

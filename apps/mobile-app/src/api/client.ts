@@ -1,4 +1,4 @@
-import { onHost, parseOnHost } from '@stroybazaar/shared';
+import { HOME_COUNTRY, isCountryId, onHost, parseOnHost, type CountryId } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
 import { unregisterDevice } from '@/utils/pushDevice';
@@ -44,6 +44,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** More about the error: for one, the country of a refused phone number. */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -75,7 +77,7 @@ async function request<T>(method: string, path: string, body?: unknown, root = A
     // An expired or ended login: sign out so the app asks again. (Other 401s, such as a wrong
     // current password, keep it.)
     if (response.status === 401 && data.code === 'UNAUTHORIZED' && session) setSession(null);
-    throw new ApiError(response.status, data.code ?? 'HTTP_ERROR', data.message ?? `Request failed (${response.status})`);
+    throw new ApiError(response.status, data.code ?? 'HTTP_ERROR', data.message ?? `Request failed (${response.status})`, data.details);
   }
   return data as T;
 }
@@ -163,6 +165,16 @@ export async function changePassword(currentPassword: string, newPassword: strin
 }
 
 /** Sign-in codes in Telegram: whether it can be connected, and the connection. */
+/** The countries whose phone numbers can sign in (admin Settings); Tajikistan alone when auth-api can't say. */
+export async function signInCountries(): Promise<CountryId[]> {
+  try {
+    const { countries } = await request<{ countries: string[] }>('GET', '/auth/countries', undefined, AUTH_API_URL);
+    return countries.filter(isCountryId);
+  } catch {
+    return [HOME_COUNTRY];
+  }
+}
+
 export async function telegramStatus(): Promise<TelegramStatus> {
   return request('GET', '/auth/telegram', undefined, AUTH_API_URL);
 }

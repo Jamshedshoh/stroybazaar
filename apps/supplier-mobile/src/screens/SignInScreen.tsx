@@ -1,4 +1,5 @@
-import { passwordProblem, phoneFromField } from '@stroybazaar/shared';
+import { HOME_COUNTRY, passwordProblem, phoneCountries, phoneFromField, phoneLooksComplete, type CountryId } from '@stroybazaar/shared';
+import { useQuery } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -9,7 +10,7 @@ import { LanguagePicker } from '@/components/LanguagePicker';
 import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { colors, radius, spacing } from '@/theme';
-import { codeLabel, resendChannel, stepAfterError } from '@/lib/signInSteps';
+import { codeLabel, countryRefusal, resendChannel, stepAfterError } from '@/lib/signInSteps';
 
 /**
  * Sign-in by phone only, like the supplier website: phone + password (no SMS). Accounts without a
@@ -48,10 +49,13 @@ type Step =
   | { kind: 'resetCode'; to: string };
 
 function Flow() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const signIn = useSession((state) => state.signIn);
   const [step, setStep] = useState<Step>({ kind: 'start' });
-  // What's typed after the gray +992.
+  // The countries admins allow (Tajikistan alone until auth-api answers), the one chosen, and what's typed after its code.
+  const allowed = useQuery({ queryKey: ['countries'], queryFn: auth.countries, staleTime: 5 * 60_000 }).data ?? [HOME_COUNTRY];
+  const countries = phoneCountries(allowed, locale);
+  const [country, setCountry] = useState<CountryId>(HOME_COUNTRY);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -59,7 +63,7 @@ function Flow() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const phoneTyped = phone.replace(/\D/g, '').length >= 9;
+  const phoneTyped = phoneLooksComplete(phone, country);
   const problem = newPassword ? passwordProblem(newPassword) : null;
   const go = (next: Step) => {
     setError(null);
@@ -77,6 +81,9 @@ function Flow() {
         if (next) go(next);
         // An expired setup says so on the step that asks for a new code; "no password yet" explains itself.
         if (next && e instanceof ApiError && e.code === 'PASSWORD_NOT_SET') return;
+        // A number refused for its country or length: named in the app's language.
+        const refusal = e instanceof ApiError ? countryRefusal(e.code, e.details, locale) : null;
+        if (refusal) return setError(t(refusal.key, refusal.vars));
         setError(e instanceof ApiError && e.code === 'NO_SUPPLIER' ? t('noAccess.body') : e instanceof Error ? e.message : String(e));
       })
       .finally(() => setBusy(false));
@@ -112,7 +119,15 @@ function Flow() {
     case 'start':
       body = (
         <>
-          <PhoneField label={t('login.phone')} value={phone} onChangeText={setPhone} />
+          <PhoneField
+            label={t('login.phone')}
+            value={phone}
+            onChangeText={setPhone}
+            country={country}
+            countries={countries}
+            onCountryChange={setCountry}
+            countryLabel={t('login.country')}
+          />
           <Field label={t('login.password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
           <Button
             label={t('login.verify')}
@@ -120,12 +135,12 @@ function Flow() {
             disabled={busy || !password || !phoneTyped}
             onPress={() =>
               run(async () => {
-                const result = await auth.passwordLogin(phoneFromField(phone), password);
+                const result = await auth.passwordLogin(phoneFromField(phone, country), password);
                 if ('codeRequired' in result) {
                   setPassword('');
                   return go({ kind: 'loginCode', challengeToken: result.challengeToken, to: result.to, channel: result.channel });
                 }
-                signIn(result.token, phoneFromField(phone));
+                signIn(result.token, phoneFromField(phone, country));
               })
             }
           />
@@ -141,7 +156,7 @@ function Flow() {
             label={t('login.sendSetupCode')}
             icon="chatbox-ellipses-outline"
             disabled={busy}
-            onPress={() => run(async () => { await auth.requestSetupCode(phoneFromField(phone)); go({ kind: 'setupCode' }); })}
+            onPress={() => run(async () => { await auth.requestSetupCode(phoneFromField(phone, country)); go({ kind: 'setupCode' }); })}
           />
           {back}
         </>
@@ -150,7 +165,7 @@ function Flow() {
     case 'setupCode':
       body = (
         <>
-          <Text style={formStyles.hint}>{t('login.codeSent', { phone: phoneFromField(phone) })}</Text>
+          <Text style={formStyles.hint}>{t('login.codeSent', { phone: phoneFromField(phone, country) })}</Text>
           {codeField(t('login.code'))}
           <Button
             label={t('login.verify')}
@@ -158,7 +173,7 @@ function Flow() {
             disabled={busy || code.length !== 6}
             onPress={() =>
               run(async () => {
-                const { setupToken } = await auth.verifySetupCode(phoneFromField(phone), code);
+                const { setupToken } = await auth.verifySetupCode(phoneFromField(phone, country), code);
                 go({ kind: 'setupPassword', setupToken });
               })
             }
@@ -178,7 +193,7 @@ function Flow() {
             onPress={() =>
               run(async () => {
                 const { token } = await auth.setPassword(step.setupToken, newPassword);
-                signIn(token, phoneFromField(phone));
+                signIn(token, phoneFromField(phone, country));
               })
             }
           />
@@ -197,7 +212,7 @@ function Flow() {
             label={t('login.verify')}
             icon="log-in-outline"
             disabled={busy || code.length !== 6}
-            onPress={() => run(async () => signIn((await auth.verifyLoginCode(step.challengeToken, code)).token, phoneFromField(phone)))}
+            onPress={() => run(async () => signIn((await auth.verifyLoginCode(step.challengeToken, code)).token, phoneFromField(phone, country)))}
           />
           <Button
             label={t('login.resend')}
@@ -226,12 +241,20 @@ function Flow() {
       body = (
         <>
           <Text style={formStyles.hint}>{t('login.resetIntro')}</Text>
-          <PhoneField label={t('login.phone')} value={phone} onChangeText={setPhone} />
+          <PhoneField
+            label={t('login.phone')}
+            value={phone}
+            onChangeText={setPhone}
+            country={country}
+            countries={countries}
+            onCountryChange={setCountry}
+            countryLabel={t('login.country')}
+          />
           <Button
             label={t('login.sendCode')}
             icon="key-outline"
             disabled={busy || !phoneTyped}
-            onPress={() => run(async () => { const { to } = await auth.requestReset(phoneFromField(phone)); go({ kind: 'resetCode', to }); })}
+            onPress={() => run(async () => { const { to } = await auth.requestReset(phoneFromField(phone, country)); go({ kind: 'resetCode', to }); })}
           />
           {back}
         </>
@@ -247,7 +270,7 @@ function Flow() {
             label={t('login.resetSave')}
             icon="log-in-outline"
             disabled={busy || code.length !== 6 || !strong}
-            onPress={() => run(async () => signIn((await auth.confirmReset(phoneFromField(phone), code, newPassword)).token, phoneFromField(phone)))}
+            onPress={() => run(async () => signIn((await auth.confirmReset(phoneFromField(phone, country), code, newPassword)).token, phoneFromField(phone, country)))}
           />
           {back}
         </>

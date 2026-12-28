@@ -1,3 +1,4 @@
+import { countryById, isCountryId, type Locale } from '@stroybazaar/shared';
 import type { CodeChannel } from '@/api/client';
 
 /** Where the sign-in flow goes after an auth-api error, or null to stay on the step and show it. */
@@ -17,4 +18,19 @@ export function resendChannel(channel: CodeChannel): 'sms' | undefined {
 /** The code field's label: where the code was sent. */
 export function codeLabel(channel: CodeChannel): 'login.code' | 'login.codeTelegram' {
   return channel === 'telegram' ? 'login.codeTelegram' : 'login.code';
+}
+
+export type CountryRefusalKey = 'login.countryNotAllowed' | 'login.countryUnknown' | 'login.phoneIncomplete';
+
+/**
+ * A phone number refused for its country (403 COUNTRY_NOT_ALLOWED) or its length (422 PHONE_INCOMPLETE), as the
+ * app's text with the country's name in `locale`; null for any other error, which keeps the server's message.
+ */
+export function countryRefusal(code: string, details: unknown, locale: Locale): { key: CountryRefusalKey; vars: Record<string, string | number> } | null {
+  if (code !== 'COUNTRY_NOT_ALLOWED' && code !== 'PHONE_INCOMPLETE') return null;
+  const id = String((details as { country?: unknown } | null | undefined)?.country ?? '');
+  if (!isCountryId(id)) return code === 'COUNTRY_NOT_ALLOWED' ? { key: 'login.countryUnknown', vars: {} } : null;
+  const country = countryById(id);
+  if (code === 'COUNTRY_NOT_ALLOWED') return { key: 'login.countryNotAllowed', vars: { country: country.names[locale] } };
+  return { key: 'login.phoneIncomplete', vars: { country: country.names[locale], digits: country.length, code: country.code } };
 }

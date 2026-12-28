@@ -2,9 +2,6 @@
 // countries), and the person types the rest of the number.
 import { countryById, countryByPrefix, HOME_COUNTRY, isCountryId, type Country, type CountryId } from "./countries";
 
-/** The country code the phone fields show before what the person types, while only Tajikistan is allowed. */
-export const PHONE_FIELD_CODE = "+992";
-
 const countryOf = (country: string | undefined): Country => countryById(country && isCountryId(country) ? country : HOME_COUNTRY);
 
 /** "+992" as typed: the plus, then the digits, with spaces or dashes allowed between them and after. */

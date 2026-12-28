@@ -102,6 +102,27 @@ describe('API client', () => {
     ]);
   });
 
+  it('countries asks auth-api without a login', async () => {
+    const fetch = respond(200, { countries: ['tj', 'uz'] });
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.countries()).toEqual(['tj', 'uz']);
+    const [url, init] = (fetch.mock.calls as unknown as [string, RequestInit][])[0]!;
+    const headers = init.headers as Record<string, string>;
+    expect([url, init.method ?? 'GET', headers.Authorization, headers['X-Supplier-Id']]).toEqual([
+      `${AUTH_API_URL}/auth/countries`,
+      'GET',
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("a refusal keeps the server's details", async () => {
+    vi.stubGlobal('fetch', respond(403, { code: 'COUNTRY_NOT_ALLOWED', message: 'No.', details: { country: 'uz' } }));
+    const error = await auth.passwordLogin('+998901234567', 'secret-pass').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 403, code: 'COUNTRY_NOT_ALLOWED', details: { country: 'uz' } });
+  });
+
   it('telegramStatus and telegramDisconnect go with the login', async () => {
     const status = { available: true, connected: false, name: null, connectedAt: null };
     const fetch = respond(200, status);

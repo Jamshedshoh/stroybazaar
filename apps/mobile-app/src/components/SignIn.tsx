@@ -1,4 +1,15 @@
-import { passwordProblem, PHONE_FIELD_CODE, phoneFromField, phoneRest } from '@stroybazaar/shared';
+import {
+  countryById,
+  HOME_COUNTRY,
+  isCountryId,
+  passwordProblem,
+  phoneCountries,
+  phoneFromField,
+  phoneRest,
+  splitPhone,
+  type CountryId,
+} from '@stroybazaar/shared';
+import { useQuery } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -12,12 +23,14 @@ import {
   requestSignUp,
   resendLoginCode,
   setPassword as savePassword,
+  signInCountries,
   verifyLoginCode,
   verifySetupCode,
   type CodeChannel,
 } from '@/api/client';
 import { useStore } from '@/store/useStore';
 import { colors, radius, spacing } from '@/theme';
+import { CountryPicker } from './CountryPicker';
 import { Button, Card } from './ui';
 
 type Mode = 'phone' | 'signup';
@@ -56,8 +69,12 @@ type Step =
 function Flow({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   const setSession = useStore((state) => state.setSession);
+  const language = useStore((state) => state.language);
   const [step, setStep] = useState<Step>({ kind: 'start' });
-  // What's typed after the gray +992.
+  // The countries admins allow (Tajikistan alone until auth-api answers), the one chosen, and what's typed after its code.
+  const allowed = useQuery({ queryKey: ['countries'], queryFn: signInCountries, staleTime: 5 * 60_000 }).data ?? [HOME_COUNTRY];
+  const countries = phoneCountries(allowed, language);
+  const [country, setCountry] = useState<CountryId>(HOME_COUNTRY);
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -66,7 +83,7 @@ function Flow({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const normalized = phoneFromField(phone);
+  const normalized = phoneFromField(phone, country);
   const problem = newPassword ? passwordProblem(newPassword) : null;
   const strong = Boolean(newPassword) && !problem;
   // The profile shows `phone` as "signed in as".
@@ -76,6 +93,17 @@ function Flow({ mode }: { mode: Mode }) {
     setCode('');
     setNewPassword('');
     setStep(next);
+  };
+  // A number refused for its country or length, named in the app's language (as supplier-mobile's tested
+  // countryRefusal); null for other errors, which keep the server's message.
+  const refusal = (e: unknown): string | null => {
+    if (!(e instanceof ApiError) || (e.code !== 'COUNTRY_NOT_ALLOWED' && e.code !== 'PHONE_INCOMPLETE')) return null;
+    const id = String(e.details?.country ?? '');
+    if (!isCountryId(id)) return e.code === 'COUNTRY_NOT_ALLOWED' ? t('auth.countryUnknown') : null;
+    const refused = countryById(id);
+    return e.code === 'COUNTRY_NOT_ALLOWED'
+      ? t('auth.countryNotAllowed', { country: refused.names[language] })
+      : t('auth.phoneIncomplete', { country: refused.names[language], digits: refused.length, code: refused.code });
   };
   const run = (work: () => Promise<void>) => {
     setBusy(true);
@@ -88,7 +116,7 @@ function Flow({ mode }: { mode: Mode }) {
         if (code === 'PASSWORD_NOT_SET' || (code === 'SETUP_INVALID' && step.kind === 'setupPassword')) go({ kind: 'needsSetup' });
         // The sign-in code step expired, or the sign-up code was turned on meanwhile: start over.
         if (code === 'CHALLENGE_INVALID' || code === 'CODE_REQUIRED') go({ kind: 'start' });
-        if (code !== 'PASSWORD_NOT_SET') setError(e instanceof Error ? e.message : String(e));
+        if (code !== 'PASSWORD_NOT_SET') setError(refusal(e) ?? (e instanceof Error ? e.message : String(e)));
       })
       .finally(() => setBusy(false));
   };
@@ -99,20 +127,25 @@ function Flow({ mode }: { mode: Mode }) {
       <TextInput value={value} onChangeText={onChange} style={styles.input} accessibilityLabel={label} placeholderTextColor={colors.muted} {...props} />
     </>
   );
-  // +992 in gray on the left; a number autofilled or pasted in full loses its +992 as it comes in.
+  // The country's code on the left (gray, or a picker once admins allow more countries); a number autofilled or
+  // pasted in full picks its country, when allowed, and loses its code as it comes in.
   const phoneField = (
     <>
       <Text style={styles.label}>{t('auth.phone')}</Text>
       <View style={[styles.input, styles.phoneBox]}>
-        <View style={styles.phoneCode}>
-          <Text style={styles.phoneCodeText}>{PHONE_FIELD_CODE}</Text>
-        </View>
+        <CountryPicker countries={countries} value={country} onChange={setCountry} label={t('auth.country')} />
         <TextInput
           value={phone}
-          onChangeText={(value) => setPhone(phoneRest(value))}
+          onChangeText={(value) => {
+            const split = splitPhone(value, allowed);
+            if (split) {
+              setCountry(split.country);
+              setPhone(split.rest);
+            } else setPhone(phoneRest(value, country));
+          }}
           style={styles.phoneInput}
           accessibilityLabel={t('auth.phone')}
-          placeholder="92 555 01 01"
+          placeholder={countries.find((c) => c.id === country)?.placeholder}
           placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
           autoComplete="tel-national"
@@ -344,8 +377,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   phoneBox: { flexDirection: 'row', paddingHorizontal: 0, overflow: 'hidden' },
-  phoneCode: { justifyContent: 'center', paddingHorizontal: 12, backgroundColor: colors.background, borderRightWidth: 1, borderRightColor: colors.line },
-  phoneCodeText: { fontSize: 16, color: colors.muted },
   phoneInput: { flex: 1, paddingHorizontal: 12, fontSize: 16, color: colors.ink },
   secondary: { marginTop: spacing.sm },
   error: { color: colors.danger, fontSize: 13, marginTop: spacing.sm, marginBottom: spacing.sm },
