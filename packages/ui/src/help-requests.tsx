@@ -1,6 +1,7 @@
 import type { HelpApi } from "@stroybazaar/api-client";
 import { createTranslator, type Locale } from "@stroybazaar/shared";
 import Link from "next/link";
+import { ArrivedMark, FirstSeen } from "./live-refresh";
 import { Badge, cx, EmptyState } from "./ui";
 
 /** Texts the request list and thread need; the buyer and supplier websites' dictionaries both have them. */
@@ -75,27 +76,32 @@ export function RequestList({
 /** A request's messages: the person's on the right, StroyBazaar's replies on the left. */
 export function RequestThread({ request, locale, t }: { request: HelpApi["MyHelpRequestThread"]; locale: Locale; t: T }) {
   const { dateTime } = createTranslator({}, locale);
+  // StroyBazaar's replies that came in after the page was opened (a check rebuilt it) get an orange edge.
   return (
-    <ol className="space-y-3">
-      {request.messages.map((m) => {
-        const mine = m.author === "person";
-        return (
-          <li key={m.id} className={cx("flex", mine ? "justify-end" : "justify-start")}>
-            <div
-              className={cx(
-                "max-w-[85%] rounded-xl border px-4 py-3",
-                mine ? "border-brand-100 bg-brand-50" : "border-stone-200 bg-white",
-              )}
-            >
-              <p className="mb-1 text-xs text-stone-500">
-                <span className="font-medium text-stone-700">{mine ? t("requests.you") : t("requests.stroybazaar")}</span> ·{" "}
-                {dateTime(m.createdAt)}
-              </p>
-              <p className="text-sm whitespace-pre-wrap">{m.text}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+    <FirstSeen key={request.id} ids={request.messages.map((m) => m.id)}>
+      <ol className="space-y-3">
+        {request.messages.map((m) => {
+          const mine = m.author === "person";
+          return (
+            <li key={m.id} className={cx("flex", mine ? "justify-end" : "justify-start")}>
+              <ArrivedMark
+                id={m.id}
+                enabled={!mine}
+                className={cx(
+                  "max-w-[85%] rounded-xl border px-4 py-3",
+                  mine ? "border-brand-100 bg-brand-50" : "border-stone-200 bg-white",
+                )}
+              >
+                <p className="mb-1 text-xs text-stone-500">
+                  <span className="font-medium text-stone-700">{mine ? t("requests.you") : t("requests.stroybazaar")}</span> ·{" "}
+                  {dateTime(m.createdAt)}
+                </p>
+                <p className="text-sm whitespace-pre-wrap">{m.text}</p>
+              </ArrivedMark>
+            </li>
+          );
+        })}
+      </ol>
+    </FirstSeen>
   );
 }

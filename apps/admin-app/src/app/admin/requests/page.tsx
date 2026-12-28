@@ -1,9 +1,11 @@
 import type { HelpApi } from "@stroybazaar/api-client";
-import { cx, PageHeader } from "@stroybazaar/ui";
+import { requestListStamp } from "@stroybazaar/shared";
+import { cx, LiveRefresh, PageHeader } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyRow, FilterBar, FilterSelect, Pagination, Table, Td } from "@/components/console-ui";
 import { RequestStatusBadge } from "@/components/request-ui";
+import { checkRequests } from "@/lib/actions";
 import { help, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
@@ -26,7 +28,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const audience = pick(AUDIENCES, query.audience);
   const source = pick(SOURCES, query.source);
   const page = Math.max(1, Number(query.page) || 1);
-  const [{ t, dateTime }, list] = await Promise.all([
+  const [{ t, dateTime, locale }, list] = await Promise.all([
     getI18n(),
     unwrap((await help()).GET("/admin/requests", { params: { query: { group, audience, source, page, pageSize: 25 } } })),
   ]);
@@ -48,7 +50,18 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title={t("requests.title")} subtitle={t("requests.intro")} />
+      <PageHeader
+        title={t("requests.title")}
+        subtitle={t("requests.intro")}
+        action={
+          <LiveRefresh
+            stamp={requestListStamp(list.items, { ...counts, total: list.total })}
+            check={checkRequests.bind(null, { group, audience, source, page })}
+            locale={locale}
+            labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
+          />
+        }
+      />
       <nav className="mb-4 flex flex-wrap gap-1 border-b border-stone-200">
         {GROUPS.map((g) => (
           <Link

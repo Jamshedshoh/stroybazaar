@@ -1,8 +1,10 @@
-import { ButtonLink, PageHeader, RequestList } from "@stroybazaar/ui";
+import { requestListStamp } from "@stroybazaar/shared";
+import { ButtonLink, LiveRefresh, PageHeader, RequestList } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { helpApi, requireViewer, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
+import { checkMyRequests } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("requests.title") };
@@ -17,7 +19,15 @@ export default async function MyRequestsPage() {
       <Link href="/help" className="text-sm text-stone-500 hover:text-stone-900">
         ← {t("help.title")}
       </Link>
-      <PageHeader title={t("requests.title")} action={<ButtonLink href="/help/requests/new">{t("requests.new")}</ButtonLink>} />
+      <PageHeader
+        title={t("requests.title")}
+        action={
+          <div className="flex items-center gap-2">
+            <LiveRefresh stamp={requestListStamp(requests)} check={checkMyRequests} locale={locale} labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }} />
+            <ButtonLink href="/help/requests/new">{t("requests.new")}</ButtonLink>
+          </div>
+        }
+      />
       <RequestList requests={requests} locale={locale} t={t} hrefFor={(id) => `/help/requests/${id}`} />
     </div>
   );

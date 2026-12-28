@@ -1,12 +1,13 @@
 import type { Api, HelpApi } from "@stroybazaar/api-client";
 import { HELP_TEXT_MAX } from "@stroybazaar/shared";
-import { Badge, buttonClass, Card, cx, Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
+import { requestStamp } from "@stroybazaar/shared";
+import { ArrivedMark, Badge, buttonClass, Card, cx, Field, FirstSeen, inputClass, LiveRefresh, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { OrderStatusBadge } from "@/components/console-ui";
 import { REQUEST_STATUSES, RequestStatusBadge } from "@/components/request-ui";
-import { replyToRequest, updateRequest } from "@/lib/actions";
+import { checkRequest, replyToRequest, updateRequest } from "@/lib/actions";
 import { help, unwrap } from "@/lib/api";
 import { shortId } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
@@ -84,18 +85,26 @@ function Thread({ request, i18n: { t, dateTime } }: { request: Request; i18n: I1
   return (
     <Card className="divide-y divide-stone-100">
       <h2 className="px-4 py-3 font-semibold">{t("requests.thread")}</h2>
-      {request.messages.map((m) => (
-        <div key={m.id} className={cx("space-y-1 px-4 py-3", m.author === "admin" && "bg-brand-50/60")}>
-          <div className="flex justify-between gap-3 text-xs text-stone-500">
-            <span className="font-medium text-stone-700">
-              {m.author === "admin" ? (m.authorName ?? t("requests.fromAdmin")) : (m.authorName ?? personName)}
-            </span>
-            <span>{dateTime(m.createdAt)}</span>
-          </div>
-          <p className="text-sm whitespace-pre-wrap">{m.text}</p>
-          {m.deliveryError && <Badge tone="danger">{t("requests.notDelivered", { reason: m.deliveryError })}</Badge>}
-        </div>
-      ))}
+      {/* The person's messages that came in after the page was opened (a check rebuilt it) get an orange edge. */}
+      <FirstSeen key={request.id} ids={request.messages.map((m) => m.id)}>
+        {request.messages.map((m) => (
+          <ArrivedMark
+            key={m.id}
+            id={m.id}
+            enabled={m.author === "person"}
+            className={cx("space-y-1 px-4 py-3", m.author === "admin" && "bg-brand-50/60")}
+          >
+            <div className="flex justify-between gap-3 text-xs text-stone-500">
+              <span className="font-medium text-stone-700">
+                {m.author === "admin" ? (m.authorName ?? t("requests.fromAdmin")) : (m.authorName ?? personName)}
+              </span>
+              <span>{dateTime(m.createdAt)}</span>
+            </div>
+            <p className="text-sm whitespace-pre-wrap">{m.text}</p>
+            {m.deliveryError && <Badge tone="danger">{t("requests.notDelivered", { reason: m.deliveryError })}</Badge>}
+          </ArrivedMark>
+        ))}
+      </FirstSeen>
     </Card>
   );
 }
@@ -116,9 +125,17 @@ export default async function RequestPage({ params }: Params) {
         title={t("requests.number", { number: request.number })}
         subtitle={`${t(`requests.topic.${request.topic}`)} · ${t(`requests.source.${request.source}`)}`}
         action={
-          <Link href="/admin/requests" className={buttonClass("secondary", "sm")}>
-            {t("requests.back")}
-          </Link>
+          <div className="flex items-center gap-2">
+            <LiveRefresh
+              stamp={requestStamp(request)}
+              check={checkRequest.bind(null, request.id)}
+              locale={i18n.locale}
+              labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
+            />
+            <Link href="/admin/requests" className={buttonClass("secondary", "sm")}>
+              {t("requests.back")}
+            </Link>
+          </div>
         }
       />
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">

@@ -1,3 +1,4 @@
+import { failedWithoutData } from '@stroybazaar/shared';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import React, { useCallback } from 'react';
@@ -5,6 +6,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { helpRequests } from '@/api/client';
 import { RequestStatusBadge } from '@/components/HelpRequestBits';
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState } from '@/components/ui';
+import { useLiveInterval } from '@/hooks/useLiveInterval';
 import { useRefresh } from '@/hooks/useRefresh';
 import { useT } from '@/i18n';
 import type { Nav } from '@/navigation/types';
@@ -15,7 +17,8 @@ import { shortId } from '@/utils/format';
 export default function HelpRequestsScreen() {
   const { t, dateTime } = useT();
   const navigation = useNavigation<Nav>();
-  const requests = useQuery({ queryKey: ['help-requests'], queryFn: helpRequests.list });
+  // Every 30 seconds while the screen is in front and the app is open, so new replies show by themselves.
+  const requests = useQuery({ queryKey: ['help-requests'], queryFn: helpRequests.list, refetchInterval: useLiveInterval() });
   const refresh = useRefresh(requests.refetch);
   // Back from a request: its reply is read now.
   const { refetch } = requests;
@@ -24,10 +27,10 @@ export default function HelpRequestsScreen() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content} refreshControl={<RefreshControl {...refresh} />}>
       <Button label={t('requests.new')} icon="create-outline" onPress={() => navigation.navigate('NewHelpRequest')} style={styles.new} />
-      {requests.isPending ? (
-        <LoadingState />
-      ) : requests.isError ? (
+      {failedWithoutData(requests) ? (
         <ErrorState error={requests.error} onRetry={refresh.onRefresh} />
+      ) : !requests.data ? (
+        <LoadingState />
       ) : requests.data.length === 0 ? (
         <EmptyState icon="chatbubbles-outline" title={t('requests.empty')} />
       ) : (

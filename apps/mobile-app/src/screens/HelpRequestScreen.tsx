@@ -3,11 +3,13 @@ import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet,
 import { useFocusEffect } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { HELP_TEXT_MAX } from '@stroybazaar/shared';
+import { failedWithoutData, HELP_TEXT_MAX } from '@stroybazaar/shared';
 import { addHelpMessage, fetchRequest } from '@/api/client';
 import { MessageBubble, orderLabel, RequestStatusBadge } from '@/components/HelpRequestBits';
 import { RequireSession } from '@/components/SignIn';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { useLiveInterval } from '@/hooks/useLiveInterval';
+import { useRefresh } from '@/hooks/useRefresh';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
@@ -28,10 +30,15 @@ function Thread({ route }: RootProps<'HelpRequest'>) {
   const queryClient = useQueryClient();
   const { requestId } = route.params;
   const [text, setText] = useState('');
-  const { data: request, isLoading, isRefetching, error, refetch } = useQuery({
+  // Every 30 seconds while the screen is in front and the app is open, so a reply shows by itself.
+  const refetchInterval = useLiveInterval();
+  const { data: request, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['help-request', requestId],
     queryFn: () => fetchRequest(requestId),
+    refetchInterval,
   });
+  // The spinner shows for a pull only, not for the 30-second fetch.
+  const refresh = useRefresh(refetch);
   // A reply may have come in while the screen was in the background (the push opens the app).
   useFocusEffect(useCallback(() => void refetch(), [refetch]));
 
@@ -44,7 +51,8 @@ function Thread({ route }: RootProps<'HelpRequest'>) {
     },
   });
 
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  // A failed 30-second fetch keeps the conversation on screen; the next one tries again.
+  if (failedWithoutData({ isError, data: request })) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (isLoading || !request) return <LoadingState />;
 
   return (
@@ -52,7 +60,7 @@ function Thread({ route }: RootProps<'HelpRequest'>) {
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+        refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}
       >
         <View style={styles.header}>
           <View style={styles.headerText}>
