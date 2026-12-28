@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { ApiError, conflict, signSetupToken, type ApiRouter } from "@stroybazaar/server";
+import { ApiError, assertPhoneAllowed, conflict, signSetupToken, type ApiRouter } from "@stroybazaar/server";
 import { checkAppAccess, markPhoneVerified, membershipsInclude } from "../account";
 import { consumeCode, deliverCode, issueCode, OTP_TTL_SECONDS, type CodeFor } from "../otp";
 import * as S from "../schemas";
@@ -23,8 +23,9 @@ export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
     access: "public",
     body: S.OtpRequest,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.OtpRequestResult },
-    errors: [403, 404, 409, 429, 503],
+    errors: [403, 404, 409, 422, 429, 503],
     handler: async ({ body, req }) => {
+      await assertPhoneAllowed(body.phone);
       const user = await prisma.user.findUnique({ where: { phone: body.phone }, include: membershipsInclude });
       if (!user) throw new ApiError(404, "NO_ACCOUNT", "No account uses this phone number. Sign up first.");
       checkAppAccess(user, body.app, `phone=${body.phone}`);
@@ -53,8 +54,9 @@ export function registerAuthRoutes(api: ApiRouter, sms: SmsSender) {
     access: "public",
     body: S.OtpVerify,
     response: { status: 200, description: "Code accepted.", schema: S.SetupTokenResult },
-    errors: [401, 403, 409, 429],
+    errors: [401, 403, 409, 422, 429],
     handler: async ({ body, req }) => {
+      await assertPhoneAllowed(body.phone);
       try {
         await consumeCode({ target: body.phone, channel: "sms", purpose: "login" }, body.code);
       } catch (error) {

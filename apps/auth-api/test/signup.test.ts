@@ -33,8 +33,8 @@ describe("sign-up", () => {
   });
 
   it("refuses to sign up a number outside Tajikistan, and sends nothing", async () => {
-    const res = await http().post("/v1/auth/signup/request").send({ phone: "+79161234567" }).expect(422);
-    expect(JSON.stringify(res.body)).toContain("Only Tajik phone numbers (+992) can be used for now");
+    const res = await http().post("/v1/auth/signup/request").send({ phone: "+79161234567" }).expect(403);
+    expect(res.body).toMatchObject({ code: "COUNTRY_NOT_ALLOWED", details: { country: "ru" } });
     expect(sent).toEqual([]);
   });
 

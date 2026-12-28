@@ -1,5 +1,5 @@
 import { z } from "@stroybazaar/server";
-import { isTajikPhone, TAJIK_ONLY_MESSAGE } from "@stroybazaar/shared";
+import { COUNTRY_IDS } from "@stroybazaar/shared";
 
 // Component names match apps/api's, where these routes used to be, so clients keep their types.
 
@@ -121,11 +121,22 @@ export const LoginCodeResent = z
   .object({ sent: z.literal(true), expiresIn: z.number().int().openapi({ example: 300 }), to: MaskedTo, channel: CodeChannel })
   .openapi("LoginCodeResent");
 
-// Only Tajik numbers can sign up for now: OsonSMS reaches no others, so the code could never arrive. Twilio and
-// Telnyx are only backups for the same numbers.
 export const SignUpRequest = z
-  .object({ phone: Phone.refine(isTajikPhone, TAJIK_ONLY_MESSAGE).openapi({ description: "E.164 format. Only Tajik numbers (+992) for now." }) })
+  .object({
+    phone: Phone.openapi({
+      description: "E.164 format. Only numbers of countries admins allowed (`GET /auth/countries`): others get 403 `COUNTRY_NOT_ALLOWED`.",
+    }),
+  })
   .openapi("SignUpRequest");
+
+export const SignInCountries = z
+  .object({
+    countries: z.array(z.enum(COUNTRY_IDS)).openapi({
+      example: ["tj", "uz"],
+      description: "Ids (packages/shared countries.ts) of the countries whose numbers can sign up and sign in; Tajikistan always.",
+    }),
+  })
+  .openapi("SignInCountries");
 
 export const SignUpRequestResult = z
   .object({

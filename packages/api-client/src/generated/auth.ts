@@ -564,6 +564,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
@@ -614,12 +615,53 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The countries whose phone numbers can sign up and sign in
+         * @description Chosen by admins (admin Settings); Tajikistan is always one. Numbers from other countries get 403 `COUNTRY_NOT_ALLOWED` at every sign-in step. Names and codes are in packages/shared countries.ts.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The allowed countries. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignInCountries"];
+                    };
+                };
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -986,7 +1028,7 @@ export interface components {
         };
         SignUpRequest: {
             /**
-             * @description E.164 format. Only Tajik numbers (+992) for now.
+             * @description E.164 format. Only numbers of countries admins allowed (`GET /auth/countries`): others get 403 `COUNTRY_NOT_ALLOWED`.
              * @example +992925550101
              */
             phone: string;
@@ -1005,6 +1047,16 @@ export interface components {
             /** Format: password */
             password: string;
             name?: string;
+        };
+        SignInCountries: {
+            /**
+             * @description Ids (packages/shared countries.ts) of the countries whose numbers can sign up and sign in; Tajikistan always.
+             * @example [
+             *       "tj",
+             *       "uz"
+             *     ]
+             */
+            countries: ("tj" | "uz" | "kg" | "kz" | "ru" | "tm" | "af" | "cn" | "tr" | "ae" | "ca")[];
         };
         TelegramStatus: {
             /** @description The server has a bot: connecting can start. */

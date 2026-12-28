@@ -176,6 +176,7 @@ describe("server", () => {
     const res = await http().get("/openapi.json").expect(200);
     await expect(SwaggerParser.validate(structuredClone(res.body) as OpenAPI.Document)).resolves.toBeTruthy();
     expect(Object.keys(res.body.paths).sort()).toEqual([
+      "/auth/countries",
       "/auth/logout",
       "/auth/otp/request",
       "/auth/otp/verify",

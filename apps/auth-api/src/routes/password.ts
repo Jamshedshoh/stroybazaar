@@ -1,6 +1,7 @@
 import { prisma } from "@stroybazaar/db";
 import {
   ApiError,
+  assertPhoneAllowed,
   loadAuthSettings,
   signAccessToken,
   signChallengeToken,
@@ -39,8 +40,9 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
     access: "public",
     body: S.PasswordLogin,
     response: { status: 200, description: "Authenticated, or a code step comes next.", schema: S.PasswordLoginResult },
-    errors: [401, 403, 409, 429, 503],
+    errors: [401, 403, 409, 422, 429, 503],
     handler: async ({ body, req }) => {
+      await assertPhoneAllowed(body.phone);
       const user = await prisma.user.findUnique({ where: { phone: body.phone }, include: membershipsInclude });
       if (user && !user.passwordHash) {
         throw new ApiError(409, "PASSWORD_NOT_SET", "This account has no password yet. Get a code by SMS to set one.");
@@ -197,6 +199,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
     response: { status: 200, description: "Code sent (or throttled).", schema: S.PasswordResetSent },
     errors: [403, 404, 422, 429, 503],
     handler: async ({ body, req }) => {
+      await assertPhoneAllowed(body.phone);
       const user = await prisma.user.findUnique({ where: { phone: body.phone }, include: membershipsInclude });
       if (!user) throw noAccount();
       checkAppAccess(user, body.app, `user=${user.id}`);
@@ -222,6 +225,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
     response: { status: 200, description: "Password changed and signed in.", schema: S.AuthToken },
     errors: [401, 403, 422, 429],
     handler: async ({ body, req }) => {
+      await assertPhoneAllowed(body.phone);
       assertStrongPassword(body.password);
       const user = await prisma.user.findUnique({ where: { phone: body.phone }, include: membershipsInclude });
       if (user) checkAppAccess(user, body.app, `user=${user.id}`);

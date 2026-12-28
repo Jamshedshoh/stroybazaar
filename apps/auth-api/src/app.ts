@@ -7,6 +7,7 @@ import { registerAuthRoutes } from "./routes/auth";
 import { registerPasswordRoutes } from "./routes/password";
 import { registerSignUpRoutes } from "./routes/signup";
 import { registerTelegramRoutes } from "./routes/telegram";
+import { registerCountryRoutes } from "./routes/countries";
 import { createMessageApiSenders, notConfiguredSenders, type Senders } from "./message-api";
 import { consoleSmsSender, type SmsSender } from "./sms";
 import { noTelegramSender, type TelegramSender } from "./telegram";
@@ -62,6 +63,7 @@ export function buildApi(options: Required<AppOptions>) {
   registerAuthRoutes(api, options.sms);
   registerPasswordRoutes(api, options.sms, options.telegram);
   registerSignUpRoutes(api, options.sms);
+  registerCountryRoutes(api);
   registerTelegramRoutes(api, { telegram: options.telegram, botUsername: options.telegramBotUsername });
   return api;
 }
