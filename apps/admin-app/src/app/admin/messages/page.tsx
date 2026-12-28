@@ -4,8 +4,8 @@ import { Alert, Badge, Card, Field, inputClass, PageHeader, SubmitButton } from 
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { EmptyRow, FilterBar, FilterSelect, Pagination, Table, Td } from "@/components/console-ui";
-import { saveMessagePrices, sendTestMessage, switchSmsProvider } from "@/lib/actions";
-import { messages, requireRole, unwrap } from "@/lib/api";
+import { chooseOtherCountriesSms, saveMessagePrices, sendTestMessage, switchSmsProvider } from "@/lib/actions";
+import { admin, messages, requireRole, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 const CHANNELS: MessageApi["MessageChannel"][] = ["sms", "email", "push", "telegram"];
@@ -37,15 +37,25 @@ export default async function MessagesPage({
   const page = Math.max(1, Number(query.page) || 1);
 
   const client = await messages();
-  const [{ t, money, dateTime }, overview, settings, log] = await Promise.all([
+  const [{ t, money, dateTime }, overview, settings, log, countries] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/admin/overview")),
     unwrap(client.GET("/admin/settings")),
     unwrap(client.GET("/admin/messages", { params: { query: { channel, status, purpose, from, to, q, page, pageSize: 50 } } })),
+    // The countries allowed to sign in (admin Settings), for the warning below; Tajikistan alone if admin-api fails.
+    admin()
+      .then(async (api) => (await unwrap(api.GET("/settings/auth"))).countries as string[])
+      .catch(() => ["tj"]),
   ]);
 
   const sms = overview.smsProviders;
   const smsName = (name: string) => (isSmsProvider(name) ? t(`provider.${name}`) : name);
+  const other = sms.otherCountries;
+  // OsonSMS reaches only Tajik numbers, so only the international providers can carry other countries.
+  const otherOptions = [
+    { value: "", label: t("messages.otherNone"), ready: true },
+    ...sms.options.filter((o) => o.name !== "osonsms").map((o) => ({ value: o.name, label: t(`provider.${o.name}`), ready: o.ready })),
+  ];
 
   return (
     <div className="space-y-6">
@@ -102,6 +112,46 @@ export default async function MessagesPage({
           {sms.chosen && sms.changedAt && sms.changedBy && (
             <p className="mt-4 text-xs text-stone-500">
               {t("messages.switched", { name: smsName(sms.chosen), who: sms.changedBy.name ?? sms.changedBy.phone, when: dateTime(sms.changedAt) })}
+            </p>
+          )}
+        </Card>
+      )}
+
+      {sms.options.length > 0 && (
+        <Card className="p-6">
+          <h2 className="mb-1 text-lg font-semibold">{t("messages.otherTitle")}</h2>
+          <p className="mb-5 text-sm text-stone-600">{t("messages.otherIntro")}</p>
+          {other.chosen && !other.active && (
+            <div className="mb-4">
+              <Alert tone="warning">{t("messages.otherNotReady", { name: smsName(other.chosen) })}</Alert>
+            </div>
+          )}
+          {!other.chosen && countries.some((id) => id !== "tj") && (
+            <div className="mb-4">
+              <Alert tone="warning">{t("messages.otherNoneWarning")}</Alert>
+            </div>
+          )}
+          <ActionForm action={chooseOtherCountriesSms} className="space-y-4">
+            <div className="grid gap-3 md:grid-cols-3">
+              {otherOptions.map((o) => (
+                <label
+                  key={o.value || "none"}
+                  className={`flex items-center gap-3 rounded-xl border border-stone-200 p-4 ${o.ready ? "cursor-pointer hover:border-stone-400" : "opacity-60"}`}
+                >
+                  <input type="radio" name="provider" value={o.value} disabled={!o.ready} defaultChecked={o.value === (other.chosen ?? "")} />
+                  <span className="font-medium">{o.label}</span>
+                </label>
+              ))}
+            </div>
+            <SubmitButton>{t("common.save")}</SubmitButton>
+          </ActionForm>
+          {other.changedAt && other.changedBy && (
+            <p className="mt-4 text-xs text-stone-500">
+              {t("messages.switched", {
+                name: other.chosen ? smsName(other.chosen) : t("messages.otherNone"),
+                who: other.changedBy.name ?? other.changedBy.phone,
+                when: dateTime(other.changedAt),
+              })}
             </p>
           )}
         </Card>

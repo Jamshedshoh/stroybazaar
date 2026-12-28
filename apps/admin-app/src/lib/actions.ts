@@ -12,7 +12,7 @@ import {
   type HelpApi,
   type MessageApi,
 } from "@stroybazaar/api-client";
-import { isCity, isLocale, phoneFromField, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
+import { isCity, isCountryId, isLocale, phoneFromField, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -228,9 +228,13 @@ export async function setModerator(_prev: ActionState, form: FormData): Promise<
 
 // Admin: sign-in settings
 
-/** Unchecked boxes send nothing, so a missing field means off. */
+/** Unchecked boxes send nothing, so a missing field means off (countries that must stay on come as hidden fields). */
 export async function saveAuthSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const body = { signUpCode: form.get("signUpCode") === "on", signInCode: form.get("signInCode") === "on" };
+  const body = {
+    signUpCode: form.get("signUpCode") === "on",
+    signInCode: form.get("signInCode") === "on",
+    countries: form.getAll("countries").map(String).filter(isCountryId),
+  };
   return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/auth", { body })));
 }
 
@@ -257,6 +261,14 @@ export async function saveMessagePrices(_prev: ActionState, form: FormData): Pro
 export async function switchSmsProvider(_prev: ActionState, form: FormData): Promise<ActionState> {
   const provider = text(form, "provider") as MessageApi["SmsProviderRequest"]["provider"];
   return mutate(["/admin/messages", "/admin/settings"], async () => unwrap((await messages()).PUT("/admin/sms-provider", { body: { provider } })));
+}
+
+/** The provider for numbers the main one doesn't reach; "" means none. */
+export async function chooseOtherCountriesSms(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const provider = (text(form, "provider") || null) as MessageApi["OtherCountriesRequest"]["provider"];
+  return mutate(["/admin/messages", "/admin/settings"], async () =>
+    unwrap((await messages()).PUT("/admin/sms-other-countries", { body: { provider } })),
+  );
 }
 
 /** A test through the channel's real provider; `to` is a phone, an email address or (push) a user id. */
