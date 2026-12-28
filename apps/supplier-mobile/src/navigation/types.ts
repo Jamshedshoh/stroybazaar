@@ -17,6 +17,9 @@ export type RootStackParamList = {
   ProductForm: { productId?: string };
   ChooseSupplier: undefined;
   Help: undefined;
+  HelpRequests: undefined;
+  NewHelpRequest: undefined;
+  HelpRequest: { requestId: string };
 };
 
 /** For any screen: open stack screens and switch tabs. */

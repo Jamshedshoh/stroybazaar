@@ -19,7 +19,10 @@ import RFQDetailScreen from '@/screens/RFQDetailScreen';
 import SuppliersScreen from '@/screens/SuppliersScreen';
 import SupplierDetailScreen from '@/screens/SupplierDetailScreen';
 import ReviewsScreen from '@/screens/ReviewsScreen';
+import HelpRequestScreen from '@/screens/HelpRequestScreen';
+import HelpRequestsScreen from '@/screens/HelpRequestsScreen';
 import HelpScreen from '@/screens/HelpScreen';
+import NewHelpRequestScreen from '@/screens/NewHelpRequestScreen';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -87,6 +90,9 @@ export default function AppNavigator() {
       <Stack.Screen name="SupplierDetail" component={SupplierDetailScreen} />
       <Stack.Screen name="Reviews" component={ReviewsScreen} />
       <Stack.Screen name="Help" component={HelpScreen} />
+      <Stack.Screen name="HelpRequests" component={HelpRequestsScreen} />
+      <Stack.Screen name="NewHelpRequest" component={NewHelpRequestScreen} />
+      <Stack.Screen name="HelpRequest" component={HelpRequestScreen} />
     </Stack.Navigator>
   );
 }

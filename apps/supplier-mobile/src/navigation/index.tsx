@@ -10,7 +10,10 @@ import { useMe } from '@/hooks/useMe';
 import { useT } from '@/i18n';
 import ChooseSupplierScreen, { ChooseSupplier } from '@/screens/ChooseSupplierScreen';
 import NoAccessScreen from '@/screens/NoAccessScreen';
+import HelpRequestScreen from '@/screens/HelpRequestScreen';
+import HelpRequestsScreen from '@/screens/HelpRequestsScreen';
 import HelpScreen from '@/screens/HelpScreen';
+import NewHelpRequestScreen from '@/screens/NewHelpRequestScreen';
 import OrderDetailScreen from '@/screens/OrderDetailScreen';
 import OrdersScreen from '@/screens/OrdersScreen';
 import OverviewScreen from '@/screens/OverviewScreen';
@@ -68,6 +71,9 @@ function SupplierApp() {
       <Stack.Screen name="RfqDetail" component={RfqDetailScreen} options={{ title: t('nav.rfqs') }} />
       <Stack.Screen name="ProductForm" component={ProductFormScreen} options={{ title: t('nav.products') }} />
       <Stack.Screen name="Help" component={HelpScreen} options={{ title: t('help.title') }} />
+      <Stack.Screen name="HelpRequests" component={HelpRequestsScreen} options={{ title: t('requests.title') }} />
+      <Stack.Screen name="NewHelpRequest" component={NewHelpRequestScreen} options={{ title: t('requests.new') }} />
+      <Stack.Screen name="HelpRequest" component={HelpRequestScreen} options={{ title: t('requests.title') }} />
       <Stack.Screen
         name="ChooseSupplier"
         component={ChooseSupplierScreen as never}

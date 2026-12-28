@@ -88,6 +88,13 @@ export default function SettingsScreen() {
         <Text style={styles.section}>{t('help.title')}</Text>
         <Text style={styles.hint}>{t('help.settingsHint')}</Text>
         <Button label={t('help.title')} icon="help-buoy-outline" variant="outline" onPress={() => navigation.navigate('Help')} />
+        <Button
+          label={t('requests.title')}
+          icon="chatbubbles-outline"
+          variant="outline"
+          onPress={() => navigation.navigate('HelpRequests')}
+          style={styles.helpRequests}
+        />
       </Card>
 
       <Card>
@@ -111,6 +118,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.md },
+  helpRequests: { marginTop: spacing.sm },
   section: { fontSize: 16, fontWeight: '800', color: colors.ink, marginBottom: 4 },
   hint: { fontSize: 13, color: colors.muted, marginBottom: spacing.sm, lineHeight: 19 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 },
