@@ -1,11 +1,12 @@
-import { Card, PageHeader, RequestReplyForm, RequestStatus, RequestThread } from "@stroybazaar/ui";
+import { requestStamp } from "@stroybazaar/shared";
+import { Card, LiveRefresh, PageHeader, RequestReplyForm, RequestStatus, RequestThread } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { helpApi, requireViewer, unwrap } from "@/lib/api";
 import { shortId } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
-import { addMessage } from "../actions";
+import { addMessage, checkMyRequest } from "../actions";
 
 type Params = { params: Promise<{ requestId: string }> };
 
@@ -29,7 +30,17 @@ export default async function RequestPage({ params }: Params) {
         <PageHeader
           title={t("requests.number", { number: request.number })}
           subtitle={t(`requests.topic.${request.topic}`)}
-          action={<RequestStatus status={request.status} t={t} />}
+          action={
+            <div className="flex items-center gap-2">
+              <LiveRefresh
+                stamp={requestStamp(request)}
+                check={checkMyRequest.bind(null, request.id)}
+                locale={locale}
+                labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed") }}
+              />
+              <RequestStatus status={request.status} t={t} />
+            </div>
+          }
         />
         {request.order && (
           <Link href={`/orders/${request.order.id}`} className="text-sm text-brand-700 hover:underline">

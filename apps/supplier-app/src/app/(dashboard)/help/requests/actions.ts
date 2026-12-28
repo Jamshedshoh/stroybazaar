@@ -1,7 +1,7 @@
 "use server";
 
 import { ApiRequestError, unwrap } from "@stroybazaar/api-client";
-import { HELP_TOPICS, type HelpTopic } from "@stroybazaar/shared";
+import { HELP_TOPICS, requestListStamp, requestStamp, type HelpTopic, type RefreshCheck } from "@stroybazaar/shared";
 import type { HelpFormState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -18,6 +18,28 @@ async function problem(error: unknown): Promise<HelpFormState> {
   }
   console.error(error);
   return { error: t("common.error") };
+}
+
+/**
+ * The current stamp of the supplier's requests, for My requests' Refresh check; reads only. Fails, leaving the page as
+ * it is, when the person now acts for another supplier.
+ */
+export async function checkMyRequests(supplierId: string): Promise<RefreshCheck> {
+  try {
+    return { stamp: requestListStamp(await unwrap((await helpApi(supplierId)).GET("/supplier/requests"))) };
+  } catch {
+    return { failed: true };
+  }
+}
+
+/** The current stamp of one of the supplier's requests, for its Refresh check. Like opening the page, it marks replies read. */
+export async function checkMyRequest(supplierId: string, requestId: string): Promise<RefreshCheck> {
+  try {
+    const client = await helpApi(supplierId);
+    return { stamp: requestStamp(await unwrap(client.GET("/supplier/requests/{requestId}", { params: { path: { requestId } } }))) };
+  } catch {
+    return { failed: true };
+  }
 }
 
 /** Opens a request for the supplier the form was shown for, and goes to it. */
