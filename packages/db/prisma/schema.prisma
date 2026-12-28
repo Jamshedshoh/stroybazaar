@@ -96,6 +96,12 @@ model User {
   memberships StaffMembership[]
   // Phones with the buyer or supplier app, for push (apps/message-api).
   devices     Device[]
+
+  // Help requests (apps/help-api): the person's own, the ones assigned to them as an admin, and messages written.
+  helpRequests         HelpRequest[]        @relation("HelpRequestPerson")
+  assignedHelpRequests HelpRequest[]        @relation("HelpRequestAssignee")
+  helpMessages         HelpRequestMessage[] @relation("HelpMessageAuthor")
+  telegramContacts     TelegramContact[]
 }
 
 /// A user working as staff of a supplier. One user can be staff of several suppliers.
@@ -239,6 +245,7 @@ model Supplier {
   featureFlags         FeatureFlagSupplier[]
   campaigns            Campaign[]
   bookings             Booking[]
+  helpRequests         HelpRequest[]
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -520,8 +527,9 @@ model Order {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
-  lines  OrderLine[]
-  review Review?
+  lines        OrderLine[]
+  review       Review?
+  helpRequests HelpRequest[]
 
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([supplierId, createdAt(sort: Desc)])
@@ -879,4 +887,115 @@ model HelpSettings {
   supportUrl       String?
   updatedAt        DateTime @updatedAt
   updatedById      String?
+}
+
+/// What a help request is about. Telegram requests start as `other`.
+enum HelpTopic {
+  order
+  account
+  products
+  other
+}
+
+/// new: nobody answered yet; waiting: for the person. A person's message turns waiting or closed into open.
+enum HelpRequestStatus {
+  new
+  open
+  waiting
+  closed
+}
+
+/// Where a help request came in; replies go back the same way.
+enum HelpRequestSource {
+  telegram
+  website
+  app
+}
+
+enum HelpAuthor {
+  person
+  admin
+}
+
+/// A request to StroyBazaar from the Telegram bot, a website or an app (apps/help-api), answered on the admin site.
+model HelpRequest {
+  id                String            @id @default(cuid())
+  /// Shown to people and admins as #12.
+  number            Int               @unique @default(autoincrement())
+  audience          HelpAudience
+  topic             HelpTopic
+  status            HelpRequestStatus @default(new)
+  source            HelpRequestSource
+  /// The person's account, when known (always from a website or app; from Telegram once the chat is linked).
+  userId            String?
+  user              User?             @relation("HelpRequestPerson", fields: [userId], references: [id], onDelete: SetNull)
+  /// The supplier a staff member wrote for (supplier website and app).
+  supplierId        String?
+  supplier          Supplier?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  orderId           String?
+  order             Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  telegramContactId String?
+  telegramContact   TelegramContact?  @relation(fields: [telegramContactId], references: [id], onDelete: SetNull)
+  assigneeId        String?
+  assignee          User?             @relation("HelpRequestAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  /// When the person last opened it; an admin message after this is unread.
+  personSeenAt      DateTime?
+  lastMessageAt     DateTime          @default(now())
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  messages HelpRequestMessage[]
+
+  @@index([status, lastMessageAt(sort: Desc)])
+  @@index([userId, lastMessageAt(sort: Desc)])
+  @@index([supplierId, lastMessageAt(sort: Desc)])
+  @@index([telegramContactId, createdAt])
+}
+
+model HelpRequestMessage {
+  id            String      @id @default(cuid())
+  requestId     String
+  request       HelpRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author        HelpAuthor
+  /// The person or the admin who wrote it, when known.
+  authorId      String?
+  authorUser    User?       @relation("HelpMessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  text          String
+  /// Why an admin's reply didn't reach the person's Telegram (e.g. they blocked the bot).
+  deliveryError String?
+  createdAt     DateTime    @default(now())
+
+  @@index([requestId, createdAt])
+}
+
+/// A Telegram chat with the help bot.
+model TelegramContact {
+  id        String        @id @default(cuid())
+  /// Telegram's chat id, as text: ids pass 2^31.
+  chatId    String        @unique
+  name      String
+  username  String?
+  language  Language?
+  audience  HelpAudience?
+  /// The person's own number, once they shared it with the bot.
+  phone     String?
+  /// The account with that phone.
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// When a reply found the bot blocked.
+  blockedAt DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  requests HelpRequest[]
+
+  @@index([userId])
+}
+
+/// Telegram updates already handled, so a repeated delivery is dropped. Rows older than 7 days are removed.
+model TelegramUpdate {
+  updateId  BigInt   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

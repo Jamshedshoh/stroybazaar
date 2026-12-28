@@ -5,6 +5,7 @@ export const MESSAGE_PURPOSES = [
   "login_code",
   "password_reset_code",
   "test",
+  "help_reply",
 ] as const;
 
 export type MessagePurpose = (typeof MESSAGE_PURPOSES)[number];
