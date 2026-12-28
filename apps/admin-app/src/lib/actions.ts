@@ -1,7 +1,17 @@
 "use server";
 
-import { ApiRequestError, createAuthClient, normalizePhone, signInStep, unwrap, type Admin, type Auth, type MessageApi } from "@stroybazaar/api-client";
-import { isCity, isLocale } from "@stroybazaar/shared";
+import {
+  ApiRequestError,
+  createAuthClient,
+  normalizePhone,
+  signInStep,
+  unwrap,
+  type Admin,
+  type Auth,
+  type HelpApi,
+  type MessageApi,
+} from "@stroybazaar/api-client";
+import { isCity, isLocale, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -717,6 +727,34 @@ export async function replyToRequest(_prev: ActionState, form: FormData): Promis
     ),
   );
   return state.ok ? { ok: true, message: (await getI18n()).t("requests.sent") } : state;
+}
+
+/** The Requests list's query, as the page reads it from the address. */
+export type RequestListQuery = {
+  group: "needs_answer" | "waiting" | "closed" | "all";
+  audience?: HelpApi["HelpRequestAudience"];
+  source?: HelpApi["HelpRequestSource"];
+  page: number;
+};
+
+/** The current stamp of a request page, for its Refresh check; reads only. */
+export async function checkRequest(requestId: string): Promise<RefreshCheck> {
+  try {
+    const request = await unwrap((await help()).GET("/admin/requests/{requestId}", { params: { path: { requestId } } }));
+    return { stamp: requestStamp(request) };
+  } catch {
+    return { failed: true };
+  }
+}
+
+/** The current stamp of the Requests list as the page shows it, for its Refresh check; reads only. */
+export async function checkRequests(query: RequestListQuery): Promise<RefreshCheck> {
+  try {
+    const list = await unwrap((await help()).GET("/admin/requests", { params: { query: { ...query, pageSize: 25 } } }));
+    return { stamp: requestListStamp(list.items, { ...list.counts, total: list.total }) };
+  } catch {
+    return { failed: true };
+  }
 }
 
 /** Status and assignee; an empty assignee unassigns. */
