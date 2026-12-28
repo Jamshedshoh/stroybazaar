@@ -89,6 +89,14 @@ describe('API client', () => {
     expect([url, JSON.parse(String(init.body))]).toEqual(['http://localhost:4004/v1/auth/password/login/resend', { challengeToken: 'c-1', channel: 'sms' }]);
   });
 
+  it('resendLoginCode can ask for Telegram', async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: '+992*****0101', channel: 'telegram' });
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.resendLoginCode('c-1', 'telegram')).toMatchObject({ to: '+992*****0101', channel: 'telegram' });
+    const [url, init] = (fetch.mock.calls as unknown as [string, RequestInit][])[0]!;
+    expect([url, JSON.parse(String(init.body))]).toEqual(['http://localhost:4004/v1/auth/password/login/resend', { challengeToken: 'c-1', channel: 'telegram' }]);
+  });
+
   it("telegramLink sends the app's language and returns the link", async () => {
     const fetch = respond(200, { url: 'https://t.me/sb_bot?start=abc', expiresIn: 600 });
     vi.stubGlobal('fetch', fetch);

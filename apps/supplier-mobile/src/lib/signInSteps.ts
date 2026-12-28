@@ -10,6 +10,16 @@ export function stepAfterError(step: string, code: string): { kind: 'needsSetup'
   return null;
 }
 
+/** After a password that needs a code: choose where it goes first (Telegram connected, nothing sent yet), or enter it. */
+export function stepAfterPassword(result: {
+  challengeToken: string;
+  to: string;
+  channel: CodeChannel | null;
+}): { kind: 'loginChoose'; challengeToken: string; to: string } | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel } {
+  const { challengeToken, to, channel } = result;
+  return channel === null ? { kind: 'loginChoose', challengeToken, to } : { kind: 'loginCode', challengeToken, to, channel };
+}
+
 /** A resend goes the same way: once the step is SMS ("Send by SMS instead"), it asks for SMS; else auth-api picks. */
 export function resendChannel(channel: CodeChannel): 'sms' | undefined {
   return channel === 'sms' ? 'sms' : undefined;

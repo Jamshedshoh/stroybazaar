@@ -10,7 +10,7 @@ import { LanguagePicker } from '@/components/LanguagePicker';
 import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { colors, radius, spacing } from '@/theme';
-import { codeLabel, countryRefusal, resendChannel, stepAfterError } from '@/lib/signInSteps';
+import { codeLabel, countryRefusal, resendChannel, stepAfterError, stepAfterPassword } from '@/lib/signInSteps';
 
 /**
  * Sign-in by phone only, like the supplier website: phone + password (no SMS). Accounts without a
@@ -44,6 +44,7 @@ type Step =
   | { kind: 'needsSetup' }
   | { kind: 'setupCode' }
   | { kind: 'setupPassword'; setupToken: string }
+  | { kind: 'loginChoose'; challengeToken: string; to: string }
   | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel }
   | { kind: 'forgot' }
   | { kind: 'resetCode'; to: string };
@@ -138,7 +139,7 @@ function Flow() {
                 const result = await auth.passwordLogin(phoneFromField(phone, country), password);
                 if ('codeRequired' in result) {
                   setPassword('');
-                  return go({ kind: 'loginCode', challengeToken: result.challengeToken, to: result.to, channel: result.channel });
+                  return go(stepAfterPassword(result));
                 }
                 signIn(result.token, phoneFromField(phone, country));
               })
@@ -201,6 +202,30 @@ function Flow() {
         </>
       );
       break;
+    case 'loginChoose': {
+      // Telegram connected: nothing was sent yet. Each choice sends the code, then asks for it.
+      const choose = (channel: CodeChannel) =>
+        run(async () => {
+          const sent = await auth.resendLoginCode(step.challengeToken, channel);
+          go({ kind: 'loginCode', challengeToken: step.challengeToken, to: sent.to, channel: sent.channel });
+        });
+      body = (
+        <>
+          <Text style={formStyles.hint}>{t('login.chooseTitle')}</Text>
+          <Button label={t('login.chooseTelegram')} icon="paper-plane-outline" disabled={busy} onPress={() => choose('telegram')} />
+          <Button
+            label={t('login.chooseSms', { to: step.to })}
+            icon="chatbubble-outline"
+            variant="outline"
+            style={styles.secondary}
+            disabled={busy}
+            onPress={() => choose('sms')}
+          />
+          {back}
+        </>
+      );
+      break;
+    }
     case 'loginCode':
       body = (
         <>

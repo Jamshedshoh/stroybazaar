@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeLabel, countryRefusal, resendChannel, stepAfterError } from './signInSteps';
+import { codeLabel, countryRefusal, resendChannel, stepAfterError, stepAfterPassword } from './signInSteps';
 
 describe('stepAfterError', () => {
   it('an expired setup goes back to asking for a new code', () => {
@@ -21,6 +21,16 @@ describe('stepAfterError', () => {
   it('other errors stay on the step and are shown', () => {
     expect(stepAfterError('setupPassword', 'WEAK_PASSWORD')).toBeNull();
     expect(stepAfterError('start', 'INVALID_CREDENTIALS')).toBeNull();
+  });
+});
+
+describe('stepAfterPassword', () => {
+  it('a password that needs a choice opens the choose step', () => {
+    expect(stepAfterPassword({ challengeToken: 'c', to: 'x', channel: null })).toEqual({ kind: 'loginChoose', challengeToken: 'c', to: 'x' });
+  });
+
+  it('a code already sent opens the code step', () => {
+    expect(stepAfterPassword({ challengeToken: 'c', to: 'x', channel: 'sms' })).toEqual({ kind: 'loginCode', challengeToken: 'c', to: 'x', channel: 'sms' });
   });
 });
 

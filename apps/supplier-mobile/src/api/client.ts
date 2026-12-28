@@ -133,7 +133,8 @@ type Session = { token: string };
 /** Which way a sign-in code went: by SMS to the phone (`to`, masked), or to the account's connected Telegram. */
 export type CodeChannel = 'sms' | 'telegram';
 /** The password was right and a code is needed too. */
-export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string; channel: CodeChannel };
+/** `channel: null`: Telegram is connected and nothing was sent yet; the person chooses, then `resendLoginCode` sends it. */
+export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string; channel: CodeChannel | null };
 const publicAuth = <T>(path: string, body: unknown) => call<T>(AUTH_API_URL, path, { method: 'POST', body, asSupplier: false });
 const signedInAuth = <T>(path: string, body?: unknown) => call<T>(AUTH_API_URL, path, { method: 'POST', body });
 
@@ -153,7 +154,7 @@ export const auth = {
   /** The code step of a sign-in. 401 CHALLENGE_INVALID: enter the password again. */
   verifyLoginCode: (challengeToken: string, code: string) => publicAuth<Session>('/auth/password/login/verify', { challengeToken, code }),
   /** Sends the sign-in code again, the same way or by SMS (`'sms'`: "Send by SMS instead"); throttled like every code. */
-  resendLoginCode: (challengeToken: string, channel?: 'sms') =>
+  resendLoginCode: (challengeToken: string, channel?: CodeChannel) =>
     publicAuth<{ to: string; channel: CodeChannel }>('/auth/password/login/resend', { challengeToken, ...(channel && { channel }) }),
   /** One SMS code for an account that has no password yet. */
   requestSetupCode: (phone: string) => publicAuth<{ sent: boolean }>('/auth/otp/request', { phone, app: 'supplier' }),
