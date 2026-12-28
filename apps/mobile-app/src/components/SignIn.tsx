@@ -63,6 +63,7 @@ type Step =
   | { kind: 'setupCode' }
   | { kind: 'setupPassword'; setupToken: string }
   | { kind: 'signupCode'; withoutCode: boolean }
+  | { kind: 'loginChoose'; challengeToken: string; to: string }
   | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel }
   | { kind: 'forgot' }
   | { kind: 'resetCode'; to: string };
@@ -203,7 +204,9 @@ function Flow({ mode }: { mode: Mode }) {
                   const result = await passwordLogin(normalized, password);
                   if ('codeRequired' in result) {
                     setPassword('');
-                    return go({ kind: 'loginCode', challengeToken: result.challengeToken, to: result.to, channel: result.channel });
+                    const { challengeToken, to, channel } = result;
+                    // Telegram connected: nothing was sent yet, so the person chooses where the code goes first.
+                    return go(channel === null ? { kind: 'loginChoose', challengeToken, to } : { kind: 'loginCode', challengeToken, to, channel });
                   }
                   signIn(result);
                 })
@@ -255,6 +258,30 @@ function Flow({ mode }: { mode: Mode }) {
         </>
       );
       break;
+    case 'loginChoose': {
+      // Each choice sends the code, then asks for it.
+      const choose = (channel: CodeChannel) =>
+        run(async () => {
+          const sent = await resendLoginCode(step.challengeToken, channel);
+          go({ kind: 'loginCode', challengeToken: step.challengeToken, to: sent.to, channel: sent.channel });
+        });
+      body = (
+        <>
+          <Text style={styles.hint}>{t('auth.chooseTitle')}</Text>
+          <Button label={t('auth.chooseTelegram')} icon="paper-plane-outline" disabled={busy} onPress={() => choose('telegram')} />
+          <Button
+            label={t('auth.chooseSms', { to: step.to })}
+            icon="chatbubble-outline"
+            variant="outline"
+            style={styles.secondary}
+            disabled={busy}
+            onPress={() => choose('sms')}
+          />
+          {back}
+        </>
+      );
+      break;
+    }
     case 'loginCode':
       body = (
         <>

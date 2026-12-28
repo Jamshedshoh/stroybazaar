@@ -102,9 +102,10 @@ export type CodeChannel = 'sms' | 'telegram';
 
 /**
  * The password was right and a code is needed too: always for an account with Telegram connected, else when the
- * admins' switches ask. Then verifyLoginCode.
+ * admins' switches ask. Then verifyLoginCode. `channel: null`: Telegram is connected and nothing was sent yet; the
+ * person chooses Telegram or SMS, and resendLoginCode sends the code that way.
  */
-export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string; channel: CodeChannel };
+export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string; channel: CodeChannel | null };
 
 /** 409 PASSWORD_NOT_SET: the account must set a password first (requestSetupCode). */
 export async function passwordLogin(phone: string, password: string): Promise<Token | CodeRequired> {
@@ -116,8 +117,11 @@ export async function verifyLoginCode(challengeToken: string, code: string): Pro
   return authPost('/auth/password/login/verify', { challengeToken, code });
 }
 
-/** Sends the sign-in code again, the same way or by SMS (`'sms'`: "Send by SMS instead"); throttled like every code. */
-export async function resendLoginCode(challengeToken: string, channel?: 'sms'): Promise<{ to: string; channel: CodeChannel }> {
+/**
+ * Sends the sign-in code the way the person chose (`'telegram'` or `'sms'`), or again: the same way, or by SMS (`'sms'`:
+ * "Send by SMS instead"). Throttled like every code; the answer says which way it went.
+ */
+export async function resendLoginCode(challengeToken: string, channel?: CodeChannel): Promise<{ to: string; channel: CodeChannel }> {
   return authPost('/auth/password/login/resend', { challengeToken, ...(channel && { channel }) });
 }
 
