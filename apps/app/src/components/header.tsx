@@ -1,5 +1,5 @@
 import { LOCALES } from "@stroybazaar/shared";
-import { ShoppingCart, User } from "lucide-react";
+import { LifeBuoy, ShoppingCart, User } from "lucide-react";
 import Link from "next/link";
 import { logout, setLocale } from "@/lib/actions";
 import { getViewer } from "@/lib/api";
@@ -57,6 +57,10 @@ export async function Header() {
               </button>
             ))}
           </form>
+
+          <Link href="/help" className={buttonClass("ghost", "sm")} aria-label={t("help.title")} title={t("help.title")}>
+            <LifeBuoy className="h-5 w-5" />
+          </Link>
 
           <Link href="/cart" className={cx(buttonClass("ghost", "sm"), "relative")} aria-label={t("nav.cart")}>
             <ShoppingCart className="h-5 w-5" />
