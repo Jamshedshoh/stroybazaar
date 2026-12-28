@@ -9,7 +9,7 @@ import { LanguagePicker } from '@/components/LanguagePicker';
 import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { colors, radius, spacing } from '@/theme';
-import { stepAfterError } from '@/lib/signInSteps';
+import { codeLabel, resendChannel, stepAfterError } from '@/lib/signInSteps';
 
 /**
  * Sign-in by phone only, like the supplier website: phone + password (no SMS). Accounts without a
@@ -192,7 +192,7 @@ function Flow() {
           <Text style={formStyles.hint}>
             {step.channel === 'telegram' ? t('login.codeSentTelegram') : t('login.codeSentTo', { to: step.to })}
           </Text>
-          {codeField(t('login.code'))}
+          {codeField(t(codeLabel(step.channel)))}
           <Button
             label={t('login.verify')}
             icon="log-in-outline"
@@ -205,7 +205,7 @@ function Flow() {
             small
             style={styles.secondary}
             disabled={busy}
-            onPress={() => run(async () => go({ ...step, ...(await auth.resendLoginCode(step.challengeToken)) }))}
+            onPress={() => run(async () => go({ ...step, ...(await auth.resendLoginCode(step.challengeToken, resendChannel(step.channel))) }))}
           />
           {/* The way out when Telegram is out of reach. */}
           {step.channel === 'telegram' ? (

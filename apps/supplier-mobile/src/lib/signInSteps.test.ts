@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stepAfterError } from './signInSteps';
+import { codeLabel, resendChannel, stepAfterError } from './signInSteps';
 
 describe('stepAfterError', () => {
   it('an expired setup goes back to asking for a new code', () => {
@@ -21,5 +21,20 @@ describe('stepAfterError', () => {
   it('other errors stay on the step and are shown', () => {
     expect(stepAfterError('setupPassword', 'WEAK_PASSWORD')).toBeNull();
     expect(stepAfterError('start', 'INVALID_CREDENTIALS')).toBeNull();
+  });
+});
+
+describe('the sign-in code step', () => {
+  it('a resend after Send by SMS instead stays SMS', () => {
+    expect(resendChannel('sms')).toBe('sms');
+  });
+
+  it('a resend on a Telegram step lets auth-api pick the way', () => {
+    expect(resendChannel('telegram')).toBeUndefined();
+  });
+
+  it("a Telegram code step's field says Code from Telegram", () => {
+    expect(codeLabel('telegram')).toBe('login.codeTelegram');
+    expect(codeLabel('sms')).toBe('login.code');
   });
 });

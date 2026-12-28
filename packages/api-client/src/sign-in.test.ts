@@ -149,6 +149,18 @@ describe("signInStep", () => {
     expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1" });
   });
 
+  it("a resend after Send by SMS instead stays SMS", async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
+    const result = await signInStep(
+      form({ intent: "loginResend", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms" }),
+      ctx,
+    );
+    expect(result).toEqual({
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms" },
+    });
+    expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1", channel: "sms" });
+  });
+
   it("a wrong Telegram code stays on the Telegram code step", async () => {
     respond(401, { code: "OTP_INVALID", message: "The code is invalid." });
     const result = await signInStep(

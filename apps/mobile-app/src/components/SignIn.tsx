@@ -240,7 +240,8 @@ function Flow({ mode }: { mode: Mode }) {
             small
             style={styles.secondary}
             disabled={busy}
-            onPress={() => run(async () => go({ ...step, ...(await resendLoginCode(step.challengeToken)) }))}
+            // The same way: an SMS step (after "Send by SMS instead") asks for SMS again; else auth-api picks.
+            onPress={() => run(async () => go({ ...step, ...(await resendLoginCode(step.challengeToken, step.channel === 'sms' ? 'sms' : undefined)) }))}
           />
           {/* The way out when Telegram is out of reach. */}
           {step.channel === 'telegram' ? (

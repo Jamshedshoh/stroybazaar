@@ -103,8 +103,9 @@ export async function signInStep(
         codeChannel: channel === "telegram" || channel === "sms" ? channel : undefined,
       };
       if (intent !== "loginVerify") {
-        // "Send by SMS instead" asks for an SMS; a resend goes the way the server picks (Telegram, or SMS if it refuses).
-        const body = intent === "loginSms" ? { challengeToken, channel: "sms" as const } : { challengeToken };
+        // "Send by SMS instead" asks for an SMS, and so does a resend once the step is SMS (it goes the same way);
+        // otherwise the server picks (Telegram, or SMS if it refuses).
+        const body = intent === "loginSms" || channel === "sms" ? { challengeToken, channel: "sms" as const } : { challengeToken };
         const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/resend", { body })));
         return { state: r.ok ? { ...onCode, sentTo: r.value.to, codeChannel: r.value.channel } : r.state };
       }
