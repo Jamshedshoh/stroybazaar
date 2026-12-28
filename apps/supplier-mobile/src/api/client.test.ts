@@ -89,6 +89,36 @@ describe('API client', () => {
     expect([url, JSON.parse(String(init.body))]).toEqual(['http://localhost:4004/v1/auth/password/login/resend', { challengeToken: 'c-1', channel: 'sms' }]);
   });
 
+  it("telegramLink sends the app's language and returns the link", async () => {
+    const fetch = respond(200, { url: 'https://t.me/sb_bot?start=abc', expiresIn: 600 });
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.telegramLink('tj')).toEqual({ url: 'https://t.me/sb_bot?start=abc', expiresIn: 600 });
+    const [url, init] = (fetch.mock.calls as unknown as [string, RequestInit][])[0]!;
+    expect([url, init.method, JSON.parse(String(init.body)), (init.headers as Record<string, string>).Authorization]).toEqual([
+      `${AUTH_API_URL}/auth/telegram/link`,
+      'POST',
+      { language: 'tj' },
+      'Bearer tok',
+    ]);
+  });
+
+  it('telegramStatus and telegramDisconnect go with the login', async () => {
+    const status = { available: true, connected: false, name: null, connectedAt: null };
+    const fetch = respond(200, status);
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.telegramStatus()).toEqual(status);
+    expect(await auth.telegramDisconnect()).toEqual(status);
+    const calls = (fetch.mock.calls as unknown as [string, RequestInit][]).map(([url, init]) => [
+      url.replace(AUTH_API_URL, ''),
+      init.method ?? 'GET',
+      (init.headers as Record<string, string>).Authorization,
+    ]);
+    expect(calls).toEqual([
+      ['/auth/telegram', 'GET', 'Bearer tok'],
+      ['/auth/telegram/disconnect', 'POST', 'Bearer tok'],
+    ]);
+  });
+
   it('setup and reset calls hit the right paths', async () => {
     const fetch = respond(200, { setupToken: 'st' });
     vi.stubGlobal('fetch', fetch);

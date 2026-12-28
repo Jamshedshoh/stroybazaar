@@ -1,5 +1,5 @@
-import type { HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
-import { onHost, parseOnHost } from '@stroybazaar/shared';
+import type { Auth, HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
+import { onHost, parseOnHost, type Locale } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
 import { unregisterDevice } from '@/lib/pushDevice';
@@ -167,6 +167,11 @@ export const auth = {
   refresh: () => signedInAuth<Session>('/auth/refresh'),
   /** Ends every session of the account. */
   logout: () => signedInAuth<void>('/auth/logout'),
+  /** Sign-in codes in Telegram: whether it can be connected, and the connection. */
+  telegramStatus: () => call<Auth['TelegramStatus']>(AUTH_API_URL, '/auth/telegram'),
+  /** A one-time link to the bot (10 minutes); the bot answers in `language`. */
+  telegramLink: (language: Locale) => signedInAuth<Auth['TelegramLink']>('/auth/telegram/link', { language }),
+  telegramDisconnect: () => signedInAuth<Auth['TelegramStatus']>('/auth/telegram/disconnect'),
 };
 
 /** Clients renew a sign-in once its token is more than a day old. */

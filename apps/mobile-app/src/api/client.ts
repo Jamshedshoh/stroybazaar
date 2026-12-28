@@ -12,6 +12,7 @@ import type {
   HelpMessage,
   HelpPage,
   HelpTopic,
+  Language,
   MyHelpRequest,
   MyHelpRequestThread,
   Order,
@@ -20,6 +21,8 @@ import type {
   RFQ,
   Review,
   Supplier,
+  TelegramLink,
+  TelegramStatus,
   User,
 } from '@/types';
 
@@ -157,6 +160,20 @@ export async function confirmReset(phone: string, code: string, password: string
 /** Ends the other sessions; returns the new token for this one. */
 export async function changePassword(currentPassword: string, newPassword: string): Promise<Token> {
   return authPost('/auth/password/change', { currentPassword, newPassword });
+}
+
+/** Sign-in codes in Telegram: whether it can be connected, and the connection. */
+export async function telegramStatus(): Promise<TelegramStatus> {
+  return request('GET', '/auth/telegram', undefined, AUTH_API_URL);
+}
+
+/** A one-time link to the bot (10 minutes); the bot answers in `language`. */
+export async function telegramLink(language: Language): Promise<TelegramLink> {
+  return authPost('/auth/telegram/link', { language });
+}
+
+export async function telegramDisconnect(): Promise<TelegramStatus> {
+  return authPost('/auth/telegram/disconnect');
 }
 
 /** Logs out everywhere on auth-api, then forgets the login here (even when offline). */

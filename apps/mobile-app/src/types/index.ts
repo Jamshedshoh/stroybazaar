@@ -1,10 +1,13 @@
 // Domain types are the public API's (apps/api), generated into @stroybazaar/api-client.
 // Type-only imports: nothing from the client package is bundled into the app.
-import type { Api, HelpApi } from '@stroybazaar/api-client';
+import type { Api, Auth, HelpApi } from '@stroybazaar/api-client';
 import type { City } from '@stroybazaar/shared';
 
 export type { City };
 export type Language = Api['Language'];
+/** Sign-in codes in Telegram (auth-api): whether it can be connected, and the connection. */
+export type TelegramStatus = Auth['TelegramStatus'];
+export type TelegramLink = Auth['TelegramLink'];
 export type LocalizedText = Api['LocalizedText'];
 export type HelpPage = Api['HelpPage'];
 export type HelpTopic = HelpApi['HelpTopic'];
