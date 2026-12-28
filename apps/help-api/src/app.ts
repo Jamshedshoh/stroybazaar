@@ -2,6 +2,7 @@ import { ApiRouter, authenticate, errorHandler, notFoundHandler, openApiDocs } f
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import { registerExpressWebhook, type Bot } from "node-telegram-bot-api";
 import type { PushSender, TelegramSender } from "./delivery";
 import { readPushSender } from "./message-api";
 import { registerAdminRoutes } from "./routes/admin";
@@ -14,6 +15,10 @@ export interface AppOptions {
   telegram?: TelegramSender | null;
   /** Pushes "you have a reply" to the apps; from MESSAGE_API_URL and MESSAGE_API_KEY when left out. */
   push?: PushSender | null;
+  /** The help bot. Telegram's webhook is served at /telegram only with `webhookSecret` (polling needs no route). */
+  bot?: Bot | null;
+  /** TELEGRAM_WEBHOOK_SECRET: Telegram sends it with every update; the only proof an update is Telegram's. */
+  webhookSecret?: string;
 }
 
 /** The options, reading the environment only for what `overrides` leaves out. */
@@ -22,6 +27,8 @@ export function resolveOptions(overrides: AppOptions = {}): Required<AppOptions>
     publicUrl: overrides.publicUrl ?? process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4006}`,
     telegram: overrides.telegram ?? null,
     push: overrides.push === undefined ? readPushSender() : overrides.push,
+    bot: overrides.bot ?? null,
+    webhookSecret: overrides.webhookSecret ?? "",
   };
 }
 
@@ -68,6 +75,9 @@ export function createApp(overrides: AppOptions = {}) {
     res.json({ status: "ok", service: "help-api" });
   });
   app.use(openApiDocs(() => buildDocument(api, config.publicUrl)));
+  if (config.bot && config.webhookSecret) {
+    registerExpressWebhook(config.bot, app, { path: "/telegram", secretToken: config.webhookSecret });
+  }
   app.use("/v1", authenticate, api.router);
 
   app.use(notFoundHandler);
