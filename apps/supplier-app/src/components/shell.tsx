@@ -1,5 +1,5 @@
 import { buttonClass } from "@stroybazaar/ui";
-import { ClipboardList, LayoutDashboard, LogOut, Megaphone, Package, Percent, Receipt, Settings } from "lucide-react";
+import { ClipboardList, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Package, Percent, Receipt, Settings } from "lucide-react";
 import { chooseSupplier, logout } from "@/lib/actions";
 import type { Viewer } from "@/lib/api";
 import type { SupplierDictionary } from "@/lib/dictionaries";
@@ -21,6 +21,7 @@ const NAV: NavItem[] = [
   { href: "/rfqs", label: "nav.rfqs", icon: <ClipboardList className={ICON} /> },
   { href: "/orders", label: "nav.orders", icon: <Receipt className={ICON} /> },
   { href: "/settings", label: "nav.settings", icon: <Settings className={ICON} /> },
+  { href: "/help", label: "nav.help", icon: <LifeBuoy className={ICON} /> },
 ];
 
 export async function Shell({ me, children }: { me: Extract<Viewer, { status: "ok" }>; children: React.ReactNode }) {

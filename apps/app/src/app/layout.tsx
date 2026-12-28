@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CartProvider } from "@/components/cart";
 import { Header } from "@/components/header";
 import { I18nProvider } from "@/components/i18n-provider";
@@ -23,7 +24,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Header />
             <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
             <footer className="border-t border-stone-200 py-8 text-center text-sm text-stone-500">
-              StroyBazaar · {t("brand.tagline")}
+              StroyBazaar · {t("brand.tagline")} ·{" "}
+              <Link href="/help" className="underline-offset-2 hover:text-stone-900 hover:underline">
+                {t("help.title")}
+              </Link>
             </footer>
           </CartProvider>
         </I18nProvider>

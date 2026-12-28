@@ -223,6 +223,14 @@ const en = {
   "common.error": "Something went wrong. Please try again.",
   "common.notFoundTitle": "Page not found",
   "common.home": "Go home",
+  "help.title": "Help",
+  "help.subtitle": "Answers to common questions.",
+  "help.empty": "No answers here yet.",
+  "help.community": "Can't find your answer?",
+  "help.news": "News channel",
+  "help.support": "Message support privately",
+  "help.group": "Buyers' group",
+  "account.help": "Help and community",
 } as const;
 
 export type WebDictionary = Record<keyof typeof en, string>;
@@ -450,6 +458,14 @@ const ru: WebDictionary = {
   "common.error": "Что-то пошло не так. Попробуйте ещё раз.",
   "common.notFoundTitle": "Страница не найдена",
   "common.home": "На главную",
+  "help.title": "Помощь",
+  "help.subtitle": "Ответы на частые вопросы.",
+  "help.empty": "Здесь пока нет ответов.",
+  "help.community": "Не нашли ответ?",
+  "help.news": "Канал новостей",
+  "help.support": "Написать в поддержку лично",
+  "help.group": "Группа покупателей",
+  "account.help": "Помощь и сообщество",
 };
 
 const tj: WebDictionary = {
@@ -676,6 +692,14 @@ const tj: WebDictionary = {
   "common.error": "Хатогӣ рӯй дод. Бори дигар кӯшиш кунед.",
   "common.notFoundTitle": "Саҳифа ёфт нашуд",
   "common.home": "Ба саҳифаи асосӣ",
+  "help.title": "Кӯмак",
+  "help.subtitle": "Ҷавоб ба саволҳои маъмул.",
+  "help.empty": "Ҳоло ин ҷо ҷавоб нест.",
+  "help.community": "Ҷавоб наёфтед?",
+  "help.news": "Канали хабарҳо",
+  "help.support": "Ба дастгирӣ шахсан навиштан",
+  "help.group": "Гурӯҳи харидорон",
+  "account.help": "Кӯмак ва ҷомеа",
 };
 
 export const dictionaries: Record<Locale, WebDictionary> = { en, ru, tj };
