@@ -8,6 +8,7 @@ import { addHelpMessage, fetchRequest } from '@/api/client';
 import { MessageBubble, orderLabel, RequestStatusBadge } from '@/components/HelpRequestBits';
 import { RequireSession } from '@/components/SignIn';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { useLiveInterval } from '@/hooks/useLiveInterval';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
@@ -28,9 +29,12 @@ function Thread({ route }: RootProps<'HelpRequest'>) {
   const queryClient = useQueryClient();
   const { requestId } = route.params;
   const [text, setText] = useState('');
+  // Every 30 seconds while the screen is in front and the app is open, so a reply shows by itself.
+  const refetchInterval = useLiveInterval();
   const { data: request, isLoading, isRefetching, error, refetch } = useQuery({
     queryKey: ['help-request', requestId],
     queryFn: () => fetchRequest(requestId),
+    refetchInterval,
   });
   // A reply may have come in while the screen was in the background (the push opens the app).
   useFocusEffect(useCallback(() => void refetch(), [refetch]));

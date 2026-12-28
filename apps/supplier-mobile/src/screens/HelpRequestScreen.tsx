@@ -7,6 +7,7 @@ import { helpRequests } from '@/api/client';
 import { Field, FormError } from '@/components/Field';
 import { MessageBubble, RequestStatusBadge } from '@/components/HelpRequestBits';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { useLiveInterval } from '@/hooks/useLiveInterval';
 import { useRefresh } from '@/hooks/useRefresh';
 import { useT } from '@/i18n';
 import type { RootStackParamList } from '@/navigation/types';
@@ -19,7 +20,9 @@ export default function HelpRequestScreen() {
   const queryClient = useQueryClient();
   const { requestId } = useRoute<RouteProp<RootStackParamList, 'HelpRequest'>>().params;
   const [text, setText] = useState('');
-  const request = useQuery({ queryKey: ['help-request', requestId], queryFn: () => helpRequests.get(requestId) });
+  // Every 30 seconds while the screen is in front and the app is open, so a reply shows by itself.
+  const refetchInterval = useLiveInterval();
+  const request = useQuery({ queryKey: ['help-request', requestId], queryFn: () => helpRequests.get(requestId), refetchInterval });
   const refresh = useRefresh(request.refetch);
   // A reply may have come in while the screen was in the background (the push opens the app).
   const { refetch } = request;

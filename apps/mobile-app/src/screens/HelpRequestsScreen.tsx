@@ -7,6 +7,7 @@ import { fetchMyRequests } from '@/api/client';
 import { orderLabel, RequestStatusBadge } from '@/components/HelpRequestBits';
 import { RequireSession } from '@/components/SignIn';
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState } from '@/components/ui';
+import { useLiveInterval } from '@/hooks/useLiveInterval';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
@@ -27,7 +28,9 @@ export default function HelpRequestsScreen(props: RootProps<'HelpRequests'>) {
 function Requests({ navigation }: RootProps<'HelpRequests'>) {
   const { t } = useTranslation();
   const phone = useStore((state) => state.session?.phone);
-  const { data, isLoading, isRefetching, error, refetch } = useQuery({ queryKey: ['help-requests', phone], queryFn: fetchMyRequests });
+  // Every 30 seconds while the screen is in front and the app is open, so new replies show by themselves.
+  const refetchInterval = useLiveInterval();
+  const { data, isLoading, isRefetching, error, refetch } = useQuery({ queryKey: ['help-requests', phone], queryFn: fetchMyRequests, refetchInterval });
   // Back from a request: its reply is read now.
   useFocusEffect(useCallback(() => void refetch(), [refetch]));
 
