@@ -1,6 +1,6 @@
 import { City as CityEnum } from "@stroybazaar/db";
 import { BOOKING_STATES, CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, SPOT_PLACEMENTS, z } from "@stroybazaar/server";
-import { HELP_AUDIENCES, isTajikPhone, TAJIK_ONLY_MESSAGE, TELEGRAM_LINK } from "@stroybazaar/shared";
+import { COUNTRY_IDS, HELP_AUDIENCES, TELEGRAM_LINK } from "@stroybazaar/shared";
 
 const DateTime = z.string().openapi({ format: "date-time" });
 const Money = z.number().openapi({ format: "float", description: "Amount in TJS (Somoni)." });
@@ -117,10 +117,10 @@ export const AddStaffRequest = z
     phone: z
       .string()
       .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in E.164 format, e.g. +992925550101")
-      // Staff sign in with SMS codes, and OsonSMS reaches only Tajik numbers for now (the backups, Twilio and
-      // Telnyx, send to the same numbers).
-      .refine(isTajikPhone, TAJIK_ONLY_MESSAGE)
-      .openapi({ example: "+992925550101", description: "Only Tajik numbers (+992) for now." }),
+      .openapi({
+        example: "+992925550101",
+        description: "Only numbers of the countries allowed to sign in (`GET /settings/auth`): others get 403 `COUNTRY_NOT_ALLOWED`.",
+      }),
     name: z.string().trim().min(1).max(100).optional().openapi({ example: "Rustam (sales)" }),
   })
   .openapi("AddStaffRequest");
@@ -183,6 +183,11 @@ export const AuthSettings = z
       description: "New buyers prove the phone with an SMS code. While on, accounts that never did get a code once at their next sign-in.",
     }),
     signInCode: z.boolean().openapi({ description: "Every phone sign-in needs an SMS code after the password." }),
+    countries: z.array(z.enum(COUNTRY_IDS)).openapi({
+      example: ["tj", "uz"],
+      description:
+        "Countries (ids from packages/shared countries.ts) whose numbers can sign up, sign in and be added as staff. Tajikistan always; turning one off signs its people out until it is back on.",
+    }),
     updatedAt: DateTime.nullable(),
     updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
     unverifiedUsers: z.number().int().openapi({ description: "Accounts whose phone no SMS code has proved." }),
@@ -190,7 +195,13 @@ export const AuthSettings = z
   .openapi("AuthSettings");
 
 export const UpdateAuthSettings = z
-  .object({ signUpCode: z.boolean(), signInCode: z.boolean() })
+  .object({
+    signUpCode: z.boolean(),
+    signInCode: z.boolean(),
+    countries: z.array(z.enum(COUNTRY_IDS)).optional().openapi({
+      description: "Left out: kept. Tajikistan is always kept, and a list without the saving admin's own country gets 409 `OWN_COUNTRY`.",
+    }),
+  })
   .openapi("UpdateAuthSettings");
 
 const ShowEmptyBranches = z.boolean().openapi({

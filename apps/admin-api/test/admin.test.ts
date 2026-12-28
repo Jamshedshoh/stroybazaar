@@ -141,9 +141,16 @@ describe("admin-api", () => {
 
   it("refuses to add staff with a number outside Tajikistan", async () => {
     const supplier = await prisma.supplier.create({ data: { location: t("K"), phones: [], languages: ["ru"], name: "Mine" } });
-    const res = await http().post(`/v1/suppliers/${supplier.id}/staff`).set(bearer(adminToken)).send({ phone: "+79161234567" }).expect(422);
-    expect(JSON.stringify(res.body)).toContain("Only Tajik phone numbers (+992) can be used for now");
+    const res = await http().post(`/v1/suppliers/${supplier.id}/staff`).set(bearer(adminToken)).send({ phone: "+79161234567" }).expect(403);
+    expect(res.body).toMatchObject({ code: "COUNTRY_NOT_ALLOWED", details: { country: "ru" } });
     expect(await prisma.user.count({ where: { phone: "+79161234567" } })).toBe(0);
+  });
+
+  it("staff can be added from an allowed country", async () => {
+    await http().put("/v1/settings/auth").set(bearer(adminToken)).send({ signUpCode: true, signInCode: false, countries: ["tj", "uz"] }).expect(200);
+    const supplier = await prisma.supplier.create({ data: { location: t("K"), phones: [], languages: ["ru"], name: "Mine" } });
+    await http().post(`/v1/suppliers/${supplier.id}/staff`).set(bearer(adminToken)).send({ phone: "+998901234567" }).expect(201);
+    expect(await prisma.user.count({ where: { phone: "+998901234567" } })).toBe(1);
   });
 
   it("makes one number staff of several suppliers", async () => {
@@ -314,6 +321,31 @@ describe("sign-in settings", () => {
     const res = await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200);
     expect(res.body).toMatchObject({ signUpCode: false, signInCode: true, updatedBy: { id: adminId, phone: "+992900000009" } });
     expect(res.body.updatedAt).toEqual(expect.any(String));
+  });
+
+  it("the sign-in settings list the allowed countries, Tajikistan always", async () => {
+    expect((await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200)).body.countries).toEqual(["tj"]);
+    const saved = await http().put("/v1/settings/auth").set(bearer(adminToken)).send({ signUpCode: true, signInCode: false, countries: ["uz"] }).expect(200);
+    expect(saved.body.countries).toEqual(["tj", "uz"]);
+  });
+
+  it("saving without countries keeps them", async () => {
+    await http().put("/v1/settings/auth").set(bearer(adminToken)).send({ signUpCode: true, signInCode: false, countries: ["tj", "uz"] }).expect(200);
+    await http().put("/v1/settings/auth").set(bearer(adminToken)).send({ signUpCode: false, signInCode: true }).expect(200);
+    expect((await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200)).body.countries).toEqual(["tj", "uz"]);
+  });
+
+  it("unknown countries are refused", async () => {
+    await http().put("/v1/settings/auth").set(bearer(adminToken)).send({ signUpCode: true, signInCode: false, countries: ["xx"] }).expect(422);
+  });
+
+  it("an admin can't turn off their own country", async () => {
+    await http().put("/v1/settings/auth").set(bearer(adminToken)).send({ signUpCode: true, signInCode: false, countries: ["tj", "uz"] }).expect(200);
+    const uzbek = await prisma.user.create({ data: { phone: "+998901234567", role: "admin" } });
+    const token = (await signAccessToken(uzbek.id)).token;
+    const res = await http().put("/v1/settings/auth").set(bearer(token)).send({ signUpCode: true, signInCode: false, countries: ["tj"] }).expect(409);
+    expect(res.body).toMatchObject({ code: "OWN_COUNTRY", details: { country: "uz" } });
+    expect((await http().get("/v1/settings/auth").set(bearer(adminToken)).expect(200)).body.countries).toEqual(["tj", "uz"]);
   });
 
   it("admin reads and changes the catalog switch for empty branches", async () => {

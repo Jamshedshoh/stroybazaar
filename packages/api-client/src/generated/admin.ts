@@ -1814,7 +1814,7 @@ export interface paths {
         };
         /**
          * Change the sign-in switches
-         * @description Takes effect at once for every app. Records the admin who changed them.
+         * @description Takes effect at once for every app. Records the admin who changed them. A country list without the saving admin's own country gets 409 `OWN_COUNTRY`.
          *
          *     **Roles:** admin
          */
@@ -1843,6 +1843,7 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -2850,7 +2851,7 @@ export interface components {
         UserRole: "buyer" | "admin";
         AddStaffRequest: {
             /**
-             * @description Only Tajik numbers (+992) for now.
+             * @description Only numbers of the countries allowed to sign in (`GET /settings/auth`): others get 403 `COUNTRY_NOT_ALLOWED`.
              * @example +992925550101
              */
             phone: string;
@@ -3273,6 +3274,14 @@ export interface components {
             signUpCode: boolean;
             /** @description Every phone sign-in needs an SMS code after the password. */
             signInCode: boolean;
+            /**
+             * @description Countries (ids from packages/shared countries.ts) whose numbers can sign up, sign in and be added as staff. Tajikistan always; turning one off signs its people out until it is back on.
+             * @example [
+             *       "tj",
+             *       "uz"
+             *     ]
+             */
+            countries: ("tj" | "uz" | "kg" | "kz" | "ru" | "tm" | "af" | "cn" | "tr" | "ae" | "ca")[];
             /** Format: date-time */
             updatedAt: string | null;
             updatedBy: {
@@ -3286,6 +3295,8 @@ export interface components {
         UpdateAuthSettings: {
             signUpCode: boolean;
             signInCode: boolean;
+            /** @description Left out: kept. Tajikistan is always kept, and a list without the saving admin's own country gets 409 `OWN_COUNTRY`. */
+            countries?: ("tj" | "uz" | "kg" | "kz" | "ru" | "tm" | "af" | "cn" | "tr" | "ae" | "ca")[];
         };
         AdminCampaign: {
             id: string;
