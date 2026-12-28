@@ -2,7 +2,7 @@ import { passwordProblem, phoneFromField } from '@stroybazaar/shared';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ApiError, auth } from '@/api/client';
+import { ApiError, auth, type CodeChannel } from '@/api/client';
 import { Field, FormError, formStyles, PhoneField } from '@/components/Field';
 import { Button, Card } from '@/components/ui';
 import { LanguagePicker } from '@/components/LanguagePicker';
@@ -43,7 +43,7 @@ type Step =
   | { kind: 'needsSetup' }
   | { kind: 'setupCode' }
   | { kind: 'setupPassword'; setupToken: string }
-  | { kind: 'loginCode'; challengeToken: string; to: string }
+  | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel }
   | { kind: 'forgot' }
   | { kind: 'resetCode'; to: string };
 
@@ -123,7 +123,7 @@ function Flow() {
                 const result = await auth.passwordLogin(phoneFromField(phone), password);
                 if ('codeRequired' in result) {
                   setPassword('');
-                  return go({ kind: 'loginCode', challengeToken: result.challengeToken, to: result.to });
+                  return go({ kind: 'loginCode', challengeToken: result.challengeToken, to: result.to, channel: result.channel });
                 }
                 signIn(result.token, phoneFromField(phone));
               })
@@ -189,7 +189,9 @@ function Flow() {
     case 'loginCode':
       body = (
         <>
-          <Text style={formStyles.hint}>{t('login.codeSentTo', { to: step.to })}</Text>
+          <Text style={formStyles.hint}>
+            {step.channel === 'telegram' ? t('login.codeSentTelegram') : t('login.codeSentTo', { to: step.to })}
+          </Text>
           {codeField(t('login.code'))}
           <Button
             label={t('login.verify')}
@@ -203,8 +205,19 @@ function Flow() {
             small
             style={styles.secondary}
             disabled={busy}
-            onPress={() => run(async () => go({ ...step, to: (await auth.resendLoginCode(step.challengeToken)).to }))}
+            onPress={() => run(async () => go({ ...step, ...(await auth.resendLoginCode(step.challengeToken)) }))}
           />
+          {/* The way out when Telegram is out of reach. */}
+          {step.channel === 'telegram' ? (
+            <Button
+              label={t('login.sendSmsInstead')}
+              variant="outline"
+              small
+              style={styles.secondary}
+              disabled={busy}
+              onPress={() => run(async () => go({ ...step, ...(await auth.resendLoginCode(step.challengeToken, 'sms')) }))}
+            />
+          ) : null}
           {back}
         </>
       );

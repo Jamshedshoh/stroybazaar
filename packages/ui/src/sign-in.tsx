@@ -33,7 +33,9 @@ export type SignInTextKey =
   | "login.resetSave"
   | "login.back"
   | "login.codeSentTo"
+  | "login.codeSentTelegram"
   | "login.resend"
+  | "login.sendSmsInstead"
   | "password.short"
   | "password.special";
 
@@ -243,23 +245,34 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
       );
     }
     case "loginCode": {
-      const codeStep = { phone: state.phone, challengeToken: state.challengeToken, sentTo: state.sentTo };
+      // A connected Telegram gets the code from the bot; "Send by SMS instead" is the way out when Telegram is out of reach.
+      const telegram = state.codeChannel === "telegram";
+      const codeStep = { phone: state.phone, challengeToken: state.challengeToken, sentTo: state.sentTo, codeChannel: state.codeChannel };
       return (
         <div className="space-y-4">
           <form action={action} className="space-y-4">
             {hidden({ intent: "loginVerify", ...codeStep })}
-            <p className="text-sm text-stone-600">{t("login.codeSentTo", { to: state.sentTo ?? "" })}</p>
-            <CodeField label={t("login.code")} hint={devCodeHint} />
+            <p className="text-sm text-stone-600">{telegram ? t("login.codeSentTelegram") : t("login.codeSentTo", { to: state.sentTo ?? "" })}</p>
+            {/* The development hint points at the log, where only SMS codes are written. */}
+            <CodeField label={t("login.code")} hint={telegram ? undefined : devCodeHint} />
             {error}
             <SubmitButton className="w-full">{t("login.verify")}</SubmitButton>
           </form>
-          {/* Its own form: the code field above is required, and asking again needs no code. */}
+          {/* Their own forms: the code field above is required, and asking again needs no code. */}
           <form action={action}>
             {hidden({ intent: "loginResend", ...codeStep })}
             <SubmitButton variant="ghost" className="w-full">
               {t("login.resend")}
             </SubmitButton>
           </form>
+          {telegram && (
+            <form action={action}>
+              {hidden({ intent: "loginSms", ...codeStep })}
+              <SubmitButton variant="ghost" className="w-full">
+                {t("login.sendSmsInstead")}
+              </SubmitButton>
+            </form>
+          )}
           {back({ step: "password", phone: state.phone })}
         </div>
       );

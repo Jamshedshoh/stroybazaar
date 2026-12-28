@@ -119,6 +119,54 @@ describe("signInStep", () => {
     });
   });
 
+  it("a Telegram code step says so", async () => {
+    respond(200, { codeRequired: true, challengeToken: "c-1", expiresIn: 300, to: "+992*****0101", channel: "telegram" });
+    const result = await signInStep(form({ intent: "password", phone: "+992925550101", password: "pw" }), ctx);
+    expect(result).toEqual({
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "telegram" },
+    });
+  });
+
+  it("Send by SMS instead asks for an SMS and moves the step to SMS", async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
+    const result = await signInStep(
+      form({ intent: "loginSms", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "telegram" }),
+      ctx,
+    );
+    expect(result).toEqual({
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms" },
+    });
+    expect(await sentBody(fetch)).toEqual({ url: "http://auth/v1/auth/password/login/resend", body: { challengeToken: "c-1", channel: "sms" } });
+  });
+
+  it("a resend follows the way the code went", async () => {
+    // Telegram refused the resend, so it was texted.
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
+    const result = await signInStep(form({ intent: "loginResend", phone: "+992925550101", challengeToken: "c-1", codeChannel: "telegram" }), ctx);
+    expect(result).toEqual({
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms" },
+    });
+    expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1" });
+  });
+
+  it("a wrong Telegram code stays on the Telegram code step", async () => {
+    respond(401, { code: "OTP_INVALID", message: "The code is invalid." });
+    const result = await signInStep(
+      form({ intent: "loginVerify", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "telegram", code: "000000" }),
+      ctx,
+    );
+    expect(result).toEqual({
+      state: {
+        step: "loginCode",
+        phone: "+992925550101",
+        challengeToken: "c-1",
+        sentTo: "+992*****0101",
+        codeChannel: "telegram",
+        error: "The code is invalid.",
+      },
+    });
+  });
+
   const buyer: SignInContext = { ...ctx, app: "buyer", allowSignUp: true };
 
   it("signupRequest with codeSent false skips the code", async () => {

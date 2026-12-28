@@ -20,8 +20,10 @@ export interface SignInState {
   setupToken?: string;
   /** Where a reset or sign-in code went, masked (`+992*****0101`). */
   sentTo?: string;
-  /** From a password answer that needs an SMS code too, for `/auth/password/login/verify`. */
+  /** From a password answer that needs a code too, for `/auth/password/login/verify`. */
   challengeToken?: string;
+  /** Which way the sign-in code went: to the account's connected Telegram, or by SMS (`sentTo`). */
+  codeChannel?: "sms" | "telegram";
   /** The sign-up code is off: the sign-up form asks for no code. */
   signupWithoutCode?: boolean;
   error?: string;
@@ -79,7 +81,9 @@ export async function signInStep(
       );
       if (r.ok) {
         if ("codeRequired" in r.value) {
-          return { state: { step: "loginCode", phone, challengeToken: r.value.challengeToken, sentTo: r.value.to } };
+          return {
+            state: { step: "loginCode", phone, challengeToken: r.value.challengeToken, sentTo: r.value.to, codeChannel: r.value.channel },
+          };
         }
         return { session: r.value };
       }
@@ -87,12 +91,22 @@ export async function signInStep(
       return { state: r.state };
     }
     case "loginVerify":
-    case "loginResend": {
+    case "loginResend":
+    case "loginSms": {
       const challengeToken = field("challengeToken");
-      const onCode: SignInState = { step: "loginCode", phone, challengeToken, sentTo: field("sentTo") || undefined };
-      if (intent === "loginResend") {
-        const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/resend", { body: { challengeToken } })));
-        return { state: r.ok ? { ...onCode, sentTo: r.value.to } : r.state };
+      const channel = field("codeChannel");
+      const onCode: SignInState = {
+        step: "loginCode",
+        phone,
+        challengeToken,
+        sentTo: field("sentTo") || undefined,
+        codeChannel: channel === "telegram" || channel === "sms" ? channel : undefined,
+      };
+      if (intent !== "loginVerify") {
+        // "Send by SMS instead" asks for an SMS; a resend goes the way the server picks (Telegram, or SMS if it refuses).
+        const body = intent === "loginSms" ? { challengeToken, channel: "sms" as const } : { challengeToken };
+        const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/resend", { body })));
+        return { state: r.ok ? { ...onCode, sentTo: r.value.to, codeChannel: r.value.channel } : r.state };
       }
       const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/verify", { body: { challengeToken, code } })));
       if (r.ok) return { session: r.value };

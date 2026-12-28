@@ -81,6 +81,14 @@ describe('API client', () => {
     ]);
   });
 
+  it('resendLoginCode can ask for an SMS', async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: '+992*****0101', channel: 'sms' });
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.resendLoginCode('c-1', 'sms')).toMatchObject({ to: '+992*****0101', channel: 'sms' });
+    const [url, init] = (fetch.mock.calls as unknown as [string, RequestInit][])[0]!;
+    expect([url, JSON.parse(String(init.body))]).toEqual(['http://localhost:4004/v1/auth/password/login/resend', { challengeToken: 'c-1', channel: 'sms' }]);
+  });
+
   it('setup and reset calls hit the right paths', async () => {
     const fetch = respond(200, { setupToken: 'st' });
     vi.stubGlobal('fetch', fetch);

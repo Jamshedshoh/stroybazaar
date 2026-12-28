@@ -92,8 +92,14 @@ const query = (params: Record<string, string | number | undefined>) => {
 type Token = { token: string };
 const authPost = <T>(path: string, body?: unknown) => request<T>('POST', path, body, AUTH_API_URL);
 
-/** The password was right and an SMS code is needed too (the admins' switches): verifyLoginCode. */
-export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string };
+/** Which way a sign-in code went: by SMS to the phone (`to`, masked), or to the account's connected Telegram. */
+export type CodeChannel = 'sms' | 'telegram';
+
+/**
+ * The password was right and a code is needed too: always for an account with Telegram connected, else when the
+ * admins' switches ask. Then verifyLoginCode.
+ */
+export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string; channel: CodeChannel };
 
 /** 409 PASSWORD_NOT_SET: the account must set a password first (requestSetupCode). */
 export async function passwordLogin(phone: string, password: string): Promise<Token | CodeRequired> {
@@ -105,9 +111,9 @@ export async function verifyLoginCode(challengeToken: string, code: string): Pro
   return authPost('/auth/password/login/verify', { challengeToken, code });
 }
 
-/** Sends the sign-in code again (throttled like every code). */
-export async function resendLoginCode(challengeToken: string): Promise<{ to: string }> {
-  return authPost('/auth/password/login/resend', { challengeToken });
+/** Sends the sign-in code again, the same way or by SMS (`'sms'`: "Send by SMS instead"); throttled like every code. */
+export async function resendLoginCode(challengeToken: string, channel?: 'sms'): Promise<{ to: string; channel: CodeChannel }> {
+  return authPost('/auth/password/login/resend', { challengeToken, ...(channel && { channel }) });
 }
 
 /** One SMS code for an account that has no password yet. */
