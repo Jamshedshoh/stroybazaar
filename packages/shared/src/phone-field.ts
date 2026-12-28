@@ -21,12 +21,22 @@ export function phoneRest(phone: string, country?: string): string {
  * (another country's, or a full number) is taken as it is, and so is a full number of `country` without its "+".
  */
 export function phoneFromField(rest: string, country?: string): string {
-  const { code, length } = countryOf(country);
+  const { code, length, trunk } = countryOf(country);
   const typed = rest.trim();
   const digits = typed.replace(/\D/g, "");
   if (typed.startsWith("+")) return `+${digits}`;
   if (digits.length === code.length - 1 + length && digits.startsWith(code.slice(1))) return `+${digits}`;
+  // Written as at home, after the trunk digit ("8 701 …"): without it, or a Kazakh 8 would read as Russian.
+  if (trunk && digits.length === length + 1 && digits.startsWith(trunk)) return `${code}${digits.slice(1)}`;
   return `${code}${digits}`;
+}
+
+/**
+ * The phone box's autofill: the national part while Tajikistan is the only country (its code is shown), the whole
+ * international number once there is a picker, so a filled-in number picks its own country.
+ */
+export function phoneAutoComplete(choices: number): "tel" | "tel-national" {
+  return choices > 1 ? "tel" : "tel-national";
 }
 
 /**

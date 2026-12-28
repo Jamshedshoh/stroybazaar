@@ -56,6 +56,16 @@ whether a code step comes next, so clients never read the switches themselves:
 | on | off | no | password, then a code once (it marks the phone verified) |
 | any | on | either | password, then a code every time |
 
+**Countries.** Admins choose on admin-app's Settings which countries' phone numbers can sign up, sign in
+and be added as staff (the table is `packages/shared` `countries.ts`; Tajikistan is always on).
+`GET /auth/countries` (public) answers `{ countries }`, e.g. `["tj", "uz"]`: with more than one, show a
+country picker before the number (`phoneCountries` gives names and codes in the app's language) and
+send the number as E.164. Every route that takes a phone checks it first, before any code is sent:
+`403 COUNTRY_NOT_ALLOWED` (`details.country`: the number's country, or `null` for a country not in the
+table) or `422 PHONE_INCOMPLETE` (`details.country`: its country, whose numbers have another digit
+count). Show them in the app's language with the country's name. Turning a country off signs its
+people out: their tokens get `401 UNAUTHORIZED` until it is back on.
+
 **Sign in:** `POST /auth/password/login` with `{ "phone", "password", "app" }` answers either
 `AuthToken` (`{ token, expiresAt, user }`) or `CodeRequired`
 (`{ codeRequired: true, challengeToken, expiresIn, to }`, where `to` is the masked phone). Tell them

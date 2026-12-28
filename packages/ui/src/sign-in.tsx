@@ -1,6 +1,14 @@
 "use client";
 
-import { passwordProblem, phoneCountries, phoneRest, splitPhone, type CountryId, type PhoneCountry } from "@stroybazaar/shared";
+import {
+  passwordProblem,
+  phoneAutoComplete,
+  phoneCountries,
+  phoneRest,
+  splitPhone,
+  type CountryId,
+  type PhoneCountry,
+} from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/api-client";
 import { useActionState, useState } from "react";
 import { SubmitButton } from "./submit-button";
@@ -462,7 +470,7 @@ export function PhoneInput({ phone, countries = TAJIKISTAN_ONLY, label, countryL
         type="tel"
         aria-label={label}
         required
-        autoComplete="tel-national"
+        autoComplete={phoneAutoComplete(countries.length)}
         placeholder={chosen.placeholder}
         defaultValue={start ? start.rest : phoneRest(phone ?? "", chosen.id)}
         onChange={(event) => {

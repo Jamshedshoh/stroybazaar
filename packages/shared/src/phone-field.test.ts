@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { phoneFromField, phoneLooksComplete, phoneRest, splitPhone } from "./phone-field";
+import { phoneAutoComplete, phoneFromField, phoneLooksComplete, phoneRest, splitPhone } from "./phone-field";
 
 describe("phone field (+992 shown, the rest typed)", () => {
   it("puts +992 before the digits typed", () => {
@@ -49,6 +49,20 @@ describe("phone field with a picked country", () => {
     expect(splitPhone("+998 90 123 45 67", ["tj", "uz"])).toEqual({ country: "uz", rest: "90 123 45 67" });
     expect(splitPhone("+998 90 123 45 67", ["tj"])).toBeNull();
     expect(splitPhone("90 123", ["tj", "uz"])).toBeNull();
+  });
+
+  it("a national number written with its trunk prefix keeps its country", () => {
+    expect(phoneFromField("8 701 234 56 78", "kz")).toBe("+77012345678");
+    expect(phoneFromField("8 912 345 67 89", "ru")).toBe("+79123456789");
+    expect(phoneFromField("0532 123 45 67", "tr")).toBe("+905321234567");
+    expect(phoneFromField("0700 123 456", "kg")).toBe("+996700123456");
+    expect(phoneFromField("701 234 56 78", "kz")).toBe("+77012345678");
+    expect(phoneFromField("92 555 01 01", "tj")).toBe("+992925550101");
+  });
+
+  it("autofill fills the whole number once a country can be picked", () => {
+    expect(phoneAutoComplete(1)).toBe("tel-national");
+    expect(phoneAutoComplete(2)).toBe("tel");
   });
 
   it("the sign-in buttons wait for a whole number", () => {

@@ -74,7 +74,9 @@ Compose gives it to both services. Without it no code can be sent: sign-up and e
 **SMS (OsonSMS).** In `deploy/.env`: `SMS_PROVIDER=osonsms`, `OSONSMS_LOGIN`, `OSONSMS_TOKEN` (the API token
 from the OsonSMS account) and `OSONSMS_SENDER` (the sender name OsonSMS registered for us). Add the server's
 IP, 187.77.6.137, to the allow list in the OsonSMS account: without it every SMS fails with error 114 in the
-Messages log. The page also shows the OsonSMS balance. Only Tajik numbers (+992) can sign up for now.
+Messages log. The page also shows the OsonSMS balance. OsonSMS reaches Tajik numbers only: the other
+countries admins allow go through the provider chosen "For other countries" (see "Countries that can sign
+in" below).
 
 **Backup SMS (Twilio or Telnyx).** When OsonSMS can't send (it is down, the balance is used up, the IP left
 its allow list), an admin switches SMS to a backup on the Messages page. Nothing switches by itself. Put the
@@ -82,12 +84,13 @@ backup's settings in `deploy/.env` ahead of time; they do nothing until an admin
 
 - **Twilio:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (a Twilio number of the account, or
   a sender name of at most 11 letters and digits). In the Twilio account: a paid account (trial accounts can't
-  send from a sender name), Tajikistan turned on in Messaging Geo Permissions (else error 21408 in the
-  Messages log), and a sender name Twilio accepts for Tajikistan (else 21212 or 21606).
+  send from a sender name), Tajikistan and every other country admins allow turned on in Messaging Geo
+  Permissions (else error 21408 in the Messages log), and a sender name Twilio accepts in each (else 21212
+  or 21606).
 - **Telnyx:** `TELNYX_API_KEY`, `TELNYX_FROM` (a number of the account, or a sender name) and, for a sender
   name, `TELNYX_MESSAGING_PROFILE_ID`. In the Telnyx account: Level 2 verification (needed for a sender name),
-  the sender name on the messaging profile, and Tajikistan in the profile's allowed destinations (else error
-  40309).
+  the sender name on the messaging profile, and Tajikistan and every other country admins allow in the
+  profile's allowed destinations (else error 40309).
 
 After adding or changing a provider's settings, run `docker compose -f compose.prod.yaml up -d` once. Then
 the SMS provider card on the Messages page shows it as ready, with its balance in the account's currency
@@ -95,9 +98,9 @@ the SMS provider card on the Messages page shows it as ready, with its balance i
 backup doesn't stop message-api.
 
 To switch, pick the provider on the card and press Switch: the next SMS goes through it, with no restart.
-Switch back the same way. The card says who switched last, and when. Codes go to the same Tajik numbers; new
-accounts still take only those. Set the backup's price per SMS part on the Messages page before switching,
-so the log's costs stay right (it is 0 until set).
+Switch back the same way. The card says who switched last, and when. A backup that reaches every country
+also carries the numbers of other countries while it is the main provider. Set the backup's price per SMS part
+on the Messages page before switching, so the log's costs stay right (it is 0 until set).
 
 `SMS_PROVIDER` is the starting choice, before anyone switches, and the fallback when the chosen provider's
 settings are later removed from `deploy/.env`. It must name a provider whose settings are complete: a missing
@@ -133,6 +136,34 @@ ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.p
 
 Until SMS is really sent, admins can also turn the SMS code steps off in admin-app (**Sign-in settings**); the
 page warns while SMS only goes to the log.
+
+**Countries that can sign in.** Admins choose on admin-app's Settings which countries' phone numbers can
+sign up, sign in and be added as staff. Tajikistan is always on, and an admin can't turn off the country of
+their own number. Turning a country off signs its people out until it is back on. A country can be ticked
+only while an SMS reaches it: through the main provider, or the one picked under **For other countries** on
+the Messages page (Twilio or Telnyx; OsonSMS and the log-only console in production reach Tajik numbers only).
+Twilio and Telnyx count every well-formed number as reachable, so the page can't tell whether the account
+allows a country. Before turning a country on:
+
+1. Allow the country in the provider's account (Twilio's Messaging Geo Permissions, Telnyx's allowed
+   destinations on the messaging profile).
+2. Send a test SMS from the Messages page to a real number there, and check it arrived and the log shows
+   it sent.
+3. Edit the Help answers that say only Tajik numbers can be used.
+
+Before the first deploy of this feature (migration `20261228150000_sign_in_countries`), run the read-only
+check of production accounts from the repository root:
+
+```sh
+ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.prod.yaml exec -T postgres \
+  psql -U stroybazaar -d stroybazaar' < deploy/check-sign-in-countries.sql
+```
+
+It lists the accounts whose number fits no country of `packages/shared` `countries.ts` (a country not in the
+table, or the wrong length, such as a Tajik number without 9 digits): after the deploy they couldn't sign
+in. `(0 rows)` means nobody is locked out. Otherwise put their country or rule into the table (and the
+migration's matching list) first. The migration turns on Tajikistan plus the country of every existing
+account, so nobody else is locked out on the day it ships.
 
 ## Help requests and the Telegram bot
 

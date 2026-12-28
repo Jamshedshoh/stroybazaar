@@ -1,5 +1,5 @@
 import React from 'react';
-import { phoneRest, splitPhone, type CountryId, type PhoneCountry } from '@stroybazaar/shared';
+import { phoneAutoComplete, phoneRest, splitPhone, type CountryId, type PhoneCountry } from '@stroybazaar/shared';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radius, spacing } from '@/theme';
 import { CountryPicker } from './CountryPicker';
@@ -64,7 +64,7 @@ export function PhoneField({
           placeholder={chosen?.placeholder}
           placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
-          autoComplete="tel-national"
+          autoComplete={phoneAutoComplete(countries.length)}
           textContentType="telephoneNumber"
         />
       </View>

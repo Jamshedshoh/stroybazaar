@@ -3,6 +3,7 @@ import {
   HOME_COUNTRY,
   isCountryId,
   passwordProblem,
+  phoneAutoComplete,
   phoneCountries,
   phoneFromField,
   phoneRest,
@@ -148,7 +149,7 @@ function Flow({ mode }: { mode: Mode }) {
           placeholder={countries.find((c) => c.id === country)?.placeholder}
           placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
-          autoComplete="tel-national"
+          autoComplete={phoneAutoComplete(countries.length)}
           textContentType="telephoneNumber"
         />
       </View>

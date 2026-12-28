@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "./helpers";
 
 const MIGRATION = resolve(import.meta.dirname, "../../../packages/db/prisma/migrations/20261228150000_sign_in_countries/migration.sql");
+const CHECK = resolve(import.meta.dirname, "../../../deploy/check-sign-in-countries.sql");
 
 /** The migration's fill: the statements between `-- fill:begin` and `-- fill:end`, run as deploy ran them. */
 async function runFill() {
@@ -52,5 +53,28 @@ describe("the sign-in countries migration", () => {
     await users(...COUNTRIES.map(examplePhone));
     await runFill();
     expect((await prisma.authSettings.findUniqueOrThrow({ where: { id: 1 } })).countries).toEqual([...COUNTRY_IDS].sort());
+  });
+});
+
+/** The CASE … END that gives a phone its country, in the migration's fill or the check, with spacing evened out. */
+function countryCase(sql: string) {
+  const from = sql.search(/CASE\s+WHEN/);
+  return sql.slice(from, sql.indexOf("END", from) + 3).replace(/\s+/g, " ");
+}
+
+describe("the pre-deploy check of production accounts", () => {
+  it("uses the migration's rules", () => {
+    expect(countryCase(readFileSync(CHECK, "utf8"))).toBe(countryCase(readFileSync(MIGRATION, "utf8")));
+  });
+
+  it("lists the accounts whose number fits no country", async () => {
+    await users("+992925550101", "+99292555010", "+12125550101", example("uz"), example("ca"));
+    const query = readFileSync(CHECK, "utf8")
+      .split(/\r?\n/)
+      .filter((line) => !line.trim().startsWith("--"))
+      .join("\n")
+      .replace(/;\s*$/, "");
+    const rows = await prisma.$queryRawUnsafe<{ phone: string }[]>(query);
+    expect(rows.map((r) => r.phone).sort()).toEqual(["+12125550101", "+99292555010"]);
   });
 });

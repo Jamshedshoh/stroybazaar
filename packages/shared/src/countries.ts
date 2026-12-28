@@ -17,6 +17,11 @@ export interface Country {
   length: number;
   /** For a code several countries share (+7, +1): the starts of the national number that are this country's. */
   starts?: readonly string[];
+  /**
+   * The digit people put before a national number inside the country ("8 701 …" in Kazakhstan, "0532 …" in Turkey),
+   * which the phone field drops.
+   */
+  trunk?: string;
   /** A national number, spaced as people write it: the phone field's placeholder. */
   placeholder: string;
   names: Record<Locale, string>;
@@ -31,14 +36,14 @@ const CANADA_AREA_CODES = (
 export const COUNTRIES: readonly Country[] = [
   { id: "tj", code: "+992", length: 9, placeholder: "92 555 01 01", names: { en: "Tajikistan", ru: "Таджикистан", tj: "Тоҷикистон" } },
   { id: "uz", code: "+998", length: 9, placeholder: "90 123 45 67", names: { en: "Uzbekistan", ru: "Узбекистан", tj: "Ӯзбекистон" } },
-  { id: "kg", code: "+996", length: 9, placeholder: "700 123 456", names: { en: "Kyrgyzstan", ru: "Кыргызстан", tj: "Қирғизистон" } },
-  { id: "kz", code: "+7", length: 10, starts: ["6", "7"], placeholder: "701 234 56 78", names: { en: "Kazakhstan", ru: "Казахстан", tj: "Қазоқистон" } },
-  { id: "ru", code: "+7", length: 10, starts: ["3", "4", "8", "9"], placeholder: "912 345 67 89", names: { en: "Russia", ru: "Россия", tj: "Русия" } },
+  { id: "kg", code: "+996", length: 9, trunk: "0", placeholder: "700 123 456", names: { en: "Kyrgyzstan", ru: "Кыргызстан", tj: "Қирғизистон" } },
+  { id: "kz", code: "+7", length: 10, starts: ["6", "7"], trunk: "8", placeholder: "701 234 56 78", names: { en: "Kazakhstan", ru: "Казахстан", tj: "Қазоқистон" } },
+  { id: "ru", code: "+7", length: 10, starts: ["3", "4", "8", "9"], trunk: "8", placeholder: "912 345 67 89", names: { en: "Russia", ru: "Россия", tj: "Русия" } },
   { id: "tm", code: "+993", length: 8, placeholder: "65 12 34 56", names: { en: "Turkmenistan", ru: "Туркменистан", tj: "Туркманистон" } },
-  { id: "af", code: "+93", length: 9, placeholder: "70 123 4567", names: { en: "Afghanistan", ru: "Афганистан", tj: "Афғонистон" } },
-  { id: "cn", code: "+86", length: 11, placeholder: "138 0013 8000", names: { en: "China", ru: "Китай", tj: "Чин" } },
-  { id: "tr", code: "+90", length: 10, placeholder: "532 123 45 67", names: { en: "Turkey", ru: "Турция", tj: "Туркия" } },
-  { id: "ae", code: "+971", length: 9, placeholder: "50 123 4567", names: { en: "United Arab Emirates", ru: "ОАЭ", tj: "Аморатҳои Муттаҳидаи Араб" } },
+  { id: "af", code: "+93", length: 9, trunk: "0", placeholder: "70 123 4567", names: { en: "Afghanistan", ru: "Афганистан", tj: "Афғонистон" } },
+  { id: "cn", code: "+86", length: 11, trunk: "0", placeholder: "138 0013 8000", names: { en: "China", ru: "Китай", tj: "Чин" } },
+  { id: "tr", code: "+90", length: 10, trunk: "0", placeholder: "532 123 45 67", names: { en: "Turkey", ru: "Турция", tj: "Туркия" } },
+  { id: "ae", code: "+971", length: 9, trunk: "0", placeholder: "50 123 4567", names: { en: "United Arab Emirates", ru: "ОАЭ", tj: "Аморатҳои Муттаҳидаи Араб" } },
   { id: "ca", code: "+1", length: 10, starts: CANADA_AREA_CODES, placeholder: "416 555 0101", names: { en: "Canada", ru: "Канада", tj: "Канада" } },
 ];
 
