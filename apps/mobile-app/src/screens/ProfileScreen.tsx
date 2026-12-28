@@ -78,6 +78,12 @@ export default function ProfileScreen({ navigation }: TabProps<'Profile'>) {
         />
       </Card>
 
+      <SectionHeader title={t('help.title')} />
+      <Card>
+        <Text style={styles.hint}>{t('help.profileHint')}</Text>
+        <Button label={t('help.open')} icon="help-buoy-outline" variant="outline" onPress={() => navigation.navigate('Help')} />
+      </Card>
+
       <SectionHeader title={t('profile.aboutApp')} />
       <Card>
         <Text style={styles.about}>{t('profile.aboutText')}</Text>

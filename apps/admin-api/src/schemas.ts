@@ -1,6 +1,6 @@
 import { City as CityEnum } from "@stroybazaar/db";
 import { BOOKING_STATES, CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, SPOT_PLACEMENTS, z } from "@stroybazaar/server";
-import { isTajikPhone, TAJIK_ONLY_MESSAGE } from "@stroybazaar/shared";
+import { HELP_AUDIENCES, isTajikPhone, TAJIK_ONLY_MESSAGE, TELEGRAM_LINK } from "@stroybazaar/shared";
 
 const DateTime = z.string().openapi({ format: "date-time" });
 const Money = z.number().openapi({ format: "float", description: "Amount in TJS (Somoni)." });
@@ -378,3 +378,78 @@ export const CancelBookingRequest = z
 
 export const BookingParams = z.object({ bookingId: z.string().min(1).openapi({ example: "bk-1" }) });
 
+// ---- Help pages ------------------------------------------------------------------------------
+
+export const HelpAudience = z.enum(HELP_AUDIENCES).openapi("HelpAudience", { description: "The buyer apps or the supplier apps." });
+
+/** Text in all three languages, each filled in (spaces alone don't count). */
+const HelpText = (max: number) =>
+  z.object({ en: z.string().trim().min(1).max(max), ru: z.string().trim().min(1).max(max), tj: z.string().trim().min(1).max(max) });
+
+export const AdminFaqEntry = z
+  .object({
+    id: z.string(),
+    question: LocalizedText,
+    answer: LocalizedText.openapi({ description: "Plain text; a blank line separates paragraphs." }),
+    position: z.number().int(),
+    visible: z.boolean(),
+  })
+  .openapi("AdminFaqEntry");
+
+export const AdminFaqSection = z
+  .object({
+    id: z.string(),
+    audience: HelpAudience,
+    title: LocalizedText,
+    position: z.number().int(),
+    visible: z.boolean(),
+    entries: z.array(AdminFaqEntry).openapi({ description: "In order, hidden ones included." }),
+  })
+  .openapi("AdminFaqSection");
+
+export const AdminFaqSections = z.object({ sections: z.array(AdminFaqSection) }).openapi("AdminFaqSections");
+
+export const HelpAudienceQuery = z.object({ audience: HelpAudience });
+export const FaqSectionParams = z.object({ sectionId: z.string().min(1) });
+export const FaqEntryParams = z.object({ entryId: z.string().min(1) });
+
+export const CreateFaqSection = z.object({ audience: HelpAudience, title: HelpText(120) }).openapi("CreateFaqSection");
+export const UpdateFaqSection = z
+  .object({ title: HelpText(120).optional(), visible: z.boolean().optional() })
+  .openapi("UpdateFaqSection");
+export const CreateFaqEntry = z.object({ question: HelpText(300), answer: HelpText(4000) }).openapi("CreateFaqEntry");
+export const UpdateFaqEntry = z
+  .object({ question: HelpText(300).optional(), answer: HelpText(4000).optional(), visible: z.boolean().optional() })
+  .openapi("UpdateFaqEntry");
+export const MoveRequest = z
+  .object({ direction: z.enum(["up", "down"]) })
+  .openapi("MoveRequest", { description: "At the top or the bottom already, nothing changes." });
+
+/** An https://t.me/… link, trimmed; empty or null means none. */
+const TelegramLink = z
+  .string()
+  .trim()
+  .max(200)
+  .refine((link) => link === "" || TELEGRAM_LINK.test(link), "Use a Telegram link: https://t.me/…")
+  .nullable()
+  .openapi({ example: "https://t.me/stroybazaar" });
+
+export const UpdateHelpLinks = z
+  .object({
+    newsUrl: TelegramLink.openapi({ description: "The news channel, on every Help page." }),
+    buyerGroupUrl: TelegramLink.openapi({ description: "The buyers' group, in the buyer apps." }),
+    supplierGroupUrl: TelegramLink.openapi({ description: "The suppliers' group, in the supplier apps only." }),
+    supportUrl: TelegramLink.openapi({ description: "The support account, for private matters, on every Help page." }),
+  })
+  .openapi("UpdateHelpLinks");
+
+export const HelpLinks = z
+  .object({
+    newsUrl: z.string().nullable(),
+    buyerGroupUrl: z.string().nullable(),
+    supplierGroupUrl: z.string().nullable(),
+    supportUrl: z.string().nullable(),
+    updatedAt: DateTime.nullable(),
+    updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
+  })
+  .openapi("HelpLinks");

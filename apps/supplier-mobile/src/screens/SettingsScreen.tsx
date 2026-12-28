@@ -85,6 +85,12 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
+        <Text style={styles.section}>{t('help.title')}</Text>
+        <Text style={styles.hint}>{t('help.settingsHint')}</Text>
+        <Button label={t('help.title')} icon="help-buoy-outline" variant="outline" onPress={() => navigation.navigate('Help')} />
+      </Card>
+
+      <Card>
         {current ? <Text style={styles.supplierName}>{current.name}</Text> : null}
         {phone ? <Text style={styles.hint}>{t('account.signedInAs', { phone })}</Text> : null}
         {me.data && me.data.suppliers.length > 1 ? (

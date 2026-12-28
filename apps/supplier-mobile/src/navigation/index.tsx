@@ -10,6 +10,7 @@ import { useMe } from '@/hooks/useMe';
 import { useT } from '@/i18n';
 import ChooseSupplierScreen, { ChooseSupplier } from '@/screens/ChooseSupplierScreen';
 import NoAccessScreen from '@/screens/NoAccessScreen';
+import HelpScreen from '@/screens/HelpScreen';
 import OrderDetailScreen from '@/screens/OrderDetailScreen';
 import OrdersScreen from '@/screens/OrdersScreen';
 import OverviewScreen from '@/screens/OverviewScreen';
@@ -66,6 +67,7 @@ function SupplierApp() {
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: t('nav.orders') }} />
       <Stack.Screen name="RfqDetail" component={RfqDetailScreen} options={{ title: t('nav.rfqs') }} />
       <Stack.Screen name="ProductForm" component={ProductFormScreen} options={{ title: t('nav.products') }} />
+      <Stack.Screen name="Help" component={HelpScreen} options={{ title: t('help.title') }} />
       <Stack.Screen
         name="ChooseSupplier"
         component={ChooseSupplierScreen as never}

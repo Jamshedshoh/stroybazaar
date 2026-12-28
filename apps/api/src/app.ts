@@ -13,6 +13,7 @@ import { registerSponsoredRoutes } from "./routes/sponsored";
 import { registerCatalogRoutes } from "./routes/catalog";
 import { registerCatalogTreeRoutes } from "./routes/catalog-tree";
 import { registerMeRoutes } from "./routes/me";
+import { registerHelpRoutes } from "./routes/help";
 import { registerOrderRoutes } from "./routes/orders";
 import { registerReviewRoutes } from "./routes/reviews";
 import { registerRfqRoutes } from "./routes/rfqs";
@@ -45,6 +46,7 @@ export function buildApi(options: Required<AppOptions>) {
   registerRfqRoutes(api, options);
   registerOrderRoutes(api);
   registerReviewRoutes(api);
+  registerHelpRoutes(api);
   return api;
 }
 
@@ -74,6 +76,7 @@ export function buildDocument(api: ApiRouter, options: Required<AppOptions>) {
       { name: "RFQ", description: "Wholesale request-for-quote flow" },
       { name: "Orders" },
       { name: "Reviews" },
+      { name: "Help", description: "FAQs and Telegram links for the Help page" },
       ...(options.demoEndpoints
         ? [{ name: "Demo", description: "Helpers for the mock client; disabled in production" }]
         : []),

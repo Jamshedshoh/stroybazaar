@@ -1,4 +1,6 @@
+import { LifeBuoy } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PasswordSettings } from "@/components/password-settings";
 import { ProfileForm } from "@/components/profile-form";
 import { Card, PageHeader } from "@stroybazaar/ui";
@@ -25,6 +27,9 @@ export default async function AccountPage() {
       <Card className="mt-6 p-6">
         <PasswordSettings />
       </Card>
+      <Link href="/help" className="mt-6 flex items-center gap-2 text-sm font-medium text-stone-700 hover:text-stone-900">
+        <LifeBuoy className="h-4 w-4" /> {t("account.help")}
+      </Link>
     </div>
   );
 }

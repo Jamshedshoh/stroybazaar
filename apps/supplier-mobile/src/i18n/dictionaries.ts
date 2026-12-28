@@ -315,6 +315,15 @@ const en = {
   "products.draft": "Draft",
   "products.incomplete": "Specs missing",
   "products.hasNotice": "Catalog note",
+  "help.title": "Help",
+  "help.subtitle": "Answers to common questions.",
+  "help.empty": "No answers here yet.",
+  "help.community": "Can't find your answer?",
+  "help.news": "News channel",
+  "help.support": "Message support privately",
+  "help.group": "Suppliers' group",
+  "nav.help": "Help",
+  "help.settingsHint": "Answers to common questions about products, orders and quote requests.",
 } as const;
 
 export type SupplierDictionary = Record<keyof typeof en, string>;
@@ -632,6 +641,15 @@ const ru: SupplierDictionary = {
   "products.draft": "Черновик",
   "products.incomplete": "Не хватает характеристик",
   "products.hasNotice": "Замечание каталога",
+  "help.title": "Помощь",
+  "help.subtitle": "Ответы на частые вопросы.",
+  "help.empty": "Здесь пока нет ответов.",
+  "help.community": "Не нашли ответ?",
+  "help.news": "Канал новостей",
+  "help.support": "Написать в поддержку лично",
+  "help.group": "Группа поставщиков",
+  "nav.help": "Помощь",
+  "help.settingsHint": "Ответы на частые вопросы о товарах, заказах и запросах цен.",
 };
 
 const tj: SupplierDictionary = {
@@ -947,6 +965,15 @@ const tj: SupplierDictionary = {
   "products.draft": "Хомнавис",
   "products.incomplete": "Тавсифҳо намерасанд",
   "products.hasNotice": "Эзоҳи каталог",
+  "help.title": "Кӯмак",
+  "help.subtitle": "Ҷавоб ба саволҳои маъмул.",
+  "help.empty": "Ҳоло ин ҷо ҷавоб нест.",
+  "help.community": "Ҷавоб наёфтед?",
+  "help.news": "Канали хабарҳо",
+  "help.support": "Ба дастгирӣ шахсан навиштан",
+  "help.group": "Гурӯҳи таъминкунандагон",
+  "nav.help": "Кӯмак",
+  "help.settingsHint": "Ҷавоб ба саволҳои маъмул дар бораи мол, фармоишҳо ва дархостҳои нарх.",
 };
 
 export const dictionaries: Record<Locale, SupplierDictionary> = { en, ru, tj };

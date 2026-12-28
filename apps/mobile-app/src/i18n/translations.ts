@@ -288,6 +288,17 @@ const en: Tree = {
     aboutApp: 'About StroyBazaar',
     aboutText: 'An asset-light marketplace connecting buyers with verified construction material suppliers in Tajikistan. Suppliers hold stock, set prices and deliver; the platform provides trust, discovery and the transaction flow.',
   },
+  help: {
+    title: 'Help',
+    subtitle: 'Answers to common questions.',
+    empty: 'No answers here yet.',
+    community: 'Can\'t find your answer?',
+    news: 'News channel',
+    group: 'Buyers\' group',
+    support: 'Message support privately',
+    profileHint: 'Answers to common questions about ordering, delivery and paying.',
+    open: 'Open Help',
+  },
 };
 
 const ru: Tree = {
@@ -574,6 +585,17 @@ const ru: Tree = {
     aboutApp: 'О StroyBazaar',
     aboutText: 'Маркетплейс, соединяющий покупателей с проверенными поставщиками стройматериалов в Таджикистане. Поставщики хранят товар, устанавливают цены и доставляют; платформа обеспечивает доверие, поиск и сделку.',
   },
+  help: {
+    title: 'Помощь',
+    subtitle: 'Ответы на частые вопросы.',
+    empty: 'Здесь пока нет ответов.',
+    community: 'Не нашли ответ?',
+    news: 'Канал новостей',
+    group: 'Группа покупателей',
+    support: 'Написать в поддержку лично',
+    profileHint: 'Ответы на частые вопросы о заказах, доставке и оплате.',
+    open: 'Открыть помощь',
+  },
 };
 
 const tj: Tree = {
@@ -859,6 +881,17 @@ const tj: Tree = {
     wholesale: 'Пудратчӣ / харидори яклухт',
     aboutApp: 'Дар бораи StroyBazaar',
     aboutText: 'Маркетплейсе, ки харидоронро бо таъминкунандагони тасдиқшудаи маҳсулоти сохтмонӣ дар Тоҷикистон мепайвандад. Таъминкунандагон мол доранд, нарх муайян мекунанд ва мерасонанд; платформа эътимод, ҷустуҷӯ ва муомиларо таъмин мекунад.',
+  },
+  help: {
+    title: 'Кӯмак',
+    subtitle: 'Ҷавоб ба саволҳои маъмул.',
+    empty: 'Ҳоло ин ҷо ҷавоб нест.',
+    community: 'Ҷавоб наёфтед?',
+    news: 'Канали хабарҳо',
+    group: 'Гурӯҳи харидорон',
+    support: 'Ба дастгирӣ шахсан навиштан',
+    profileHint: 'Ҷавоб ба саволҳои маъмул дар бораи фармоиш, расонидан ва пардохт.',
+    open: 'Кушодани Кӯмак',
   },
 };
 

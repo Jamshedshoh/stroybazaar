@@ -9,6 +9,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { registerAccountRoutes } from "./routes/account";
+import { registerHelpRoutes } from "./routes/help";
 import { registerCampaignRoutes } from "./routes/campaigns";
 import { registerSpotRoutes } from "./routes/spots";
 import { registerCatalogRoutes } from "./routes/catalog";
@@ -25,6 +26,7 @@ export function buildApi() {
   registerOrderRoutes(api);
   registerCampaignRoutes(api);
   registerSpotRoutes(api);
+  registerHelpRoutes(api);
   return api;
 }
 
@@ -47,6 +49,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       { name: "Products", description: "Your catalog listings" },
       { name: "Quote requests", description: "Wholesale requests from buyers (business model section 2)" },
       { name: "Orders", description: "Retail orders placed with you" },
+      { name: "Help", description: "FAQs and Telegram links for the Help page" },
     ],
   });
 }

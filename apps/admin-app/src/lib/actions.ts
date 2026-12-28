@@ -604,3 +604,93 @@ export async function moveProduct(_prev: ActionState, form: FormData): Promise<A
     unwrap((await admin()).POST("/catalog/products/{productId}/move", { params: { path: { productId } }, body: { subgroupId: text(form, "subgroupId") } })),
   );
 }
+
+// Help pages
+
+const HELP = ["/admin/help"];
+const direction = (form: FormData) => (text(form, "direction") === "down" ? "down" : "up");
+
+/** Only the fields the form sent: the hide/show buttons send `visible` alone, the edit forms the texts. */
+const visibility = (form: FormData) => (form.has("visible") ? { visible: text(form, "visible") === "true" } : {});
+
+export async function createFaqSection(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const audience = text(form, "audience") === "supplier" ? "supplier" : "buyer";
+  return mutate(HELP, async () => unwrap((await admin()).POST("/help/sections", { body: { audience, title: localized(form, "title") } })));
+}
+
+export async function updateFaqSection(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const body: Admin["UpdateFaqSection"] = { ...visibility(form), ...(form.has("title.en") ? { title: localized(form, "title") } : {}) };
+  return mutate(HELP, async () =>
+    unwrap((await admin()).PATCH("/help/sections/{sectionId}", { params: { path: { sectionId: text(form, "sectionId") } }, body })),
+  );
+}
+
+/** Asks first, then deletes the section and its questions. */
+export async function deleteFaqSection(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (form.get("confirm") !== "true") {
+    return { confirm: (await getI18n()).t("help.deleteSection", { n: Number(text(form, "entries")) || 0 }) };
+  }
+  return mutate(HELP, async () =>
+    unwrap((await admin()).DELETE("/help/sections/{sectionId}", { params: { path: { sectionId: text(form, "sectionId") } } })),
+  );
+}
+
+export async function moveFaqSection(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutate(HELP, async () =>
+    unwrap(
+      (await admin()).POST("/help/sections/{sectionId}/move", {
+        params: { path: { sectionId: text(form, "sectionId") } },
+        body: { direction: direction(form) },
+      }),
+    ),
+  );
+}
+
+export async function createFaqEntry(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutate(HELP, async () =>
+    unwrap(
+      (await admin()).POST("/help/sections/{sectionId}/entries", {
+        params: { path: { sectionId: text(form, "sectionId") } },
+        body: { question: localized(form, "question"), answer: localized(form, "answer") },
+      }),
+    ),
+  );
+}
+
+export async function updateFaqEntry(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const texts = form.has("question.en") ? { question: localized(form, "question"), answer: localized(form, "answer") } : {};
+  const body: Admin["UpdateFaqEntry"] = { ...visibility(form), ...texts };
+  return mutate(HELP, async () =>
+    unwrap((await admin()).PATCH("/help/entries/{entryId}", { params: { path: { entryId: text(form, "entryId") } }, body })),
+  );
+}
+
+/** Asks first, then deletes the question. */
+export async function deleteFaqEntry(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (form.get("confirm") !== "true") return { confirm: (await getI18n()).t("help.deleteEntry") };
+  return mutate(HELP, async () =>
+    unwrap((await admin()).DELETE("/help/entries/{entryId}", { params: { path: { entryId: text(form, "entryId") } } })),
+  );
+}
+
+export async function moveFaqEntry(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutate(HELP, async () =>
+    unwrap(
+      (await admin()).POST("/help/entries/{entryId}/move", {
+        params: { path: { entryId: text(form, "entryId") } },
+        body: { direction: direction(form) },
+      }),
+    ),
+  );
+}
+
+/** Empty fields mean no link; admin-api trims them and refuses anything but https://t.me/…. */
+export async function saveHelpLinks(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const body = {
+    newsUrl: text(form, "newsUrl"),
+    buyerGroupUrl: text(form, "buyerGroupUrl"),
+    supplierGroupUrl: text(form, "supplierGroupUrl"),
+    supportUrl: text(form, "supportUrl"),
+  };
+  return mutate(HELP, async () => unwrap((await admin()).PUT("/settings/help", { body })));
+}

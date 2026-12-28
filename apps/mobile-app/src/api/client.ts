@@ -9,6 +9,7 @@ import type {
   CatalogNodeCard,
   CatalogNodePage,
   City,
+  HelpPage,
   Order,
   PaymentMethod,
   Product,
@@ -220,6 +221,11 @@ export async function fetchProducts(
 
 export async function fetchProduct(id: string): Promise<Product> {
   return request('GET', `/products/${encodeURIComponent(id)}`);
+}
+
+/** The buyers' Help page: FAQs and Telegram links. No sign-in needed. */
+export async function fetchHelp(): Promise<HelpPage> {
+  return request('GET', '/help');
 }
 
 /** Verified suppliers, only those delivering to `city` when given. */

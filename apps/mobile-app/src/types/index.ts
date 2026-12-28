@@ -6,6 +6,7 @@ import type { City } from '@stroybazaar/shared';
 export type { City };
 export type Language = Api['Language'];
 export type LocalizedText = Api['LocalizedText'];
+export type HelpPage = Api['HelpPage'];
 export type CatalogIcon = Api['CatalogIcon'];
 export type CatalogNodeCard = Api['CatalogNodeCard'];
 export type CatalogNodePage = Api['CatalogNodePage'];

@@ -81,24 +81,29 @@ export function Pagination({
   );
 }
 
-/** Three inputs named `<name>.en`, `<name>.ru`, `<name>.tj`. */
+/** Three inputs named `<name>.en`, `<name>.ru`, `<name>.tj`; `multiline` makes them 5-row text areas, one under another. */
 export function LocalizedInputs({
   name,
   label,
   value,
   t,
   required = true,
+  multiline = false,
+  hint,
 }: {
   name: string;
   label: string;
   value?: Api["LocalizedText"];
   t: T["t"];
   required?: boolean;
+  multiline?: boolean;
+  hint?: string;
 }) {
   return (
     <fieldset className="space-y-2">
       <legend className="mb-1.5 text-sm font-medium text-stone-700">{label}</legend>
-      <div className="grid gap-2 sm:grid-cols-3">
+      {hint && <p className="text-xs text-stone-500">{hint}</p>}
+      <div className={cx("grid gap-2", !multiline && "sm:grid-cols-3")}>
         {(
           [
             ["ru", "field.nameRu"],
@@ -108,7 +113,11 @@ export function LocalizedInputs({
         ).map(([lang, langLabel]) => (
           <label key={lang} className="block">
             <span className="text-xs text-stone-500">{t(langLabel)}</span>
-            <input name={`${name}.${lang}`} defaultValue={value?.[lang]} required={required} className={inputClass} />
+            {multiline ? (
+              <textarea name={`${name}.${lang}`} defaultValue={value?.[lang]} required={required} rows={5} className={inputClass} />
+            ) : (
+              <input name={`${name}.${lang}`} defaultValue={value?.[lang]} required={required} className={inputClass} />
+            )}
           </label>
         ))}
       </div>
