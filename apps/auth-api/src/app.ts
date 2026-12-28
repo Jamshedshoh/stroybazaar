@@ -60,7 +60,7 @@ export function defaultOptions(): Required<AppOptions> {
 export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
   registerAuthRoutes(api, options.sms);
-  registerPasswordRoutes(api, options.sms);
+  registerPasswordRoutes(api, options.sms, options.telegram);
   registerSignUpRoutes(api, options.sms);
   registerTelegramRoutes(api, { telegram: options.telegram, botUsername: options.telegramBotUsername });
   return api;

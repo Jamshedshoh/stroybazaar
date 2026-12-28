@@ -9,8 +9,9 @@ import {
   type ApiRouter,
 } from "@stroybazaar/server";
 import { checkAppAccess, markPhoneVerified, membershipsInclude, serializeUser } from "../account";
-import { consumeCode, deliverCode, issueCode, OTP_TTL_SECONDS, type CodeFor } from "../otp";
+import { consumeAnyCode, consumeCode, deliverCode, issueCode, OTP_TTL_SECONDS, withdrawCode, type CodeFor } from "../otp";
 import type { SmsSender } from "../sms";
+import type { TelegramSender } from "../telegram";
 import { checkAccountPassword } from "../lockout";
 import { assertStrongPassword, hashPassword } from "../password";
 import { passwordAlreadySet } from "./auth";
@@ -27,14 +28,14 @@ export function maskTarget(target: string) {
 const noAccount = () => new ApiError(404, "NO_ACCOUNT", "No account uses this phone number.");
 
 /** Phone + password sign-in (no SMS), first password, reset, change, logout and renewal. */
-export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender) {
+export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram: TelegramSender) {
   api.route({
     method: "post",
     path: "/auth/password/login",
     tags: ["Auth"],
-    summary: "Sign in with phone and password (then an SMS code, when the admins' switches ask for one)",
+    summary: "Sign in with phone and password (then a code, for a connected Telegram or when the admins' switches ask for one)",
     description:
-      "Answers `AuthToken`, or `CodeRequired` when a code step comes next: while the sign-in code is on, every time; while only the sign-up code is on, once for an account whose phone was never verified. The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.",
+      "Answers `AuthToken`, or `CodeRequired` when a code step comes next: every time for an account with Telegram connected, and while the sign-in code is on; while only the sign-up code is on, once for an account whose phone was never verified. A connected account gets the code in Telegram (`channel: telegram`), unless the code is there to prove the phone; when Telegram refuses, it goes by SMS (`channel: sms`). The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.",
     access: "public",
     body: S.PasswordLogin,
     response: { status: 200, description: "Authenticated, or a code step comes next.", schema: S.PasswordLoginResult },
@@ -50,21 +51,52 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender) {
       }
       checkAppAccess(user, body.app, `phone=${body.phone}`);
       const { signUpCode, signInCode } = await loadAuthSettings();
-      if (!signInCode && !(signUpCode && !user!.phoneVerifiedAt)) {
+      const provesPhone = signUpCode && !user!.phoneVerifiedAt;
+      const connected = (await prisma.telegramSignIn.count({ where: { userId: user!.id } })) > 0;
+      if (!signInCode && !connected && !provesPhone) {
         return startSession(user!, body.app, `phone=${body.phone} password ip=${req.ip}`);
       }
       const { token } = await signChallengeToken(user!.id, body.app, user!.tokenVersion);
-      await sendLoginCode(user!, `ip=${req.ip}`);
-      return { codeRequired: true as const, challengeToken: token, expiresIn: OTP_TTL_SECONDS, to: maskTarget(user!.phone) };
+      const channel = await sendLoginCode(user!, { provesPhone, wantSms: false }, `ip=${req.ip}`);
+      return { codeRequired: true as const, challengeToken: token, expiresIn: OTP_TTL_SECONDS, to: maskTarget(user!.phone), channel };
     },
   });
 
-  // The SMS code step of a phone sign-in. Throttled like every code: extra requests get no SMS.
-  const sendLoginCode = async (user: { id: string; phone: string }, how: string) => {
+  /**
+   * Sends the code step's code and says which way it went. A connected account gets it in Telegram, unless it is
+   * there to prove the phone (only an SMS code does) or the person asked for an SMS. When Telegram refuses (blocked
+   * bot, Telegram down, no bot token) it goes by SMS, and the connection stays for next time. Throttled like every
+   * code, 3 per 10 minutes per way: extra requests get the same answer and no code.
+   */
+  const sendLoginCode = async (
+    user: { id: string; phone: string },
+    { provesPhone, wantSms }: { provesPhone: boolean; wantSms: boolean },
+    how: string,
+  ): Promise<"sms" | "telegram"> => {
+    const connection = provesPhone || wantSms ? null : await prisma.telegramSignIn.findUnique({ where: { userId: user.id } });
+    if (connection) {
+      const which: CodeFor = { target: connection.chatId, channel: "telegram", purpose: "login", userId: user.id };
+      const code = await issueCode(which);
+      if (!code) {
+        console.info(`[auth] sign-in code throttled channel=telegram user=${user.id} ${how}`);
+        return "telegram";
+      }
+      try {
+        await telegram.send(connection.chatId, `StroyBazaar code: ${code}`, { purpose: "login_code", userId: user.id, confidential: true });
+        console.info(`[auth] sign-in code channel=telegram user=${user.id} ${how}`);
+        return "telegram";
+      } catch (error) {
+        // A send that timed out may still arrive: that code is kept, and works if it does.
+        if ((error as { maybeSent?: unknown })?.maybeSent !== true) await withdrawCode(which, code);
+        const reason = (error as { code?: unknown })?.code ?? (error instanceof Error ? error.name : "unknown");
+        console.warn(`[auth] telegram code not sent user=${user.id} error=${String(reason)}: sending it by SMS`);
+      }
+    }
     const which: CodeFor = { target: user.phone, channel: "sms", purpose: "login", userId: user.id };
     const code = await issueCode(which);
     if (code) await deliverCode(which, code, () => sms.send(user.phone, `StroyBazaar code: ${code}`, { purpose: "login_code", userId: user.id }));
-    console.info(`[auth] sign-in ${code ? "code" : "code throttled"} user=${user.id} ${how}`);
+    console.info(`[auth] sign-in ${code ? "code" : "code throttled"} channel=sms user=${user.id} ${how}`);
+    return "sms";
   };
 
   const challengeInvalid = () => new ApiError(401, "CHALLENGE_INVALID", "This sign-in has expired. Enter your password again.");
@@ -82,19 +114,23 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender) {
     method: "post",
     path: "/auth/password/login/verify",
     tags: ["Auth"],
-    summary: "Finish a phone sign-in with the SMS code",
+    summary: "Finish a phone sign-in with the code",
     description:
-      "After `POST /auth/password/login` answered `CodeRequired`. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code). Marks the phone verified.",
+      "After `POST /auth/password/login` answered `CodeRequired`. Any live code of this sign-in works, from Telegram or by SMS. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code, a wrong one counting against each). An SMS code marks the phone verified; a Telegram code doesn't.",
     access: "public",
     body: S.LoginCodeVerify,
     response: { status: 200, description: "Authenticated.", schema: S.AuthToken },
     errors: [401, 403, 429],
     handler: async ({ body, req }) => {
       const { user, app } = await challengedUser(body.challengeToken);
-      await consumeCode({ target: user.phone, channel: "sms", purpose: "login", userId: user.id }, body.code);
+      const candidates: CodeFor[] = [{ target: user.phone, channel: "sms", purpose: "login", userId: user.id }];
+      const connection = await prisma.telegramSignIn.findUnique({ where: { userId: user.id } });
+      if (connection) candidates.push({ target: connection.chatId, channel: "telegram", purpose: "login", userId: user.id });
+      const used = await consumeAnyCode(candidates, body.code);
       checkAppAccess(user, app, `user=${user.id}`);
-      await markPhoneVerified(user.id);
-      return startSession(user, app, `phone=${user.phone} password+code ip=${req.ip}`);
+      // Only an SMS code proves the phone: the help bot and the admins' count of unverified accounts rely on it.
+      if (used.channel === "sms") await markPhoneVerified(user.id);
+      return startSession(user, app, `phone=${user.phone} password+${used.channel} code ip=${req.ip}`);
     },
   });
 
@@ -102,17 +138,22 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender) {
     method: "post",
     path: "/auth/password/login/resend",
     tags: ["Auth"],
-    summary: "Send the sign-in SMS code again",
+    summary: "Send the sign-in code again",
     description:
-      "For the code step of a phone sign-in, without the password again. At most 3 codes per number per 10 minutes; extra requests get the same response and no SMS. Rate limited per IP.",
+      "For the code step of a phone sign-in, without the password again: the same way as the first code (Telegram for a connected account, falling back to SMS), or by SMS with `channel: sms` (\"Send by SMS instead\"). Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; extra requests get the same response and no code. Rate limited per IP.",
     access: "public",
     body: S.LoginCodeResend,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.LoginCodeResent },
     errors: [401, 429, 503],
     handler: async ({ body, req }) => {
       const { user } = await challengedUser(body.challengeToken);
-      await sendLoginCode(user, `resend ip=${req.ip}`);
-      return { sent: true as const, expiresIn: OTP_TTL_SECONDS, to: maskTarget(user.phone) };
+      const { signUpCode } = await loadAuthSettings();
+      const channel = await sendLoginCode(
+        user,
+        { provesPhone: signUpCode && !user.phoneVerifiedAt, wantSms: body.channel === "sms" },
+        `resend ip=${req.ip}`,
+      );
+      return { sent: true as const, expiresIn: OTP_TTL_SECONDS, to: maskTarget(user.phone), channel };
     },
   });
 

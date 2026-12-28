@@ -87,7 +87,10 @@ export const PasswordChange = z.object({ currentPassword: Password, newPassword:
 export const PasswordLogin = z.object({ phone: Phone, password: Password, app: App }).openapi("PasswordLogin");
 
 const ChallengeToken = z.string().min(1).openapi({ description: "From `CodeRequired`; good for 10 minutes." });
-const MaskedTo = z.string().openapi({ example: "+992*****0101", description: "Where the code went, masked" });
+const MaskedTo = z.string().openapi({ example: "+992*****0101", description: "The account's phone, masked" });
+const CodeChannel = z
+  .enum(["sms", "telegram"])
+  .openapi("CodeChannel", { description: "Which way the code went: by SMS to the phone, or to the account's connected Telegram." });
 
 export const CodeRequired = z
   .object({
@@ -95,9 +98,10 @@ export const CodeRequired = z
     challengeToken: ChallengeToken,
     expiresIn: z.number().int().openapi({ example: 300, description: "Seconds the code lives" }),
     to: MaskedTo,
+    channel: CodeChannel,
   })
   .openapi("CodeRequired", {
-    description: "The password was right, and an SMS code is needed too: send it with `POST /auth/password/login/verify`.",
+    description: "The password was right, and a code is needed too (by SMS or in Telegram): send it with `POST /auth/password/login/verify`.",
   });
 
 export const PasswordLoginResult = z
@@ -106,10 +110,15 @@ export const PasswordLoginResult = z
 
 export const LoginCodeVerify = z.object({ challengeToken: ChallengeToken, code: Code }).openapi("LoginCodeVerify");
 
-export const LoginCodeResend = z.object({ challengeToken: ChallengeToken }).openapi("LoginCodeResend");
+export const LoginCodeResend = z
+  .object({
+    challengeToken: ChallengeToken,
+    channel: z.literal("sms").optional().openapi({ description: "\"Send by SMS instead\": an SMS even for a connected Telegram." }),
+  })
+  .openapi("LoginCodeResend");
 
 export const LoginCodeResent = z
-  .object({ sent: z.literal(true), expiresIn: z.number().int().openapi({ example: 300 }), to: MaskedTo })
+  .object({ sent: z.literal(true), expiresIn: z.number().int().openapi({ example: 300 }), to: MaskedTo, channel: CodeChannel })
   .openapi("LoginCodeResent");
 
 // Only Tajik numbers can sign up for now: OsonSMS reaches no others, so the code could never arrive. Twilio and

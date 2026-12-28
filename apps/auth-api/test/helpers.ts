@@ -93,6 +93,13 @@ export function lastCodeFor(phone: string) {
   return code;
 }
 
+/** The code in the newest Telegram message to `chatId`. */
+export function lastTelegramCodeFor(chatId: string) {
+  const code = sentTelegram.filter((m) => m.chatId === chatId).at(-1)?.message.match(/\d{6}/)?.[0];
+  if (!code) throw new Error(`No code sent to Telegram chat ${chatId}`);
+  return code;
+}
+
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** Gives the account with this phone a password, as if it had set one. */
