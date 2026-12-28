@@ -36,7 +36,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
     tags: ["Auth"],
     summary: "Sign in with phone and password (then a code, for a connected Telegram or when the admins' switches ask for one)",
     description:
-      "Answers `AuthToken`, or `CodeRequired` when a code step comes next: every time for an account with Telegram connected, and while the sign-in code is on; while only the sign-up code is on, once for an account whose phone was never verified. A connected account gets the code in Telegram (`channel: telegram`), unless the code is there to prove the phone; when Telegram refuses, it goes by SMS (`channel: sms`). The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.",
+      "Answers `AuthToken`, or `CodeRequired` when a code step comes next: every time for an account with Telegram connected, and while the sign-in code is on; while only the sign-up code is on, once for an account whose phone was never verified. A connected account chooses where its code goes: the answer has `channel: null` and nothing is sent yet, and the code comes from `POST /auth/password/login/resend` with the chosen `channel`. When the code is there to prove the phone it goes by SMS at once (`channel: sms`), connected or not, and so does every code for an account without Telegram. The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.",
     access: "public",
     body: S.PasswordLogin,
     response: { status: 200, description: "Authenticated, or a code step comes next.", schema: S.PasswordLoginResult },
@@ -59,8 +59,14 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
         return startSession(user!, body.app, `phone=${body.phone} password ip=${req.ip}`);
       }
       const { token } = await signChallengeToken(user!.id, body.app, user!.tokenVersion);
+      const to = maskTarget(user!.phone);
+      // A connected account chooses Telegram or SMS first: nothing is sent until it does (the resend route sends it).
+      if (connected && !provesPhone) {
+        console.info(`[auth] sign-in code way asked user=${user!.id} ip=${req.ip}`);
+        return { codeRequired: true as const, challengeToken: token, expiresIn: OTP_TTL_SECONDS, to, channel: null };
+      }
       const channel = await sendLoginCode(user!, { provesPhone, wantSms: false }, `ip=${req.ip}`);
-      return { codeRequired: true as const, challengeToken: token, expiresIn: OTP_TTL_SECONDS, to: maskTarget(user!.phone), channel };
+      return { codeRequired: true as const, challengeToken: token, expiresIn: OTP_TTL_SECONDS, to, channel };
     },
   });
 
@@ -140,15 +146,16 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
     method: "post",
     path: "/auth/password/login/resend",
     tags: ["Auth"],
-    summary: "Send the sign-in code again",
+    summary: "Send the sign-in code the chosen way, or again",
     description:
-      "For the code step of a phone sign-in, without the password again: the same way as the first code (Telegram for a connected account, falling back to SMS), or by SMS with `channel: sms` (\"Send by SMS instead\"). Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; extra requests get the same response and no code. Rate limited per IP.",
+      "For the code step of a phone sign-in, without the password again. After a password answer with `channel: null`, this sends the first code the way the person chose: `channel: telegram` to the connected Telegram (by SMS when Telegram refuses or the connection is gone), or `channel: sms`. It also sends the code again, and `channel: sms` is \"Send by SMS instead\". Without `channel`: Telegram for a connected account, as before, so old app builds keep working. A code that proves the phone always goes by SMS. The answer's `channel` says which way it went. Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; extra requests get the same response and no code. A number whose country was turned off since the password gets 403 `COUNTRY_NOT_ALLOWED` and no code. Rate limited per IP.",
     access: "public",
     body: S.LoginCodeResend,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.LoginCodeResent },
-    errors: [401, 429, 503],
+    errors: [401, 403, 429, 503],
     handler: async ({ body, req }) => {
       const { user } = await challengedUser(body.challengeToken);
+      await assertPhoneAllowed(user.phone);
       const { signUpCode } = await loadAuthSettings();
       const channel = await sendLoginCode(
         user,

@@ -113,7 +113,7 @@ export interface paths {
         put?: never;
         /**
          * Sign in with phone and password (then a code, for a connected Telegram or when the admins' switches ask for one)
-         * @description Answers `AuthToken`, or `CodeRequired` when a code step comes next: every time for an account with Telegram connected, and while the sign-in code is on; while only the sign-up code is on, once for an account whose phone was never verified. A connected account gets the code in Telegram (`channel: telegram`), unless the code is there to prove the phone; when Telegram refuses, it goes by SMS (`channel: sms`). The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.
+         * @description Answers `AuthToken`, or `CodeRequired` when a code step comes next: every time for an account with Telegram connected, and while the sign-in code is on; while only the sign-up code is on, once for an account whose phone was never verified. A connected account chooses where its code goes: the answer has `channel: null` and nothing is sent yet, and the code comes from `POST /auth/password/login/resend` with the chosen `channel`. When the code is there to prove the phone it goes by SMS at once (`channel: sms`), connected or not, and so does every code for an account without Telegram. The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.
          */
         post: {
             parameters: {
@@ -212,8 +212,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Send the sign-in code again
-         * @description For the code step of a phone sign-in, without the password again: the same way as the first code (Telegram for a connected account, falling back to SMS), or by SMS with `channel: sms` ("Send by SMS instead"). Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; extra requests get the same response and no code. Rate limited per IP.
+         * Send the sign-in code the chosen way, or again
+         * @description For the code step of a phone sign-in, without the password again. After a password answer with `channel: null`, this sends the first code the way the person chose: `channel: telegram` to the connected Telegram (by SMS when Telegram refuses or the connection is gone), or `channel: sms`. It also sends the code again, and `channel: sms` is "Send by SMS instead". Without `channel`: Telegram for a connected account, as before, so old app builds keep working. A code that proves the phone always goes by SMS. The answer's `channel` says which way it went. Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; extra requests get the same response and no code. A number whose country was turned off since the password gets 403 `COUNTRY_NOT_ALLOWED` and no code. Rate limited per IP.
          */
         post: {
             parameters: {
@@ -239,6 +239,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
@@ -892,7 +893,7 @@ export interface components {
         };
         /** @enum {string} */
         Language: "en" | "ru" | "tj";
-        /** @description The password was right, and a code is needed too (by SMS or in Telegram): send it with `POST /auth/password/login/verify`. */
+        /** @description The password was right, and a code is needed too (by SMS or in Telegram): send it with `POST /auth/password/login/verify`. With `channel: null` no code was sent yet: ask where to send it first. */
         CodeRequired: {
             /** @enum {boolean} */
             codeRequired: true;
@@ -908,13 +909,12 @@ export interface components {
              * @example +992*****0101
              */
             to: string;
-            channel: components["schemas"]["CodeChannel"];
+            /**
+             * @description Which way the code went, or `null` when nothing was sent yet: an account with Telegram connected chooses first, Telegram or SMS, and gets its code from `POST /auth/password/login/resend` with that `channel`.
+             * @enum {string|null}
+             */
+            channel: "sms" | "telegram" | null;
         };
-        /**
-         * @description Which way the code went: by SMS to the phone, or to the account's connected Telegram.
-         * @enum {string}
-         */
-        CodeChannel: "sms" | "telegram";
         PasswordLogin: {
             /**
              * @description E.164 format.
@@ -948,14 +948,19 @@ export interface components {
             to: string;
             channel: components["schemas"]["CodeChannel"];
         };
+        /**
+         * @description Which way the code went: by SMS to the phone, or to the account's connected Telegram.
+         * @enum {string}
+         */
+        CodeChannel: "sms" | "telegram";
         LoginCodeResend: {
             /** @description From `CodeRequired`; good for 10 minutes. */
             challengeToken: string;
             /**
-             * @description "Send by SMS instead": an SMS even for a connected Telegram.
+             * @description The way the person chose: `telegram` for the connected Telegram (by SMS if Telegram refuses), `sms` for an SMS even with Telegram connected ("Send by SMS instead"). Left out: Telegram for a connected account, as old app builds expect.
              * @enum {string}
              */
-            channel?: "sms";
+            channel?: "sms" | "telegram";
         };
         PasswordSetup: {
             setupToken: string;

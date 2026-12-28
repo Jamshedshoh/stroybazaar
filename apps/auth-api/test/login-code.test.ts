@@ -189,7 +189,7 @@ describe("Telegram codes", () => {
   const CHAT = "555000111";
   const notSent = () => new MessageNotSent("NOT_SENT", "The message could not be sent.");
   const lastTelegramCode = () => lastTelegramCodeFor(CHAT);
-  const resend = (challengeToken: string, channel?: "sms") =>
+  const resend = (challengeToken: string, channel?: "sms" | "telegram") =>
     http().post("/v1/auth/password/login/resend").send({ challengeToken, ...(channel && { channel }) });
 
   /** Connects the buyer's account to CHAT, as the bot does. */
@@ -199,15 +199,45 @@ describe("Telegram codes", () => {
     return user;
   }
 
-  it("connected, both switches off: the code goes to Telegram, not SMS", async () => {
+  it("connected: a right password asks where to send, and sends nothing", async () => {
     await setSwitches({ signUpCode: false, signInCode: false });
+    await connectBuyer();
+    const res = await passwordLogin().expect(200);
+    expect(res.body).toEqual({ codeRequired: true, challengeToken: expect.any(String), expiresIn: 300, to: "+992*****0101", channel: null });
+    expect(sent).toEqual([]);
+    expect(sentTelegram).toEqual([]);
+  });
+
+  it("choosing Telegram sends the code there", async () => {
     const user = await connectBuyer();
     const res = await passwordLogin().expect(200);
-    expect(res.body).toEqual({ codeRequired: true, challengeToken: expect.any(String), expiresIn: 300, to: "+992*****0101", channel: "telegram" });
-    expect(sent).toEqual([]);
+    expect((await resend(res.body.challengeToken, "telegram").expect(200)).body).toEqual({ sent: true, expiresIn: 300, to: "+992*****0101", channel: "telegram" });
     expect(sentTelegram).toEqual([
       { chatId: CHAT, message: expect.stringMatching(/^StroyBazaar code: \d{6}$/), meta: { purpose: "login_code", userId: user.id, confidential: true } },
     ]);
+    expect(sent).toEqual([]);
+  });
+
+  it("choosing SMS sends an SMS", async () => {
+    await connectBuyer();
+    const res = await passwordLogin().expect(200);
+    expect((await resend(res.body.challengeToken, "sms").expect(200)).body.channel).toBe("sms");
+    expect(sent).toHaveLength(1);
+    expect(sentTelegram).toEqual([]);
+  });
+
+  it("a Telegram pick after disconnecting goes by SMS", async () => {
+    await connectBuyer();
+    const res = await passwordLogin().expect(200);
+    await prisma.telegramSignIn.deleteMany();
+    expect((await resend(res.body.challengeToken, "telegram").expect(200)).body.channel).toBe("sms");
+  });
+
+  it("picking counts toward the 3-per-10-minutes limit", async () => {
+    await connectBuyer();
+    const res = await passwordLogin().expect(200);
+    for (let i = 0; i < 4; i++) await resend(res.body.challengeToken, "telegram").expect(200);
+    expect(sentTelegram).toHaveLength(3);
   });
 
   it("a Telegram code signs in and leaves the phone unverified", async () => {
@@ -215,7 +245,8 @@ describe("Telegram codes", () => {
     await unverify();
     await connectBuyer();
     const res = await passwordLogin().expect(200);
-    expect(res.body.channel).toBe("telegram");
+    expect(res.body.channel).toBeNull();
+    expect((await resend(res.body.challengeToken, "telegram").expect(200)).body.channel).toBe("telegram");
     const signedIn = await verifyCode(res.body.challengeToken, lastTelegramCode()).expect(200);
     expect(signedIn.body).toMatchObject({ tokenType: "Bearer", user: { phone: BUYER } });
     expect(await verifiedAt()).toBeNull();
@@ -232,27 +263,27 @@ describe("Telegram codes", () => {
     expect(sentTelegram).toEqual([]);
     await verifyCode(res.body.challengeToken, lastCodeFor(BUYER)).expect(200);
     expect(await verifiedAt()).toBeInstanceOf(Date);
-    // Proven: from now on the code goes to Telegram.
-    expect((await passwordLogin().expect(200)).body.channel).toBe("telegram");
+    // Proven: from now on the person chooses where the code goes.
+    expect((await passwordLogin().expect(200)).body.channel).toBeNull();
   });
 
   it("Telegram refuses: the code goes by SMS instead", async () => {
     await connectBuyer();
-    failNextTelegram(notSent());
     const res = await passwordLogin().expect(200);
-    expect(res.body).toMatchObject({ codeRequired: true, to: "+992*****0101", channel: "sms" });
+    expect(res.body).toMatchObject({ codeRequired: true, to: "+992*****0101", channel: null });
+    failNextTelegram(notSent());
+    expect((await resend(res.body.challengeToken, "telegram").expect(200)).body).toMatchObject({ to: "+992*****0101", channel: "sms" });
     expect(sentTelegram).toHaveLength(1);
     expect(sent).toHaveLength(1);
     // The refused Telegram code was taken back; the SMS one works.
     expect(await prisma.otpCode.count({ where: { channel: "telegram" } })).toBe(0);
     await verifyCode(res.body.challengeToken, lastCodeFor(BUYER)).expect(200);
-    // The connection stays: the next sign-in tries Telegram again.
-    expect((await passwordLogin().expect(200)).body.channel).toBe("telegram");
+    // The connection stays: the next sign-in offers Telegram again.
+    expect((await passwordLogin().expect(200)).body.channel).toBeNull();
   });
 
   it("Telegram and SMS both failing: 503, no session", async () => {
     await connectBuyer();
-    failNextTelegram(notSent());
     const failingSms = createApp({
       sms: {
         send: async () => {
@@ -264,10 +295,15 @@ describe("Telegram codes", () => {
       otpRateLimit: 1000,
       loginRateLimit: 1000,
     });
-    const res = await request(failingSms).post("/v1/auth/password/login").send({ phone: BUYER, password: PASSWORD, app: "buyer" }).expect(503);
+    const login = await request(failingSms).post("/v1/auth/password/login").send({ phone: BUYER, password: PASSWORD, app: "buyer" }).expect(200);
+    expect(login.body.channel).toBeNull();
+    failNextTelegram(notSent());
+    const res = await request(failingSms)
+      .post("/v1/auth/password/login/resend")
+      .send({ challengeToken: login.body.challengeToken, channel: "telegram" })
+      .expect(503);
     expect(res.body).toMatchObject({ code: "CODE_NOT_SENT" });
     expect(res.body.token).toBeUndefined();
-    expect(res.body.challengeToken).toBeUndefined();
     expect(await prisma.login.count()).toBe(0);
     expect(await prisma.otpCode.count()).toBe(0);
   });
@@ -275,6 +311,7 @@ describe("Telegram codes", () => {
   it("Send by SMS instead: an SMS code, and both codes work", async () => {
     await connectBuyer();
     const first = await passwordLogin().expect(200);
+    await resend(first.body.challengeToken, "telegram").expect(200);
     const telegramCode = lastTelegramCode();
     const bySms = await resend(first.body.challengeToken, "sms").expect(200);
     expect(bySms.body).toEqual({ sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
@@ -286,18 +323,19 @@ describe("Telegram codes", () => {
     await verifyCode(second.body.challengeToken, lastCodeFor(BUYER)).expect(200);
   });
 
-  it("a resend without a way tries Telegram again", async () => {
+  it("a resend without a way sends to Telegram, as old app builds expect", async () => {
     await connectBuyer();
     const res = await passwordLogin().expect(200);
     const again = await resend(res.body.challengeToken).expect(200);
     expect(again.body).toEqual({ sent: true, expiresIn: 300, to: "+992*****0101", channel: "telegram" });
-    expect(sentTelegram).toHaveLength(2);
+    expect(sentTelegram).toHaveLength(1);
     expect(sent).toEqual([]);
   });
 
   it("a wrong code counts against both live codes", async () => {
     await connectBuyer();
     const res = await passwordLogin().expect(200);
+    await resend(res.body.challengeToken, "telegram").expect(200);
     await resend(res.body.challengeToken, "sms").expect(200);
     const live = [lastTelegramCode(), lastCodeFor(BUYER)];
     const wrong = ["000000", "111111", "222222"].find((code) => !live.includes(code))!;

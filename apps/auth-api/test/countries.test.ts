@@ -103,6 +103,19 @@ describe("numbers from countries that are off", () => {
     expect(res.body).toMatchObject({ code: "COUNTRY_NOT_ALLOWED", details: { country: "uz" } });
   });
 
+  it("a pick after the country was turned off sends nothing", async () => {
+    await setSwitches({ countries: ["tj", "uz"] });
+    // Verified, so the code doesn't prove the phone and the choice is offered.
+    const user = await prisma.user.create({ data: { phone: UZBEK, phoneVerifiedAt: new Date() } });
+    await setPassword(UZBEK, TEST_PASSWORD);
+    await prisma.telegramSignIn.create({ data: { userId: user.id, chatId: "777", name: "U", language: "en" } });
+    const res = await http().post("/v1/auth/password/login").send({ phone: UZBEK, password: TEST_PASSWORD, app: "buyer" }).expect(200);
+    await setSwitches({ countries: ["tj"] });
+    await http().post("/v1/auth/password/login/resend").send({ challengeToken: res.body.challengeToken, channel: "sms" }).expect(403);
+    expect(res.body.channel).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
   it("GET /auth/countries lists the allowed countries, Tajikistan always", async () => {
     expect((await http().get("/v1/auth/countries").expect(200)).body).toEqual({ countries: ["tj"] });
     await setSwitches({ countries: ["uz"] });

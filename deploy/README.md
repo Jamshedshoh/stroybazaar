@@ -191,8 +191,10 @@ couldn't be delivered (for example, the person blocked the bot) is marked on the
 
 ## Sign-in codes in Telegram
 
-People can connect Telegram on their profile; from then on every sign-in asks for a code that the bot sends to
-Telegram, and SMS is the fallback when Telegram refuses. message-api sends through the same bot: compose gives it
+People can connect Telegram on their profile; from then on every sign-in asks for a code. After the password they
+choose where it goes, Telegram or SMS, and SMS is the fallback when Telegram refuses. App builds from before this
+choice show the code step with nothing sent until the person presses "Send the code again", which goes to
+Telegram: update the apps before many people connect Telegram. message-api sends through the same bot: compose gives it
 `TELEGRAM_BOT_TOKEN` too, and its Messages page counts Telegram messages (free). Without the token every Telegram
 send fails, and the code goes by SMS.
 

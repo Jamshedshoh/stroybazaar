@@ -98,10 +98,15 @@ export const CodeRequired = z
     challengeToken: ChallengeToken,
     expiresIn: z.number().int().openapi({ example: 300, description: "Seconds the code lives" }),
     to: MaskedTo,
-    channel: CodeChannel,
+    // Its own enum: `CodeChannel` stays non-null for the resend answer, which always names a way.
+    channel: z.enum(["sms", "telegram"]).nullable().openapi({
+      description:
+        "Which way the code went, or `null` when nothing was sent yet: an account with Telegram connected chooses first, Telegram or SMS, and gets its code from `POST /auth/password/login/resend` with that `channel`.",
+    }),
   })
   .openapi("CodeRequired", {
-    description: "The password was right, and a code is needed too (by SMS or in Telegram): send it with `POST /auth/password/login/verify`.",
+    description:
+      "The password was right, and a code is needed too (by SMS or in Telegram): send it with `POST /auth/password/login/verify`. With `channel: null` no code was sent yet: ask where to send it first.",
   });
 
 export const PasswordLoginResult = z
@@ -113,7 +118,10 @@ export const LoginCodeVerify = z.object({ challengeToken: ChallengeToken, code: 
 export const LoginCodeResend = z
   .object({
     challengeToken: ChallengeToken,
-    channel: z.literal("sms").optional().openapi({ description: "\"Send by SMS instead\": an SMS even for a connected Telegram." }),
+    channel: z.enum(["sms", "telegram"]).optional().openapi({
+      description:
+        "The way the person chose: `telegram` for the connected Telegram (by SMS if Telegram refuses), `sms` for an SMS even with Telegram connected (\"Send by SMS instead\"). Left out: Telegram for a connected account, as old app builds expect.",
+    }),
   })
   .openapi("LoginCodeResend");
 
