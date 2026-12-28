@@ -6,7 +6,7 @@ import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { admin, homeFor, media, messages } from "./api";
+import { admin, help, homeFor, media, messages } from "./api";
 import { AUTH_API_URL } from "./config";
 import { lines, localized, localizedOrNull, text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -693,4 +693,42 @@ export async function saveHelpLinks(_prev: ActionState, form: FormData): Promise
     supportUrl: text(form, "supportUrl"),
   };
   return mutate(HELP, async () => unwrap((await admin()).PUT("/settings/help", { body })));
+}
+
+// Help requests (apps/help-api)
+
+const REQUEST_STATUSES = ["new", "open", "waiting", "closed"] as const;
+type RequestStatus = (typeof REQUEST_STATUSES)[number];
+const requestStatus = (form: FormData, name: string): RequestStatus | undefined => {
+  const value = text(form, name);
+  return (REQUEST_STATUSES as readonly string[]).includes(value) ? (value as RequestStatus) : undefined;
+};
+const requestPaths = (requestId: string) => ["/admin/requests", `/admin/requests/${requestId}`];
+
+/** Sends the reply the way the request came in; a Telegram reply that didn't arrive shows on the message. */
+export async function replyToRequest(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const requestId = text(form, "requestId");
+  const state = await mutate(requestPaths(requestId), async () =>
+    unwrap(
+      (await help()).POST("/admin/requests/{requestId}/messages", {
+        params: { path: { requestId } },
+        body: { text: text(form, "text"), status: requestStatus(form, "status") ?? "waiting" },
+      }),
+    ),
+  );
+  return state.ok ? { ok: true, message: (await getI18n()).t("requests.sent") } : state;
+}
+
+/** Status and assignee; an empty assignee unassigns. */
+export async function updateRequest(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const requestId = text(form, "requestId");
+  const assigneeId = text(form, "assigneeId");
+  return mutate(requestPaths(requestId), async () =>
+    unwrap(
+      (await help()).PATCH("/admin/requests/{requestId}", {
+        params: { path: { requestId } },
+        body: { status: requestStatus(form, "status"), assigneeId: assigneeId || null },
+      }),
+    ),
+  );
 }
