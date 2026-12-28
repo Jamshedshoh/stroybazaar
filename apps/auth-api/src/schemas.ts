@@ -126,7 +126,15 @@ export const LoginCodeResend = z
   .openapi("LoginCodeResend");
 
 export const LoginCodeResent = z
-  .object({ sent: z.literal(true), expiresIn: z.number().int().openapi({ example: 300 }), to: MaskedTo, channel: CodeChannel })
+  .object({
+    sent: z.boolean().openapi({
+      description:
+        "`false`: this way's 3 codes per 10 minutes are used up, so nothing was sent; the last code still works until it expires.",
+    }),
+    expiresIn: z.number().int().openapi({ example: 300 }),
+    to: MaskedTo,
+    channel: CodeChannel,
+  })
   .openapi("LoginCodeResent");
 
 export const SignUpRequest = z

@@ -213,7 +213,7 @@ export interface paths {
         put?: never;
         /**
          * Send the sign-in code the chosen way, or again
-         * @description For the code step of a phone sign-in, without the password again. After a password answer with `channel: null`, this sends the first code the way the person chose: `channel: telegram` to the connected Telegram (by SMS when Telegram refuses or the connection is gone), or `channel: sms`. It also sends the code again, and `channel: sms` is "Send by SMS instead". Without `channel`: Telegram for a connected account, as before, so old app builds keep working. A code that proves the phone always goes by SMS. The answer's `channel` says which way it went. Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; extra requests get the same response and no code. A number whose country was turned off since the password gets 403 `COUNTRY_NOT_ALLOWED` and no code. Rate limited per IP.
+         * @description For the code step of a phone sign-in, without the password again. After a password answer with `channel: null`, this sends the first code the way the person chose: `channel: telegram` to the connected Telegram (by SMS when Telegram refuses or the connection is gone), or `channel: sms`. It also sends the code again, and `channel: sms` is "Send by SMS instead". Without `channel`: Telegram for a connected account, as before, so old app builds keep working. A code that proves the phone always goes by SMS. The answer's `channel` says which way it went. Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; an extra request sends nothing and answers `sent: false` (the person already proved the password, so saying so gives nothing away). A number whose country was turned off since the password gets 403 `COUNTRY_NOT_ALLOWED` and no code. Rate limited per IP.
          */
         post: {
             parameters: {
@@ -937,8 +937,8 @@ export interface components {
             code: string;
         };
         LoginCodeResent: {
-            /** @enum {boolean} */
-            sent: true;
+            /** @description `false`: this way's 3 codes per 10 minutes are used up, so nothing was sent; the last code still works until it expires. */
+            sent: boolean;
             /** @example 300 */
             expiresIn: number;
             /**

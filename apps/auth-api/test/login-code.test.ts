@@ -118,10 +118,11 @@ describe("sign-in code step", () => {
   it("resend is throttled at 3 codes per 10 minutes", async () => {
     await setSwitches({ signInCode: true });
     const { challengeToken } = (await passwordLogin().expect(200)).body;
-    for (let i = 0; i < 3; i++) {
-      const res = await http().post("/v1/auth/password/login/resend").send({ challengeToken }).expect(200);
-      expect(res.body).toEqual({ sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
-    }
+    // The password sent the first code; two more fit in the 3 per 10 minutes, and the third resend says none was sent.
+    const answers = [];
+    for (let i = 0; i < 3; i++) answers.push((await http().post("/v1/auth/password/login/resend").send({ challengeToken }).expect(200)).body);
+    expect(answers.map((a) => a.sent)).toEqual([true, true, false]);
+    expect(answers[2]).toEqual({ sent: false, expiresIn: 300, to: "+992*****0101", channel: "sms" });
     expect(sent).toHaveLength(3);
   });
 
@@ -236,8 +237,15 @@ describe("Telegram codes", () => {
   it("picking counts toward the 3-per-10-minutes limit", async () => {
     await connectBuyer();
     const res = await passwordLogin().expect(200);
-    for (let i = 0; i < 4; i++) await resend(res.body.challengeToken, "telegram").expect(200);
+    const answers = [];
+    for (let i = 0; i < 4; i++) answers.push((await resend(res.body.challengeToken, "telegram").expect(200)).body);
     expect(sentTelegram).toHaveLength(3);
+    expect(answers.map((a) => [a.sent, a.channel])).toEqual([
+      [true, "telegram"],
+      [true, "telegram"],
+      [true, "telegram"],
+      [false, "telegram"],
+    ]);
   });
 
   it("a Telegram code signs in and leaves the phone unverified", async () => {

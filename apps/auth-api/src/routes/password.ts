@@ -65,7 +65,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
         console.info(`[auth] sign-in code way asked user=${user!.id} ip=${req.ip}`);
         return { codeRequired: true as const, challengeToken: token, expiresIn: OTP_TTL_SECONDS, to, channel: null };
       }
-      const channel = await sendLoginCode(user!, { provesPhone, wantSms: false }, `ip=${req.ip}`);
+      const { channel } = await sendLoginCode(user!, { provesPhone, wantSms: false }, `ip=${req.ip}`);
       return { codeRequired: true as const, challengeToken: token, expiresIn: OTP_TTL_SECONDS, to, channel };
     },
   });
@@ -74,25 +74,25 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
    * Sends the code step's code and says which way it went. A connected account gets it in Telegram, unless it is
    * there to prove the phone (only an SMS code does) or the person asked for an SMS. When Telegram refuses (blocked
    * bot, Telegram down, no bot token) it goes by SMS, and the connection stays for next time. Throttled like every
-   * code, 3 per 10 minutes per way: extra requests get the same answer and no code.
+   * code, 3 per 10 minutes per way: an extra request sends nothing, and `sent` says so.
    */
   const sendLoginCode = async (
     user: { id: string; phone: string },
     { provesPhone, wantSms }: { provesPhone: boolean; wantSms: boolean },
     how: string,
-  ): Promise<"sms" | "telegram"> => {
+  ): Promise<{ channel: "sms" | "telegram"; sent: boolean }> => {
     const connection = provesPhone || wantSms ? null : await prisma.telegramSignIn.findUnique({ where: { userId: user.id } });
     if (connection) {
       const which: CodeFor = { target: connection.chatId, channel: "telegram", purpose: "login", userId: user.id };
       const code = await issueCode(which);
       if (!code) {
         console.info(`[auth] sign-in code throttled channel=telegram user=${user.id} ${how}`);
-        return "telegram";
+        return { channel: "telegram", sent: false };
       }
       try {
         await telegram.send(connection.chatId, `StroyBazaar code: ${code}`, { purpose: "login_code", userId: user.id, confidential: true });
         console.info(`[auth] sign-in code channel=telegram user=${user.id} ${how}`);
-        return "telegram";
+        return { channel: "telegram", sent: true };
       } catch (error) {
         // A send that timed out may still arrive: that code is kept, and works if it does.
         if ((error as { maybeSent?: unknown })?.maybeSent !== true) await withdrawCode(which, code);
@@ -104,7 +104,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
     const code = await issueCode(which);
     if (code) await deliverCode(which, code, () => sms.send(user.phone, `StroyBazaar code: ${code}`, { purpose: "login_code", userId: user.id }));
     console.info(`[auth] sign-in ${code ? "code" : "code throttled"} channel=sms user=${user.id} ${how}`);
-    return "sms";
+    return { channel: "sms", sent: code !== null };
   };
 
   const challengeInvalid = () => new ApiError(401, "CHALLENGE_INVALID", "This sign-in has expired. Enter your password again.");
@@ -148,7 +148,7 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
     tags: ["Auth"],
     summary: "Send the sign-in code the chosen way, or again",
     description:
-      "For the code step of a phone sign-in, without the password again. After a password answer with `channel: null`, this sends the first code the way the person chose: `channel: telegram` to the connected Telegram (by SMS when Telegram refuses or the connection is gone), or `channel: sms`. It also sends the code again, and `channel: sms` is \"Send by SMS instead\". Without `channel`: Telegram for a connected account, as before, so old app builds keep working. A code that proves the phone always goes by SMS. The answer's `channel` says which way it went. Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; extra requests get the same response and no code. A number whose country was turned off since the password gets 403 `COUNTRY_NOT_ALLOWED` and no code. Rate limited per IP.",
+      "For the code step of a phone sign-in, without the password again. After a password answer with `channel: null`, this sends the first code the way the person chose: `channel: telegram` to the connected Telegram (by SMS when Telegram refuses or the connection is gone), or `channel: sms`. It also sends the code again, and `channel: sms` is \"Send by SMS instead\". Without `channel`: Telegram for a connected account, as before, so old app builds keep working. A code that proves the phone always goes by SMS. The answer's `channel` says which way it went. Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; an extra request sends nothing and answers `sent: false` (the person already proved the password, so saying so gives nothing away). A number whose country was turned off since the password gets 403 `COUNTRY_NOT_ALLOWED` and no code. Rate limited per IP.",
     access: "public",
     body: S.LoginCodeResend,
     response: { status: 200, description: "Code sent (or throttled).", schema: S.LoginCodeResent },
@@ -157,12 +157,12 @@ export function registerPasswordRoutes(api: ApiRouter, sms: SmsSender, telegram:
       const { user } = await challengedUser(body.challengeToken);
       await assertPhoneAllowed(user.phone);
       const { signUpCode } = await loadAuthSettings();
-      const channel = await sendLoginCode(
+      const { channel, sent } = await sendLoginCode(
         user,
         { provesPhone: signUpCode && !user.phoneVerifiedAt, wantSms: body.channel === "sms" },
         `resend ip=${req.ip}`,
       );
-      return { sent: true as const, expiresIn: OTP_TTL_SECONDS, to: maskTarget(user.phone), channel };
+      return { sent, expiresIn: OTP_TTL_SECONDS, to: maskTarget(user.phone), channel };
     },
   });
 

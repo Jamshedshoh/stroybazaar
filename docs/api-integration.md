@@ -80,7 +80,8 @@ answer `{ sent, expiresIn, to, channel }` says which way the code went (`"telegr
 when Telegram refuses). `POST /auth/password/login/verify` with `{ "challengeToken", "code" }`
 returns `AuthToken`, with a code from either way. "Send again" is the same resend route (without
 `channel` it goes to Telegram for a connected account, else by SMS; `"channel": "sms"` is "Send by SMS
-instead"), at most 3 codes per way per 10 minutes; extra requests get the same answer and no code. The challenge token
+instead"), at most 3 codes per way per 10 minutes; an extra request sends nothing and answers
+`sent: false`, so say "New code sent" only when `sent` is true. The challenge token
 lasts 10 minutes, and a password reset or logout ends it: `401 CHALLENGE_INVALID` means the user
 enters the password again. A wrong code gets `401 OTP_INVALID` (5 tries per code).
 
