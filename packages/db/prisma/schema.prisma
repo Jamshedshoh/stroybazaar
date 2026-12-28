@@ -158,6 +158,9 @@ model AuthSettings {
   signUpCode  Boolean  @default(true)
   /// Every phone sign-in needs an SMS code after the password.
   signInCode  Boolean  @default(false)
+  /// The countries whose phone numbers can sign up, sign in and be added as staff (ids from packages/shared
+  /// countries.ts). Tajikistan is always among them. Turning one off signs its people out until it is back on.
+  countries   String[] @default(["tj"])
   updatedAt   DateTime @updatedAt
   updatedById String?
 }
@@ -867,6 +870,16 @@ model SmsProviderChoice {
   id          Int      @id @default(1)
   /// osonsms, twilio or telnyx.
   provider    String
+  changedAt   DateTime @updatedAt
+  changedById String
+}
+
+/// The SMS provider for numbers the main one doesn't reach (Messages page, "For other countries"). One row (id 1);
+/// a missing row means none. Credentials stay in message-api's environment.
+model SmsOtherCountriesChoice {
+  id          Int      @id @default(1)
+  /// twilio or telnyx; null: none.
+  provider    String?
   changedAt   DateTime @updatedAt
   changedById String
 }
