@@ -7,6 +7,8 @@ import {
   HELP_TOPICS,
   maskPhone,
   normalizeTelegramPhone,
+  requestListStamp,
+  requestStamp,
   statusAfterPersonMessage,
 } from "./help-requests";
 
@@ -34,5 +36,33 @@ describe("help requests", () => {
     expect(HELP_REQUEST_STATUSES).toEqual(["new", "open", "waiting", "closed"]);
     expect(HELP_REQUEST_SOURCES).toEqual(["telegram", "website", "app"]);
     expect([HELP_TEXT_MAX, HELP_DAILY_NEW_LIMIT]).toEqual([4000, 10]);
+  });
+
+  const base = { status: "open", assignee: null, messages: [{ id: "m1", deliveryError: null }] };
+
+  it("a request's stamp changes with its messages, status, assignee and delivery errors", () => {
+    const stamp = requestStamp(base);
+    expect(stamp).toMatch(/^[0-9a-f]{8}$/);
+    expect(requestStamp({ ...base })).toBe(stamp);
+    expect(requestStamp({ ...base, messages: [...base.messages, { id: "m2" }] })).not.toBe(stamp);
+    expect(requestStamp({ ...base, status: "waiting" })).not.toBe(stamp);
+    expect(requestStamp({ ...base, assignee: { id: "a1" } })).not.toBe(stamp);
+    expect(requestStamp({ ...base, messages: [{ id: "m1", deliveryError: "Forbidden" }] })).not.toBe(stamp);
+  });
+
+  it("a request's stamp ignores what changes just because it was read", () => {
+    expect(requestStamp({ ...base, unread: true, lastMessageAt: "2026-12-28T10:00:00Z" } as typeof base)).toBe(requestStamp(base));
+  });
+
+  it("a list's stamp changes with a request's status, last message, unread mark, assignee and the counts", () => {
+    const item = { id: "r1", status: "open", lastMessageAt: "2026-12-28T10:00:00Z", unread: false };
+    const stamp = requestListStamp([item]);
+    expect(requestListStamp([{ ...item }])).toBe(stamp);
+    expect(requestListStamp([{ ...item, lastMessageAt: "2026-12-28T10:01:00Z" }])).not.toBe(stamp);
+    expect(requestListStamp([{ ...item, unread: true }])).not.toBe(stamp);
+    expect(requestListStamp([{ ...item, status: "closed" }])).not.toBe(stamp);
+    expect(requestListStamp([{ ...item, assignee: { id: "a1" } }])).not.toBe(stamp);
+    expect(requestListStamp([item, { ...item, id: "r2" }])).not.toBe(stamp);
+    expect(requestListStamp([item], { new: 1 })).not.toBe(requestListStamp([item], { new: 2 }));
   });
 });

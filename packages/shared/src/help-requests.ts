@@ -31,6 +31,43 @@ export function normalizeTelegramPhone(raw: string): string | null {
   return digits.length >= 8 && digits.length <= 15 ? `+${digits}` : null;
 }
 
+/** An 8-character FNV-1a 32-bit hash, for stamps. */
+function fnv1a(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+/**
+ * A short stamp of what a request page shows, so a check can tell whether the page needs rebuilding. Only the
+ * shown fields count: never anything that changes just because the request was read.
+ */
+export function requestStamp(request: {
+  status: string;
+  assignee?: { id: string } | null;
+  messages: { id: string; deliveryError?: string | null }[];
+}): string {
+  return fnv1a(
+    JSON.stringify([request.status, request.assignee?.id ?? null, request.messages.map((m) => [m.id, m.deliveryError ?? null])]),
+  );
+}
+
+/** A short stamp of what a request list shows: each request's status, last message, unread mark and assignee, and the counts. */
+export function requestListStamp(
+  items: { id: string; status: string; lastMessageAt: string; unread?: boolean; assignee?: { id: string } | null }[],
+  counts?: Record<string, number>,
+): string {
+  return fnv1a(
+    JSON.stringify([
+      items.map((r) => [r.id, r.status, r.lastMessageAt, r.unread ?? null, r.assignee?.id ?? null]),
+      counts ?? null,
+    ]),
+  );
+}
+
 /** The status after the person writes: a waiting or closed request opens again. */
 export function statusAfterPersonMessage(status: HelpRequestStatus): HelpRequestStatus {
   return status === "waiting" || status === "closed" ? "open" : status;

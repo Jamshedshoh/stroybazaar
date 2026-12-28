@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { createTranslator } from "./i18n";
 
 describe("createTranslator", () => {
+  it("formats a time of day alone", () => {
+    expect(createTranslator({}, "en").time(new Date(2026, 11, 28, 14, 33))).toMatch(/^2:33\sPM$/); // ICU may use U+202F
+    expect(createTranslator({}, "ru").time(new Date(2026, 11, 28, 14, 33))).toBe("14:33");
+  });
+
   it("formats a YYYY-MM-DD day as that day in every time zone", () => {
     const { day } = createTranslator({}, "en");
     expect(day("2026-02-01")).toBe("Feb 1, 2026");
