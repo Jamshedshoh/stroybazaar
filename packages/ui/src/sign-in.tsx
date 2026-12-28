@@ -196,7 +196,7 @@ function Steps({ t, next, devHint, signIn, countries, start, goTo }: FlowProps &
   );
   const phoneField = (
     <Field label={t("login.phone")}>
-      <PhoneInput phone={state.phone} countries={countries} countryLabel={t("login.country")} />
+      <PhoneInput phone={state.phone} countries={countries} label={t("login.phone")} countryLabel={t("login.country")} />
     </Field>
   );
   const error = state.error && <Alert>{state.error}</Alert>;
@@ -420,9 +420,14 @@ const TAJIKISTAN_ONLY = phoneCountries([], "en");
  * A number pasted or autofilled in full picks its country (when allowed) and loses its code as it comes in. Posts
  * `phone` (what was typed) and `phoneCountry`.
  */
-export function PhoneInput({ phone, countries = TAJIKISTAN_ONLY, countryLabel }: {
+export function PhoneInput({ phone, countries = TAJIKISTAN_ONLY, label, countryLabel }: {
   phone?: string;
   countries?: readonly PhoneCountry[];
+  /**
+   * The number box's accessible name ("Phone number"). A surrounding <label> names only its first control, which is
+   * the picker once there is one, so the box carries its own.
+   */
+  label: string;
   /** The picker's accessible name ("Country"). */
   countryLabel: string;
 }) {
@@ -455,6 +460,7 @@ export function PhoneInput({ phone, countries = TAJIKISTAN_ONLY, countryLabel }:
       <input
         name="phone"
         type="tel"
+        aria-label={label}
         required
         autoComplete="tel-national"
         placeholder={chosen.placeholder}

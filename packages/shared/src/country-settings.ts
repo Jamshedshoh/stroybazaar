@@ -38,3 +38,8 @@ export function countrySettingRows({ allowed, reach, own, locale }: {
     return row(on, false, null);
   });
 }
+
+/** The `allowed` countries whose numbers no SMS provider reaches now (`reach`), in table order: Messages warns. */
+export function unreachedCountries(allowed: readonly string[], reach: readonly string[]): CountryId[] {
+  return COUNTRY_IDS.filter((id) => allowed.includes(id) && !reach.includes(id));
+}

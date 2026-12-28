@@ -119,7 +119,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
           <input type="hidden" name="supplierId" value={supplier.id} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("field.phone")}>
-              <PhoneInput countries={phoneCountries(allowed, i18n.locale)} countryLabel={t("login.country")} />
+              <PhoneInput countries={phoneCountries(allowed, i18n.locale)} label={t("field.phone")} countryLabel={t("login.country")} />
             </Field>
             <Field label={t("staff.nameOptional")}>
               <input name="name" className={inputClass} />

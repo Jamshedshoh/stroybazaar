@@ -1,5 +1,5 @@
 import type { MessageApi } from "@stroybazaar/api-client";
-import { MESSAGE_PURPOSES } from "@stroybazaar/shared";
+import { MESSAGE_PURPOSES, unreachedCountries } from "@stroybazaar/shared";
 import { Alert, Badge, Card, Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
@@ -51,6 +51,8 @@ export default async function MessagesPage({
   const sms = overview.smsProviders;
   const smsName = (name: string) => (isSmsProvider(name) ? t(`provider.${name}`) : name);
   const other = sms.otherCountries;
+  // Allowed countries no SMS reaches now: none when the main provider reaches them all (Twilio, Telnyx).
+  const unreached = unreachedCountries(countries, sms.reach);
   // OsonSMS reaches only Tajik numbers, so only the international providers can carry other countries.
   const otherOptions = [
     { value: "", label: t("messages.otherNone"), ready: true },
@@ -126,7 +128,7 @@ export default async function MessagesPage({
               <Alert tone="warning">{t("messages.otherNotReady", { name: smsName(other.chosen) })}</Alert>
             </div>
           )}
-          {!other.chosen && countries.some((id) => id !== "tj") && (
+          {!other.chosen && unreached.length > 0 && (
             <div className="mb-4">
               <Alert tone="warning">{t("messages.otherNoneWarning")}</Alert>
             </div>

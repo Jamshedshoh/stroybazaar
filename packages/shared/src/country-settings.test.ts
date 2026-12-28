@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countrySettingRows } from "./country-settings";
+import { countrySettingRows, unreachedCountries } from "./country-settings";
 
 const row = (rows: ReturnType<typeof countrySettingRows>, id: string) => rows.find((r) => r.id === id)!;
 
@@ -35,5 +35,15 @@ describe("the sign-in countries on admin Settings", () => {
     const rows = countrySettingRows({ allowed: ["tj", "uz"], reach: null, own: "tj", locale: "en" });
     expect(row(rows, "ru")).toMatchObject({ checked: false, disabled: true, note: "reachUnknown" });
     expect(row(rows, "uz")).toMatchObject({ checked: true, disabled: false, note: "reachUnknown" });
+  });
+});
+
+describe("the warning on Messages", () => {
+  it("names the allowed countries no SMS reaches", () => {
+    expect(unreachedCountries(["tj", "uz", "ca"], ["tj"])).toEqual(["uz", "ca"]);
+  });
+
+  it("is quiet when the main provider reaches every allowed country", () => {
+    expect(unreachedCountries(["tj", "uz"], ["tj", "uz", "kz", "ru", "ca"])).toEqual([]);
   });
 });
