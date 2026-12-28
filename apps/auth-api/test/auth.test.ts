@@ -7,6 +7,7 @@ import { createApp } from "../src/app";
 import { SignJWT } from "jose";
 import {
   bearer,
+  captureTelegram,
   http,
   lastCodeFor,
   login,
@@ -155,6 +156,36 @@ describe("first sign-in: code, then a password", () => {
     await limited.post("/v1/auth/signup/request").send({ phone: stranger }).expect(200);
     await limited.post("/v1/auth/signup/request").send({ phone: stranger }).expect(200);
     await limited.post("/v1/auth/signup/request").send({ phone: stranger }).expect(429);
+  });
+
+  /** Connects the buyer's Telegram, so its sign-ins ask where the code goes. */
+  async function connectBuyer() {
+    const user = await prisma.user.findUniqueOrThrow({ where: { phone: buyer } });
+    await prisma.telegramSignIn.create({ data: { userId: user.id, chatId: "555000111", name: "Ali", language: "en" } });
+  }
+
+  it("choosing where the sign-in code goes doesn't use up the code limit", async () => {
+    // The websites call auth-api from their servers, so a whole site shares one IP's limits.
+    const limited = supertest(createApp({ otpRateLimit: 2, loginRateLimit: 100, sms: { send: async () => {} }, telegram: captureTelegram }));
+    await setPassword(buyer, TEST_PASSWORD);
+    await connectBuyer();
+    for (let i = 0; i < 3; i++) {
+      const res = await limited.post("/v1/auth/password/login").send({ phone: buyer, password: TEST_PASSWORD }).expect(200);
+      await limited.post("/v1/auth/password/login/resend").send({ challengeToken: res.body.challengeToken, channel: "telegram" }).expect(200);
+    }
+    await limited.post("/v1/auth/signup/request").send({ phone: stranger }).expect(200);
+    await limited.post("/v1/auth/signup/request").send({ phone: stranger }).expect(200);
+  });
+
+  it("sending the sign-in code counts toward the login limit", async () => {
+    // "/v1/auth/password/login" covers its /resend and /verify too: the login limit keeps them in check.
+    const limited = supertest(createApp({ otpRateLimit: 100, loginRateLimit: 2, sms: { send: async () => {} }, telegram: captureTelegram }));
+    await setPassword(buyer, TEST_PASSWORD);
+    await connectBuyer();
+    const res = await limited.post("/v1/auth/password/login").send({ phone: buyer, password: TEST_PASSWORD }).expect(200);
+    const resend = () => limited.post("/v1/auth/password/login/resend").send({ challengeToken: res.body.challengeToken, channel: "sms" });
+    await resend().expect(200);
+    expect((await resend().expect(429)).body.code).toBe("TOO_MANY_REQUESTS");
   });
 
   it("limits password attempts per IP separately", async () => {

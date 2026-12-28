@@ -106,7 +106,9 @@ export function createApp(overrides: AppOptions = {}) {
   app.use(openApiDocs(() => buildDocument(api, config)));
 
   // Per-IP limits: one for requests that cost an SMS, one for password and code checks.
-  // Signed-in requests (renewal, logout, password change) have neither.
+  // Signed-in requests (renewal, logout, password change) have neither. The sign-in code's sends (/password/login/resend)
+  // come under the login limit with /password/login (paths match by prefix), not the code limit: every Telegram-connected
+  // sign-in sends one, it needs the right password first, and each account gets at most 3 codes per way per 10 minutes.
   const limiter = (limit: number, message: string) =>
     rateLimit({
       windowMs: 15 * 60 * 1000,
@@ -122,7 +124,6 @@ export function createApp(overrides: AppOptions = {}) {
       "/v1/auth/otp/request",
       "/v1/auth/signup/request",
       "/v1/auth/password/reset/request",
-      "/v1/auth/password/login/resend",
     ],
     limiter(config.otpRateLimit, "Too many codes requested. Try again later."),
   );
