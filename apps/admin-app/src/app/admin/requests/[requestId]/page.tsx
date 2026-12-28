@@ -151,7 +151,8 @@ export default async function RequestPage({ params }: Params) {
               <h2 className="font-semibold">{t("requests.manage")}</h2>
               <RequestStatusBadge status={request.status} t={t} />
             </div>
-            <ActionForm action={updateRequest} className="space-y-3">
+            {/* Keyed by what was saved: React resets a form after its action, back to the defaults it first had. */}
+            <ActionForm key={`${request.status}:${request.assignee?.id ?? ""}`} action={updateRequest} className="space-y-3">
               <input type="hidden" name="requestId" value={request.id} />
               <Field label={t("field.status")}>
                 <select name="status" defaultValue={request.status} className={inputClass}>

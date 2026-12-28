@@ -176,6 +176,7 @@ describe("the Telegram bot", () => {
 
   it("a shared own contact links the account and the chat's requests", async () => {
     const ali = await person("+992925550101");
+    await prisma.user.update({ where: { id: ali.user.id }, data: { phoneVerifiedAt: new Date() } });
     await setUp();
     await post(text("Помогите")).expect(200);
     await post(press("write")).expect(200);
@@ -203,12 +204,49 @@ describe("the Telegram bot", () => {
     expect(await prisma.telegramContact.findUniqueOrThrow({ where: { chatId: String(CHAT) } })).toMatchObject({ phone: "+992925559999", userId: null });
   });
 
+  it("an account whose phone was never confirmed by SMS isn't linked", async () => {
+    // Accounts made while the sign-up code was off: anyone could have typed this number.
+    await person("+992925550101");
+    await setUp();
+    await post(text("Помогите")).expect(200);
+    await post(message({ contact: { phone_number: "992925550101", first_name: "Ali", user_id: CHAT } })).expect(200);
+    expect(lastSent().params.text).toBe(TEXTS.ru.unconfirmed);
+    expect(lastSent().params.reply_markup).toEqual({ remove_keyboard: true });
+    expect(await prisma.telegramContact.findUniqueOrThrow({ where: { chatId: String(CHAT) } })).toMatchObject({ phone: "+992925550101", userId: null });
+    expect((await prisma.helpRequest.findFirstOrThrow()).userId).toBeNull();
+  });
+
   it("someone else's contact is refused", async () => {
     await person("+992925550101");
     await setUp();
     await post(message({ contact: { phone_number: "992925550101", first_name: "Vali", user_id: 777 } })).expect(200);
     expect(lastSent().params.text).toBe(TEXTS.ru.notYourContact);
     expect(await prisma.telegramContact.findUniqueOrThrow({ where: { chatId: String(CHAT) } })).toMatchObject({ phone: null, userId: null });
+  });
+
+  it("long Russian messages, escaped as Telegram sends them, are taken or answered as too long", async () => {
+    // Telegram writes every non-ASCII character as \uXXXX: six bytes per Cyrillic letter.
+    const escaped = (update: object) => JSON.stringify(update).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+    const raw = (update: object) =>
+      request(app).post("/telegram").set("X-Telegram-Bot-Api-Secret-Token", SECRET).set("Content-Type", "application/json").send(escaped(update));
+    await setUp();
+
+    const longest = "Ж".repeat(4000);
+    await raw(text(longest)).expect(200);
+    expect((await prisma.helpRequestMessage.findFirstOrThrow()).text).toBe(longest);
+
+    await raw(text("Ж".repeat(4050))).expect(200);
+    expect(lastSent().params.text).toBe(TEXTS.ru.tooLong);
+    expect(await prisma.helpRequestMessage.count()).toBe(1);
+  });
+
+  it("/help and other unknown commands show the menu and open no request", async () => {
+    await setUp();
+    await post(text("/help")).expect(200);
+    expect(lastSent().params.text).toBe(TEXTS.ru.noFaqs);
+    await post(text("/settings")).expect(200);
+    expect(lastSent().params.text).toBe(TEXTS.ru.noFaqs);
+    expect(await prisma.helpRequest.count()).toBe(0);
   });
 
   it("photos get the text-only answer", async () => {

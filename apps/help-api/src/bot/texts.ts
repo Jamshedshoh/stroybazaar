@@ -15,6 +15,8 @@ type Texts = {
   received: (n: number) => string;
   linked: string;
   noAccount: string;
+  /** The number belongs to an account whose phone was never confirmed by SMS: not linked. */
+  unconfirmed: string;
   notYourContact: string;
   badPhone: string;
   textOnly: string;
@@ -38,6 +40,7 @@ const ru: Texts = {
   received: (n) => `Спасибо, мы получили ваше сообщение (обращение №${n}) и ответим здесь.`,
   linked: "Спасибо! Этот чат связан с вашим аккаунтом StroyBazaar.",
   noAccount: "Спасибо. На этот номер нет аккаунта StroyBazaar, поэтому ответим только здесь.",
+  unconfirmed: "Спасибо. Этот номер ещё не подтверждён по SMS в StroyBazaar, поэтому мы не связали чат с аккаунтом. Ответим здесь.",
   notYourContact: "Пожалуйста, поделитесь своим номером кнопкой ниже.",
   badPhone: "Не удалось прочитать номер. Попробуйте ещё раз кнопкой ниже.",
   textOnly: "Пока я понимаю только текстовые сообщения.",
@@ -61,6 +64,7 @@ const tj: Texts = {
   received: (n) => `Ташаккур, паёми шумо гирифта шуд (дархости №${n}). Мо ҳамин ҷо ҷавоб медиҳем.`,
   linked: "Ташаккур! Ин чат ба аккаунти StroyBazaar-и шумо пайваст шуд.",
   noAccount: "Ташаккур. Бо ин рақам аккаунти StroyBazaar нест, бинобар ин танҳо ҳамин ҷо ҷавоб медиҳем.",
+  unconfirmed: "Ташаккур. Ин рақам дар StroyBazaar ҳанӯз бо SMS тасдиқ нашудааст, бинобар ин чатро ба аккаунт напайвастем. Ҳамин ҷо ҷавоб медиҳем.",
   notYourContact: "Лутфан рақами худро бо тугмаи поён фиристед.",
   badPhone: "Рақамро хонда натавонистем. Бо тугмаи поён боз кӯшиш кунед.",
   textOnly: "Ҳоло ман танҳо паёмҳои матниро мефаҳмам.",
@@ -84,6 +88,7 @@ const en: Texts = {
   received: (n) => `Thanks, we got your message (request #${n}) and will answer here.`,
   linked: "Thanks! This chat is now linked to your StroyBazaar account.",
   noAccount: "Thanks. No StroyBazaar account uses this number, so we'll answer here only.",
+  unconfirmed: "Thanks. This number hasn't been confirmed by SMS on StroyBazaar yet, so we haven't linked this chat to an account. We'll answer here.",
   notYourContact: "Please share your own number with the button below.",
   badPhone: "We couldn't read that number. Please try again with the button below.",
   textOnly: "For now I can only read text messages.",

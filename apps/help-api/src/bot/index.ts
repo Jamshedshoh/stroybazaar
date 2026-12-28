@@ -126,12 +126,15 @@ async function onContact(ctx: Context, contact: TelegramContact, language: Langu
   const phone = normalizeTelegramPhone(shared.phone_number);
   if (!phone) return ctx.reply({ text: t.badPhone, reply_markup: shareKeyboard(language) });
 
-  const user = await prisma.user.findUnique({ where: { phone }, select: { id: true } });
+  // Only an account whose phone an SMS code proved: one made while the sign-up code was off may carry someone
+  // else's number, and linking it would show that person this chat's requests.
+  const account = await prisma.user.findUnique({ where: { phone }, select: { id: true, phoneVerifiedAt: true } });
+  const user = account?.phoneVerifiedAt ? account : null;
   await prisma.$transaction([
     prisma.telegramContact.update({ where: { id: contact.id }, data: { phone, userId: user?.id ?? null } }),
     ...(user ? [prisma.helpRequest.updateMany({ where: { telegramContactId: contact.id, userId: null }, data: { userId: user.id } })] : []),
   ]);
-  return ctx.reply({ text: user ? t.linked : t.noAccount, reply_markup: { remove_keyboard: true } });
+  return ctx.reply({ text: user ? t.linked : account ? t.unconfirmed : t.noAccount, reply_markup: { remove_keyboard: true } });
 }
 
 async function onText(ctx: Context, contact: TelegramContact, language: Language, audience: HelpAudience, raw: string) {
@@ -170,6 +173,9 @@ async function onMessage(ctx: Context) {
   if (!language) return askLanguage(ctx);
   if (ctx.message?.contact) return onContact(ctx, contact, language);
   if (!contact.audience) return askAudience(ctx, language);
+  // /help or any other command but /start, /menu and /language: the menu, never a request reading "/help".
+  const first = ctx.message?.entities?.[0];
+  if (first?.type === "bot_command" && first.offset === 0) return showMenu(ctx, language, contact.audience);
   if (typeof ctx.message?.text === "string") return onText(ctx, contact, language, contact.audience, ctx.message.text);
   return ctx.reply({ text: TEXTS[language].textOnly });
 }
