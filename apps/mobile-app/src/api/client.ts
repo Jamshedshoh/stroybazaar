@@ -9,7 +9,11 @@ import type {
   CatalogNodeCard,
   CatalogNodePage,
   City,
+  HelpMessage,
   HelpPage,
+  HelpTopic,
+  MyHelpRequest,
+  MyHelpRequestThread,
   Order,
   PaymentMethod,
   Product,
@@ -26,6 +30,8 @@ import type {
 export const API_URL = onHost((process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000/v1').replace(/\/$/, ''), devHost);
 /** Phone/SMS sign-in (apps/auth-api), shared by every app. */
 export const AUTH_API_URL = onHost((process.env.EXPO_PUBLIC_AUTH_API_URL ?? 'http://localhost:4004/v1').replace(/\/$/, ''), devHost);
+/** apps/help-api: the buyer's requests to StroyBazaar (Help → My requests). */
+export const HELP_API_URL = onHost((process.env.EXPO_PUBLIC_HELP_API_URL ?? 'http://localhost:4006/v1').replace(/\/$/, ''), devHost);
 /** apps/message-api, where the phone is recorded for push (utils/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/utils/pushDevice';
 
@@ -226,6 +232,27 @@ export async function fetchProduct(id: string): Promise<Product> {
 /** The buyers' Help page: FAQs and Telegram links. No sign-in needed. */
 export async function fetchHelp(): Promise<HelpPage> {
   return request('GET', '/help');
+}
+
+// Requests to StroyBazaar (help-api). Telegram ones show too once the chat is linked to the account.
+
+/** The buyer's requests, newest activity first. */
+export async function fetchMyRequests(): Promise<MyHelpRequest[]> {
+  return request('GET', '/requests', undefined, HELP_API_URL);
+}
+
+/** A request and its messages; opening it marks StroyBazaar's replies read. */
+export async function fetchRequest(id: string): Promise<MyHelpRequestThread> {
+  return request('GET', `/requests/${encodeURIComponent(id)}`, undefined, HELP_API_URL);
+}
+
+/** 429 TOO_MANY_REQUESTS: 10 new requests in 24 hours. */
+export async function openHelpRequest(input: { topic: HelpTopic; text: string; orderId?: string }): Promise<MyHelpRequest> {
+  return request('POST', '/requests', { ...input, source: 'app' }, HELP_API_URL);
+}
+
+export async function addHelpMessage(id: string, text: string): Promise<HelpMessage> {
+  return request('POST', `/requests/${encodeURIComponent(id)}/messages`, { text }, HELP_API_URL);
 }
 
 /** Verified suppliers, only those delivering to `city` when given. */

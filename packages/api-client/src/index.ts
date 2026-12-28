@@ -2,6 +2,7 @@ import createClient from "openapi-fetch";
 import type { components as AdminComponents, paths as AdminPaths } from "./generated/admin";
 import type { components as ApiComponents, paths as ApiPaths } from "./generated/api";
 import type { components as AuthComponents, paths as AuthPaths } from "./generated/auth";
+import type { components as HelpComponents, paths as HelpPaths } from "./generated/help";
 import type { components as MediaComponents, paths as MediaPaths } from "./generated/media";
 import type { components as MessageComponents, paths as MessagePaths } from "./generated/message";
 import type { components as SupplierComponents, paths as SupplierPaths } from "./generated/supplier";
@@ -18,6 +19,8 @@ export type MediaApi = MediaComponents["schemas"];
 export type MediaClient = ReturnType<typeof createMediaClient>;
 export type MessageApi = MessageComponents["schemas"];
 export type MessageClient = ReturnType<typeof createMessageClient>;
+export type HelpApi = HelpComponents["schemas"];
+export type HelpClient = ReturnType<typeof createHelpClient>;
 
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
@@ -66,6 +69,17 @@ export function createMediaClient(baseUrl: string, token?: string, supplierId?: 
  */
 export function createMessageClient(baseUrl: string, token?: string) {
   return createClient<MessagePaths>({ baseUrl, headers: authHeaders(token) });
+}
+
+/**
+ * Client for apps/help-api: requests to StroyBazaar from the websites and apps, and the admin site's inbox.
+ * `baseUrl` includes `/v1`. `supplierId` is sent as `X-Supplier-Id` on the supplier routes, as with supplier-api.
+ */
+export function createHelpClient(baseUrl: string, token?: string, supplierId?: string) {
+  return createClient<HelpPaths>({
+    baseUrl,
+    headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
+  });
 }
 
 /** An error response from any of the APIs, carrying the standard `{ code, message, details }` body. */

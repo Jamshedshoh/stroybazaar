@@ -33,6 +33,7 @@ Check that everything is up:
 | media-api | http://localhost:4003/health, docs at http://localhost:4003/docs |
 | auth-api | http://localhost:4004/health, docs at http://localhost:4004/docs |
 | message-api | http://localhost:4005/health, docs at http://localhost:4005/docs |
+| help-api | http://localhost:4006/health, docs at http://localhost:4006/docs |
 | app | http://localhost:3000 |
 | admin-app | http://localhost:3001 |
 | supplier-app | http://localhost:3002 |
@@ -70,12 +71,16 @@ All apps read the root `.env`.
 | `MEDIA_PUBLIC_URL` | api, supplier-api, media-api | `http://localhost:4003` | Where browsers load images from; image URLs in API responses start with it |
 | `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins and supplier-mobile's web build (8082) | Comma-separated allowed CORS origins |
 | `MESSAGE_API_URL` | auth-api, admin-app | `http://localhost:4005/v1` (admin-app) | message-api base URL. auth-api sends codes through it with `MESSAGE_API_KEY`; set without the key, every code fails with 503. Unset, auth-api prints codes itself |
-| `MESSAGE_API_KEY` | auth-api | none | auth-api's key for message-api (one of `MESSAGE_API_KEYS`) |
+| `MESSAGE_API_KEY` | auth-api, help-api | none | The service's key for message-api (one of `MESSAGE_API_KEYS`). In development both read the root `.env`, so they share `dev-auth-api-key`; help-api without `MESSAGE_API_URL` and the key only logs its pushes |
 | `MESSAGE_API_KEYS` | message-api | none | Services allowed to send, as `name=key,name=key` |
 | `SMS_PROVIDER` | message-api | `console` | `osonsms` sends SMS through OsonSMS (needs `OSONSMS_LOGIN`, `OSONSMS_TOKEN`, `OSONSMS_SENDER`). The backups: `twilio` (needs `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`) and `telnyx` (needs `TELNYX_API_KEY`, `TELNYX_FROM`; `TELNYX_MESSAGING_PROFILE_ID` when `TELNYX_FROM` is a sender name). Admins switch between the providers whose settings are complete on the admin site's Messages page, effective with the next SMS; this value is the starting choice and the fallback |
 | `EMAIL_PROVIDER` | message-api | `console` | `smtp` sends email (needs `SMTP_HOST`, `SMTP_PORT`, `EMAIL_FROM`; optional `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`) |
 | `PUSH_PROVIDER` | message-api | `console` | `expo` sends pushes through Expo (optional `EXPO_ACCESS_TOKEN`) |
 | `EXPO_PUBLIC_MESSAGE_API_URL` | mobile-app, supplier-mobile | `http://localhost:4005/v1` | message-api base URL, where the app records the phone for push (read from `apps/<app>/.env`); same on a phone |
+| `EXPO_PUBLIC_HELP_API_URL` | mobile-app, supplier-mobile | `http://localhost:4006/v1` | help-api base URL for Help → Write to us and My requests; same on a phone |
+| `HELP_API_URL` | app, admin-app, supplier-app | `http://localhost:4006/v1` | help-api base URL, called from the Next.js server only |
+| `TELEGRAM_BOT_TOKEN` | help-api | none | The help bot's token from @BotFather. Unset: the bot is off, and replies to Telegram requests are marked undelivered |
+| `TELEGRAM_WEBHOOK_SECRET` | help-api | none | Set (production): help-api registers `PUBLIC_URL/telegram` as the bot's webhook and refuses updates without this secret. Unset: the bot polls Telegram, for development |
 | `EXPO_PUBLIC_EAS_PROJECT_ID` | mobile-app, supplier-mobile | none | The app's EAS project (`npx eas init`). Read by `app.config.ts` from `apps/<app>/.env` or the EAS build. Push addresses need it: without it the app records no device |
 
 The three web apps read their own `apps/<app>/.env.local` if present (see each app's `.env.example`).
@@ -244,6 +249,18 @@ which also holds the links; answers are plain text, with a blank line between pa
 - The first drafts come from the migration `20261227160000_help_drafts` (fixed ids `faq-b-…` and `faq-s-…`), which
   inserts them once; editing them in admin-app afterwards is what changes them. `apps/api/test/help-drafts.test.ts`
   checks them: both audiences, all three languages, and nothing about subscriptions or cancelling.
+
+### Help requests
+
+Buyers and supplier staff write to StroyBazaar from Help → Write to us on the websites and in the apps, or through
+the Telegram bot; admins answer on admin-app's Requests page. help-api (port 4006) holds the requests: website and
+app ones are the signed-in person's (a supplier's are shared by its staff), Telegram ones belong to the chat until the
+person shares their phone and it matches an account. A reply goes back through the bot, or into the person's thread
+with a push.
+
+To try the bot locally, create a bot of your own with @BotFather and put its token in the root `.env` as
+`TELEGRAM_BOT_TOKEN`, without `TELEGRAM_WEBHOOK_SECRET`: help-api then polls Telegram (and drops the bot's webhook if
+it had one). Never use the production bot's token: polling would take its messages away from production.
 
 To open a SQL shell:
 

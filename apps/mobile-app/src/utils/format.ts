@@ -20,6 +20,18 @@ export function formatMoney(value: number): string {
   return `${formatted} TJS`;
 }
 
+/** A date and time, such as when a message was sent. */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString(i18n.language === 'tj' ? 'en-GB' : i18n.language, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;

@@ -11,7 +11,10 @@ import type { RootProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
 import { colors, spacing } from '@/theme';
 
-/** The buyers' FAQs (tap a question to open its answer) and the Telegram links admins set. No sign-in needed. */
+/**
+ * The buyers' FAQs (tap a question to open its answer), the Telegram links admins set, and "Write to us".
+ * No sign-in needed to read; writing asks to sign in.
+ */
 export default function HelpScreen({ navigation }: RootProps<'Help'>) {
   useScreenTitle(navigation, 'help.title');
   const { t } = useTranslation();
@@ -93,6 +96,17 @@ export default function HelpScreen({ navigation }: RootProps<'Help'>) {
               </Card>
             </>
           ) : null}
+          <SectionHeader title={t('help.writeTitle')} />
+          <Card style={styles.links}>
+            <Text style={styles.writeIntro}>{t('help.writeIntro')}</Text>
+            <Button label={t('requests.new')} icon="create-outline" onPress={() => navigation.navigate('NewHelpRequest')} />
+            <Button
+              label={t('requests.title')}
+              icon="chatbubbles-outline"
+              variant="outline"
+              onPress={() => navigation.navigate('HelpRequests')}
+            />
+          </Card>
         </>
       )}
     </ScrollView>
@@ -110,4 +124,5 @@ const styles = StyleSheet.create({
   questionText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.ink, lineHeight: 21 },
   answer: { fontSize: 14, color: colors.ink, lineHeight: 21, marginTop: spacing.sm },
   links: { gap: spacing.sm },
+  writeIntro: { fontSize: 13, color: colors.muted, lineHeight: 19 },
 });

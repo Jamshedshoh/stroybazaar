@@ -1,4 +1,4 @@
-# One image for every server app (5 APIs + 3 Next.js sites); compose picks the command.
+# One image for every server app (the APIs and the 3 Next.js sites); compose picks the command.
 FROM node:22-bookworm-slim
 
 RUN apt-get update \

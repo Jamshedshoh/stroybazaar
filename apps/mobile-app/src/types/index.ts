@@ -1,12 +1,16 @@
 // Domain types are the public API's (apps/api), generated into @stroybazaar/api-client.
 // Type-only imports: nothing from the client package is bundled into the app.
-import type { Api } from '@stroybazaar/api-client';
+import type { Api, HelpApi } from '@stroybazaar/api-client';
 import type { City } from '@stroybazaar/shared';
 
 export type { City };
 export type Language = Api['Language'];
 export type LocalizedText = Api['LocalizedText'];
 export type HelpPage = Api['HelpPage'];
+export type HelpTopic = HelpApi['HelpTopic'];
+export type MyHelpRequest = HelpApi['MyHelpRequest'];
+export type MyHelpRequestThread = HelpApi['MyHelpRequestThread'];
+export type HelpMessage = HelpApi['PersonHelpMessage'];
 export type CatalogIcon = Api['CatalogIcon'];
 export type CatalogNodeCard = Api['CatalogNodeCard'];
 export type CatalogNodePage = Api['CatalogNodePage'];

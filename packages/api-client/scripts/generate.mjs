@@ -14,6 +14,7 @@ const targets = [
   { name: "supplier", pkg: "@stroybazaar/supplier-api" },
   { name: "media", pkg: "@stroybazaar/media-api" },
   { name: "message", pkg: "@stroybazaar/message-api" },
+  { name: "help", pkg: "@stroybazaar/help-api" },
 ];
 
 const dir = mkdtempSync(join(tmpdir(), "stroybazaar-openapi-"));

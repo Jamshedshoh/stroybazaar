@@ -1,4 +1,4 @@
-import type { MediaApi, SupplierApi } from '@stroybazaar/api-client';
+import type { HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
 import { onHost, parseOnHost } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
@@ -16,6 +16,8 @@ const base = (value: string | undefined, fallback: string) => onHost((value ?? f
 export const AUTH_API_URL = base(process.env.EXPO_PUBLIC_AUTH_API_URL, 'http://localhost:4004/v1');
 export const SUPPLIER_API_URL = base(process.env.EXPO_PUBLIC_SUPPLIER_API_URL, 'http://localhost:4002/v1');
 export const MEDIA_API_URL = base(process.env.EXPO_PUBLIC_MEDIA_API_URL, 'http://localhost:4003/v1');
+/** apps/help-api: the supplier's requests to StroyBazaar (Help → My requests). */
+export const HELP_API_URL = base(process.env.EXPO_PUBLIC_HELP_API_URL, 'http://localhost:4006/v1');
 /** apps/message-api, where the phone is recorded for push (lib/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/lib/pushDevice';
 
@@ -91,6 +93,20 @@ export const catalog = {
   fetchSubgroup: (subgroupId: string) => supplier.get<SupplierApi['SupplierSubgroup']>(`/catalog/subgroups/${encodeURIComponent(subgroupId)}`),
   /** The units products are sold in. */
   fetchUnits: () => supplier.get<SupplierApi['SellUnit'][]>('/units'),
+};
+
+const help = client(HELP_API_URL);
+
+/** The supplier's requests to StroyBazaar (help-api), shared by its staff; sent with X-Supplier-Id like supplier-api. */
+export const helpRequests = {
+  list: () => help.get<HelpApi['MyHelpRequest'][]>('/supplier/requests'),
+  /** Opening a request marks StroyBazaar's replies read. */
+  get: (requestId: string) => help.get<HelpApi['MyHelpRequestThread']>(`/supplier/requests/${encodeURIComponent(requestId)}`),
+  /** 429 TOO_MANY_REQUESTS: 10 new requests in 24 hours. */
+  open: (input: { topic: HelpApi['HelpTopic']; text: string; orderId?: string }) =>
+    help.post<HelpApi['MyHelpRequest']>('/supplier/requests', { ...input, source: 'app' }),
+  addMessage: (requestId: string, text: string) =>
+    help.post<HelpApi['PersonHelpMessage']>(`/supplier/requests/${encodeURIComponent(requestId)}/messages`, { text }),
 };
 
 export const media = {

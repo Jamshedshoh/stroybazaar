@@ -3,16 +3,22 @@ import { paragraphs } from '@stroybazaar/shared';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import React, { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supplier } from '@/api/client';
 import { Button, Card, EmptyState, ErrorState, LoadingState, SectionHeader } from '@/components/ui';
 import { useRefresh } from '@/hooks/useRefresh';
 import { useT } from '@/i18n';
+import type { Nav } from '@/navigation/types';
 import { colors, spacing } from '@/theme';
 
-/** The suppliers' FAQs (tap a question to open its answer) and the Telegram links, the suppliers' group among them. */
+/**
+ * The suppliers' FAQs (tap a question to open its answer), the Telegram links, the suppliers' group among them,
+ * and "Write to us".
+ */
 export default function HelpScreen() {
   const { t, text } = useT();
+  const navigation = useNavigation<Nav>();
   const [open, setOpen] = useState<Set<string>>(new Set());
   const help = useQuery({ queryKey: ['help'], queryFn: () => supplier.get<SupplierApi['HelpPage']>('/help') });
   const refresh = useRefresh(help.refetch);
@@ -80,6 +86,12 @@ export default function HelpScreen() {
           </Card>
         </>
       ) : null}
+      <SectionHeader title={t('help.writeTitle')} />
+      <Card style={styles.links}>
+        <Text style={styles.writeIntro}>{t('help.writeIntro')}</Text>
+        <Button label={t('requests.new')} icon="create-outline" onPress={() => navigation.navigate('NewHelpRequest')} />
+        <Button label={t('requests.title')} icon="chatbubbles-outline" variant="outline" onPress={() => navigation.navigate('HelpRequests')} />
+      </Card>
     </ScrollView>
   );
 }
@@ -95,4 +107,5 @@ const styles = StyleSheet.create({
   questionText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.ink, lineHeight: 21 },
   answer: { fontSize: 14, color: colors.ink, lineHeight: 21, marginTop: spacing.sm },
   links: { gap: spacing.sm },
+  writeIntro: { fontSize: 13, color: colors.muted, lineHeight: 19 },
 });
