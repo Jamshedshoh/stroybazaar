@@ -7,7 +7,10 @@ const logged = { providerMessageId: null, parts: 1 };
 
 export const consoleSms: SmsProvider = {
   name: "console",
-  serves: () => true,
+  // Development reaches every number. In production it stands in for OsonSMS until that is set up, so it counts as
+  // reaching Tajik numbers only: admins can't turn on a country whose codes would only reach this log, and it never
+  // catches another country's SMS before the "For other countries" provider.
+  serves: (phone) => process.env.NODE_ENV !== "production" || phone.startsWith("+992"),
   async send(m) {
     console.log(`[sms] to ${m.phone}: ${m.text}`);
     return logged;

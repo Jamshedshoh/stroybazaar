@@ -8,7 +8,7 @@ const OTP_MAX_ATTEMPTS = 5;
 const OTP_PER_TARGET_LIMIT = 3;
 const OTP_PER_TARGET_WINDOW_MS = 10 * 60 * 1000;
 
-/** Which code: sent to `target` over `channel` (always SMS), for `purpose` (and, for an account, by `userId`). */
+/** Which code: sent to `target` over `channel` (SMS, or a Telegram chat id), for `purpose` (and, for an account, by `userId`). */
 export interface CodeFor {
   target: string;
   channel: OtpChannel;
@@ -77,18 +77,32 @@ export const codeNotSent = () => new ApiError(503, "CODE_NOT_SENT", "We couldn't
  * guesses count against the code, which locks after 5; a code works once, for its own purpose only.
  */
 export async function consumeCode(which: CodeFor, code: string): Promise<void> {
-  const otp = await prisma.otpCode.findFirst({
-    where: { ...which, userId: which.userId ?? null, consumedAt: null, expiresAt: { gt: new Date() } },
-    orderBy: { createdAt: "desc" },
-  });
-  if (!otp || otp.attempts >= OTP_MAX_ATTEMPTS) throw invalidCode();
+  await consumeAnyCode([which], code);
+}
 
-  const matches = timingSafeEqual(Buffer.from(otp.codeHash, "hex"), Buffer.from(hashCode(which.target, code), "hex"));
-  if (!matches) {
-    await prisma.otpCode.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
+/**
+ * Like consumeCode, for a step that sent codes more than one way (a sign-in code in Telegram, then by SMS): the
+ * newest live code of each candidate is checked, and the one `code` matches is used up and returned. A wrong guess
+ * counts against every live candidate, so two codes don't give twice the guesses each.
+ */
+export async function consumeAnyCode(candidates: CodeFor[], code: string): Promise<CodeFor> {
+  const live = [];
+  for (const which of candidates) {
+    const otp = await prisma.otpCode.findFirst({
+      where: { ...which, userId: which.userId ?? null, consumedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (otp && otp.attempts < OTP_MAX_ATTEMPTS) live.push({ which, otp });
+  }
+  if (live.length === 0) throw invalidCode();
+
+  const match = live.find(({ which, otp }) => timingSafeEqual(Buffer.from(otp.codeHash, "hex"), Buffer.from(hashCode(which.target, code), "hex")));
+  if (!match) {
+    await prisma.otpCode.updateMany({ where: { id: { in: live.map(({ otp }) => otp.id) } }, data: { attempts: { increment: 1 } } });
     throw invalidCode();
   }
   // Consume atomically so a code can only be used once, even under concurrent requests.
-  const consumed = await prisma.otpCode.updateMany({ where: { id: otp.id, consumedAt: null }, data: { consumedAt: new Date() } });
+  const consumed = await prisma.otpCode.updateMany({ where: { id: match.otp.id, consumedAt: null }, data: { consumedAt: new Date() } });
   if (consumed.count === 0) throw invalidCode();
+  return match.which;
 }

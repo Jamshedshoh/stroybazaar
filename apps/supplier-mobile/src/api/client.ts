@@ -1,5 +1,5 @@
-import type { HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
-import { onHost, parseOnHost } from '@stroybazaar/shared';
+import type { Auth, HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
+import { isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
 import { unregisterDevice } from '@/lib/pushDevice';
@@ -21,12 +21,16 @@ export const HELP_API_URL = base(process.env.EXPO_PUBLIC_HELP_API_URL, 'http://l
 /** apps/message-api, where the phone is recorded for push (lib/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/lib/pushDevice';
 
-/** An error response from an API (`{ code, message }`), or 0 / NETWORK when it can't be reached. */
+/**
+ * An error response from an API (`{ code, message, details }`), or 0 / NETWORK when it can't be reached. `details`
+ * names, for one, the country of a refused phone number.
+ */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -68,7 +72,7 @@ async function call<T>(root: string, path: string, { method = 'GET', body, form,
     // An expired or ended login: forget it so the app asks again. (Other 401s, such as a wrong
     // current password, keep it.)
     if (response.status === 401 && data.code === 'UNAUTHORIZED' && asSupplier && token) signOut();
-    throw new ApiError(response.status, data.code ?? 'HTTP_ERROR', data.message ?? translator(locale).t('common.error'));
+    throw new ApiError(response.status, data.code ?? 'HTTP_ERROR', data.message ?? translator(locale).t('common.error'), data.details);
   }
   return data as T;
 }
@@ -126,8 +130,11 @@ export const media = {
 };
 
 type Session = { token: string };
-/** The password was right and an SMS code is needed too. */
-export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string };
+/** Which way a sign-in code went: by SMS to the phone (`to`, masked), or to the account's connected Telegram. */
+export type CodeChannel = 'sms' | 'telegram';
+/** The password was right and a code is needed too. */
+/** `channel: null`: Telegram is connected and nothing was sent yet; the person chooses, then `resendLoginCode` sends it. */
+export type CodeRequired = { codeRequired: true; challengeToken: string; expiresIn: number; to: string; channel: CodeChannel | null };
 const publicAuth = <T>(path: string, body: unknown) => call<T>(AUTH_API_URL, path, { method: 'POST', body, asSupplier: false });
 const signedInAuth = <T>(path: string, body?: unknown) => call<T>(AUTH_API_URL, path, { method: 'POST', body });
 
@@ -138,15 +145,18 @@ const signedInAuth = <T>(path: string, body?: unknown) => call<T>(AUTH_API_URL, 
  */
 export const auth = {
   /**
-   * Phone + password. Answers a session, or `codeRequired` when the admins' switches ask for an SMS
-   * code too (then verifyLoginCode). 409 PASSWORD_NOT_SET for accounts that must set one first.
+   * Phone + password. Answers a session, or `codeRequired` when a code is needed too: always for an account with
+   * Telegram connected, else when the admins' switches ask (then verifyLoginCode). 409 PASSWORD_NOT_SET for
+   * accounts that must set one first.
    */
   passwordLogin: (phone: string, password: string) =>
     publicAuth<Session | CodeRequired>('/auth/password/login', { phone, password, app: 'supplier' }),
   /** The code step of a sign-in. 401 CHALLENGE_INVALID: enter the password again. */
   verifyLoginCode: (challengeToken: string, code: string) => publicAuth<Session>('/auth/password/login/verify', { challengeToken, code }),
-  /** Sends the sign-in code again (throttled like every code). */
-  resendLoginCode: (challengeToken: string) => publicAuth<{ to: string }>('/auth/password/login/resend', { challengeToken }),
+  /** Sends the sign-in code again, the same way or by SMS (`'sms'`: "Send by SMS instead"); throttled like every code. */
+  resendLoginCode: (challengeToken: string, channel?: CodeChannel) =>
+    // sent: false when this way's 3 codes per 10 minutes are used up (nothing went out).
+    publicAuth<{ to: string; channel: CodeChannel; sent: boolean }>('/auth/password/login/resend', { challengeToken, ...(channel && { channel }) }),
   /** One SMS code for an account that has no password yet. */
   requestSetupCode: (phone: string) => publicAuth<{ sent: boolean }>('/auth/otp/request', { phone, app: 'supplier' }),
   verifySetupCode: (phone: string, code: string) =>
@@ -163,6 +173,14 @@ export const auth = {
   refresh: () => signedInAuth<Session>('/auth/refresh'),
   /** Ends every session of the account. */
   logout: () => signedInAuth<void>('/auth/logout'),
+  /** The countries whose phone numbers can sign in (admin Settings); no login needed. */
+  countries: async (): Promise<CountryId[]> =>
+    (await call<Auth['SignInCountries']>(AUTH_API_URL, '/auth/countries', { asSupplier: false })).countries.filter(isCountryId),
+  /** Sign-in codes in Telegram: whether it can be connected, and the connection. */
+  telegramStatus: () => call<Auth['TelegramStatus']>(AUTH_API_URL, '/auth/telegram'),
+  /** A one-time link to the bot (10 minutes); the bot answers in `language`. */
+  telegramLink: (language: Locale) => signedInAuth<Auth['TelegramLink']>('/auth/telegram/link', { language }),
+  telegramDisconnect: () => signedInAuth<Auth['TelegramStatus']>('/auth/telegram/disconnect'),
 };
 
 /** Clients renew a sign-in once its token is more than a day old. */

@@ -2,7 +2,7 @@ import { prisma, type MessageChannel } from "@stroybazaar/db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { checkDeliveries } from "../src/delivery-check";
 import type { DeliveryState, Providers, SmsProvider } from "../src/providers/types";
-import { fakeEmail, resetDatabase } from "./helpers";
+import { fakeEmail, fakeTelegram, resetDatabase } from "./helpers";
 
 const NOW = new Date("2026-12-27T12:00:00Z");
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000);
@@ -57,6 +57,7 @@ function providers(states: Record<string, DeliveryState | "boom">, receipts: Rec
         return Object.fromEntries(ids.filter((id) => receipts[id]).map((id) => [id, receipts[id]!]));
       },
     },
+    telegram: fakeTelegram,
   };
   return { providers: p, asked, receiptIds };
 }

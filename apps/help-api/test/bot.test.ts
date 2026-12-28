@@ -1,4 +1,5 @@
 import { prisma } from "@stroybazaar/db";
+import { telegramLinkHash } from "@stroybazaar/server";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
@@ -290,5 +291,123 @@ describe("the Telegram bot", () => {
 
     telegram.failNext = { error_code: 400, description: "Bad Request: chat not found" };
     expect(await telegramSender(bot).send(String(CHAT), "Hello").catch((e: unknown) => e)).toMatchObject({ blocked: false });
+  });
+});
+
+describe("sign-in link", () => {
+  const TOKEN = "Qk3vX9_aB-cdEfGh1234567890abcdef";
+  const PHONE = "+992925550101";
+  const MASKED = "+992 ••• 0101";
+
+  /** A link auth-api made for `userId`: valid for 10 minutes unless `values` say otherwise. */
+  const linkFor = (userId: string, values: Partial<{ language: "en" | "ru" | "tj"; expiresAt: Date; usedAt: Date }> = {}) =>
+    prisma.telegramLinkToken.create({
+      data: { tokenHash: telegramLinkHash(TOKEN), userId, language: "tj", expiresAt: new Date(Date.now() + 600_000), ...values },
+    });
+
+  /** `/start <payload>` from another private chat. */
+  const startFrom = (chatId: number, firstName: string, payload: string) => ({
+    update_id: updateId++,
+    message: {
+      message_id: updateId,
+      date: 1_700_000_000,
+      chat: { id: chatId, type: "private", first_name: firstName },
+      from: { id: chatId, is_bot: false, first_name: firstName },
+      text: `/start ${payload}`,
+      entities: [{ type: "bot_command", offset: 0, length: 6 }],
+    },
+  });
+
+  it("a link connects this chat to the account, answers in the link's language, and asks no help questions", async () => {
+    const { user } = await person(PHONE);
+    await linkFor(user.id, { language: "tj" });
+    await post(text(`/start ${TOKEN}`)).expect(200);
+
+    expect(await prisma.telegramSignIn.findUniqueOrThrow({ where: { userId: user.id } })).toMatchObject({
+      chatId: String(CHAT),
+      name: "Ali T",
+      language: "tj",
+    });
+    expect((await prisma.telegramLinkToken.findFirstOrThrow()).usedAt).toBeInstanceOf(Date);
+    expect(sent()).toHaveLength(1);
+    expect(lastSent().params).toMatchObject({ chat_id: String(CHAT), text: TEXTS.tj.signInConnected(MASKED) });
+    expect(buttons(lastSent())).toEqual([]);
+    expect(await prisma.telegramContact.count()).toBe(0);
+  });
+
+  it("an expired link connects nothing", async () => {
+    const { user } = await person(PHONE);
+    await linkFor(user.id, { language: "ru", expiresAt: new Date(Date.now() - 1000) });
+    await post(text(`/start ${TOKEN}`)).expect(200);
+    expect(await prisma.telegramSignIn.count()).toBe(0);
+    expect((await prisma.telegramLinkToken.findFirstOrThrow()).usedAt).toBeNull();
+    expect(sent().map((c) => c.params.text)).toEqual([TEXTS.ru.signInLinkExpired]);
+  });
+
+  it("an unknown link connects nothing and starts no help, answering in Telegram's language", async () => {
+    await person(PHONE);
+    await post(text("/start not-a-link-we-made")).expect(200);
+    expect(await prisma.telegramSignIn.count()).toBe(0);
+    expect(await prisma.telegramContact.count()).toBe(0);
+    expect(sent().map((c) => c.params.text)).toEqual([TEXTS.ru.signInLinkExpired]);
+  });
+
+  it("a link works once, even pressed twice", async () => {
+    const { user } = await person(PHONE);
+    await linkFor(user.id, { language: "en" });
+    await post(text(`/start ${TOKEN}`)).expect(200);
+    await post(text(`/start ${TOKEN}`)).expect(200);
+    expect(sent().map((c) => c.params.text)).toEqual([TEXTS.en.signInConnected(MASKED), TEXTS.en.signInLinkUsed]);
+    expect(await prisma.telegramSignIn.count()).toBe(1);
+  });
+
+  it("two chats racing with one link connect one of them", async () => {
+    const { user } = await person(PHONE);
+    await linkFor(user.id, { language: "en" });
+    await Promise.all([post(startFrom(6660001, "Bek", TOKEN)).expect(200), post(startFrom(6660002, "Dil", TOKEN)).expect(200)]);
+    const connections = await prisma.telegramSignIn.findMany();
+    expect(connections).toHaveLength(1);
+    expect(sent().map((c) => c.params.text).sort()).toEqual([TEXTS.en.signInConnected(MASKED), TEXTS.en.signInLinkUsed].sort());
+    const winner = sent().find((c) => c.params.text === TEXTS.en.signInConnected(MASKED))!;
+    expect(connections[0]!.chatId).toBe(winner.params.chat_id);
+  });
+
+  it("connecting from another chat replaces the old one and tells it", async () => {
+    const { user } = await person(PHONE);
+    await prisma.telegramSignIn.create({ data: { userId: user.id, chatId: "7770001", name: "Old", language: "ru" } });
+    await linkFor(user.id, { language: "en" });
+    await post(text(`/start ${TOKEN}`)).expect(200);
+
+    expect(await prisma.telegramSignIn.findMany()).toEqual([
+      expect.objectContaining({ userId: user.id, chatId: String(CHAT), name: "Ali T", language: "en" }),
+    ]);
+    expect(sent().map((c) => [c.params.chat_id, c.params.text])).toEqual([
+      ["7770001", TEXTS.ru.signInMoved(MASKED)],
+      [String(CHAT), TEXTS.en.signInConnected(MASKED)],
+    ]);
+  });
+
+  it("a blocked old chat doesn't stop the move", async () => {
+    const { user } = await person(PHONE);
+    await prisma.telegramSignIn.create({ data: { userId: user.id, chatId: "7770001", name: "Old", language: "ru" } });
+    await linkFor(user.id, { language: "en" });
+    telegram.failNext = { error_code: 403, description: "Forbidden: bot was blocked by the user" };
+    await post(text(`/start ${TOKEN}`)).expect(200);
+    expect((await prisma.telegramSignIn.findFirstOrThrow()).chatId).toBe(String(CHAT));
+    expect(lastSent().params.text).toBe(TEXTS.en.signInConnected(MASKED));
+  });
+
+  it("connecting the same chat again tells nobody else", async () => {
+    const { user } = await person(PHONE);
+    await prisma.telegramSignIn.create({ data: { userId: user.id, chatId: String(CHAT), name: "Ali T", language: "ru" } });
+    await linkFor(user.id, { language: "en" });
+    await post(text(`/start ${TOKEN}`)).expect(200);
+    expect(sent().map((c) => c.params.text)).toEqual([TEXTS.en.signInConnected(MASKED)]);
+    expect((await prisma.telegramSignIn.findFirstOrThrow()).language).toBe("en");
+  });
+
+  it("a plain /start still asks the language", async () => {
+    await post(text("/start")).expect(200);
+    expect(sent().map((c) => c.params.text)).toEqual([TEXTS.chooseLanguage]);
   });
 });

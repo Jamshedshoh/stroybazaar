@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { conflict, loadAuthSettings, type ApiRouter } from "@stroybazaar/server";
+import { assertPhoneAllowed, conflict, loadAuthSettings, type ApiRouter } from "@stroybazaar/server";
 import { membershipsInclude } from "../account";
 import { consumeCode, deliverCode, issueCode, OTP_TTL_SECONDS, type CodeFor } from "../otp";
 import { assertStrongPassword, hashPassword } from "../password";
@@ -24,8 +24,9 @@ export function registerSignUpRoutes(api: ApiRouter, sms: SmsSender) {
     access: "public",
     body: S.SignUpRequest,
     response: { status: 200, description: "Whether a code was sent.", schema: S.SignUpRequestResult },
-    errors: [409, 429, 503],
+    errors: [403, 409, 422, 429, 503],
     handler: async ({ body, req }) => {
+      await assertPhoneAllowed(body.phone);
       if (await prisma.user.findUnique({ where: { phone: body.phone }, select: { id: true } })) throw phoneTaken();
       if (!(await loadAuthSettings()).signUpCode) return { codeSent: false };
       const which: CodeFor = { target: body.phone, channel: "sms", purpose: "signup" };
@@ -48,8 +49,9 @@ export function registerSignUpRoutes(api: ApiRouter, sms: SmsSender) {
     access: "public",
     body: S.SignUpConfirm,
     response: { status: 200, description: "Account created and signed in.", schema: S.AuthToken },
-    errors: [401, 409, 422, 429],
+    errors: [401, 403, 409, 422, 429],
     handler: async ({ body, req }) => {
+      await assertPhoneAllowed(body.phone);
       assertStrongPassword(body.password);
       const { signUpCode } = await loadAuthSettings();
       if (signUpCode) {

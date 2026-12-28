@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PasswordSettings } from "@/components/password-settings";
 import { ProfileForm } from "@/components/profile-form";
+import { TelegramSettings } from "@/components/telegram-settings";
 import { Card, PageHeader } from "@stroybazaar/ui";
+import { telegramStatus } from "@/lib/actions";
 import { requireViewer } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
@@ -13,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AccountPage() {
   const viewer = await requireViewer("/account");
-  const { t } = await getI18n();
+  const [{ t }, telegram] = await Promise.all([getI18n(), telegramStatus()]);
   return (
     <div className="mx-auto max-w-lg">
       <PageHeader title={t("account.title")} />
@@ -27,6 +29,12 @@ export default async function AccountPage() {
       <Card className="mt-6 p-6">
         <PasswordSettings />
       </Card>
+      {/* Left out when auth-api couldn't say. */}
+      {telegram && (
+        <Card className="mt-6 p-6">
+          <TelegramSettings view={telegram} />
+        </Card>
+      )}
       <Link href="/help" className="mt-6 flex items-center gap-2 text-sm font-medium text-stone-700 hover:text-stone-900">
         <LifeBuoy className="h-4 w-4" /> {t("account.help")}
       </Link>

@@ -4,6 +4,7 @@ import {
   ApiRequestError,
   createAuthClient,
   normalizePhone,
+  phoneRefusalMessage,
   signInStep,
   unwrap,
   type Admin,
@@ -11,8 +12,8 @@ import {
   type HelpApi,
   type MessageApi,
 } from "@stroybazaar/api-client";
-import { isCity, isLocale, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
-import type { SignInState } from "@stroybazaar/ui";
+import { isCity, isCountryId, isLocale, phoneFromField, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
+import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -36,6 +37,10 @@ export type LoginState = SignInState;
 
 async function errorMessage(error: unknown) {
   if (error instanceof ApiRequestError) {
+    // A phone refused for its country or length: named in the page's language.
+    const { t, locale } = await getI18n();
+    const refusal = phoneRefusalMessage(error, t, locale);
+    if (refusal) return refusal;
     if (error.code === "VALIDATION_ERROR") {
       const issues = (error.details?.issues ?? []) as { path?: (string | number)[]; message?: string }[];
       return issues.map((i) => (i.path?.length ? `${i.path.join(".")}: ${i.message}` : i.message)).join(" · ") || error.message;
@@ -147,7 +152,7 @@ export async function addStaff(_prev: ActionState, form: FormData): Promise<Acti
     unwrap(
       (await admin()).POST("/suppliers/{supplierId}/staff", {
         params: { path: { supplierId } },
-        body: { phone: normalizePhone(text(form, "phone")), ...(name && { name }) },
+        body: { phone: phoneFromField(text(form, "phone"), text(form, "phoneCountry")), ...(name && { name }) },
       }),
     ),
   );
@@ -223,9 +228,13 @@ export async function setModerator(_prev: ActionState, form: FormData): Promise<
 
 // Admin: sign-in settings
 
-/** Unchecked boxes send nothing, so a missing field means off. */
+/** Unchecked boxes send nothing, so a missing field means off (countries that must stay on come as hidden fields). */
 export async function saveAuthSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const body = { signUpCode: form.get("signUpCode") === "on", signInCode: form.get("signInCode") === "on" };
+  const body = {
+    signUpCode: form.get("signUpCode") === "on",
+    signInCode: form.get("signInCode") === "on",
+    countries: form.getAll("countries").map(String).filter(isCountryId),
+  };
   return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/auth", { body })));
 }
 
@@ -252,6 +261,14 @@ export async function saveMessagePrices(_prev: ActionState, form: FormData): Pro
 export async function switchSmsProvider(_prev: ActionState, form: FormData): Promise<ActionState> {
   const provider = text(form, "provider") as MessageApi["SmsProviderRequest"]["provider"];
   return mutate(["/admin/messages", "/admin/settings"], async () => unwrap((await messages()).PUT("/admin/sms-provider", { body: { provider } })));
+}
+
+/** The provider for numbers the main one doesn't reach; "" means none. */
+export async function chooseOtherCountriesSms(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const provider = (text(form, "provider") || null) as MessageApi["OtherCountriesRequest"]["provider"];
+  return mutate(["/admin/messages", "/admin/settings"], async () =>
+    unwrap((await messages()).PUT("/admin/sms-other-countries", { body: { provider } })),
+  );
 }
 
 /** A test through the channel's real provider; `to` is a phone, an email address or (push) a user id. */
@@ -769,4 +786,45 @@ export async function updateRequest(_prev: ActionState, form: FormData): Promise
       }),
     ),
   );
+}
+
+/** The connection as the profile's Telegram section shows it, with the date in the site's language. */
+async function telegramView(status: Auth["TelegramStatus"]): Promise<TelegramView> {
+  const { date } = await getI18n();
+  return {
+    available: status.available,
+    connected: status.connected,
+    name: status.name,
+    connectedOn: status.connectedAt ? date(status.connectedAt) : null,
+  };
+}
+
+/** Sign-in codes in Telegram: the connection now (the section asks every 3 seconds while it waits); null if unknown. */
+export async function telegramStatus(): Promise<TelegramView | null> {
+  try {
+    return await telegramView(await unwrap(createAuthClient(AUTH_API_URL, await getToken()).GET("/auth/telegram")));
+  } catch {
+    return null;
+  }
+}
+
+/** "Connect Telegram": a one-time link to the bot, which answers in the site's language. */
+export async function telegramLink(): Promise<{ url: string } | { error: string }> {
+  try {
+    const { locale } = await getI18n();
+    const { url } = await unwrap(
+      createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/telegram/link", { body: { language: locale } }),
+    );
+    return { url };
+  } catch (error) {
+    return { error: await errorMessage(error) };
+  }
+}
+
+export async function telegramDisconnect(): Promise<TelegramView | { error: string }> {
+  try {
+    return await telegramView(await unwrap(createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/telegram/disconnect")));
+  } catch (error) {
+    return { error: await errorMessage(error) };
+  }
 }

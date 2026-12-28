@@ -1,7 +1,8 @@
 import React from 'react';
-import { PHONE_FIELD_CODE, phoneRest } from '@stroybazaar/shared';
+import { phoneAutoComplete, phoneRest, splitPhone, type CountryId, type PhoneCountry } from '@stroybazaar/shared';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radius, spacing } from '@/theme';
+import { CountryPicker } from './CountryPicker';
 
 /** A labelled text input with an optional error under it. */
 export function Field({ label, error, style, ...input }: TextInputProps & { label: string; error?: string | null }) {
@@ -20,26 +21,50 @@ export function Field({ label, error, style, ...input }: TextInputProps & { labe
 }
 
 /**
- * A phone field: +992 in gray on the left, the rest of the number typed after it (`value`). A number autofilled
- * or pasted in full loses its +992 as it comes in.
+ * A phone field: the country's code on the left (gray, or a picker when admins allow more than one country), the
+ * rest of the number typed after it (`value`). A number autofilled or pasted in full picks its country, when
+ * allowed, and loses its code as it comes in.
  */
-export function PhoneField({ label, value, onChangeText }: { label: string; value: string; onChangeText: (rest: string) => void }) {
+export function PhoneField({
+  label,
+  value,
+  onChangeText,
+  country,
+  countries,
+  onCountryChange,
+  countryLabel,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (rest: string) => void;
+  country: CountryId;
+  /** The countries whose numbers can sign in (`phoneCountries`). */
+  countries: readonly PhoneCountry[];
+  onCountryChange: (id: CountryId) => void;
+  /** The picker's accessible name ("Country"). */
+  countryLabel: string;
+}) {
+  const chosen = countries.find((c) => c.id === country) ?? countries[0];
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.input, styles.phoneBox]}>
-        <View style={styles.phoneCode}>
-          <Text style={styles.phoneCodeText}>{PHONE_FIELD_CODE}</Text>
-        </View>
+        <CountryPicker countries={countries} value={country} onChange={onCountryChange} label={countryLabel} />
         <TextInput
           value={value}
-          onChangeText={(text) => onChangeText(phoneRest(text))}
+          onChangeText={(text) => {
+            const split = splitPhone(text, countries.map((c) => c.id));
+            if (split) {
+              onCountryChange(split.country);
+              onChangeText(split.rest);
+            } else onChangeText(phoneRest(text, country));
+          }}
           style={styles.phoneInput}
           accessibilityLabel={label}
-          placeholder="92 555 01 01"
+          placeholder={chosen?.placeholder}
           placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
-          autoComplete="tel-national"
+          autoComplete={phoneAutoComplete(countries.length)}
           textContentType="telephoneNumber"
         />
       </View>
@@ -76,8 +101,6 @@ const styles = StyleSheet.create({
   },
   multiline: { height: 90, paddingTop: 10, textAlignVertical: 'top' },
   phoneBox: { flexDirection: 'row', paddingHorizontal: 0, overflow: 'hidden' },
-  phoneCode: { justifyContent: 'center', paddingHorizontal: 12, backgroundColor: colors.background, borderRightWidth: 1, borderRightColor: colors.line },
-  phoneCodeText: { fontSize: 16, color: colors.muted },
   phoneInput: { flex: 1, paddingHorizontal: 12, fontSize: 16, color: colors.ink },
   inputError: { borderColor: colors.danger },
   error: { color: colors.danger, fontSize: 12, marginTop: 4 },

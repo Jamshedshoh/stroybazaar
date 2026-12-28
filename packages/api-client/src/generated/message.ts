@@ -372,6 +372,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/sms-other-countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the SMS provider for other countries
+         * @description Numbers the main provider doesn't reach (OsonSMS reaches only Tajik ones) go through this one from the next SMS on; `null`: none, and they get no SMS. Only a provider whose settings are complete in message-api's environment can be chosen.
+         *
+         *     **Roles:** admin
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OtherCountriesRequest"];
+                };
+            };
+            responses: {
+                /** @description Chosen. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtherCountriesChoice"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/test": {
         parameters: {
             query?: never;
@@ -448,12 +498,12 @@ export interface components {
             status: "sent" | "failed";
             /** @description SMS parts billed; 1 for email and push. */
             parts: number;
-            /** @description The phone, the lowercase email address, or the device id. */
+            /** @description The phone, the lowercase email address, the device id, or the Telegram chat id. */
             recipient: string;
         };
         /** @enum {string} */
-        MessageChannel: "sms" | "email" | "push";
-        SendMessageRequest: components["schemas"]["SmsMessageRequest"] | components["schemas"]["EmailMessageRequest"] | components["schemas"]["PushMessageRequest"];
+        MessageChannel: "sms" | "email" | "push" | "telegram";
+        SendMessageRequest: components["schemas"]["SmsMessageRequest"] | components["schemas"]["EmailMessageRequest"] | components["schemas"]["PushMessageRequest"] | components["schemas"]["TelegramMessageRequest"];
         SmsMessageRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -478,7 +528,7 @@ export interface components {
          * @description What the message is for; the log groups costs by it.
          * @enum {string}
          */
-        MessagePurpose: "signup_code" | "password_setup_code" | "login_code" | "password_reset_code" | "test" | "help_reply";
+        MessagePurpose: "signup_code" | "password_setup_code" | "login_code" | "password_reset_code" | "test" | "help_reply" | "telegram_notice";
         EmailMessageRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -521,6 +571,27 @@ export interface components {
             data?: {
                 [key: string]: unknown;
             };
+        };
+        /** @description Through the StroyBazaar bot (TELEGRAM_BOT_TOKEN); free. */
+        TelegramMessageRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            channel: "telegram";
+            to: {
+                /**
+                 * @description The chat's id, as text: the chat must have started the bot.
+                 * @example 987654321
+                 */
+                chatId: string;
+            };
+            purpose: components["schemas"]["MessagePurpose"];
+            text: string;
+            /** @description The message carries a code: the log keeps it with every run of 4 or more digits hidden, and OsonSMS doesn't keep the text. */
+            confidential?: boolean;
+            /** @description Whose message it is, when the caller knows; links the log to the account. */
+            userId?: string;
         };
         RecordDeviceResult: {
             deviceId: string;
@@ -588,10 +659,37 @@ export interface components {
                         currency: string;
                     } | null;
                 }[];
+                otherCountries: components["schemas"]["OtherCountriesChoice"];
+                /**
+                 * @description The countries (packages/shared countries.ts) an SMS reaches now, through the main provider or the one for other countries.
+                 * @example [
+                 *       "tj"
+                 *     ]
+                 */
+                reach: ("tj" | "uz" | "kg" | "kz" | "ru" | "tm" | "af" | "cn" | "tr" | "ae" | "ca")[];
             };
         };
         /** @enum {string} */
         SmsProviderName: "osonsms" | "twilio" | "telnyx";
+        OtherCountriesChoice: {
+            /**
+             * @description What admins chose for other countries; null: none (or never chosen).
+             * @enum {string|null}
+             */
+            chosen: "twilio" | "telnyx" | null;
+            /**
+             * @description The provider numbers the main one doesn't reach go through now: the chosen one while it is set up, else null (they get no SMS).
+             * @example twilio
+             */
+            active: string | null;
+            /** Format: date-time */
+            changedAt: string | null;
+            changedBy: {
+                id: string;
+                name: string | null;
+                phone: string;
+            } | null;
+        };
         SmsProviderChoice: {
             /**
              * @description The provider the next SMS goes through (console before any is set up).
@@ -669,6 +767,13 @@ export interface components {
         };
         SmsProviderRequest: {
             provider: components["schemas"]["SmsProviderName"];
+        };
+        OtherCountriesRequest: {
+            /**
+             * @description null: none.
+             * @enum {string|null}
+             */
+            provider: "twilio" | "telnyx" | null;
         };
         TestMessageRequest: {
             /** @enum {string} */

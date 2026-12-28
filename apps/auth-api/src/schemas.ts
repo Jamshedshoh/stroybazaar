@@ -1,5 +1,5 @@
 import { z } from "@stroybazaar/server";
-import { isTajikPhone, TAJIK_ONLY_MESSAGE } from "@stroybazaar/shared";
+import { COUNTRY_IDS } from "@stroybazaar/shared";
 
 // Component names match apps/api's, where these routes used to be, so clients keep their types.
 
@@ -87,7 +87,10 @@ export const PasswordChange = z.object({ currentPassword: Password, newPassword:
 export const PasswordLogin = z.object({ phone: Phone, password: Password, app: App }).openapi("PasswordLogin");
 
 const ChallengeToken = z.string().min(1).openapi({ description: "From `CodeRequired`; good for 10 minutes." });
-const MaskedTo = z.string().openapi({ example: "+992*****0101", description: "Where the code went, masked" });
+const MaskedTo = z.string().openapi({ example: "+992*****0101", description: "The account's phone, masked" });
+const CodeChannel = z
+  .enum(["sms", "telegram"])
+  .openapi("CodeChannel", { description: "Which way the code went: by SMS to the phone, or to the account's connected Telegram." });
 
 export const CodeRequired = z
   .object({
@@ -95,9 +98,15 @@ export const CodeRequired = z
     challengeToken: ChallengeToken,
     expiresIn: z.number().int().openapi({ example: 300, description: "Seconds the code lives" }),
     to: MaskedTo,
+    // Its own enum: `CodeChannel` stays non-null for the resend answer, which always names a way.
+    channel: z.enum(["sms", "telegram"]).nullable().openapi({
+      description:
+        "Which way the code went, or `null` when nothing was sent yet: an account with Telegram connected chooses first, Telegram or SMS, and gets its code from `POST /auth/password/login/resend` with that `channel`.",
+    }),
   })
   .openapi("CodeRequired", {
-    description: "The password was right, and an SMS code is needed too: send it with `POST /auth/password/login/verify`.",
+    description:
+      "The password was right, and a code is needed too (by SMS or in Telegram): send it with `POST /auth/password/login/verify`. With `channel: null` no code was sent yet: ask where to send it first.",
   });
 
 export const PasswordLoginResult = z
@@ -106,17 +115,44 @@ export const PasswordLoginResult = z
 
 export const LoginCodeVerify = z.object({ challengeToken: ChallengeToken, code: Code }).openapi("LoginCodeVerify");
 
-export const LoginCodeResend = z.object({ challengeToken: ChallengeToken }).openapi("LoginCodeResend");
+export const LoginCodeResend = z
+  .object({
+    challengeToken: ChallengeToken,
+    channel: z.enum(["sms", "telegram"]).optional().openapi({
+      description:
+        "The way the person chose: `telegram` for the connected Telegram (by SMS if Telegram refuses), `sms` for an SMS even with Telegram connected (\"Send by SMS instead\"). Left out: Telegram for a connected account, as old app builds expect.",
+    }),
+  })
+  .openapi("LoginCodeResend");
 
 export const LoginCodeResent = z
-  .object({ sent: z.literal(true), expiresIn: z.number().int().openapi({ example: 300 }), to: MaskedTo })
+  .object({
+    sent: z.boolean().openapi({
+      description:
+        "`false`: this way's 3 codes per 10 minutes are used up, so nothing was sent; the last code still works until it expires.",
+    }),
+    expiresIn: z.number().int().openapi({ example: 300 }),
+    to: MaskedTo,
+    channel: CodeChannel,
+  })
   .openapi("LoginCodeResent");
 
-// Only Tajik numbers can sign up for now: OsonSMS reaches no others, so the code could never arrive. Twilio and
-// Telnyx are only backups for the same numbers.
 export const SignUpRequest = z
-  .object({ phone: Phone.refine(isTajikPhone, TAJIK_ONLY_MESSAGE).openapi({ description: "E.164 format. Only Tajik numbers (+992) for now." }) })
+  .object({
+    phone: Phone.openapi({
+      description: "E.164 format. Only numbers of countries admins allowed (`GET /auth/countries`): others get 403 `COUNTRY_NOT_ALLOWED`.",
+    }),
+  })
   .openapi("SignUpRequest");
+
+export const SignInCountries = z
+  .object({
+    countries: z.array(z.enum(COUNTRY_IDS)).openapi({
+      example: ["tj", "uz"],
+      description: "Ids (packages/shared countries.ts) of the countries whose numbers can sign up and sign in; Tajikistan always.",
+    }),
+  })
+  .openapi("SignInCountries");
 
 export const SignUpRequestResult = z
   .object({
@@ -135,4 +171,24 @@ export const SignUpConfirm = z
     name: z.string().trim().min(1).max(100).optional(),
   })
   .openapi("SignUpConfirm");
+
+export const TelegramStatus = z
+  .object({
+    available: z.boolean().openapi({ description: "The server has a bot: connecting can start." }),
+    connected: z.boolean().openapi({ description: "Sign-in codes for this account go to Telegram." }),
+    name: z.string().nullable().openapi({ example: "Ali Karimov", description: "The Telegram name (or @username) when connected." }),
+    connectedAt: DateTime.nullable(),
+  })
+  .openapi("TelegramStatus");
+
+export const TelegramLinkRequest = z
+  .object({ language: Language.openapi({ description: "The site's or app's language: the bot answers in it." }) })
+  .openapi("TelegramLinkRequest");
+
+export const TelegramLink = z
+  .object({
+    url: z.string().openapi({ example: "https://t.me/stroybazaar_bot?start=Qk3v…", description: "Opens the bot; works once." }),
+    expiresIn: z.number().int().openapi({ example: 600, description: "Seconds the link works" }),
+  })
+  .openapi("TelegramLink");
 

@@ -112,8 +112,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sign in with phone and password (then an SMS code, when the admins' switches ask for one)
-         * @description Answers `AuthToken`, or `CodeRequired` when a code step comes next: while the sign-in code is on, every time; while only the sign-up code is on, once for an account whose phone was never verified. The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.
+         * Sign in with phone and password (then a code, for a connected Telegram or when the admins' switches ask for one)
+         * @description Answers `AuthToken`, or `CodeRequired` when a code step comes next: every time for an account with Telegram connected, and while the sign-in code is on; while only the sign-up code is on, once for an account whose phone was never verified. A connected account chooses where its code goes: the answer has `channel: null` and nothing is sent yet, and the code comes from `POST /auth/password/login/resend` with the chosen `channel`. When the code is there to prove the phone it goes by SMS at once (`channel: sms`), connected or not, and so does every code for an account without Telegram. The code is sent only after the password and `app` checks pass. A wrong password and an unknown phone get the same 401 `INVALID_CREDENTIALS`. An account that has no password yet gets 409 `PASSWORD_NOT_SET`: it sets one with `POST /auth/otp/request`, `/auth/otp/verify` and `/auth/password/setup`. Five wrong passwords in a row lock password sign-in for 15 minutes (429 `ACCOUNT_LOCKED`). The same `app` rules as every sign-in apply after the password check.
          */
         post: {
             parameters: {
@@ -163,8 +163,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Finish a phone sign-in with the SMS code
-         * @description After `POST /auth/password/login` answered `CodeRequired`. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code). Marks the phone verified.
+         * Finish a phone sign-in with the code
+         * @description After `POST /auth/password/login` answered `CodeRequired`. Any live code of this sign-in works, from Telegram or by SMS. A bad or expired challenge token, or one from before a reset or logout, gets 401 `CHALLENGE_INVALID` (enter the password again); a wrong code 401 `OTP_INVALID` (5 tries per code, a wrong one counting against each). An SMS code marks the phone verified; a Telegram code doesn't.
          */
         post: {
             parameters: {
@@ -212,8 +212,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Send the sign-in SMS code again
-         * @description For the code step of a phone sign-in, without the password again. At most 3 codes per number per 10 minutes; extra requests get the same response and no SMS. Rate limited per IP.
+         * Send the sign-in code the chosen way, or again
+         * @description For the code step of a phone sign-in, without the password again. After a password answer with `channel: null`, this sends the first code the way the person chose: `channel: telegram` to the connected Telegram (by SMS when Telegram refuses or the connection is gone), or `channel: sms`. It also sends the code again, and `channel: sms` is "Send by SMS instead". Without `channel`: Telegram for a connected account, as before, so old app builds keep working. A code that proves the phone always goes by SMS. The answer's `channel` says which way it went. Earlier codes keep working until they expire. At most 3 codes per way per 10 minutes; an extra request sends nothing and answers `sent: false` (the person already proved the password, so saying so gives nothing away). A number whose country was turned off since the password gets 403 `COUNTRY_NOT_ALLOWED` and no code. Rate limited per IP.
          */
         post: {
             parameters: {
@@ -239,6 +239,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
                 500: components["responses"]["ServerError"];
@@ -564,6 +565,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
@@ -614,9 +616,183 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The countries whose phone numbers can sign up and sign in
+         * @description Chosen by admins (admin Settings); Tajikistan is always one. Numbers from other countries get 403 `COUNTRY_NOT_ALLOWED` at every sign-in step. Names and codes are in packages/shared countries.ts.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The allowed countries. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignInCountries"];
+                    };
+                };
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your Telegram for sign-in codes
+         * @description Whether connecting is available (the server knows its bot), and whether this account is connected: then every phone + password sign-in asks for a code, sent to Telegram.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The connection. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TelegramStatus"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/telegram/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A link that connects Telegram
+         * @description A one-time `https://t.me/<bot>?start=<token>` link, good for 10 minutes. Pressing Start in Telegram connects that chat to this account (replacing any other), and the bot answers in `language`. Poll `GET /auth/telegram` to see it connected.
+         *
+         *     Errors: `TELEGRAM_OFF` (503) when the server has no bot; `TOO_MANY_LINKS` (429) after 5 links in 10 minutes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TelegramLinkRequest"];
+                };
+            };
+            responses: {
+                /** @description The link. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TelegramLink"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/telegram/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop sign-in codes in Telegram
+         * @description Codes stop going to Telegram at once; sign-in asks for a code again only if the admins' sign-in code switch is on (then by SMS). The bot tells the chat.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Disconnected (or never connected). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TelegramStatus"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
                 500: components["responses"]["ServerError"];
             };
         };
@@ -717,7 +893,7 @@ export interface components {
         };
         /** @enum {string} */
         Language: "en" | "ru" | "tj";
-        /** @description The password was right, and an SMS code is needed too: send it with `POST /auth/password/login/verify`. */
+        /** @description The password was right, and a code is needed too (by SMS or in Telegram): send it with `POST /auth/password/login/verify`. With `channel: null` no code was sent yet: ask where to send it first. */
         CodeRequired: {
             /** @enum {boolean} */
             codeRequired: true;
@@ -729,10 +905,15 @@ export interface components {
              */
             expiresIn: number;
             /**
-             * @description Where the code went, masked
+             * @description The account's phone, masked
              * @example +992*****0101
              */
             to: string;
+            /**
+             * @description Which way the code went, or `null` when nothing was sent yet: an account with Telegram connected chooses first, Telegram or SMS, and gets its code from `POST /auth/password/login/resend` with that `channel`.
+             * @enum {string|null}
+             */
+            channel: "sms" | "telegram" | null;
         };
         PasswordLogin: {
             /**
@@ -756,19 +937,30 @@ export interface components {
             code: string;
         };
         LoginCodeResent: {
-            /** @enum {boolean} */
-            sent: true;
+            /** @description `false`: this way's 3 codes per 10 minutes are used up, so nothing was sent; the last code still works until it expires. */
+            sent: boolean;
             /** @example 300 */
             expiresIn: number;
             /**
-             * @description Where the code went, masked
+             * @description The account's phone, masked
              * @example +992*****0101
              */
             to: string;
+            channel: components["schemas"]["CodeChannel"];
         };
+        /**
+         * @description Which way the code went: by SMS to the phone, or to the account's connected Telegram.
+         * @enum {string}
+         */
+        CodeChannel: "sms" | "telegram";
         LoginCodeResend: {
             /** @description From `CodeRequired`; good for 10 minutes. */
             challengeToken: string;
+            /**
+             * @description The way the person chose: `telegram` for the connected Telegram (by SMS if Telegram refuses), `sms` for an SMS even with Telegram connected ("Send by SMS instead"). Left out: Telegram for a connected account, as old app builds expect.
+             * @enum {string}
+             */
+            channel?: "sms" | "telegram";
         };
         PasswordSetup: {
             setupToken: string;
@@ -841,7 +1033,7 @@ export interface components {
         };
         SignUpRequest: {
             /**
-             * @description E.164 format. Only Tajik numbers (+992) for now.
+             * @description E.164 format. Only numbers of countries admins allowed (`GET /auth/countries`): others get 403 `COUNTRY_NOT_ALLOWED`.
              * @example +992925550101
              */
             phone: string;
@@ -860,6 +1052,47 @@ export interface components {
             /** Format: password */
             password: string;
             name?: string;
+        };
+        SignInCountries: {
+            /**
+             * @description Ids (packages/shared countries.ts) of the countries whose numbers can sign up and sign in; Tajikistan always.
+             * @example [
+             *       "tj",
+             *       "uz"
+             *     ]
+             */
+            countries: ("tj" | "uz" | "kg" | "kz" | "ru" | "tm" | "af" | "cn" | "tr" | "ae" | "ca")[];
+        };
+        TelegramStatus: {
+            /** @description The server has a bot: connecting can start. */
+            available: boolean;
+            /** @description Sign-in codes for this account go to Telegram. */
+            connected: boolean;
+            /**
+             * @description The Telegram name (or @username) when connected.
+             * @example Ali Karimov
+             */
+            name: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-11-17T09:30:00.000Z
+             */
+            connectedAt: string | null;
+        };
+        TelegramLink: {
+            /**
+             * @description Opens the bot; works once.
+             * @example https://t.me/stroybazaar_bot?start=Qk3v…
+             */
+            url: string;
+            /**
+             * @description Seconds the link works
+             * @example 600
+             */
+            expiresIn: number;
+        };
+        TelegramLinkRequest: {
+            language: components["schemas"]["Language"] & unknown;
         };
     };
     responses: {

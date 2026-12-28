@@ -111,6 +111,15 @@ export async function unwrap<T>(
   return data as T;
 }
 
-export { normalizePhone, signInStep, type SignInContext, type SignInState, type SignInStep } from "./sign-in";
+export {
+  normalizePhone,
+  phoneRefusalMessage,
+  signInCountries,
+  signInStep,
+  type PhoneRefusalTextKey,
+  type SignInContext,
+  type SignInState,
+  type SignInStep,
+} from "./sign-in";
 export { renewIfOld, RENEW_AFTER_SECONDS, tokenAge, type Renewal } from "./session";
 export { missingSpecs, specsFromFields, specsFromForm, toSubgroupField, type SpecFields, type SpecSuggestion } from "./product-specs";

@@ -1,8 +1,8 @@
 // The help bot: a language and "buyer or supplier", the Help FAQs as buttons, and requests to StroyBazaar from
 // any text the person sends. Admins answer on the admin site; replies come back through telegramSender.
 import { Prisma, prisma, type HelpAudience, type Language, type TelegramContact } from "@stroybazaar/db";
-import { ApiError, loadHelpPage } from "@stroybazaar/server";
-import { HELP_TEXT_MAX, normalizeTelegramPhone, paragraphs } from "@stroybazaar/shared";
+import { ApiError, loadHelpPage, telegramLinkHash } from "@stroybazaar/server";
+import { HELP_TEXT_MAX, maskPhone, normalizeTelegramPhone, paragraphs } from "@stroybazaar/shared";
 import { Bot, InlineKeyboardBuilder, ReplyKeyboardBuilder, type BotOptions, type Context } from "node-telegram-bot-api";
 import { addPersonMessage, openRequest } from "../requests";
 import { onePerChat } from "./chat-queue";
@@ -167,6 +167,45 @@ async function onText(ctx: Context, contact: TelegramContact, language: Language
   }
 }
 
+/**
+ * `/start <token>` from a "Connect Telegram" link (auth-api): sign-in codes for the account that made the link come
+ * to this chat from now on. The link works once, for 10 minutes; claiming it is one update, so two presses (or two
+ * chats) can't both use it. Answers in the link's language and leaves the help conversation alone.
+ */
+async function onSignInLink(ctx: Context, token: string) {
+  const now = new Date();
+  const link = await prisma.telegramLinkToken.findUnique({ where: { tokenHash: telegramLinkHash(token) } });
+  const claimed = link && (await prisma.telegramLinkToken.updateMany({ where: { id: link.id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } }));
+  if (!link || !claimed || claimed.count === 0) {
+    // A link the bot doesn't know gets the expired answer, in Telegram's language when it is one of ours.
+    const asked = ctx.from?.language_code?.slice(0, 2);
+    const t = TEXTS[link?.language ?? (asked && LANGUAGES.has(asked) ? (asked as Language) : "ru")];
+    // A link still in date that couldn't be claimed was used, perhaps a moment ago by another press.
+    const used = link && (link.usedAt !== null || link.expiresAt > now);
+    return ctx.reply({ text: used ? t.signInLinkUsed : t.signInLinkExpired });
+  }
+
+  const from = ctx.from!;
+  const chatId = String(ctx.chatId);
+  const name = [from.first_name, from.last_name].filter(Boolean).join(" ") || (from.username ? `@${from.username}` : chatId);
+  const account = await prisma.user.findUniqueOrThrow({ where: { id: link.userId }, select: { phone: true, telegramSignIn: true } });
+  const previous = account.telegramSignIn;
+  await prisma.telegramSignIn.upsert({
+    where: { userId: link.userId },
+    create: { userId: link.userId, chatId, name, language: link.language },
+    update: { chatId, name, language: link.language, connectedAt: now },
+  });
+  console.info(`[help-bot] sign-in codes connected user=${link.userId}`);
+  const phone = maskPhone(account.phone);
+  // Best effort: the old chat may have blocked the bot.
+  if (previous && previous.chatId !== chatId) {
+    await ctx.api
+      .sendMessage({ chat_id: previous.chatId, text: TEXTS[previous.language].signInMoved(phone) })
+      .catch((error: unknown) => console.warn(`[help-bot] moved notice not sent user=${link.userId}: ${error instanceof Error ? error.name : "error"}`));
+  }
+  return ctx.reply({ text: TEXTS[link.language].signInConnected(phone) });
+}
+
 async function onMessage(ctx: Context) {
   const contact = await contactOf(ctx);
   const language = contact.language;
@@ -197,6 +236,9 @@ export function createHelpBot(token: string, options?: BotOptions): Bot {
   });
 
   bot.command("start", async (ctx) => {
+    // A "Connect Telegram" link: `/start <token>`.
+    const payload = typeof ctx.match === "string" ? ctx.match.trim() : "";
+    if (payload) return onSignInLink(ctx, payload);
     const contact = await contactOf(ctx);
     // Starting over asks both questions again.
     await prisma.telegramContact.update({ where: { id: contact.id }, data: { audience: null } });

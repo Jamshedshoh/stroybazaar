@@ -1,5 +1,6 @@
-import type { Admin } from "@stroybazaar/api-client";
-import { Card, Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
+import { signInCountries, type Admin } from "@stroybazaar/api-client";
+import { phoneCountries } from "@stroybazaar/shared";
+import { Card, Field, inputClass, PageHeader, PhoneInput, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,6 +9,7 @@ import { SupplierStatusBadge } from "@/components/console-ui";
 import { SupplierFields } from "@/components/supplier-fields";
 import { addStaff, removeStaff, setSupplierStatus, updateSupplier } from "@/lib/actions";
 import { admin, unwrap } from "@/lib/api";
+import { AUTH_API_URL } from "@/lib/config";
 import { getI18n } from "@/lib/i18n";
 import { featuresOf } from "@/lib/promotion";
 
@@ -23,10 +25,11 @@ export async function generateMetadata({ params }: { params: Promise<{ supplierI
 export default async function SupplierPage({ params }: { params: Promise<{ supplierId: string }> }) {
   const supplier = await loadSupplier((await params).supplierId);
   if (!supplier) notFound();
-  const [i18n, staff, promotion] = await Promise.all([
+  const [i18n, staff, promotion, allowed] = await Promise.all([
     getI18n(),
     unwrap((await admin()).GET("/suppliers/{supplierId}/staff", { params: { path: { supplierId: supplier.id } } })),
     unwrap((await admin()).GET("/settings/promotion")),
+    signInCountries(AUTH_API_URL),
   ]);
   const features = featuresOf(promotion.flags, supplier);
   const { t, date } = i18n;
@@ -116,7 +119,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
           <input type="hidden" name="supplierId" value={supplier.id} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("field.phone")}>
-              <input name="phone" type="tel" required autoComplete="off" defaultValue="+992 " className={inputClass} />
+              <PhoneInput countries={phoneCountries(allowed, i18n.locale)} label={t("field.phone")} countryLabel={t("login.country")} />
             </Field>
             <Field label={t("staff.nameOptional")}>
               <input name="name" className={inputClass} />

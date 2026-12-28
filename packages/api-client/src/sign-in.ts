@@ -1,4 +1,4 @@
-import { phoneFromField } from "@stroybazaar/shared";
+import { countryById, HOME_COUNTRY, isCountryId, phoneFromField, type CountryId, type Locale } from "@stroybazaar/shared";
 import { createAuthClient, unwrap, ApiRequestError, type Auth } from "./index";
 
 /** Where a sign-in (or sign-up, or a reset) has got to, for the forms. */
@@ -11,6 +11,7 @@ export type SignInStep =
   | "resetCode"
   | "signup"
   | "signupCode"
+  | "loginChoose"
   | "loginCode";
 
 export interface SignInState {
@@ -20,8 +21,14 @@ export interface SignInState {
   setupToken?: string;
   /** Where a reset or sign-in code went, masked (`+992*****0101`). */
   sentTo?: string;
-  /** From a password answer that needs an SMS code too, for `/auth/password/login/verify`. */
+  /** From a password answer that needs a code too, for choosing where it goes and `/auth/password/login/verify`. */
   challengeToken?: string;
+  /** Which way the sign-in code went: to the account's connected Telegram, or by SMS (`sentTo`). */
+  codeChannel?: "sms" | "telegram";
+  /** The person wanted the code in Telegram, but Telegram couldn't be reached and it was texted instead. */
+  telegramFailed?: boolean;
+  /** Right after asking for a code again: a new one went out, or the 3 per 10 minutes were used up and none did. */
+  notice?: "codeResent" | "codeLimit";
   /** The sign-up code is off: the sign-up form asks for no code. */
   signupWithoutCode?: boolean;
   error?: string;
@@ -36,6 +43,40 @@ export interface SignInContext {
   allowSignUp: boolean;
   /** The message to show for a refusal (each app translates its own). */
   describe: (error: unknown) => Promise<string>;
+}
+
+/**
+ * The countries whose numbers can sign in, for the phone fields (admins choose them). Tajikistan alone when
+ * auth-api doesn't answer: the field then looks as it always did, and auth-api judges the number anyway.
+ */
+export async function signInCountries(authUrl: string): Promise<CountryId[]> {
+  try {
+    const { countries } = await unwrap(createAuthClient(authUrl).GET("/auth/countries"));
+    return countries.filter(isCountryId);
+  } catch {
+    return [HOME_COUNTRY];
+  }
+}
+
+/** The texts a phone refusal needs from the app's dictionary. */
+export type PhoneRefusalTextKey = "login.countryNotAllowed" | "login.countryUnknown" | "login.phoneIncomplete";
+
+/**
+ * A phone number refused for its country (403 `COUNTRY_NOT_ALLOWED`) or its length (422 `PHONE_INCOMPLETE`), from
+ * auth-api or admin-api, in the page's language with the country's name; null for any other error.
+ */
+export function phoneRefusalMessage(
+  error: unknown,
+  t: (key: PhoneRefusalTextKey, vars?: Record<string, string | number>) => string,
+  locale: Locale,
+): string | null {
+  if (!(error instanceof ApiRequestError)) return null;
+  if (error.code !== "COUNTRY_NOT_ALLOWED" && error.code !== "PHONE_INCOMPLETE") return null;
+  const id = String(error.details?.country ?? "");
+  if (!isCountryId(id)) return error.code === "COUNTRY_NOT_ALLOWED" ? t("login.countryUnknown") : error.message;
+  const country = countryById(id);
+  if (error.code === "COUNTRY_NOT_ALLOWED") return t("login.countryNotAllowed", { country: country.names[locale] });
+  return t("login.phoneIncomplete", { country: country.names[locale], digits: country.length, code: country.code });
 }
 
 /** Accepts "+992 92 555 01 01", "92-555-0101" or "992925550101" and returns E.164. */
@@ -58,8 +99,9 @@ export async function signInStep(
   const intent = field("intent");
   const auth = createAuthClient(ctx.authUrl);
   const app = ctx.app;
-  // The phone field shows +992 and takes the rest; the steps after it carry the whole number.
-  const phone = form.has("phone") ? phoneFromField(field("phone")) : undefined;
+  // The phone field shows the country's code (picked, or +992) and takes the rest; the steps after it carry the
+  // whole number.
+  const phone = form.has("phone") ? phoneFromField(field("phone"), field("phoneCountry")) : undefined;
   const code = field("code").trim();
   const password = field("password");
 
@@ -79,20 +121,67 @@ export async function signInStep(
       );
       if (r.ok) {
         if ("codeRequired" in r.value) {
-          return { state: { step: "loginCode", phone, challengeToken: r.value.challengeToken, sentTo: r.value.to } };
+          const { challengeToken, to, channel } = r.value;
+          // Telegram connected: nothing was sent yet, the person chooses Telegram or SMS first.
+          if (channel === null) return { state: { step: "loginChoose", phone, challengeToken, sentTo: to } };
+          return { state: { step: "loginCode", phone, challengeToken, sentTo: to, codeChannel: channel } };
         }
         return { session: r.value };
       }
       if (r.error instanceof ApiRequestError && r.error.code === "PASSWORD_NOT_SET") return { state: { step: "needsSetup", phone } };
       return { state: r.state };
     }
-    case "loginVerify":
-    case "loginResend": {
+    case "chooseTelegram":
+    case "chooseSms": {
+      // The first code of a Telegram-connected sign-in, sent the way the person chose.
       const challengeToken = field("challengeToken");
-      const onCode: SignInState = { step: "loginCode", phone, challengeToken, sentTo: field("sentTo") || undefined };
-      if (intent === "loginResend") {
-        const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/resend", { body: { challengeToken } })));
-        return { state: r.ok ? { ...onCode, sentTo: r.value.to } : r.state };
+      const onChoose: SignInState = { step: "loginChoose", phone, challengeToken, sentTo: field("sentTo") || undefined };
+      const channel = intent === "chooseTelegram" ? ("telegram" as const) : ("sms" as const);
+      const r = await attempt(onChoose, () => unwrap(auth.POST("/auth/password/login/resend", { body: { challengeToken, channel } })));
+      if (r.ok) {
+        const codeChannel = r.value.channel;
+        const telegramFailed = channel === "telegram" && codeChannel === "sms" ? true : undefined;
+        // The first code needs no "new code sent"; only say when the limit stopped it.
+        const notice = r.value.sent ? undefined : ("codeLimit" as const);
+        return { state: { step: "loginCode", phone, challengeToken, sentTo: r.value.to, codeChannel, telegramFailed, notice } };
+      }
+      // The 10 minutes ran out, or a reset or logout came meanwhile: enter the password again.
+      if (r.error instanceof ApiRequestError && r.error.code === "CHALLENGE_INVALID") {
+        return { state: { step: "password", phone, error: r.state.error } };
+      }
+      return { state: r.state };
+    }
+    case "loginVerify":
+    case "loginResend":
+    case "loginSms": {
+      const challengeToken = field("challengeToken");
+      const channel = field("codeChannel");
+      const onCode: SignInState = {
+        step: "loginCode",
+        phone,
+        challengeToken,
+        sentTo: field("sentTo") || undefined,
+        codeChannel: channel === "telegram" || channel === "sms" ? channel : undefined,
+        telegramFailed: field("telegramFailed") === "1" ? true : undefined,
+      };
+      if (intent !== "loginVerify") {
+        // "Send by SMS instead" asks for an SMS, and so does a resend once the step is SMS (it goes the same way);
+        // otherwise the server picks (Telegram, or SMS if it refuses).
+        const body = intent === "loginSms" || channel === "sms" ? { challengeToken, channel: "sms" as const } : { challengeToken };
+        const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/resend", { body })));
+        if (!r.ok) return { state: r.state };
+        // Telegram was asked (a resend on a Telegram step) and the code was texted: say so, and keep saying it while
+        // the step stays SMS. "Send by SMS instead" is the person's own choice, not Telegram failing.
+        const asked = intent === "loginSms" ? undefined : onCode.telegramFailed || (channel === "telegram" && r.value.channel === "sms");
+        return {
+          state: {
+            ...onCode,
+            sentTo: r.value.to,
+            codeChannel: r.value.channel,
+            telegramFailed: asked && r.value.channel === "sms" ? true : undefined,
+            notice: r.value.sent ? "codeResent" : "codeLimit",
+          },
+        };
       }
       const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/verify", { body: { challengeToken, code } })));
       if (r.ok) return { session: r.value };

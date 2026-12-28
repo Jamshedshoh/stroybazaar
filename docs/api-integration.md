@@ -56,15 +56,32 @@ whether a code step comes next, so clients never read the switches themselves:
 | on | off | no | password, then a code once (it marks the phone verified) |
 | any | on | either | password, then a code every time |
 
+**Countries.** Admins choose on admin-app's Settings which countries' phone numbers can sign up, sign in
+and be added as staff (the table is `packages/shared` `countries.ts`; Tajikistan is always on).
+`GET /auth/countries` (public) answers `{ countries }`, e.g. `["tj", "uz"]`: with more than one, show a
+country picker before the number (`phoneCountries` gives names and codes in the app's language) and
+send the number as E.164. Every route that takes a phone checks it first, before any code is sent:
+`403 COUNTRY_NOT_ALLOWED` (`details.country`: the number's country, or `null` for a country not in the
+table) or `422 PHONE_INCOMPLETE` (`details.country`: its country, whose numbers have another digit
+count). Show them in the app's language with the country's name. Turning a country off signs its
+people out: their tokens get `401 UNAUTHORIZED` until it is back on.
+
 **Sign in:** `POST /auth/password/login` with `{ "phone", "password", "app" }` answers either
 `AuthToken` (`{ token, expiresAt, user }`) or `CodeRequired`
-(`{ codeRequired: true, challengeToken, expiresIn, to }`, where `to` is the masked phone). Tell them
-apart by `codeRequired`. A wrong phone or password gets `401 INVALID_CREDENTIALS` and no code is
+(`{ codeRequired: true, challengeToken, expiresIn, to, channel }`, where `to` is the masked phone).
+Tell them apart by `codeRequired`. A wrong phone or password gets `401 INVALID_CREDENTIALS` and no code is
 sent. Store the JWT and send `Authorization: Bearer <token>` on protected requests to every API.
 
-**Sign-in code step:** `POST /auth/password/login/verify` with `{ "challengeToken", "code" }`
-returns `AuthToken`. "Send again" is `POST /auth/password/login/resend` with `{ "challengeToken" }`
-(at most 3 codes per 10 minutes; extra requests get the same answer and no SMS). The challenge token
+**Sign-in code step:** `channel` says where the code went: `"sms"`, `"telegram"` (an account with
+Telegram connected), or `null`, when nothing was sent yet. An account with Telegram connected always
+gets `null` (unless the code proves the phone, which goes by SMS): ask "Telegram or SMS?", then send
+`POST /auth/password/login/resend` with `{ "challengeToken", "channel": "telegram" | "sms" }`. Its
+answer `{ sent, expiresIn, to, channel }` says which way the code went (`"telegram"` falls back to SMS
+when Telegram refuses). `POST /auth/password/login/verify` with `{ "challengeToken", "code" }`
+returns `AuthToken`, with a code from either way. "Send again" is the same resend route (without
+`channel` it goes to Telegram for a connected account, else by SMS; `"channel": "sms"` is "Send by SMS
+instead"), at most 3 codes per way per 10 minutes; an extra request sends nothing and answers
+`sent: false`, so say "New code sent" only when `sent` is true. The challenge token
 lasts 10 minutes, and a password reset or logout ends it: `401 CHALLENGE_INVALID` means the user
 enters the password again. A wrong code gets `401 OTP_INVALID` (5 tries per code).
 

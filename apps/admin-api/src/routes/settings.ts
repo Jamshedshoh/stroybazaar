@@ -1,5 +1,6 @@
 import { prisma } from "@stroybazaar/db";
 import {
+  conflict,
   loadAuthSettings,
   loadCatalogSettings,
   saveAuthSettings,
@@ -8,6 +9,7 @@ import {
   type AuthSettingsValues,
   type CatalogSettingsValues,
 } from "@stroybazaar/server";
+import { countryByPrefix, HOME_COUNTRY } from "@stroybazaar/shared";
 import * as S from "../schemas";
 
 /** The switches plus what admins need to decide: who changed them, and how many phones are unverified. */
@@ -21,6 +23,7 @@ async function describeSettings(settings: AuthSettingsValues) {
   return {
     signUpCode: settings.signUpCode,
     signInCode: settings.signInCode,
+    countries: settings.countries,
     updatedAt: settings.updatedAt?.toISOString() ?? null,
     updatedBy,
     unverifiedUsers,
@@ -81,13 +84,22 @@ export function registerSettingsRoutes(api: ApiRouter) {
     path: "/settings/auth",
     tags: ["Settings"],
     summary: "Change the sign-in switches",
-    description: "Takes effect at once for every app. Records the admin who changed them.",
+    description:
+      "Takes effect at once for every app. Records the admin who changed them. A country list without the saving admin's own country gets 409 `OWN_COUNTRY`.",
     access: ["admin"],
     body: S.UpdateAuthSettings,
     response: { status: 200, description: "Saved.", schema: S.AuthSettings },
+    errors: [409, 422],
     handler: async ({ user, body }) => {
+      // Turning off your own country would sign you out with no way back in.
+      const own = countryByPrefix(user.phone);
+      if (body.countries && own && own.id !== HOME_COUNTRY && !body.countries.includes(own.id)) {
+        throw conflict("OWN_COUNTRY", `Your own phone number is from ${own.names.en}: it can't be turned off.`, { country: own.id });
+      }
       const saved = await saveAuthSettings(body, user.id);
-      console.info(`[admin] auth settings signUpCode=${body.signUpCode} signInCode=${body.signInCode} by=${user.id}`);
+      console.info(
+        `[admin] auth settings signUpCode=${body.signUpCode} signInCode=${body.signInCode} countries=${saved.countries.join(",")} by=${user.id}`,
+      );
       return describeSettings(saved);
     },
   });

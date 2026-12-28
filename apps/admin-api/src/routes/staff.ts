@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { notFound, z, type ApiRouter } from "@stroybazaar/server";
+import { assertPhoneAllowed, notFound, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { serializeUser, userInclude } from "./users";
 
@@ -45,8 +45,9 @@ export function registerStaffRoutes(api: ApiRouter) {
     params: S.SupplierParams,
     body: S.AddStaffRequest,
     response: { status: 201, description: "Staff login.", schema: S.AdminUser },
-    errors: [404],
+    errors: [403, 404, 422],
     handler: async ({ params, body }) => {
+      await assertPhoneAllowed(body.phone);
       await assertSupplier(params.supplierId);
       const { id } = await prisma.user.upsert({
         where: { phone: body.phone },

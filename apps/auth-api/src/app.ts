@@ -6,11 +6,18 @@ import helmet from "helmet";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerPasswordRoutes } from "./routes/password";
 import { registerSignUpRoutes } from "./routes/signup";
-import { createMessageApiSenders, notConfiguredSenders } from "./message-api";
+import { registerTelegramRoutes } from "./routes/telegram";
+import { registerCountryRoutes } from "./routes/countries";
+import { createMessageApiSenders, notConfiguredSenders, type Senders } from "./message-api";
 import { consoleSmsSender, type SmsSender } from "./sms";
+import { noTelegramSender, type TelegramSender } from "./telegram";
 
 export interface AppOptions {
   sms?: SmsSender;
+  /** Sign-in codes and notices to connected Telegram chats. */
+  telegram?: TelegramSender;
+  /** The bot's username for connect links (TELEGRAM_BOT_USERNAME); null: connecting Telegram isn't available. */
+  telegramBotUsername?: string | null;
   /** Max requests that send an SMS code per IP per 15 minutes. */
   otpRateLimit?: number;
   /** Max password and code checks per IP per 15 minutes (each account also locks after 5 wrong passwords). */
@@ -24,7 +31,7 @@ export interface AppOptions {
  * codes then fail with 503 rather than only reaching a log while the admin pages show a live provider. With no URL
  * at all (local development), codes only go to the log.
  */
-function defaultSenders() {
+function defaultSenders(): Senders {
   const url = process.env.MESSAGE_API_URL?.trim();
   const key = process.env.MESSAGE_API_KEY?.trim();
   if (url && key) return createMessageApiSenders({ url, key });
@@ -33,12 +40,18 @@ function defaultSenders() {
     return notConfiguredSenders();
   }
   if (process.env.NODE_ENV === "production") console.warn("MESSAGE_API_URL is not set: codes only go to the log");
-  return { sms: consoleSmsSender };
+  return { sms: consoleSmsSender, telegram: noTelegramSender };
+}
+
+/** TELEGRAM_BOT_USERNAME, without a leading @; unset or empty keeps connecting off (see deploy/README.md). */
+function botUsername(): string | null {
+  return process.env.TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, "") || null;
 }
 
 export function defaultOptions(): Required<AppOptions> {
   return {
     ...defaultSenders(),
+    telegramBotUsername: botUsername(),
     otpRateLimit: Number(process.env.OTP_RATE_LIMIT ?? 10),
     loginRateLimit: Number(process.env.LOGIN_RATE_LIMIT ?? 30),
     publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4004}`,
@@ -48,8 +61,10 @@ export function defaultOptions(): Required<AppOptions> {
 export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
   registerAuthRoutes(api, options.sms);
-  registerPasswordRoutes(api, options.sms);
+  registerPasswordRoutes(api, options.sms, options.telegram);
   registerSignUpRoutes(api, options.sms);
+  registerCountryRoutes(api);
+  registerTelegramRoutes(api, { telegram: options.telegram, botUsername: options.telegramBotUsername });
   return api;
 }
 
@@ -68,7 +83,10 @@ export function buildDocument(api: ApiRouter, options: Required<AppOptions>) {
       ].join("\n"),
     },
     servers: [{ url: `${options.publicUrl}/v1`, description: "This server" }],
-    tags: [{ name: "Auth", description: "Phone + password sign-in, buyer sign-up, password setup and reset" }],
+    tags: [
+      { name: "Auth", description: "Phone + password sign-in, buyer sign-up, password setup and reset" },
+      { name: "Telegram", description: "Connecting Telegram: sign-in codes then come from the StroyBazaar bot" },
+    ],
   });
 }
 
@@ -88,7 +106,9 @@ export function createApp(overrides: AppOptions = {}) {
   app.use(openApiDocs(() => buildDocument(api, config)));
 
   // Per-IP limits: one for requests that cost an SMS, one for password and code checks.
-  // Signed-in requests (renewal, logout, password change) have neither.
+  // Signed-in requests (renewal, logout, password change) have neither. The sign-in code's sends (/password/login/resend)
+  // come under the login limit with /password/login (paths match by prefix), not the code limit: every Telegram-connected
+  // sign-in sends one, it needs the right password first, and each account gets at most 3 codes per way per 10 minutes.
   const limiter = (limit: number, message: string) =>
     rateLimit({
       windowMs: 15 * 60 * 1000,
@@ -104,7 +124,6 @@ export function createApp(overrides: AppOptions = {}) {
       "/v1/auth/otp/request",
       "/v1/auth/signup/request",
       "/v1/auth/password/reset/request",
-      "/v1/auth/password/login/resend",
     ],
     limiter(config.otpRateLimit, "Too many codes requested. Try again later."),
   );

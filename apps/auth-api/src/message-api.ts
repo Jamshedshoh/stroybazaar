@@ -1,6 +1,7 @@
 // Codes go out by SMS through apps/message-api, which picks the provider (OsonSMS, or a backup: Twilio or
-// Telnyx) and logs every message.
+// Telnyx) and logs every message; to a connected Telegram chat through its telegram channel.
 import type { SmsSender } from "./sms";
+import type { TelegramSender } from "./telegram";
 
 /**
  * message-api refused the message or couldn't be reached. `code` is message-api's error code, or UNREACHABLE /
@@ -26,7 +27,9 @@ export type MessageApiSettings = {
   timeoutMs?: number;
 };
 
-export function createMessageApiSenders(settings: MessageApiSettings, fetchImpl: typeof fetch = fetch): { sms: SmsSender } {
+export type Senders = { sms: SmsSender; telegram: TelegramSender };
+
+export function createMessageApiSenders(settings: MessageApiSettings, fetchImpl: typeof fetch = fetch): Senders {
   const url = `${settings.url.replace(/\/+$/, "")}/messages`;
   const timeoutMs = settings.timeoutMs ?? 30_000;
 
@@ -54,19 +57,31 @@ export function createMessageApiSenders(settings: MessageApiSettings, fetchImpl:
     );
   }
 
-  // Every message auth-api sends carries a code, so message-api logs it with the digits hidden.
+  // Every SMS auth-api sends carries a code, so message-api logs it with the digits hidden. Telegram also carries
+  // notices, which say whether they do.
   return {
     sms: {
       send: (phone, text, meta) =>
         post({ channel: "sms", to: { phone }, purpose: meta.purpose, text, confidential: true, ...(meta.userId && { userId: meta.userId }) }),
     },
+    telegram: {
+      send: (chatId, text, meta) =>
+        post({
+          channel: "telegram",
+          to: { chatId },
+          purpose: meta.purpose,
+          text,
+          confidential: meta.confidential,
+          ...(meta.userId && { userId: meta.userId }),
+        }),
+    },
   };
 }
 
 /** Senders for an auth-api given MESSAGE_API_URL but no MESSAGE_API_KEY: every code fails honestly instead of only being logged. */
-export function notConfiguredSenders(): { sms: SmsSender } {
+export function notConfiguredSenders(): Senders {
   const fail = async () => {
     throw new MessageNotSent("NOT_CONFIGURED", "MESSAGE_API_KEY is not set.");
   };
-  return { sms: { send: fail } };
+  return { sms: { send: fail }, telegram: { send: fail } };
 }

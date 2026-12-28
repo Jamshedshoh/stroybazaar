@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import CityPicker from '@/components/CityPicker';
 import { SignInForm } from '@/components/SignIn';
 import { PasswordCard } from '@/components/PasswordCard';
+import { TelegramCard } from '@/components/TelegramCard';
 import { logOut } from '@/api/client';
 import { Button, Card, SectionHeader } from '@/components/ui';
 import { languageNames } from '@/i18n/translations';
@@ -37,6 +38,7 @@ export default function ProfileScreen({ navigation }: TabProps<'Profile'>) {
         <>
           <Button label={t('auth.signOut')} icon="log-out-outline" variant="outline" small onPress={() => void logOut()} />
           <PasswordCard />
+          <TelegramCard />
         </>
       ) : (
         <SignInForm />

@@ -81,6 +81,73 @@ describe('API client', () => {
     ]);
   });
 
+  it('resendLoginCode can ask for an SMS', async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: '+992*****0101', channel: 'sms' });
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.resendLoginCode('c-1', 'sms')).toMatchObject({ to: '+992*****0101', channel: 'sms' });
+    const [url, init] = (fetch.mock.calls as unknown as [string, RequestInit][])[0]!;
+    expect([url, JSON.parse(String(init.body))]).toEqual(['http://localhost:4004/v1/auth/password/login/resend', { challengeToken: 'c-1', channel: 'sms' }]);
+  });
+
+  it('resendLoginCode can ask for Telegram', async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: '+992*****0101', channel: 'telegram' });
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.resendLoginCode('c-1', 'telegram')).toMatchObject({ to: '+992*****0101', channel: 'telegram' });
+    const [url, init] = (fetch.mock.calls as unknown as [string, RequestInit][])[0]!;
+    expect([url, JSON.parse(String(init.body))]).toEqual(['http://localhost:4004/v1/auth/password/login/resend', { challengeToken: 'c-1', channel: 'telegram' }]);
+  });
+
+  it("telegramLink sends the app's language and returns the link", async () => {
+    const fetch = respond(200, { url: 'https://t.me/sb_bot?start=abc', expiresIn: 600 });
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.telegramLink('tj')).toEqual({ url: 'https://t.me/sb_bot?start=abc', expiresIn: 600 });
+    const [url, init] = (fetch.mock.calls as unknown as [string, RequestInit][])[0]!;
+    expect([url, init.method, JSON.parse(String(init.body)), (init.headers as Record<string, string>).Authorization]).toEqual([
+      `${AUTH_API_URL}/auth/telegram/link`,
+      'POST',
+      { language: 'tj' },
+      'Bearer tok',
+    ]);
+  });
+
+  it('countries asks auth-api without a login', async () => {
+    const fetch = respond(200, { countries: ['tj', 'uz'] });
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.countries()).toEqual(['tj', 'uz']);
+    const [url, init] = (fetch.mock.calls as unknown as [string, RequestInit][])[0]!;
+    const headers = init.headers as Record<string, string>;
+    expect([url, init.method ?? 'GET', headers.Authorization, headers['X-Supplier-Id']]).toEqual([
+      `${AUTH_API_URL}/auth/countries`,
+      'GET',
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("a refusal keeps the server's details", async () => {
+    vi.stubGlobal('fetch', respond(403, { code: 'COUNTRY_NOT_ALLOWED', message: 'No.', details: { country: 'uz' } }));
+    const error = await auth.passwordLogin('+998901234567', 'secret-pass').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 403, code: 'COUNTRY_NOT_ALLOWED', details: { country: 'uz' } });
+  });
+
+  it('telegramStatus and telegramDisconnect go with the login', async () => {
+    const status = { available: true, connected: false, name: null, connectedAt: null };
+    const fetch = respond(200, status);
+    vi.stubGlobal('fetch', fetch);
+    expect(await auth.telegramStatus()).toEqual(status);
+    expect(await auth.telegramDisconnect()).toEqual(status);
+    const calls = (fetch.mock.calls as unknown as [string, RequestInit][]).map(([url, init]) => [
+      url.replace(AUTH_API_URL, ''),
+      init.method ?? 'GET',
+      (init.headers as Record<string, string>).Authorization,
+    ]);
+    expect(calls).toEqual([
+      ['/auth/telegram', 'GET', 'Bearer tok'],
+      ['/auth/telegram/disconnect', 'POST', 'Bearer tok'],
+    ]);
+  });
+
   it('setup and reset calls hit the right paths', async () => {
     const fetch = respond(200, { setupToken: 'st' });
     vi.stubGlobal('fetch', fetch);

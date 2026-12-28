@@ -8,6 +8,7 @@ import { logOut, supplier } from '@/api/client';
 import { FormError } from '@/components/Field';
 import { PasswordCard } from '@/components/PasswordCard';
 import { LanguagePicker } from '@/components/LanguagePicker';
+import { TelegramCard } from '@/components/TelegramCard';
 import { Button, Card, LoadingState } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { useT } from '@/i18n';
@@ -78,6 +79,8 @@ export default function SettingsScreen() {
       <Card>
         <PasswordCard />
       </Card>
+
+      <TelegramCard />
 
       <Card>
         <Text style={styles.section}>{t('settings.language')}</Text>

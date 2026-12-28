@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../src/app";
 import { hashPassword } from "../src/password";
 import type { CodeMeta, SmsSender } from "../src/sms";
+import type { TelegramMeta, TelegramSender } from "../src/telegram";
 
 export const sent: { phone: string; message: string; meta: CodeMeta }[] = [];
 export const captureSms: SmsSender = {
@@ -11,11 +12,31 @@ export const captureSms: SmsSender = {
   },
 };
 
-export const app = createApp({ sms: captureSms, otpRateLimit: 1000, loginRateLimit: 1000 });
+/** Telegram messages auth-api asked message-api for, failed ones included. */
+export const sentTelegram: { chatId: string; message: string; meta: TelegramMeta }[] = [];
+let telegramFailures: Error[] = [];
+/** The next Telegram send records the message, then throws `error`. */
+export const failNextTelegram = (error: Error) => {
+  telegramFailures.push(error);
+};
+export const captureTelegram: TelegramSender = {
+  async send(chatId, message, meta) {
+    sentTelegram.push({ chatId, message, meta });
+    const error = telegramFailures.shift();
+    if (error) throw error;
+  },
+};
+
+/** The bot's username in these tests: Telegram sign-in is available. */
+export const BOT_USERNAME = "sb_test_bot";
+
+export const app = createApp({ sms: captureSms, telegram: captureTelegram, telegramBotUsername: BOT_USERNAME, otpRateLimit: 1000, loginRateLimit: 1000 });
 export const http = () => request(app);
 
 export async function resetDatabase() {
   sent.length = 0;
+  sentTelegram.length = 0;
+  telegramFailures = [];
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(
@@ -72,6 +93,13 @@ export function lastCodeFor(phone: string) {
   return code;
 }
 
+/** The code in the newest Telegram message to `chatId`. */
+export function lastTelegramCodeFor(chatId: string) {
+  const code = sentTelegram.filter((m) => m.chatId === chatId).at(-1)?.message.match(/\d{6}/)?.[0];
+  if (!code) throw new Error(`No code sent to Telegram chat ${chatId}`);
+  return code;
+}
+
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** Gives the account with this phone a password, as if it had set one. */
@@ -79,7 +107,7 @@ export async function setPassword(phone: string, password: string) {
   await prisma.user.update({ where: { phone }, data: { passwordHash: await hashPassword(password) } });
 }
 
-/** Sets the admin sign-in switches (row id 1); anything left out keeps its default. */
-export async function setSwitches(values: Partial<{ signUpCode: boolean; signInCode: boolean }>) {
+/** Sets the admin sign-in switches and countries (row id 1); anything left out keeps its default. */
+export async function setSwitches(values: Partial<{ signUpCode: boolean; signInCode: boolean; countries: string[] }>) {
   await prisma.authSettings.upsert({ where: { id: 1 }, update: values, create: { id: 1, ...values } });
 }

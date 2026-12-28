@@ -1,6 +1,14 @@
 "use client";
 
-import { passwordProblem, PHONE_FIELD_CODE, phoneRest } from "@stroybazaar/shared";
+import {
+  passwordProblem,
+  phoneAutoComplete,
+  phoneCountries,
+  phoneRest,
+  splitPhone,
+  type CountryId,
+  type PhoneCountry,
+} from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/api-client";
 import { useActionState, useState } from "react";
 import { SubmitButton } from "./submit-button";
@@ -16,6 +24,7 @@ type Translate<K extends string> = (key: K, vars?: Record<string, string | numbe
 /** Text the sign-in and sign-up forms need from the app's dictionary. */
 export type SignInTextKey =
   | "login.phone"
+  | "login.country"
   | "login.sendCode"
   | "login.code"
   | "login.verify"
@@ -33,7 +42,16 @@ export type SignInTextKey =
   | "login.resetSave"
   | "login.back"
   | "login.codeSentTo"
+  | "login.codeSentTelegram"
+  | "login.codeTelegram"
+  | "login.chooseTitle"
+  | "login.chooseTelegram"
+  | "login.chooseSms"
+  | "login.telegramUnreachable"
+  | "login.codeResent"
+  | "login.codeLimit"
   | "login.resend"
+  | "login.sendSmsInstead"
   | "password.short"
   | "password.special";
 
@@ -58,6 +76,7 @@ export function SignInForm({
   devHint,
   signIn,
   signUpHref,
+  countries,
 }: {
   t: Translate<SignInTextKey>;
   next: string;
@@ -65,12 +84,14 @@ export function SignInForm({
   signIn: SignInAction;
   /** Buyer website only (its `t` then also knows the sign-up keys): where "Sign up" goes. */
   signUpHref?: string;
+  /** The countries whose numbers can sign in (`phoneCountries`); Tajikistan alone when left out. */
+  countries?: readonly PhoneCountry[];
 }) {
   const tSignUp = t as Translate<SignUpTextKey>;
   return (
     <div className="space-y-5">
       {/* Sign-in never reaches the sign-up steps, so their text keys are never asked for. */}
-      <Flow t={tSignUp} next={next} devHint={devHint} signIn={signIn} start={{ step: "password" }} />
+      <Flow t={tSignUp} next={next} devHint={devHint} signIn={signIn} countries={countries} start={{ step: "password" }} />
       {signUpHref && (
         <p className="text-center text-sm text-stone-600">
           {tSignUp("login.noAccount")}{" "}
@@ -90,16 +111,18 @@ export function SignUpForm({
   devHint,
   signIn,
   loginHref,
+  countries,
 }: {
   t: Translate<SignUpTextKey>;
   next: string;
   devHint: boolean;
   signIn: SignInAction;
   loginHref: string;
+  countries?: readonly PhoneCountry[];
 }) {
   return (
     <div className="space-y-5">
-      <Flow t={t} next={next} devHint={devHint} signIn={signIn} start={{ step: "signup" }} />
+      <Flow t={t} next={next} devHint={devHint} signIn={signIn} countries={countries} start={{ step: "signup" }} />
       <p className="text-center text-sm text-stone-600">
         <a href={loginHref} className="font-medium text-stone-900 hover:underline">
           {t("signup.haveAccount")}
@@ -109,7 +132,14 @@ export function SignUpForm({
   );
 }
 
-type FlowProps = { t: Translate<SignUpTextKey>; next: string; devHint: boolean; signIn: SignInAction; start: SignInState };
+type FlowProps = {
+  t: Translate<SignUpTextKey>;
+  next: string;
+  devHint: boolean;
+  signIn: SignInAction;
+  countries?: readonly PhoneCountry[];
+  start: SignInState;
+};
 
 /** Restarts (from `start`, keeping what was typed) when the person goes back or asks for a reset. */
 function Flow(props: Omit<FlowProps, "start"> & { start: SignInState }) {
@@ -167,7 +197,7 @@ function NewPassword({ t, label, onProblem }: { t: Translate<SignUpTextKey>; lab
   );
 }
 
-function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (state: SignInState) => void }) {
+function Steps({ t, next, devHint, signIn, countries, start, goTo }: FlowProps & { goTo: (state: SignInState) => void }) {
   const [state, action] = useActionState(signIn, start);
   const [blocked, setBlocked] = useState(true);
   const devCodeHint = devHint ? t("login.devHint") : undefined;
@@ -180,7 +210,7 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
   );
   const phoneField = (
     <Field label={t("login.phone")}>
-      <PhoneInput phone={state.phone} />
+      <PhoneInput phone={state.phone} countries={countries} label={t("login.phone")} countryLabel={t("login.country")} />
     </Field>
   );
   const error = state.error && <Alert>{state.error}</Alert>;
@@ -242,24 +272,70 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
         </form>
       );
     }
+    case "loginChoose": {
+      // Telegram connected: nothing was sent yet. Each choice is its own form, posting the step's fields.
+      const choice = { phone: state.phone, challengeToken: state.challengeToken, sentTo: state.sentTo };
+      return (
+        <div className="space-y-4">
+          <p className="text-sm text-stone-600">{t("login.chooseTitle")}</p>
+          <form action={action}>
+            {hidden({ intent: "chooseTelegram", ...choice })}
+            <SubmitButton className="w-full">{t("login.chooseTelegram")}</SubmitButton>
+          </form>
+          <form action={action}>
+            {hidden({ intent: "chooseSms", ...choice })}
+            <SubmitButton variant="secondary" className="w-full">
+              {t("login.chooseSms", { to: state.sentTo ?? "" })}
+            </SubmitButton>
+          </form>
+          {error}
+          {back({ step: "password", phone: state.phone })}
+        </div>
+      );
+    }
     case "loginCode": {
-      const codeStep = { phone: state.phone, challengeToken: state.challengeToken, sentTo: state.sentTo };
+      // A connected Telegram gets the code from the bot; "Send by SMS instead" is the way out when Telegram is out of reach.
+      const telegram = state.codeChannel === "telegram";
+      const codeStep = {
+        phone: state.phone,
+        challengeToken: state.challengeToken,
+        sentTo: state.sentTo,
+        codeChannel: state.codeChannel,
+        telegramFailed: state.telegramFailed ? "1" : undefined,
+      };
+      const sentText = telegram
+        ? t("login.codeSentTelegram")
+        : state.telegramFailed
+          ? t("login.telegramUnreachable", { to: state.sentTo ?? "" })
+          : t("login.codeSentTo", { to: state.sentTo ?? "" });
       return (
         <div className="space-y-4">
           <form action={action} className="space-y-4">
             {hidden({ intent: "loginVerify", ...codeStep })}
-            <p className="text-sm text-stone-600">{t("login.codeSentTo", { to: state.sentTo ?? "" })}</p>
-            <CodeField label={t("login.code")} hint={devCodeHint} />
+            <p className="text-sm text-stone-600">{sentText}</p>
+            {/* Only right after asking again: not carried in the step's fields, so it goes once the page moves on. */}
+            {state.notice === "codeResent" && <Alert tone="success">{t("login.codeResent")}</Alert>}
+            {state.notice === "codeLimit" && <Alert tone="warning">{t("login.codeLimit")}</Alert>}
+            {/* The development hint points at the log, where only SMS codes are written. */}
+            <CodeField label={telegram ? t("login.codeTelegram") : t("login.code")} hint={telegram ? undefined : devCodeHint} />
             {error}
             <SubmitButton className="w-full">{t("login.verify")}</SubmitButton>
           </form>
-          {/* Its own form: the code field above is required, and asking again needs no code. */}
+          {/* Their own forms: the code field above is required, and asking again needs no code. */}
           <form action={action}>
             {hidden({ intent: "loginResend", ...codeStep })}
             <SubmitButton variant="ghost" className="w-full">
               {t("login.resend")}
             </SubmitButton>
           </form>
+          {telegram && (
+            <form action={action}>
+              {hidden({ intent: "loginSms", ...codeStep })}
+              <SubmitButton variant="ghost" className="w-full">
+                {t("login.sendSmsInstead")}
+              </SubmitButton>
+            </form>
+          )}
           {back({ step: "password", phone: state.phone })}
         </div>
       );
@@ -385,24 +461,69 @@ function ChangePasswordForm({ t, changePassword, onSaved, onEdit }: {
   );
 }
 
+const TAJIKISTAN_ONLY = phoneCountries([], "en");
+
 /**
- * The phone field: +992 in gray on the left, the rest of the number typed after it (`phone`, a whole number, shows
- * without its +992). A number pasted or autofilled in full loses its +992 as it comes in.
+ * The phone field: the country's code in gray on the left, the rest of the number typed after it (`phone`, a whole
+ * number, shows without its code). With more than one country allowed, the gray code is a picker of `countries`.
+ * A number pasted or autofilled in full picks its country (when allowed) and loses its code as it comes in. Posts
+ * `phone` (what was typed) and `phoneCountry`.
  */
-function PhoneInput({ phone }: { phone?: string }) {
+export function PhoneInput({ phone, countries = TAJIKISTAN_ONLY, label, countryLabel }: {
+  phone?: string;
+  countries?: readonly PhoneCountry[];
+  /**
+   * The number box's accessible name ("Phone number"). A surrounding <label> names only its first control, which is
+   * the picker once there is one, so the box carries its own.
+   */
+  label: string;
+  /** The picker's accessible name ("Country"). */
+  countryLabel: string;
+}) {
+  const ids = countries.map((c) => c.id);
+  const start = splitPhone(phone ?? "", ids);
+  const [country, setCountry] = useState<CountryId>(start?.country ?? countries[0]!.id);
+  const chosen = countries.find((c) => c.id === country) ?? countries[0]!;
   return (
     <span className="flex w-full overflow-hidden rounded-lg border border-stone-300 bg-white text-sm transition focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
-      <span className="flex items-center border-r border-stone-300 bg-stone-50 px-3 text-stone-500 select-none">{PHONE_FIELD_CODE}</span>
+      {countries.length > 1 ? (
+        <select
+          name="phoneCountry"
+          aria-label={countryLabel}
+          value={chosen.id}
+          onChange={(event) => setCountry(event.currentTarget.value as CountryId)}
+          className="max-w-[45%] border-r border-stone-300 bg-stone-50 px-2 text-stone-600 outline-none"
+        >
+          {countries.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.code} {c.name}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <>
+          <span className="flex items-center border-r border-stone-300 bg-stone-50 px-3 text-stone-500 select-none">{chosen.code}</span>
+          <input type="hidden" name="phoneCountry" value={chosen.id} />
+        </>
+      )}
       <input
         name="phone"
         type="tel"
+        aria-label={label}
         required
-        autoComplete="tel-national"
-        placeholder="92 555 01 01"
-        defaultValue={phoneRest(phone ?? "")}
+        autoComplete={phoneAutoComplete(countries.length)}
+        placeholder={chosen.placeholder}
+        defaultValue={start ? start.rest : phoneRest(phone ?? "", chosen.id)}
         onChange={(event) => {
-          const rest = phoneRest(event.currentTarget.value);
-          if (rest !== event.currentTarget.value) event.currentTarget.value = rest;
+          const value = event.currentTarget.value;
+          const split = splitPhone(value, ids);
+          if (split) {
+            setCountry(split.country);
+            event.currentTarget.value = split.rest;
+            return;
+          }
+          const rest = phoneRest(value, chosen.id);
+          if (rest !== value) event.currentTarget.value = rest;
         }}
         className="min-w-0 flex-1 bg-white px-3 py-2 outline-none"
       />

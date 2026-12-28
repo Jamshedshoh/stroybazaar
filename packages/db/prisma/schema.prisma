@@ -102,6 +102,10 @@ model User {
   assignedHelpRequests HelpRequest[]        @relation("HelpRequestAssignee")
   helpMessages         HelpRequestMessage[] @relation("HelpMessageAuthor")
   telegramContacts     TelegramContact[]
+
+  // Sign-in codes in Telegram (apps/auth-api): the chat they go to, and the one-time links that connect one.
+  telegramSignIn     TelegramSignIn?
+  telegramLinkTokens TelegramLinkToken[]
 }
 
 /// A user working as staff of a supplier. One user can be staff of several suppliers.
@@ -132,6 +136,8 @@ model Login {
 enum OtpChannel {
   sms
   email
+  /// A sign-in code to the account's connected Telegram chat (TelegramSignIn); the target is the chat id.
+  telegram
 }
 
 /// What a one-time code is for; a code only works for its own purpose.
@@ -152,6 +158,9 @@ model AuthSettings {
   signUpCode  Boolean  @default(true)
   /// Every phone sign-in needs an SMS code after the password.
   signInCode  Boolean  @default(false)
+  /// The countries whose phone numbers can sign up, sign in and be added as staff (ids from packages/shared
+  /// countries.ts). Tajikistan is always among them. Turning one off signs its people out until it is back on.
+  countries   String[] @default(["tj"])
   updatedAt   DateTime @updatedAt
   updatedById String?
 }
@@ -204,7 +213,7 @@ model PromotionSettings {
 
 model OtpCode {
   id         String     @id @default(cuid())
-  /// Phone number (sms) or lowercase email address (email).
+  /// Phone number (sms), lowercase email address (email) or Telegram chat id (telegram).
   target     String
   channel    OtpChannel @default(sms)
   purpose    OtpPurpose @default(login)
@@ -217,6 +226,38 @@ model OtpCode {
   createdAt  DateTime   @default(now())
 
   @@index([target, createdAt])
+}
+
+/// The Telegram chat an account's sign-in codes go to, once the person connected it from their profile. While it
+/// exists, every phone + password sign-in asks for a code, sent there (apps/auth-api, through apps/message-api).
+model TelegramSignIn {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Telegram's chat id, as text: ids pass 2^31. One chat may serve several accounts.
+  chatId      String
+  /// The Telegram name (or @username) shown on the profile.
+  name        String
+  /// The language of the site or app it was connected from: the bot's notices use it.
+  language    Language
+  connectedAt DateTime @default(now())
+
+  @@index([chatId])
+}
+
+/// A one-time link that connects a Telegram chat to the account that asked for it: `t.me/<bot>?start=<token>`.
+/// Only the token's SHA-256 is stored; it works once, for 10 minutes (apps/help-api's bot uses it up).
+model TelegramLinkToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  language  Language
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model Supplier {
@@ -726,11 +767,12 @@ model BookingStat {
   @@id([bookingId, day])
 }
 
-/// Where a message went: SMS, email, or push to a phone with an app (apps/message-api).
+/// Where a message went: SMS, email, push to a phone with an app, or a Telegram chat through the bot (apps/message-api).
 enum MessageChannel {
   sms
   email
   push
+  telegram
 }
 
 /// What became of a message: the provider took it (sent) or refused it (failed); then delivered or
@@ -828,6 +870,16 @@ model SmsProviderChoice {
   id          Int      @id @default(1)
   /// osonsms, twilio or telnyx.
   provider    String
+  changedAt   DateTime @updatedAt
+  changedById String
+}
+
+/// The SMS provider for numbers the main one doesn't reach (Messages page, "For other countries"). One row (id 1);
+/// a missing row means none. Credentials stay in message-api's environment.
+model SmsOtherCountriesChoice {
+  id          Int      @id @default(1)
+  /// twilio or telnyx; null: none.
+  provider    String?
   changedAt   DateTime @updatedAt
   changedById String
 }

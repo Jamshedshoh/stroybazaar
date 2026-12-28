@@ -1,9 +1,11 @@
+import { countryByPrefix, countrySettingRows, type CountryRowNote } from "@stroybazaar/shared";
 import { Alert, Card, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { PromotionForm } from "@/components/promotion-form";
-import { saveAuthSettings, saveCatalogSettings } from "@/lib/actions";
-import { admin, messages, unwrap } from "@/lib/api";
+import { TelegramSettings } from "@/components/telegram-settings";
+import { saveAuthSettings, saveCatalogSettings, telegramStatus } from "@/lib/actions";
+import { admin, getViewer, messages, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,28 +13,47 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Why SMS codes may not reach people, from message-api: only logged (no SMS provider connected), or unknown
- * (message-api didn't answer). Null when SMS go out.
+ * From message-api: why SMS codes may not reach people (only logged, as no SMS provider is connected, or unknown, as
+ * message-api didn't answer; null when SMS go out), and the countries an SMS reaches now (null: unknown).
  */
-async function smsDeliveryWarning(): Promise<"settings.smsLog" | "settings.smsUnknown" | null> {
+async function smsStatus(): Promise<{ warning: "settings.smsLog" | "settings.smsUnknown" | null; reach: string[] | null }> {
   try {
     const overview = await unwrap((await messages()).GET("/admin/overview"));
-    return overview.channels.find((c) => c.channel === "sms")?.logOnly === false ? null : "settings.smsLog";
+    const warning = overview.channels.find((c) => c.channel === "sms")?.logOnly === false ? null : "settings.smsLog";
+    return { warning, reach: overview.smsProviders.reach };
   } catch {
-    return "settings.smsUnknown";
+    return { warning: "settings.smsUnknown", reach: null };
   }
 }
 
+const NOTES = {
+  always: "settings.countryAlways",
+  own: "settings.countryOwn",
+  unreached: "settings.countryUnreached",
+  unreachedOn: "settings.countryUnreachedOn",
+  reachUnknown: "settings.countryReachUnknown",
+} as const satisfies Record<Exclude<CountryRowNote, null>, string>;
+
 export default async function SettingsPage() {
   const api = await admin();
-  const [{ t, dateTime }, settings, catalog, promotion, supplierPage, smsDelivery] = await Promise.all([
+  const [{ t, dateTime, locale }, settings, catalog, promotion, supplierPage, sms, telegram, viewer] = await Promise.all([
     getI18n(),
     unwrap(api.GET("/settings/auth")),
     unwrap(api.GET("/settings/catalog")),
     unwrap(api.GET("/settings/promotion")),
     unwrap(api.GET("/suppliers", { params: { query: { pageSize: 100 } } })),
-    smsDeliveryWarning(),
+    smsStatus(),
+    telegramStatus(),
+    getViewer(),
   ]);
+  const smsDelivery = sms.warning;
+  // Tajikistan and the admin's own country can't be unticked; countries no SMS reaches can't be ticked.
+  const countries = countrySettingRows({
+    allowed: settings.countries,
+    reach: sms.reach,
+    own: (viewer && countryByPrefix(viewer.phone)?.id) ?? null,
+    locale,
+  });
   // Every supplier to pick from, plus chosen ones beyond the first page.
   const suppliers = new Map(supplierPage.items.map((s) => [s.id, { id: s.id, name: s.name, status: s.status }]));
   for (const flag of promotion.flags) for (const s of flag.suppliers) if (!suppliers.has(s.id)) suppliers.set(s.id, s);
@@ -50,6 +71,13 @@ export default async function SettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <PageHeader title={t("settings.title")} />
+      {/* The signed-in admin's own account; left out when auth-api couldn't say. */}
+      {telegram && (
+        <Card className="space-y-4 p-6">
+          <h2 className="text-lg font-semibold">{t("settings.yourAccount")}</h2>
+          <TelegramSettings view={telegram} />
+        </Card>
+      )}
       <Card className="p-6">
         <h2 className="mb-1 text-lg font-semibold">{t("settings.signIn")}</h2>
         <p className="mb-5 text-sm text-stone-600">{t("settings.intro")}</p>
@@ -64,6 +92,34 @@ export default async function SettingsPage() {
             </label>
           ))}
           {catchUp && <p className="text-sm text-stone-700">{t("settings.unverified", { n: settings.unverifiedUsers })}</p>}
+          <fieldset className="space-y-3">
+            <legend className="font-medium">{t("settings.countries")}</legend>
+            <p className="text-sm text-stone-600">{t("settings.countriesIntro")}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {countries.map((c) => (
+                <label key={c.id} className={`flex gap-3 ${c.disabled ? "text-stone-500" : ""}`}>
+                  <input
+                    type="checkbox"
+                    name="countries"
+                    value={c.id}
+                    defaultChecked={c.checked}
+                    disabled={c.disabled}
+                    className="mt-1 h-4 w-4 accent-stone-900"
+                  />
+                  {/* A disabled box sends nothing: one that must stay on is sent this way. */}
+                  {c.disabled && c.checked && <input type="hidden" name="countries" value={c.id} />}
+                  <span>
+                    <span className="block text-sm font-medium">
+                      {c.name} <span className="text-stone-500">({c.code})</span>
+                    </span>
+                    {c.note && (
+                      <span className={`block text-xs ${c.note === "unreachedOn" ? "text-amber-700" : "text-stone-500"}`}>{t(NOTES[c.note])}</span>
+                    )}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           {smsDelivery && <Alert tone="warning">{t(smsDelivery)}</Alert>}
           <SubmitButton>{t("common.save")}</SubmitButton>
         </ActionForm>

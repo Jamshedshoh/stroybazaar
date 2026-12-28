@@ -1,11 +1,15 @@
 import { prisma } from "@stroybazaar/db";
-import { signAccessToken } from "@stroybazaar/server";
+import { assertPhoneAllowed, signAccessToken } from "@stroybazaar/server";
 import { serializeUser, type LoginApp } from "./account";
 
 type Account = Parameters<typeof serializeUser>[0];
 
-/** Records the login with its app and returns the token every API accepts. */
+/**
+ * Records the login with its app and returns the token every API accepts. Refuses a phone whose country admins
+ * turned off meanwhile (a code or setup step started before the switch).
+ */
 export async function startSession(user: Account, app: LoginApp, how: string) {
+  await assertPhoneAllowed(user.phone);
   const now = new Date();
   await prisma.$transaction([
     prisma.login.create({ data: { userId: user.id, app, createdAt: now } }),

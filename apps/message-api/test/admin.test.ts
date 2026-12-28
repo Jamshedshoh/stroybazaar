@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { consoleSms } from "../src/providers/console";
 import type { Providers, SmsOption, SmsProvider } from "../src/providers/types";
-import { bearer, fakeEmail, fakePush, fakeSms, http, KEY, providers, resetDatabase, sms } from "./helpers";
+import { bearer, fakeEmail, fakePush, fakeSms, fakeTelegram, http, KEY, providers, resetDatabase, sms } from "./helpers";
 
 let admin: User;
 let adminToken: string;
@@ -54,6 +54,7 @@ describe("admin", () => {
     await row("sms", "delivered", { cost: 0.05 });
     await row("sms", "failed");
     await row("email", "sent");
+    await row("telegram", "sent");
     await row("sms", "sent", { cost: 0.05, createdAt: new Date(monthStart().getTime() - 60_000) });
 
     const res = await http().get("/v1/admin/overview").set(bearer(adminToken)).expect(200);
@@ -61,12 +62,13 @@ describe("admin", () => {
       { channel: "sms", provider: "fake", logOnly: false, month: { count: 3, failed: 1, cost: 0.1 } },
       { channel: "email", provider: "fake", logOnly: false, month: { count: 1, failed: 0, cost: 0 } },
       { channel: "push", provider: "fake", logOnly: false, month: { count: 0, failed: 0, cost: 0 } },
+      { channel: "telegram", provider: "telegram", logOnly: false, month: { count: 1, failed: 0, cost: 0 } },
     ]);
     expect(res.body.balance).toBeNull();
   });
 
   it("reports log only for console providers, and the balance when the SMS provider has one", async () => {
-    const consoleApp = createApp({ providers: { sms: consoleSms, email: fakeEmail, push: fakePush }, serviceKeys: new Map() });
+    const consoleApp = createApp({ providers: { sms: consoleSms, email: fakeEmail, push: fakePush, telegram: fakeTelegram }, serviceKeys: new Map() });
     const logOnly = await request(consoleApp).get("/v1/admin/overview").set(bearer(adminToken)).expect(200);
     expect(logOnly.body.channels[0]).toMatchObject({ channel: "sms", provider: "console", logOnly: true });
     expect(logOnly.body.balance).toBeNull();
@@ -248,6 +250,8 @@ describe("SMS provider switch", () => {
       chosen: null,
       changedAt: null,
       changedBy: null,
+      otherCountries: { chosen: null, active: null, changedAt: null, changedBy: null },
+      reach: ["tj"],
     });
 
     const failing: SmsProvider = {
@@ -297,5 +301,25 @@ describe("SMS provider switch", () => {
     expect((await sendSms(restarted)).provider).toBe("osonsms");
     // The page must say what was chosen, not only what is in use: the choice comes back with Twilio's settings.
     expect((await overview(restarted)).smsProviders).toMatchObject({ active: "osonsms", chosen: "twilio", changedBy: { id: admin.id } });
+  });
+
+  it("choosing Twilio for other countries: Uzbek SMS go through it, Tajik ones stay on the main provider", async () => {
+    const app = switchable({ ...twilio, serves: () => true });
+    const res = await request(app).put("/v1/admin/sms-other-countries").set(bearer(adminToken)).send({ provider: "twilio" }).expect(200);
+    expect(res.body).toMatchObject({ chosen: "twilio", active: "twilio", changedBy: { id: admin.id } });
+    const uzbek = await request(app).post("/v1/messages").set(KEY).send(sms({ to: { phone: "+998901234567" } })).expect(201);
+    expect((await prisma.message.findUniqueOrThrow({ where: { id: uzbek.body.messages[0].id } })).provider).toBe("twilio");
+    expect((await sendSms(app)).provider).toBe("osonsms");
+    expect((await overview(app)).smsProviders).toMatchObject({ otherCountries: { chosen: "twilio", active: "twilio" }, reach: expect.arrayContaining(["tj", "uz", "ca"]) });
+  });
+
+  it("a provider that isn't set up can't be chosen for other countries", async () => {
+    const app = switchable();
+    const res = await request(app).put("/v1/admin/sms-other-countries").set(bearer(adminToken)).send({ provider: "telnyx" }).expect(422);
+    expect(res.body.code).toBe("PROVIDER_NOT_READY");
+    await request(app).put("/v1/admin/sms-other-countries").set(bearer(adminToken)).send({ provider: "osonsms" }).expect(422);
+    await request(app).put("/v1/admin/sms-other-countries").set(bearer(buyerToken)).send({ provider: "twilio" }).expect(403);
+    const none = await request(app).put("/v1/admin/sms-other-countries").set(bearer(adminToken)).send({ provider: null }).expect(200);
+    expect(none.body).toMatchObject({ chosen: null, active: null });
   });
 });

@@ -1,6 +1,8 @@
 import { prisma, type Language, type UserRole } from "@stroybazaar/db";
 import type { RequestHandler } from "express";
 import { SignJWT, jwtVerify } from "jose";
+import { isPhoneAllowed } from "@stroybazaar/shared";
+import { loadAuthSettings } from "./auth-settings";
 import { unauthorized } from "./errors";
 
 export interface AuthUser {
@@ -155,6 +157,8 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   });
   // Logged out, or the password changed, since this token was signed.
   if (!user || user.tokenVersion !== claims.tv) throw unauthorized();
+  // Admins turned the phone's country off: signed out until it is back on (the settings are read fresh each time).
+  if (!isPhoneAllowed(user.phone, (await loadAuthSettings()).countries)) throw unauthorized();
 
   const { memberships, ...rest } = user;
   req.user = { ...rest, supplierIds: memberships.map((m) => m.supplierId) };
