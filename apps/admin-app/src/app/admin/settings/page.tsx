@@ -2,7 +2,8 @@ import { Alert, Card, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { PromotionForm } from "@/components/promotion-form";
-import { saveAuthSettings, saveCatalogSettings } from "@/lib/actions";
+import { TelegramSettings } from "@/components/telegram-settings";
+import { saveAuthSettings, saveCatalogSettings, telegramStatus } from "@/lib/actions";
 import { admin, messages, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
@@ -25,13 +26,14 @@ async function smsDeliveryWarning(): Promise<"settings.smsLog" | "settings.smsUn
 
 export default async function SettingsPage() {
   const api = await admin();
-  const [{ t, dateTime }, settings, catalog, promotion, supplierPage, smsDelivery] = await Promise.all([
+  const [{ t, dateTime }, settings, catalog, promotion, supplierPage, smsDelivery, telegram] = await Promise.all([
     getI18n(),
     unwrap(api.GET("/settings/auth")),
     unwrap(api.GET("/settings/catalog")),
     unwrap(api.GET("/settings/promotion")),
     unwrap(api.GET("/suppliers", { params: { query: { pageSize: 100 } } })),
     smsDeliveryWarning(),
+    telegramStatus(),
   ]);
   // Every supplier to pick from, plus chosen ones beyond the first page.
   const suppliers = new Map(supplierPage.items.map((s) => [s.id, { id: s.id, name: s.name, status: s.status }]));
@@ -50,6 +52,13 @@ export default async function SettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <PageHeader title={t("settings.title")} />
+      {/* The signed-in admin's own account; left out when auth-api couldn't say. */}
+      {telegram && (
+        <Card className="space-y-4 p-6">
+          <h2 className="text-lg font-semibold">{t("settings.yourAccount")}</h2>
+          <TelegramSettings view={telegram} />
+        </Card>
+      )}
       <Card className="p-6">
         <h2 className="mb-1 text-lg font-semibold">{t("settings.signIn")}</h2>
         <p className="mb-5 text-sm text-stone-600">{t("settings.intro")}</p>

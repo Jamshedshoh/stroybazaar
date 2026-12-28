@@ -2,7 +2,7 @@
 
 import { ApiRequestError, createAuthClient, signInStep, unwrap, type Api, type Auth } from "@stroybazaar/api-client";
 import { isCity, isLocale } from "@stroybazaar/shared";
-import type { SignInState } from "@stroybazaar/ui";
+import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -202,6 +202,47 @@ export async function submitReview(_prev: ActionState, form: FormData): Promise<
     );
     revalidatePath(`/orders/${orderId}`);
     return { ok: true };
+  } catch (error) {
+    return { error: await errorMessage(error) };
+  }
+}
+
+/** The connection as the profile's Telegram section shows it, with the date in the site's language. */
+async function telegramView(status: Auth["TelegramStatus"]): Promise<TelegramView> {
+  const { date } = await getI18n();
+  return {
+    available: status.available,
+    connected: status.connected,
+    name: status.name,
+    connectedOn: status.connectedAt ? date(status.connectedAt) : null,
+  };
+}
+
+/** Sign-in codes in Telegram: the connection now (the section asks every 3 seconds while it waits); null if unknown. */
+export async function telegramStatus(): Promise<TelegramView | null> {
+  try {
+    return await telegramView(await unwrap(createAuthClient(AUTH_API_URL, await getToken()).GET("/auth/telegram")));
+  } catch {
+    return null;
+  }
+}
+
+/** "Connect Telegram": a one-time link to the bot, which answers in the site's language. */
+export async function telegramLink(): Promise<{ url: string } | { error: string }> {
+  try {
+    const { locale } = await getI18n();
+    const { url } = await unwrap(
+      createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/telegram/link", { body: { language: locale } }),
+    );
+    return { url };
+  } catch (error) {
+    return { error: await errorMessage(error) };
+  }
+}
+
+export async function telegramDisconnect(): Promise<TelegramView | { error: string }> {
+  try {
+    return await telegramView(await unwrap(createAuthClient(AUTH_API_URL, await getToken()).POST("/auth/telegram/disconnect")));
   } catch (error) {
     return { error: await errorMessage(error) };
   }

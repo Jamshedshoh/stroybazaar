@@ -3,7 +3,8 @@ import { Card, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { PasswordSettings } from "@/components/password-settings";
-import { saveCities } from "@/lib/actions";
+import { TelegramSettings } from "@/components/telegram-settings";
+import { saveCities, telegramStatus } from "@/lib/actions";
 import { requireSupplier } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
@@ -13,6 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SettingsPage() {
   const [{ t, locale }, { supplier }] = await Promise.all([getI18n(), requireSupplier("/settings")]);
+  const telegram = await telegramStatus();
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -45,6 +47,12 @@ export default async function SettingsPage() {
       <Card className="p-5">
         <PasswordSettings />
       </Card>
+      {/* Left out when auth-api couldn't say. */}
+      {telegram && (
+        <Card className="p-5">
+          <TelegramSettings view={telegram} />
+        </Card>
+      )}
     </div>
   );
 }
