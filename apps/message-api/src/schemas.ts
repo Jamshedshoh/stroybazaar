@@ -35,6 +35,9 @@ const SmsRequest = z
     text: z.string().min(1).max(1000),
     confidential: Confidential,
     userId: UserId,
+    oneTimeCode: z.boolean().optional().openapi({
+      description: "This SMS carries a one-time code: a provider that sends its own codes (Twilio Verify) sends its code instead of `text`.",
+    }),
   })
   .openapi("SmsMessageRequest");
 
@@ -92,6 +95,9 @@ export const MessageSummary = z
     status: z.enum(["sent", "failed"]),
     parts: z.number().int().openapi({ description: "SMS parts billed; 1 for email and push." }),
     recipient: z.string().openapi({ description: "The phone, the lowercase email address, the device id, or the Telegram chat id." }),
+    providerCode: z.boolean().openapi({
+      description: "The provider sent its own code instead of the text: check what the person types with `POST /messages/{id}/code-check`.",
+    }),
   })
   .openapi("MessageSummary");
 

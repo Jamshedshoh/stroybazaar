@@ -10,7 +10,7 @@ import { loadMessageSettings, smsPartPriceFor } from "./settings";
 import { loadSmsChoices, pickSms } from "./sms-choice";
 
 export type SendInput =
-  | { channel: "sms"; to: { phone: string }; purpose: MessagePurpose; text: string; confidential?: boolean; userId?: string }
+  | { channel: "sms"; to: { phone: string }; purpose: MessagePurpose; text: string; confidential?: boolean; userId?: string; oneTimeCode?: boolean }
   | { channel: "email"; to: { email: string }; purpose: MessagePurpose; subject: string; text: string; confidential?: boolean; userId?: string }
   | { channel: "push"; to: { userId: string; app?: "buyer" | "supplier" }; purpose: MessagePurpose; title: string; text: string; data?: Record<string, unknown> }
   | { channel: "telegram"; to: { chatId: string }; purpose: MessagePurpose; text: string; confidential?: boolean; userId?: string };
@@ -22,6 +22,8 @@ export type MessageSummary = {
   status: "sent" | "failed";
   parts: number;
   recipient: string;
+  /** The provider sent its own code instead of the text (Twilio Verify): checked with checkProviderCode. */
+  providerCode: boolean;
 };
 
 /** `maybeSent`: some attempt timed out or lost its connection, so the message may still arrive. */
@@ -31,6 +33,9 @@ type Outcome = MessageSummary & { retriable: boolean; errorCode: string | null; 
 export const DEVICE_NOT_REGISTERED = "DeviceNotRegistered";
 
 const ATTEMPTS = 2;
+
+/** What the log keeps for a Twilio Verify send: our own text (and its digits) never went out. */
+export const VERIFY_TEXT = "Twilio Verify code";
 
 // Failures after which the provider may still deliver: it took the message but its answer never came, or (Telnyx's
 // IN_PROGRESS) the retry found the first attempt still being processed.
@@ -49,7 +54,7 @@ function describeFailure(error: unknown): { code: string; message: string; retri
  * attempt (OsonSMS's txn_id) doesn't send twice.
  */
 async function attempt(
-  row: { id: string; channel: MessageChannel; provider: string; recipient: string },
+  row: { id: string; channel: MessageChannel; provider: string; recipient: string; providerCode: boolean },
   send: () => Promise<SendResult>,
   costOf: (result: SendResult) => number,
 ): Promise<Outcome> {
@@ -90,11 +95,12 @@ async function record(data: {
   subject?: string;
   title?: string;
   confidential: boolean;
+  providerCode?: boolean;
 }) {
   const hide = (value: string | undefined) => (value !== undefined && data.confidential ? maskCodes(value) : value);
   return prisma.message.create({
     data: { ...data, text: hide(data.text)!, subject: hide(data.subject), status: "failed", cost: 0 },
-    select: { id: true, channel: true, provider: true, recipient: true },
+    select: { id: true, channel: true, provider: true, recipient: true, providerCode: true },
   });
 }
 
@@ -123,7 +129,9 @@ export async function sendMessage(input: SendInput, caller: string, providers: P
     if (!sms) {
       throw unprocessable("COUNTRY_NOT_SERVED", "SMS can't be sent to numbers in this country yet.");
     }
-    const confidential = input.confidential ?? false;
+    // A one-time code through a provider with its own codes (Twilio Verify): it makes, sends and checks the code.
+    const verify = input.oneTimeCode ? sms.verify : undefined;
+    const confidential = verify ? true : (input.confidential ?? false);
     const row = await record({
       channel: "sms",
       provider: sms.name,
@@ -131,12 +139,13 @@ export async function sendMessage(input: SendInput, caller: string, providers: P
       caller,
       userId: input.userId,
       recipient: input.to.phone,
-      text: input.text,
+      text: verify ? VERIFY_TEXT : input.text,
       confidential,
+      providerCode: verify !== undefined,
     });
     const outcome = await attempt(
       row,
-      () => sms.send({ id: row.id, phone: input.to.phone, text: input.text, confidential }),
+      () => (verify ? verify.start(input.to.phone) : sms.send({ id: row.id, phone: input.to.phone, text: input.text, confidential })),
       (result) => result.parts * smsPartPriceFor(sms.name, prices),
     );
     return finish([outcome]);

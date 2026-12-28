@@ -96,7 +96,9 @@ export async function consumeAnyCode(candidates: CodeFor[], code: string): Promi
   }
   if (live.length === 0) throw invalidCode();
 
-  const match = live.find(({ which, otp }) => timingSafeEqual(Buffer.from(otp.codeHash, "hex"), Buffer.from(hashCode(which.target, code), "hex")));
+  const match = live.find(
+    ({ which, otp }) => otp.codeHash !== null && timingSafeEqual(Buffer.from(otp.codeHash, "hex"), Buffer.from(hashCode(which.target, code), "hex")),
+  );
   if (!match) {
     await prisma.otpCode.updateMany({ where: { id: { in: live.map(({ otp }) => otp.id) } }, data: { attempts: { increment: 1 } } });
     throw invalidCode();
