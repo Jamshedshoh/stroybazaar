@@ -1,7 +1,7 @@
 "use client";
 
 import { createRefreshLoop, createTranslator, type Locale, type RefreshCheck, type RefreshLoop } from "@stroybazaar/shared";
-import { useRouter } from "next/navigation";
+import { unstable_isUnrecognizedActionError, useRouter } from "next/navigation";
 import { createContext, startTransition, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buttonClass, cx } from "./ui";
 
@@ -24,15 +24,15 @@ export function LiveRefresh({
   /** A server action that returns the current stamp. */
   check: () => Promise<RefreshCheck>;
   locale: Locale;
-  /** `updated` and `failed` are dictionary templates holding `{time}`. */
-  labels: { refresh: string; updated: string; failed: string };
+  /** `updated` and `failed` are dictionary templates holding `{time}`; `outdated` asks to reload after a deploy. */
+  labels: { refresh: string; updated: string; failed: string; outdated: string };
 }) {
   const router = useRouter();
   const stampRef = useRef(stamp);
   const checkRef = useRef(check);
   const loopRef = useRef<RefreshLoop | null>(null);
   // Null on the server and on the first render, so the HTML matches: no time is printed until the piece is mounted.
-  const [status, setStatus] = useState<{ at: Date; failed: boolean } | null>(null);
+  const [status, setStatus] = useState<{ at: Date; failed: boolean; outdated?: true } | null>(null);
   const { time } = useMemo(() => createTranslator({}, locale), [locale]);
 
   useEffect(() => {
@@ -48,6 +48,8 @@ export function LiveRefresh({
       isVisible: () => document.visibilityState === "visible",
       onChanged: () => startTransition(() => router.refresh()),
       onResult: setStatus,
+      // After a deploy the page's server actions no longer exist; only a reload helps, so the checks stop.
+      isOutdated: unstable_isUnrecognizedActionError,
     });
     loopRef.current = loop;
     setStatus({ at: new Date(), failed: false });
@@ -64,12 +66,18 @@ export function LiveRefresh({
   return (
     <span className="inline-flex items-center gap-2">
       {status && (
-        <span className={cx("text-xs", status.failed ? "text-amber-700" : "text-stone-500")} aria-live="polite">
-          {(status.failed ? labels.failed : labels.updated).replace("{time}", time(status.at))}
+        <span className={cx("text-xs", status.failed ? "text-amber-700" : "text-stone-500")}>
+          {!status.failed && labels.updated.replace("{time}", time(status.at))}
+          {/* Only a failure is announced: "Updated 14:35" every minute would interrupt someone using a screen reader. */}
+          <span role="status">{status.failed && (status.outdated ? labels.outdated : labels.failed.replace("{time}", time(status.at)))}</span>
         </span>
       )}
-      <button type="button" className={buttonClass("secondary", "sm")} onClick={() => void loopRef.current?.checkNow()}>
-        ↻ {labels.refresh}
+      <button
+        type="button"
+        className={buttonClass("secondary", "sm")}
+        onClick={() => (status?.outdated ? window.location.reload() : void loopRef.current?.checkNow())}
+      >
+        <span aria-hidden="true">↻</span> {labels.refresh}
       </button>
     </span>
   );

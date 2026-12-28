@@ -18,7 +18,10 @@ export interface RefreshLoopOptions {
   isVisible: () => boolean;
   /** The data changed: rebuild the page. */
   onChanged: () => void;
-  onResult: (result: { at: Date; failed: boolean }) => void;
+  /** `outdated`: the check can never work again (the page is from an older build); the loop has stopped. */
+  onResult: (result: { at: Date; failed: boolean; outdated?: true }) => void;
+  /** Whether an error thrown by `check` means it can never work again, so the page must be reloaded. */
+  isOutdated?: (error: unknown) => boolean;
   now?: () => Date;
 }
 
@@ -60,7 +63,14 @@ export function createRefreshLoop(options: RefreshLoopOptions): RefreshLoop {
     let result: RefreshCheck;
     try {
       result = await options.check();
-    } catch {
+    } catch (error) {
+      if (options.isOutdated?.(error)) {
+        running = false;
+        if (stopped) return;
+        stopped = true;
+        options.onResult({ at: now(), failed: true, outdated: true });
+        return;
+      }
       result = { failed: true };
     }
     running = false;
@@ -83,4 +93,12 @@ export function createRefreshLoop(options: RefreshLoopOptions): RefreshLoop {
       clear();
     },
   };
+}
+
+/**
+ * For the apps' request screens, which fetch again every 30 seconds: the error screen replaces the screen only when
+ * there is nothing to show yet. A fetch that fails later (a weak signal) keeps the conversation and what is typed.
+ */
+export function failedWithoutData(query: { isError: boolean; data: unknown }): boolean {
+  return query.isError && query.data === undefined;
 }

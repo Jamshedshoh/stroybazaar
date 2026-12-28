@@ -39,7 +39,7 @@ export default async function RequestPage({ params }: Params) {
                 stamp={requestStamp(request)}
                 check={checkMyRequest.bind(null, supplier.id, request.id)}
                 locale={locale}
-                labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed") }}
+                labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
               />
               <RequestStatus status={request.status} t={t} />
             </div>

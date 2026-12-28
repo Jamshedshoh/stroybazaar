@@ -1,4 +1,4 @@
-import { HELP_TEXT_MAX } from '@stroybazaar/shared';
+import { failedWithoutData, HELP_TEXT_MAX } from '@stroybazaar/shared';
 import { useFocusEffect, useRoute, type RouteProp } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useCallback, useState } from 'react';
@@ -37,8 +37,9 @@ export default function HelpRequestScreen() {
     },
   });
 
-  if (request.isPending) return <LoadingState />;
-  if (request.isError) return <ErrorState error={request.error} onRetry={refresh.onRefresh} />;
+  // A failed 30-second fetch keeps the conversation on screen; the next one tries again.
+  if (failedWithoutData(request)) return <ErrorState error={request.error} onRetry={refresh.onRefresh} />;
+  if (!request.data) return <LoadingState />;
   const r = request.data;
 
   return (

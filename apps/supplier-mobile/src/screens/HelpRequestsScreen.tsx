@@ -1,3 +1,4 @@
+import { failedWithoutData } from '@stroybazaar/shared';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import React, { useCallback } from 'react';
@@ -26,10 +27,10 @@ export default function HelpRequestsScreen() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content} refreshControl={<RefreshControl {...refresh} />}>
       <Button label={t('requests.new')} icon="create-outline" onPress={() => navigation.navigate('NewHelpRequest')} style={styles.new} />
-      {requests.isPending ? (
-        <LoadingState />
-      ) : requests.isError ? (
+      {failedWithoutData(requests) ? (
         <ErrorState error={requests.error} onRetry={refresh.onRefresh} />
+      ) : !requests.data ? (
+        <LoadingState />
       ) : requests.data.length === 0 ? (
         <EmptyState icon="chatbubbles-outline" title={t('requests.empty')} />
       ) : (

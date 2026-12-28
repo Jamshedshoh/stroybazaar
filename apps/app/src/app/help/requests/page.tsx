@@ -23,7 +23,7 @@ export default async function MyRequestsPage() {
         title={t("requests.title")}
         action={
           <div className="flex items-center gap-2">
-            <LiveRefresh stamp={requestListStamp(requests)} check={checkMyRequests} locale={locale} labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed") }} />
+            <LiveRefresh stamp={requestListStamp(requests)} check={checkMyRequests} locale={locale} labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }} />
             <ButtonLink href="/help/requests/new">{t("requests.new")}</ButtonLink>
           </div>
         }

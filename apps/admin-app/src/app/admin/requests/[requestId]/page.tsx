@@ -130,7 +130,7 @@ export default async function RequestPage({ params }: Params) {
               stamp={requestStamp(request)}
               check={checkRequest.bind(null, request.id)}
               locale={i18n.locale}
-              labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed") }}
+              labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
             />
             <Link href="/admin/requests" className={buttonClass("secondary", "sm")}>
               {t("requests.back")}

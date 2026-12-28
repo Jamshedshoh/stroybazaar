@@ -27,7 +27,7 @@ export default async function MyRequestsPage() {
               stamp={requestListStamp(requests)}
               check={checkMyRequests.bind(null, supplier.id)}
               locale={locale}
-              labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed") }}
+              labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
             />
             <ButtonLink href="/help/requests/new">{t("requests.new")}</ButtonLink>
           </div>

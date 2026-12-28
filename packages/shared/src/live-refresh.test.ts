@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRefreshLoop, type RefreshCheck } from "./live-refresh";
+import { createRefreshLoop, failedWithoutData, type RefreshCheck } from "./live-refresh";
 
 let visible = true;
 
@@ -112,5 +112,60 @@ describe("createRefreshLoop", () => {
     loop.stop();
     await vi.advanceTimersByTimeAsync(120_000);
     expect(check).toHaveBeenCalledTimes(0);
+  });
+});
+
+describe("createRefreshLoop after a deploy", () => {
+  it("stops checking and says the page is out of date when the check can never work again", async () => {
+    const stale = new Error('Server Action "abc" was not found on the server.');
+    const check = vi.fn(async (): Promise<RefreshCheck> => {
+      throw stale;
+    });
+    const onResult = vi.fn();
+    const loop = createRefreshLoop({
+      intervalMs: 30_000,
+      check,
+      currentStamp: () => "s1",
+      isVisible: () => true,
+      onChanged: vi.fn(),
+      onResult,
+      isOutdated: (error) => error === stale,
+    });
+    loop.start();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(onResult).toHaveBeenLastCalledWith({ at: expect.any(Date), failed: true, outdated: true });
+    await vi.advanceTimersByTimeAsync(120_000);
+    await loop.checkNow();
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
+  it("other errors still count as an ordinary failed check that is tried again", async () => {
+    const check = vi.fn(async (): Promise<RefreshCheck> => {
+      throw new Error("fetch failed");
+    });
+    const onResult = vi.fn();
+    const loop = createRefreshLoop({
+      intervalMs: 30_000,
+      check,
+      currentStamp: () => "s1",
+      isVisible: () => true,
+      onChanged: vi.fn(),
+      onResult,
+      isOutdated: () => false,
+    });
+    loop.start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(onResult).toHaveBeenLastCalledWith({ at: expect.any(Date), failed: true });
+    loop.stop();
+  });
+});
+
+describe("failedWithoutData", () => {
+  it("a failed fetch replaces the app screen only when there is nothing to show yet", () => {
+    expect(failedWithoutData({ isError: true, data: undefined })).toBe(true);
+    // A failed 30-second fetch keeps the conversation that is already on screen.
+    expect(failedWithoutData({ isError: true, data: { id: "r1" } })).toBe(false);
+    expect(failedWithoutData({ isError: false, data: undefined })).toBe(false);
   });
 });

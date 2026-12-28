@@ -574,6 +574,7 @@ const en = {
   "requests.refresh": "Refresh",
   "requests.refreshedAt": "Updated {time}",
   "requests.refreshFailed": "Couldn't update at {time}",
+  "requests.refreshOutdated": "This page is out of date. Press Refresh to reload it.",
 } as const;
 
 export type AdminDictionary = Record<keyof typeof en, string>;
@@ -1152,6 +1153,7 @@ const ru: AdminDictionary = {
   "requests.refresh": "Обновить",
   "requests.refreshedAt": "Обновлено в {time}",
   "requests.refreshFailed": "Не удалось обновить в {time}",
+  "requests.refreshOutdated": "Страница устарела. Нажмите «Обновить», чтобы перезагрузить её.",
 };
 
 const tj: AdminDictionary = {
@@ -1728,6 +1730,7 @@ const tj: AdminDictionary = {
   "requests.refresh": "Навсозӣ",
   "requests.refreshedAt": "Навсозӣ: {time}",
   "requests.refreshFailed": "Навсозӣ нашуд: {time}",
+  "requests.refreshOutdated": "Ин саҳифа кӯҳна шудааст. «Навсозӣ»-ро пахш кунед, то аз нав бор шавад.",
 };
 
 export const dictionaries: Record<Locale, AdminDictionary> = { en, ru, tj };
