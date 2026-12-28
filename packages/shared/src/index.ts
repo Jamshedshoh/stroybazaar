@@ -5,6 +5,7 @@ export * from "./cities";
 export * from "./dev-host";
 export * from "./password";
 export * from "./phone-field";
+export * from "./countries";
 export * from "./catalog";
 export * from "./catalog-icons";
 export * from "./dates";
