@@ -164,3 +164,13 @@ People can connect Telegram on their profile; from then on every sign-in asks fo
 Telegram, and SMS is the fallback when Telegram refuses. message-api sends through the same bot: compose gives it
 `TELEGRAM_BOT_TOKEN` too, and its Messages page counts Telegram messages (free). Without the token every Telegram
 send fails, and the code goes by SMS.
+
+**Turn it on only once SMS really sends.** Every way around a Telegram failure (the automatic SMS, "Send by SMS
+instead", password reset) ends in an SMS, so while SMS only goes to the log a connected person could be locked out.
+Once admins have chosen a real SMS provider on the Messages page:
+
+1. In `deploy/.env`: `TELEGRAM_BOT_USERNAME=<the production bot's username, without @>` (the bot token is already
+   there for help-api).
+2. `docker compose -f compose.prod.yaml up -d auth-api message-api`.
+
+Until then the Telegram sections on the profile pages say connecting isn't available yet.

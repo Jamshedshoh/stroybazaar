@@ -142,6 +142,9 @@ services:
       # Codes go out through message-api; without the key no code can be sent (503 CODE_NOT_SENT).
       MESSAGE_API_URL: http://message-api:4005/v1
       MESSAGE_API_KEY: ${MESSAGE_API_KEY_AUTH:-}
+      # The bot's username (no @) for "Connect Telegram" links. Leave it unset until SMS really sends (README.md,
+      # "Sign-in codes in Telegram"): without it connecting is off.
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
     labels:
       traefik.enable: "true"
       traefik.docker.network: n8n_default

@@ -626,6 +626,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your Telegram for sign-in codes
+         * @description Whether connecting is available (the server knows its bot), and whether this account is connected: then every phone + password sign-in asks for a code, sent to Telegram.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The connection. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TelegramStatus"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/telegram/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A link that connects Telegram
+         * @description A one-time `https://t.me/<bot>?start=<token>` link, good for 10 minutes. Pressing Start in Telegram connects that chat to this account (replacing any other), and the bot answers in `language`. Poll `GET /auth/telegram` to see it connected.
+         *
+         *     Errors: `TELEGRAM_OFF` (503) when the server has no bot; `TOO_MANY_LINKS` (429) after 5 links in 10 minutes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TelegramLinkRequest"];
+                };
+            };
+            responses: {
+                /** @description The link. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TelegramLink"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                422: components["responses"]["ValidationError"];
+                429: components["responses"]["TooManyRequests"];
+                500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/telegram/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop sign-in codes in Telegram
+         * @description Codes stop going to Telegram at once; sign-in asks for a code again only if the admins' sign-in code switch is on (then by SMS). The bot tells the chat.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Disconnected (or never connected). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TelegramStatus"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -860,6 +993,37 @@ export interface components {
             /** Format: password */
             password: string;
             name?: string;
+        };
+        TelegramStatus: {
+            /** @description The server has a bot: connecting can start. */
+            available: boolean;
+            /** @description Sign-in codes for this account go to Telegram. */
+            connected: boolean;
+            /**
+             * @description The Telegram name (or @username) when connected.
+             * @example Ali Karimov
+             */
+            name: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-11-17T09:30:00.000Z
+             */
+            connectedAt: string | null;
+        };
+        TelegramLink: {
+            /**
+             * @description Opens the bot; works once.
+             * @example https://t.me/stroybazaar_bot?start=Qk3v…
+             */
+            url: string;
+            /**
+             * @description Seconds the link works
+             * @example 600
+             */
+            expiresIn: number;
+        };
+        TelegramLinkRequest: {
+            language: components["schemas"]["Language"] & unknown;
         };
     };
     responses: {

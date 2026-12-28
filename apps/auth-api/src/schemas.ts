@@ -136,3 +136,23 @@ export const SignUpConfirm = z
   })
   .openapi("SignUpConfirm");
 
+export const TelegramStatus = z
+  .object({
+    available: z.boolean().openapi({ description: "The server has a bot: connecting can start." }),
+    connected: z.boolean().openapi({ description: "Sign-in codes for this account go to Telegram." }),
+    name: z.string().nullable().openapi({ example: "Ali Karimov", description: "The Telegram name (or @username) when connected." }),
+    connectedAt: DateTime.nullable(),
+  })
+  .openapi("TelegramStatus");
+
+export const TelegramLinkRequest = z
+  .object({ language: Language.openapi({ description: "The site's or app's language: the bot answers in it." }) })
+  .openapi("TelegramLinkRequest");
+
+export const TelegramLink = z
+  .object({
+    url: z.string().openapi({ example: "https://t.me/stroybazaar_bot?start=Qk3v…", description: "Opens the bot; works once." }),
+    expiresIn: z.number().int().openapi({ example: 600, description: "Seconds the link works" }),
+  })
+  .openapi("TelegramLink");
+

@@ -189,6 +189,9 @@ describe("server", () => {
       "/auth/refresh",
       "/auth/signup/confirm",
       "/auth/signup/request",
+      "/auth/telegram",
+      "/auth/telegram/disconnect",
+      "/auth/telegram/link",
     ]);
   });
 
