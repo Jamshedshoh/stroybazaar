@@ -16,6 +16,7 @@ export type RootStackParamList = {
   RfqDetail: { rfqId: string };
   ProductForm: { productId?: string };
   ChooseSupplier: undefined;
+  Help: undefined;
 };
 
 /** For any screen: open stack screens and switch tabs. */

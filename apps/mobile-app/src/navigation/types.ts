@@ -12,6 +12,7 @@ export type RootStackParamList = {
   Suppliers: undefined;
   SupplierDetail: { supplierId: string };
   Reviews: { supplierId: string; orderId?: string };
+  Help: undefined;
 };
 
 export type TabParamList = {
