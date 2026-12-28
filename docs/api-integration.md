@@ -85,6 +85,13 @@ instead"), at most 3 codes per way per 10 minutes; an extra request sends nothin
 lasts 10 minutes, and a password reset or logout ends it: `401 CHALLENGE_INVALID` means the user
 enters the password again. A wrong code gets `401 OTP_INVALID` (5 tries per code).
 
+**Codes Twilio Verify sends.** When SMS go through Twilio with a Verify service, Twilio makes and sends the
+code in its own English wording, and asking again within 10 minutes resends the same code. Nothing else
+changes for the apps, except one error on every step that checks an SMS code (`/auth/otp/verify`,
+`/auth/signup/confirm`, `/auth/password/login/verify`, `/auth/password/reset/confirm`):
+`503 CODE_NOT_CHECKED` ("We couldn't check the code. Try again in a minute.") when Twilio couldn't be asked.
+It isn't a wrong code and uses up no try: show the message and let the user send the same code again.
+
 **Sign up (buyers):** `POST /auth/signup/request` with `{ "phone" }` answers
 `{ codeSent: true, expiresIn }` after texting a code, or `{ codeSent: false }` while the sign-up
 code is off (`409 PHONE_TAKEN`, nothing sent, if the phone has an account). Then

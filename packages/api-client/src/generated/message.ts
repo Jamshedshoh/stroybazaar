@@ -16,6 +16,8 @@ export interface paths {
          *
          *     Answers once the provider has: one entry per send (a push to several phones has one per phone, and some may have failed). A failure that may pass on a second try is retried once with the same message id.
          *
+         *     An SMS marked `oneTimeCode` (it carries a one-time code) goes through Twilio Verify when Twilio sends to that number and `TWILIO_VERIFY_SERVICE_SID` is set: Twilio makes, sends and checks its own code instead of sending `text`, and the entry says `providerCode: true`. Check what the person types with `POST /messages/{id}/code-check`.
+         *
          *     Errors: `COUNTRY_NOT_SERVED` (422) for an SMS to a number no provider reaches; `NO_DEVICES` (422) for a push to an account with no current phone; `NOT_SENT` (502) when every send failed, with `details.retriable` and `details.maybeSent` (the last attempt timed out or lost its connection, so the message may still arrive).
          */
         post: {
@@ -45,6 +47,64 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+                502: components["responses"]["BadGateway"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/{id}/code-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a code the provider sent
+         * @description For a message whose entry said `providerCode: true` (Twilio Verify made and sent the code): whether the code the person typed is that code. Only the service that sent the message can check it.
+         *
+         *     Twilio is asked with the settings it has now, whatever SMS provider admins have switched to since the code went out. `approved: false` for a wrong code, and for one that expired, was already used or ran out of tries.
+         *
+         *     Errors: `MESSAGE_NOT_FOUND` (404) for a message that isn't the caller's provider code; `CHECK_FAILED` (502) when the provider couldn't answer or is no longer set up — not a wrong code, so the caller shouldn't count it as one.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The calling service's key, one of MESSAGE_API_KEYS. */
+                    "x-service-key"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CodeCheckRequest"];
+                };
+            };
+            responses: {
+                /** @description Checked. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CodeCheckResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
                 502: components["responses"]["BadGateway"];
@@ -500,6 +560,8 @@ export interface components {
             parts: number;
             /** @description The phone, the lowercase email address, the device id, or the Telegram chat id. */
             recipient: string;
+            /** @description The provider sent its own code instead of the text: check what the person types with `POST /messages/{id}/code-check`. */
+            providerCode: boolean;
         };
         /** @enum {string} */
         MessageChannel: "sms" | "email" | "push" | "telegram";
@@ -523,6 +585,8 @@ export interface components {
             confidential?: boolean;
             /** @description Whose message it is, when the caller knows; links the log to the account. */
             userId?: string;
+            /** @description This SMS carries a one-time code: a provider that sends its own codes (Twilio Verify) sends its code instead of `text`. */
+            oneTimeCode?: boolean;
         };
         /**
          * @description What the message is for; the log groups costs by it.
@@ -592,6 +656,17 @@ export interface components {
             confidential?: boolean;
             /** @description Whose message it is, when the caller knows; links the log to the account. */
             userId?: string;
+        };
+        CodeCheckResult: {
+            /** @description The code is the one the provider sent, and it is now used up. */
+            approved: boolean;
+        };
+        CodeCheckRequest: {
+            /**
+             * @description The code the person typed.
+             * @example 123456
+             */
+            code: string;
         };
         RecordDeviceResult: {
             deviceId: string;

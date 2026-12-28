@@ -87,6 +87,14 @@ backup's settings in `deploy/.env` ahead of time; they do nothing until an admin
   send from a sender name), Tajikistan and every other country admins allow turned on in Messaging Geo
   Permissions (else error 21408 in the Messages log), and a sender name Twilio accepts in each (else 21212
   or 21606).
+- **Twilio Verify (optional):** with `TWILIO_VERIFY_SERVICE_SID` as well, every code sent through Twilio
+  (sign-up, sign-in, first password, reset) goes through Twilio Verify: Twilio makes the code, texts it in its
+  own English wording ("Your StroyBazaar verification code is: 123456") and checks it; auth-api keeps its own
+  limits. Asking again within 10 minutes resends the same code. To set it up: in the Twilio Console, Verify →
+  Services → Create, friendly name "StroyBazaar", code length 6 (the default; the sites only take 6 digits);
+  put its Service SID (`VA…`) in `deploy/.env` as `TWILIO_VERIFY_SERVICE_SID` and restart message-api. A trial
+  account can send Verify codes, but only to its verified numbers (Phone Numbers → Verified Caller IDs). The
+  Messages page's test send still uses Twilio's Messages API, which a trial account refuses (error 572006).
 - **Telnyx:** `TELNYX_API_KEY`, `TELNYX_FROM` (a number of the account, or a sender name) and, for a sender
   name, `TELNYX_MESSAGING_PROFILE_ID`. In the Telnyx account: Level 2 verification (needed for a sender name),
   the sender name on the messaging profile, and Tajikistan and every other country admins allow in the

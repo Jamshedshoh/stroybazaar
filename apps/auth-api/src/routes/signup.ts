@@ -45,18 +45,18 @@ export function registerSignUpRoutes(api: ApiRouter, sms: SmsSender) {
     tags: ["Auth"],
     summary: "Finish a buyer sign-up with a password (and the SMS code, if the sign-up code is on)",
     description:
-      "The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). While the sign-up code is on, `code` is required (409 `CODE_REQUIRED` without one: request a code again) and the account is created with a verified phone; while it is off, `code` is ignored and the phone stays unverified. Creates the buyer account and signs in.",
+      "The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). While the sign-up code is on, `code` is required (409 `CODE_REQUIRED` without one: request a code again) and the account is created with a verified phone; while it is off, `code` is ignored and the phone stays unverified. Creates the buyer account and signs in. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).",
     access: "public",
     body: S.SignUpConfirm,
     response: { status: 200, description: "Account created and signed in.", schema: S.AuthToken },
-    errors: [401, 403, 409, 422, 429],
+    errors: [401, 403, 409, 422, 429, 503],
     handler: async ({ body, req }) => {
       await assertPhoneAllowed(body.phone);
       assertStrongPassword(body.password);
       const { signUpCode } = await loadAuthSettings();
       if (signUpCode) {
         if (!body.code) throw conflict("CODE_REQUIRED", "Sign-up now needs an SMS code. Request one first.");
-        await consumeCode({ target: body.phone, channel: "sms", purpose: "signup" }, body.code);
+        await consumeCode({ target: body.phone, channel: "sms", purpose: "signup" }, body.code, sms);
       }
       if (await prisma.user.findUnique({ where: { phone: body.phone }, select: { id: true } })) throw phoneTaken();
       const user = await prisma.user.create({
