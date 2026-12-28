@@ -119,9 +119,10 @@ export async function verifyLoginCode(challengeToken: string, code: string): Pro
 
 /**
  * Sends the sign-in code the way the person chose (`'telegram'` or `'sms'`), or again: the same way, or by SMS (`'sms'`:
- * "Send by SMS instead"). Throttled like every code; the answer says which way it went.
+ * "Send by SMS instead"). Throttled like every code: `sent: false` when this way's 3 per 10 minutes are used up and
+ * nothing went out. The answer says which way it went.
  */
-export async function resendLoginCode(challengeToken: string, channel?: CodeChannel): Promise<{ to: string; channel: CodeChannel }> {
+export async function resendLoginCode(challengeToken: string, channel?: CodeChannel): Promise<{ to: string; channel: CodeChannel; sent: boolean }> {
   return authPost('/auth/password/login/resend', { challengeToken, ...(channel && { channel }) });
 }
 

@@ -99,7 +99,9 @@ describe("signInStep", () => {
   it("loginResend stays on loginCode and keeps the token", async () => {
     const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101" });
     const result = await signInStep(form({ intent: "loginResend", phone: "+992925550101", challengeToken: "c-1" }), ctx);
-    expect(result).toEqual({ state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101" } });
+    expect(result).toEqual({
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", notice: "codeResent" },
+    });
     expect(await sentBody(fetch)).toEqual({ url: "http://auth/v1/auth/password/login/resend", body: { challengeToken: "c-1" } });
   });
 
@@ -135,7 +137,7 @@ describe("signInStep", () => {
       ctx,
     );
     expect(result).toEqual({
-      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms" },
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms", notice: "codeResent" },
     });
     expect(await sentBody(fetch)).toEqual({ url: "http://auth/v1/auth/password/login/resend", body: { challengeToken: "c-1", channel: "sms" } });
   });
@@ -145,7 +147,15 @@ describe("signInStep", () => {
     const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
     const result = await signInStep(form({ intent: "loginResend", phone: "+992925550101", challengeToken: "c-1", codeChannel: "telegram" }), ctx);
     expect(result).toEqual({
-      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms", telegramFailed: true },
+      state: {
+        step: "loginCode",
+        phone: "+992925550101",
+        challengeToken: "c-1",
+        sentTo: "+992*****0101",
+        codeChannel: "sms",
+        telegramFailed: true,
+        notice: "codeResent",
+      },
     });
     expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1" });
   });
@@ -157,7 +167,7 @@ describe("signInStep", () => {
       ctx,
     );
     expect(result).toEqual({
-      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms" },
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms", notice: "codeResent" },
     });
     expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1", channel: "sms" });
   });
@@ -211,7 +221,7 @@ describe("signInStep", () => {
   it("the note stays through a resend by SMS and a wrong code", async () => {
     const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
     const resent = await signInStep(form({ intent: "loginResend", ...choice, codeChannel: "sms", telegramFailed: "1" }), ctx);
-    expect(resent).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms", telegramFailed: true } });
+    expect(resent).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms", telegramFailed: true, notice: "codeResent" } });
     expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1", channel: "sms" });
 
     respond(401, { code: "OTP_INVALID", message: "The code is invalid." });
@@ -222,7 +232,19 @@ describe("signInStep", () => {
   it("Send by SMS instead is a choice, not Telegram failing", async () => {
     respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
     const result = await signInStep(form({ intent: "loginSms", ...choice, codeChannel: "telegram", telegramFailed: "1" }), ctx);
-    expect(result).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms" } });
+    expect(result).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms", notice: "codeResent" } });
+  });
+
+  it("a resend past the limit says no new code was sent", async () => {
+    respond(200, { sent: false, expiresIn: 300, to: "+992*****0101", channel: "sms" });
+    const result = await signInStep(form({ intent: "loginResend", ...choice, codeChannel: "sms" }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms", notice: "codeLimit" } });
+  });
+
+  it("a pick past the limit opens the code step and says so", async () => {
+    respond(200, { sent: false, expiresIn: 300, to: "+992*****0101", channel: "telegram" });
+    const result = await signInStep(form({ intent: "chooseTelegram", ...choice }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "telegram", notice: "codeLimit" } });
   });
 
   it("a failed send keeps the choice on screen", async () => {

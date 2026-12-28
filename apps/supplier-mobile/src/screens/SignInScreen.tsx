@@ -10,7 +10,7 @@ import { LanguagePicker } from '@/components/LanguagePicker';
 import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { colors, radius, spacing } from '@/theme';
-import { codeLabel, countryRefusal, resendChannel, stepAfterError, stepAfterPassword, telegramFailed } from '@/lib/signInSteps';
+import { codeLabel, codeNotice, countryRefusal, resendChannel, stepAfterError, stepAfterPassword, telegramFailed } from '@/lib/signInSteps';
 
 /**
  * Sign-in by phone only, like the supplier website: phone + password (no SMS). Accounts without a
@@ -45,7 +45,14 @@ type Step =
   | { kind: 'setupCode' }
   | { kind: 'setupPassword'; setupToken: string }
   | { kind: 'loginChoose'; challengeToken: string; to: string }
-  | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel; telegramFailed?: boolean }
+  | {
+      kind: 'loginCode';
+      challengeToken: string;
+      to: string;
+      channel: CodeChannel;
+      telegramFailed?: boolean;
+      notice?: 'login.codeResent' | 'login.codeLimit';
+    }
   | { kind: 'forgot' }
   | { kind: 'resetCode'; to: string };
 
@@ -213,6 +220,7 @@ function Flow() {
             to: sent.to,
             channel: sent.channel,
             telegramFailed: telegramFailed({ askedTelegram: channel === 'telegram', sent: sent.channel }),
+            notice: codeNotice({ sent: sent.sent, again: false }),
           });
         });
       body = (
@@ -242,6 +250,9 @@ function Flow() {
                 ? t('login.telegramUnreachable', { to: step.to })
                 : t('login.codeSentTo', { to: step.to })}
           </Text>
+          {step.notice ? (
+            <Text style={step.notice === 'login.codeResent' ? styles.noticeSent : styles.noticeLimit}>{t(step.notice)}</Text>
+          ) : null}
           {codeField(t(codeLabel(step.channel)))}
           <Button
             label={t('login.verify')}
@@ -258,7 +269,12 @@ function Flow() {
             onPress={() =>
               run(async () => {
                 const sent = await auth.resendLoginCode(step.challengeToken, resendChannel(step.channel));
-                go({ ...step, ...sent, telegramFailed: telegramFailed({ askedTelegram: step.channel === 'telegram', sent: sent.channel, before: step.telegramFailed }) });
+                go({
+                  ...step,
+                  ...sent,
+                  telegramFailed: telegramFailed({ askedTelegram: step.channel === 'telegram', sent: sent.channel, before: step.telegramFailed }),
+                  notice: codeNotice({ sent: sent.sent, again: true }),
+                });
               })
             }
           />
@@ -271,7 +287,12 @@ function Flow() {
               style={styles.secondary}
               disabled={busy}
               // The person's own choice, so no "Telegram couldn't be reached".
-              onPress={() => run(async () => go({ ...step, ...(await auth.resendLoginCode(step.challengeToken, 'sms')), telegramFailed: false }))}
+              onPress={() =>
+                run(async () => {
+                  const sent = await auth.resendLoginCode(step.challengeToken, 'sms');
+                  go({ ...step, ...sent, telegramFailed: false, notice: codeNotice({ sent: sent.sent, again: true }) });
+                })
+              }
             />
           ) : null}
           {back}
@@ -334,5 +355,7 @@ const styles = StyleSheet.create({
   logo: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   brandName: { fontSize: 18, fontWeight: '800', color: colors.ink, flexShrink: 1 },
   secondary: { marginTop: spacing.sm },
+  noticeSent: { fontSize: 13, color: colors.success, fontWeight: '600', marginBottom: spacing.md },
+  noticeLimit: { fontSize: 13, color: colors.danger, marginBottom: spacing.md, lineHeight: 19 },
   dev: { fontSize: 12, color: colors.muted, marginTop: spacing.md },
 });

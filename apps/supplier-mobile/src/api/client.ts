@@ -155,7 +155,8 @@ export const auth = {
   verifyLoginCode: (challengeToken: string, code: string) => publicAuth<Session>('/auth/password/login/verify', { challengeToken, code }),
   /** Sends the sign-in code again, the same way or by SMS (`'sms'`: "Send by SMS instead"); throttled like every code. */
   resendLoginCode: (challengeToken: string, channel?: CodeChannel) =>
-    publicAuth<{ to: string; channel: CodeChannel }>('/auth/password/login/resend', { challengeToken, ...(channel && { channel }) }),
+    // sent: false when this way's 3 codes per 10 minutes are used up (nothing went out).
+    publicAuth<{ to: string; channel: CodeChannel; sent: boolean }>('/auth/password/login/resend', { challengeToken, ...(channel && { channel }) }),
   /** One SMS code for an account that has no password yet. */
   requestSetupCode: (phone: string) => publicAuth<{ sent: boolean }>('/auth/otp/request', { phone, app: 'supplier' }),
   verifySetupCode: (phone: string, code: string) =>

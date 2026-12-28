@@ -48,6 +48,8 @@ export type SignInTextKey =
   | "login.chooseTelegram"
   | "login.chooseSms"
   | "login.telegramUnreachable"
+  | "login.codeResent"
+  | "login.codeLimit"
   | "login.resend"
   | "login.sendSmsInstead"
   | "password.short"
@@ -311,6 +313,9 @@ function Steps({ t, next, devHint, signIn, countries, start, goTo }: FlowProps &
           <form action={action} className="space-y-4">
             {hidden({ intent: "loginVerify", ...codeStep })}
             <p className="text-sm text-stone-600">{sentText}</p>
+            {/* Only right after asking again: not carried in the step's fields, so it goes once the page moves on. */}
+            {state.notice === "codeResent" && <Alert tone="success">{t("login.codeResent")}</Alert>}
+            {state.notice === "codeLimit" && <Alert tone="warning">{t("login.codeLimit")}</Alert>}
             {/* The development hint points at the log, where only SMS codes are written. */}
             <CodeField label={telegram ? t("login.codeTelegram") : t("login.code")} hint={telegram ? undefined : devCodeHint} />
             {error}

@@ -65,7 +65,15 @@ type Step =
   | { kind: 'signupCode'; withoutCode: boolean }
   | { kind: 'loginChoose'; challengeToken: string; to: string }
   // telegramFailed: Telegram was asked but couldn't be reached, so the code was texted (kept while later codes go by SMS).
-  | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel; telegramFailed?: boolean }
+  // notice: right after a send, "New code sent" or that the 3 codes per 10 minutes are used up.
+  | {
+      kind: 'loginCode';
+      challengeToken: string;
+      to: string;
+      channel: CodeChannel;
+      telegramFailed?: boolean;
+      notice?: 'auth.codeResent' | 'auth.codeLimit';
+    }
   | { kind: 'forgot' }
   | { kind: 'resetCode'; to: string };
 
@@ -270,6 +278,8 @@ function Flow({ mode }: { mode: Mode }) {
             to: sent.to,
             channel: sent.channel,
             telegramFailed: channel === 'telegram' && sent.channel === 'sms',
+            // A first pick needs no "new code sent"; only say when the limit stopped it.
+            notice: sent.sent ? undefined : 'auth.codeLimit',
           });
         });
       body = (
@@ -299,6 +309,9 @@ function Flow({ mode }: { mode: Mode }) {
                 ? t('auth.telegramUnreachable', { to: step.to })
                 : t('auth.codeSentTo', { to: step.to })}
           </Text>
+          {step.notice ? (
+            <Text style={step.notice === 'auth.codeResent' ? styles.noticeSent : styles.noticeLimit}>{t(step.notice)}</Text>
+          ) : null}
           {codeField(step.channel === 'telegram' ? t('auth.codeTelegram') : t('auth.code', { phone: step.to }))}
           <Button
             label={t('auth.signIn')}
@@ -317,7 +330,7 @@ function Flow({ mode }: { mode: Mode }) {
               run(async () => {
                 const sent = await resendLoginCode(step.challengeToken, step.channel === 'sms' ? 'sms' : undefined);
                 const failed = sent.channel === 'sms' && (step.channel === 'telegram' || step.telegramFailed === true);
-                go({ ...step, ...sent, telegramFailed: failed });
+                go({ ...step, ...sent, telegramFailed: failed, notice: sent.sent ? 'auth.codeResent' : 'auth.codeLimit' });
               })
             }
           />
@@ -330,7 +343,12 @@ function Flow({ mode }: { mode: Mode }) {
               style={styles.secondary}
               disabled={busy}
               // The person's own choice, so no "Telegram couldn't be reached".
-              onPress={() => run(async () => go({ ...step, ...(await resendLoginCode(step.challengeToken, 'sms')), telegramFailed: false }))}
+              onPress={() =>
+                run(async () => {
+                  const sent = await resendLoginCode(step.challengeToken, 'sms');
+                  go({ ...step, ...sent, telegramFailed: false, notice: sent.sent ? 'auth.codeResent' : 'auth.codeLimit' });
+                })
+              }
             />
           ) : null}
           {back}
@@ -425,5 +443,7 @@ const styles = StyleSheet.create({
   phoneBox: { flexDirection: 'row', paddingHorizontal: 0, overflow: 'hidden' },
   phoneInput: { flex: 1, paddingHorizontal: 12, fontSize: 16, color: colors.ink },
   secondary: { marginTop: spacing.sm },
+  noticeSent: { fontSize: 13, color: colors.success, fontWeight: '600', marginBottom: spacing.md },
+  noticeLimit: { fontSize: 13, color: colors.danger, marginBottom: spacing.md, lineHeight: 19 },
   error: { color: colors.danger, fontSize: 13, marginTop: spacing.sm, marginBottom: spacing.sm },
 });

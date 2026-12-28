@@ -28,6 +28,15 @@ export function telegramFailed(send: { askedTelegram: boolean; sent: CodeChannel
   return send.sent === 'sms' && (send.askedTelegram || send.before === true);
 }
 
+/**
+ * The note under the code step after a send: "New code sent" for Send the code again, or that the 3 codes per
+ * 10 minutes are used up (auth-api's `sent: false`). A first pick that sent its code needs none.
+ */
+export function codeNotice(send: { sent: boolean; again: boolean }): 'login.codeResent' | 'login.codeLimit' | undefined {
+  if (!send.sent) return 'login.codeLimit';
+  return send.again ? 'login.codeResent' : undefined;
+}
+
 /** A resend goes the same way: once the step is SMS ("Send by SMS instead"), it asks for SMS; else auth-api picks. */
 export function resendChannel(channel: CodeChannel): 'sms' | undefined {
   return channel === 'sms' ? 'sms' : undefined;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeLabel, countryRefusal, resendChannel, stepAfterError, stepAfterPassword, telegramFailed } from './signInSteps';
+import { codeLabel, codeNotice, countryRefusal, resendChannel, stepAfterError, stepAfterPassword, telegramFailed } from './signInSteps';
 
 describe('stepAfterError', () => {
   it('an expired setup goes back to asking for a new code', () => {
@@ -49,6 +49,21 @@ describe('telegramFailed', () => {
 
   it('a resend by SMS after the failure keeps saying it', () => {
     expect(telegramFailed({ askedTelegram: false, sent: 'sms', before: true })).toBe(true);
+  });
+});
+
+describe('codeNotice', () => {
+  it('Send the code again that sent one says New code sent', () => {
+    expect(codeNotice({ sent: true, again: true })).toBe('login.codeResent');
+  });
+
+  it('a send past the limit says so, first pick or again', () => {
+    expect(codeNotice({ sent: false, again: true })).toBe('login.codeLimit');
+    expect(codeNotice({ sent: false, again: false })).toBe('login.codeLimit');
+  });
+
+  it('a first pick that sent its code needs no note', () => {
+    expect(codeNotice({ sent: true, again: false })).toBeUndefined();
   });
 });
 

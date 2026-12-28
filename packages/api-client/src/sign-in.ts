@@ -27,6 +27,8 @@ export interface SignInState {
   codeChannel?: "sms" | "telegram";
   /** The person wanted the code in Telegram, but Telegram couldn't be reached and it was texted instead. */
   telegramFailed?: boolean;
+  /** Right after asking for a code again: a new one went out, or the 3 per 10 minutes were used up and none did. */
+  notice?: "codeResent" | "codeLimit";
   /** The sign-up code is off: the sign-up form asks for no code. */
   signupWithoutCode?: boolean;
   error?: string;
@@ -139,7 +141,9 @@ export async function signInStep(
       if (r.ok) {
         const codeChannel = r.value.channel;
         const telegramFailed = channel === "telegram" && codeChannel === "sms" ? true : undefined;
-        return { state: { step: "loginCode", phone, challengeToken, sentTo: r.value.to, codeChannel, telegramFailed } };
+        // The first code needs no "new code sent"; only say when the limit stopped it.
+        const notice = r.value.sent ? undefined : ("codeLimit" as const);
+        return { state: { step: "loginCode", phone, challengeToken, sentTo: r.value.to, codeChannel, telegramFailed, notice } };
       }
       // The 10 minutes ran out, or a reset or logout came meanwhile: enter the password again.
       if (r.error instanceof ApiRequestError && r.error.code === "CHALLENGE_INVALID") {
@@ -169,7 +173,15 @@ export async function signInStep(
         // Telegram was asked (a resend on a Telegram step) and the code was texted: say so, and keep saying it while
         // the step stays SMS. "Send by SMS instead" is the person's own choice, not Telegram failing.
         const asked = intent === "loginSms" ? undefined : onCode.telegramFailed || (channel === "telegram" && r.value.channel === "sms");
-        return { state: { ...onCode, sentTo: r.value.to, codeChannel: r.value.channel, telegramFailed: asked && r.value.channel === "sms" ? true : undefined } };
+        return {
+          state: {
+            ...onCode,
+            sentTo: r.value.to,
+            codeChannel: r.value.channel,
+            telegramFailed: asked && r.value.channel === "sms" ? true : undefined,
+            notice: r.value.sent ? "codeResent" : "codeLimit",
+          },
+        };
       }
       const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/verify", { body: { challengeToken, code } })));
       if (r.ok) return { session: r.value };
