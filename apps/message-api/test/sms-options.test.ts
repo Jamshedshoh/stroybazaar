@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { COUNTRY_IDS } from "@stroybazaar/shared";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readProviders } from "../src/config";
+import { consoleSms } from "../src/providers/console";
+import { pickSms, smsReach } from "../src/sms-choice";
 import type { Providers } from "../src/providers/types";
 
 const OSONSMS = { OSONSMS_LOGIN: "acme", OSONSMS_TOKEN: "secret-oson", OSONSMS_SENDER: "StroyBazaar" };
@@ -38,5 +41,35 @@ describe("SMS providers to switch between", () => {
       { name: "twilio", ready: false, missing: ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"] },
       { name: "telnyx", ready: false, missing: ["TELNYX_API_KEY", "TELNYX_FROM"] },
     ]);
+  });
+});
+
+describe("SMS by country", () => {
+  const p = readProviders({ SMS_PROVIDER: "osonsms", ...OSONSMS, ...TWILIO });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("a Tajik number stays on the main provider while another country goes through the other one", () => {
+    expect(pickSms(p, { main: "osonsms", other: "twilio" }, "+992925550101")?.name).toBe("osonsms");
+    expect(pickSms(p, { main: "osonsms", other: "twilio" }, "+998901234567")?.name).toBe("twilio");
+  });
+
+  it("no provider reaches it: none", () => {
+    expect(pickSms(p, { main: "osonsms", other: null }, "+998901234567")).toBeNull();
+  });
+
+  it("an other-countries choice whose settings are gone reaches nothing", () => {
+    expect(pickSms(p, { main: "osonsms", other: "telnyx" }, "+998901234567")).toBeNull();
+  });
+
+  it("the console reaches every number, but only Tajik ones in production", () => {
+    expect(consoleSms.serves("+998901234567")).toBe(true);
+    vi.stubEnv("NODE_ENV", "production");
+    expect(consoleSms.serves("+998901234567")).toBe(false);
+    expect(consoleSms.serves("+992925550101")).toBe(true);
+  });
+
+  it("reach lists the countries a provider reaches", () => {
+    expect(smsReach(p, { main: "osonsms" })).toEqual(["tj"]);
+    expect(smsReach(p, { main: "osonsms", other: "twilio" })).toEqual([...COUNTRY_IDS]);
   });
 });

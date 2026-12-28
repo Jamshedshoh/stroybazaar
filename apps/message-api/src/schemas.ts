@@ -1,6 +1,7 @@
 import { z } from "@stroybazaar/server";
-import { MESSAGE_PURPOSES } from "@stroybazaar/shared";
+import { COUNTRY_IDS, MESSAGE_PURPOSES } from "@stroybazaar/shared";
 import { SMS_PROVIDER_NAMES } from "./providers/types";
+import { OTHER_COUNTRIES_PROVIDERS } from "./sms-choice";
 
 export const Channel = z.enum(["sms", "email", "push", "telegram"]).openapi("MessageChannel");
 
@@ -156,6 +157,24 @@ export const SmsProviderChoice = z
 
 export const SmsProviderRequest = z.object({ provider: SmsProviderName }).openapi("SmsProviderRequest");
 
+const OtherCountriesProvider = z.enum(OTHER_COUNTRIES_PROVIDERS);
+
+export const OtherCountriesChoice = z
+  .object({
+    chosen: OtherCountriesProvider.nullable().openapi({ description: "What admins chose for other countries; null: none (or never chosen)." }),
+    active: z.string().nullable().openapi({
+      example: "twilio",
+      description: "The provider numbers the main one doesn't reach go through now: the chosen one while it is set up, else null (they get no SMS).",
+    }),
+    changedAt: DateTime.nullable(),
+    changedBy: AdminRef.nullable(),
+  })
+  .openapi("OtherCountriesChoice");
+
+export const OtherCountriesRequest = z
+  .object({ provider: OtherCountriesProvider.nullable().openapi({ description: "null: none." }) })
+  .openapi("OtherCountriesRequest");
+
 export const AdminOverview = z
   .object({
     channels: z.array(
@@ -180,6 +199,11 @@ export const AdminOverview = z
           balance: Balance.nullable().openapi({ description: "Null when not ready, or it didn't answer." }),
         }),
       ),
+      otherCountries: OtherCountriesChoice,
+      reach: z.array(z.enum(COUNTRY_IDS)).openapi({
+        example: ["tj"],
+        description: "The countries (packages/shared countries.ts) an SMS reaches now, through the main provider or the one for other countries.",
+      }),
     }).openapi({ description: "The SMS providers admins can switch between, in a fixed order." }),
   })
   .openapi("MessageOverview");

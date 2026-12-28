@@ -5,7 +5,18 @@ import { SMS_PROVIDER_NAMES, type Providers, type SmsProvider, type SmsProviderN
 import * as S from "../schemas";
 import { sendMessage, type SendInput } from "../send";
 import { loadMessageSettings, saveMessageSettings } from "../settings";
-import { activeSms, loadSmsChoice, saveSmsChoice, type SmsChoice } from "../sms-choice";
+import {
+  activeSms,
+  loadOtherCountriesChoice,
+  loadSmsChoice,
+  OTHER_COUNTRIES_PROVIDERS,
+  otherCountriesSms,
+  saveOtherCountriesChoice,
+  saveSmsChoice,
+  smsReach,
+  type OtherCountriesChoice,
+  type SmsChoice,
+} from "../sms-choice";
 
 const CHANNELS: MessageChannel[] = ["sms", "email", "push", "telegram"];
 
@@ -37,6 +48,15 @@ async function choicePayload(providers: Providers, choice: SmsChoice | null) {
   };
 }
 
+async function otherCountriesPayload(providers: Providers, choice: OtherCountriesChoice | null) {
+  return {
+    chosen: OTHER_COUNTRIES_PROVIDERS.find((name) => name === choice?.provider) ?? null,
+    active: otherCountriesSms(providers, choice?.provider)?.name ?? null,
+    changedAt: choice?.changedAt.toISOString() ?? null,
+    changedBy: await adminRef(choice?.changedById),
+  };
+}
+
 async function settingsPayload() {
   const settings = await loadMessageSettings();
   const updatedBy = await adminRef(settings.updatedById);
@@ -62,7 +82,7 @@ export function registerAdminRoutes(api: ApiRouter, deps: { providers: Providers
     response: { status: 200, description: "The overview.", schema: S.AdminOverview },
     handler: async () => {
       const since = tajikDayStart(`${tajikToday().slice(0, 7)}-01`);
-      const choice = await loadSmsChoice();
+      const [choice, other] = await Promise.all([loadSmsChoice(), loadOtherCountriesChoice()]);
       const sms = activeSms(providers, choice?.provider);
       const groups = await prisma.message.groupBy({
         by: ["channel", "status"],
@@ -96,6 +116,8 @@ export function registerAdminRoutes(api: ApiRouter, deps: { providers: Providers
         smsProviders: {
           ...(await choicePayload(providers, choice)),
           options: options.map((o, i) => ({ name: o.name, ready: o.provider !== null, missing: o.missing, balance: balances[i] ?? null })),
+          otherCountries: await otherCountriesPayload(providers, other),
+          reach: smsReach(providers, { main: choice?.provider, other: other?.provider }),
         },
       };
     },
@@ -202,6 +224,31 @@ export function registerAdminRoutes(api: ApiRouter, deps: { providers: Providers
       const choice = await saveSmsChoice(body.provider, user!.id);
       console.info(`[admin] SMS provider switched to ${body.provider} by ${user!.id}`);
       return choicePayload(providers, choice);
+    },
+  });
+
+  api.route({
+    method: "put",
+    path: "/admin/sms-other-countries",
+    tags: ["Admin"],
+    summary: "Choose the SMS provider for other countries",
+    description:
+      "Numbers the main provider doesn't reach (OsonSMS reaches only Tajik ones) go through this one from the next SMS on; `null`: none, and they get no SMS. Only a provider whose settings are complete in message-api's environment can be chosen.",
+    access: ["admin"],
+    body: S.OtherCountriesRequest,
+    response: { status: 200, description: "Chosen.", schema: S.OtherCountriesChoice },
+    errors: [422],
+    handler: async ({ body, user }) => {
+      if (body.provider) {
+        const option = providers.smsOptions?.find((o) => o.name === body.provider);
+        if (!option?.provider) {
+          const needs = option?.missing.length ? `: it needs ${option.missing.join(", ")}` : "";
+          throw unprocessable("PROVIDER_NOT_READY", `${LABELS[body.provider]} isn't set up${needs}.`);
+        }
+      }
+      const choice = await saveOtherCountriesChoice(body.provider, user!.id);
+      console.info(`[admin] SMS for other countries set to ${body.provider ?? "none"} by ${user!.id}`);
+      return otherCountriesPayload(providers, choice);
     },
   });
 
