@@ -1,6 +1,16 @@
 "use server";
 
-import { ApiRequestError, createAuthClient, signInStep, specsFromForm, unwrap, type Auth, type MediaApi, type SupplierApi } from "@stroybazaar/api-client";
+import {
+  ApiRequestError,
+  createAuthClient,
+  phoneRefusalMessage,
+  signInStep,
+  specsFromForm,
+  unwrap,
+  type Auth,
+  type MediaApi,
+  type SupplierApi,
+} from "@stroybazaar/api-client";
 import { CITY_NAMES, isCity, isLocale } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
@@ -27,6 +37,10 @@ export type LoginState = SignInState;
 async function errorMessage(error: unknown) {
   if (error instanceof SupplierSwitchedError) return (await getI18n()).t("common.supplierSwitched");
   if (error instanceof ApiRequestError) {
+    // A phone refused for its country or length: named in the page's language.
+    const { t, locale } = await getI18n();
+    const refusal = phoneRefusalMessage(error, t, locale);
+    if (refusal) return refusal;
     if (error.code === "VALIDATION_ERROR") {
       const issues = (error.details?.issues ?? []) as { path?: (string | number)[]; message?: string }[];
       return issues.map((i) => (i.path?.length ? `${i.path.join(".")}: ${i.message}` : i.message)).join(" · ") || error.message;

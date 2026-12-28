@@ -4,6 +4,7 @@ import {
   ApiRequestError,
   createAuthClient,
   normalizePhone,
+  phoneRefusalMessage,
   signInStep,
   unwrap,
   type Admin,
@@ -11,7 +12,7 @@ import {
   type HelpApi,
   type MessageApi,
 } from "@stroybazaar/api-client";
-import { isCity, isLocale, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
+import { isCity, isLocale, phoneFromField, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -36,6 +37,10 @@ export type LoginState = SignInState;
 
 async function errorMessage(error: unknown) {
   if (error instanceof ApiRequestError) {
+    // A phone refused for its country or length: named in the page's language.
+    const { t, locale } = await getI18n();
+    const refusal = phoneRefusalMessage(error, t, locale);
+    if (refusal) return refusal;
     if (error.code === "VALIDATION_ERROR") {
       const issues = (error.details?.issues ?? []) as { path?: (string | number)[]; message?: string }[];
       return issues.map((i) => (i.path?.length ? `${i.path.join(".")}: ${i.message}` : i.message)).join(" · ") || error.message;
@@ -147,7 +152,7 @@ export async function addStaff(_prev: ActionState, form: FormData): Promise<Acti
     unwrap(
       (await admin()).POST("/suppliers/{supplierId}/staff", {
         params: { path: { supplierId } },
-        body: { phone: normalizePhone(text(form, "phone")), ...(name && { name }) },
+        body: { phone: phoneFromField(text(form, "phone"), text(form, "phoneCountry")), ...(name && { name }) },
       }),
     ),
   );

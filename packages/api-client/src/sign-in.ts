@@ -1,4 +1,4 @@
-import { phoneFromField } from "@stroybazaar/shared";
+import { countryById, HOME_COUNTRY, isCountryId, phoneFromField, type CountryId, type Locale } from "@stroybazaar/shared";
 import { createAuthClient, unwrap, ApiRequestError, type Auth } from "./index";
 
 /** Where a sign-in (or sign-up, or a reset) has got to, for the forms. */
@@ -40,6 +40,40 @@ export interface SignInContext {
   describe: (error: unknown) => Promise<string>;
 }
 
+/**
+ * The countries whose numbers can sign in, for the phone fields (admins choose them). Tajikistan alone when
+ * auth-api doesn't answer: the field then looks as it always did, and auth-api judges the number anyway.
+ */
+export async function signInCountries(authUrl: string): Promise<CountryId[]> {
+  try {
+    const { countries } = await unwrap(createAuthClient(authUrl).GET("/auth/countries"));
+    return countries.filter(isCountryId);
+  } catch {
+    return [HOME_COUNTRY];
+  }
+}
+
+/** The texts a phone refusal needs from the app's dictionary. */
+export type PhoneRefusalTextKey = "login.countryNotAllowed" | "login.countryUnknown" | "login.phoneIncomplete";
+
+/**
+ * A phone number refused for its country (403 `COUNTRY_NOT_ALLOWED`) or its length (422 `PHONE_INCOMPLETE`), from
+ * auth-api or admin-api, in the page's language with the country's name; null for any other error.
+ */
+export function phoneRefusalMessage(
+  error: unknown,
+  t: (key: PhoneRefusalTextKey, vars?: Record<string, string | number>) => string,
+  locale: Locale,
+): string | null {
+  if (!(error instanceof ApiRequestError)) return null;
+  if (error.code !== "COUNTRY_NOT_ALLOWED" && error.code !== "PHONE_INCOMPLETE") return null;
+  const id = String(error.details?.country ?? "");
+  if (!isCountryId(id)) return error.code === "COUNTRY_NOT_ALLOWED" ? t("login.countryUnknown") : error.message;
+  const country = countryById(id);
+  if (error.code === "COUNTRY_NOT_ALLOWED") return t("login.countryNotAllowed", { country: country.names[locale] });
+  return t("login.phoneIncomplete", { country: country.names[locale], digits: country.length, code: country.code });
+}
+
 /** Accepts "+992 92 555 01 01", "92-555-0101" or "992925550101" and returns E.164. */
 export function normalizePhone(input: string) {
   const digits = input.replace(/[^\d+]/g, "");
@@ -60,8 +94,9 @@ export async function signInStep(
   const intent = field("intent");
   const auth = createAuthClient(ctx.authUrl);
   const app = ctx.app;
-  // The phone field shows +992 and takes the rest; the steps after it carry the whole number.
-  const phone = form.has("phone") ? phoneFromField(field("phone")) : undefined;
+  // The phone field shows the country's code (picked, or +992) and takes the rest; the steps after it carry the
+  // whole number.
+  const phone = form.has("phone") ? phoneFromField(field("phone"), field("phoneCountry")) : undefined;
   const code = field("code").trim();
   const password = field("password");
 

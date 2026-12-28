@@ -4,7 +4,10 @@ import { redirect } from "next/navigation";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LoginForm } from "@/components/login-form";
 import { getViewer } from "@/lib/api";
+import { AUTH_API_URL } from "@/lib/config";
 import { getI18n } from "@/lib/i18n";
+import { signInCountries } from "@stroybazaar/api-client";
+import { phoneCountries } from "@stroybazaar/shared";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("login.title") };
@@ -16,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (viewer.status === "ok") redirect("/");
   if (viewer.status === "no-access") redirect("/no-access");
   if (viewer.status === "choose") redirect("/choose");
-  const { t } = await getI18n();
+  const [{ t, locale }, allowed] = await Promise.all([getI18n(), signInCountries(AUTH_API_URL)]);
   const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
 
   return (
@@ -34,7 +37,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <h1 className="text-xl font-semibold">{t("login.title")}</h1>
             <p className="mt-1 text-sm text-stone-600">{t("login.subtitle")}</p>
           </div>
-          <LoginForm next={safeNext} devHint={process.env.NODE_ENV !== "production"} />
+          <LoginForm next={safeNext} devHint={process.env.NODE_ENV !== "production"} countries={phoneCountries(allowed, locale)} />
         </Card>
       </div>
     </div>

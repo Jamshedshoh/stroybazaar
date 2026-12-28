@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { signInStep, type SignInContext } from "./sign-in";
+import { ApiRequestError } from "./index";
+import { phoneRefusalMessage, signInCountries, signInStep, type SignInContext } from "./sign-in";
 
 const session = { token: "t", tokenType: "Bearer", expiresAt: "2027-01-01T00:00:00.000Z", user: { id: "u" } };
 const ctx: SignInContext = { authUrl: "http://auth/v1", app: "supplier", allowSignUp: false, describe: async (e) => (e as Error).message };
@@ -208,5 +209,54 @@ describe("signInStep", () => {
       buyer,
     );
     expect(result).toEqual({ state: { step: "signup", phone: "+992925557777", error: "Sign-up now needs an SMS code." } });
+  });
+});
+
+describe("phone countries", () => {
+  it("the picked country's code goes before the typed number", async () => {
+    const fetch = respond(200, session);
+    await signInStep(form({ intent: "password", phone: "90 123 45 67", phoneCountry: "uz", password: "pw" }), ctx);
+    expect((await sentBody(fetch)).body).toMatchObject({ phone: "+998901234567" });
+  });
+
+  it("without a picked country the number is Tajik, as before", async () => {
+    const fetch = respond(200, session);
+    await signInStep(form({ intent: "password", phone: "92 555 01 01", password: "pw" }), ctx);
+    expect((await sentBody(fetch)).body).toMatchObject({ phone: "+992925550101" });
+  });
+
+  it("signInCountries asks auth-api which countries can sign in", async () => {
+    const fetch = respond(200, { countries: ["tj", "uz"] });
+    expect(await signInCountries("http://auth/v1")).toEqual(["tj", "uz"]);
+    expect(fetch.mock.calls[0]![0].url).toBe("http://auth/v1/auth/countries");
+  });
+
+  it("signInCountries falls back to Tajikistan when auth-api doesn't answer", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed"); }));
+    expect(await signInCountries("http://auth/v1")).toEqual(["tj"]);
+  });
+});
+
+describe("phoneRefusalMessage", () => {
+  const t = (key: string, vars?: Record<string, string | number>) => `${key} ${JSON.stringify(vars ?? {})}`;
+  const refused = (code: string, details: Record<string, unknown>) => new ApiRequestError(403, code, "English message", details);
+
+  it("names a refused country in the page's language", () => {
+    expect(phoneRefusalMessage(refused("COUNTRY_NOT_ALLOWED", { country: "uz" }), t, "ru")).toBe('login.countryNotAllowed {"country":"Узбекистан"}');
+  });
+
+  it("a number of no served country gets the general text", () => {
+    expect(phoneRefusalMessage(refused("COUNTRY_NOT_ALLOWED", { country: null }), t, "en")).toBe("login.countryUnknown {}");
+  });
+
+  it("an incomplete number says how many digits its country has", () => {
+    expect(phoneRefusalMessage(refused("PHONE_INCOMPLETE", { country: "tj" }), t, "en")).toBe(
+      'login.phoneIncomplete {"country":"Tajikistan","digits":9,"code":"+992"}',
+    );
+  });
+
+  it("other errors are left to the caller", () => {
+    expect(phoneRefusalMessage(refused("INVALID_CREDENTIALS", {}), t, "en")).toBeNull();
+    expect(phoneRefusalMessage(new Error("boom"), t, "en")).toBeNull();
   });
 });
