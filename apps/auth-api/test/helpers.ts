@@ -6,9 +6,26 @@ import type { CodeMeta, SmsSender } from "../src/sms";
 import type { TelegramMeta, TelegramSender } from "../src/telegram";
 
 export const sent: { phone: string; message: string; meta: CodeMeta }[] = [];
+/** While on, every SMS code is one Twilio Verify holds: send answers its message id (held-1, held-2, …). */
+let holding = false;
+export const holdSmsCodes = (on: boolean) => {
+  holding = on;
+};
+/** Held codes auth-api asked message-api to check, and what those checks answer (an Error is thrown). */
+export const checkedCodes: { id: string; code: string }[] = [];
+let heldAnswer: boolean | Error = true;
+export const setHeldAnswer = (answer: boolean | Error) => {
+  heldAnswer = answer;
+};
 export const captureSms: SmsSender = {
   async send(phone, message, meta) {
     sent.push({ phone, message, meta });
+    return holding ? { providerCodeId: `held-${sent.length}` } : undefined;
+  },
+  async check(id, code) {
+    checkedCodes.push({ id, code });
+    if (heldAnswer instanceof Error) throw heldAnswer;
+    return heldAnswer;
   },
 };
 
@@ -35,6 +52,9 @@ export const http = () => request(app);
 
 export async function resetDatabase() {
   sent.length = 0;
+  holding = false;
+  checkedCodes.length = 0;
+  heldAnswer = true;
   sentTelegram.length = 0;
   telegramFailures = [];
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`

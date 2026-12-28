@@ -1,6 +1,7 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { prisma, type OtpChannel, type OtpPurpose } from "@stroybazaar/db";
 import { ApiError } from "@stroybazaar/server";
+import type { SmsSent } from "./sms";
 
 export const OTP_TTL_SECONDS = 300;
 const OTP_MAX_ATTEMPTS = 5;
@@ -57,16 +58,33 @@ export async function withdrawCode(which: CodeFor, code: string): Promise<void> 
  * knows to try again instead of waiting for a code that isn't coming. The code is withdrawn, unless the failure
  * says it may still arrive (`maybeSent`: a send that timed out): then it is kept, so it works if it does arrive
  * and still counts against the 3 per 10 minutes.
+ *
+ * When the provider sent its own code instead (Twilio Verify: `providerCodeId`), the row keeps message-api's message
+ * id in place of our code's hash, so our code can't be used and the typed one is checked through message-api.
  */
-export async function deliverCode(which: CodeFor, code: string, send: () => Promise<void>): Promise<void> {
+export async function deliverCode(which: CodeFor, code: string, send: () => Promise<SmsSent | void>): Promise<void> {
+  let result: SmsSent | void;
   try {
-    await send();
+    result = await send();
   } catch (error) {
     const maybeSent = (error as { maybeSent?: unknown })?.maybeSent === true;
     if (!maybeSent) await withdrawCode(which, code);
     const reason = (error as { code?: unknown })?.code ?? (error instanceof Error ? error.message : String(error));
     console.error(`[auth] code not sent purpose=${which.purpose} channel=${which.channel} error=${String(reason)}${maybeSent ? " (may still arrive: kept)" : ""}`);
     throw codeNotSent();
+  }
+  if (result?.providerCodeId) {
+    await prisma.otpCode.updateMany({
+      where: {
+        target: which.target,
+        channel: which.channel,
+        purpose: which.purpose,
+        userId: which.userId ?? null,
+        codeHash: hashCode(which.target, code),
+        consumedAt: null,
+      },
+      data: { codeHash: null, messageId: result.providerCodeId },
+    });
   }
 }
 
