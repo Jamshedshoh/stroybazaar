@@ -46,6 +46,46 @@ describe("the first drafts of the FAQs", () => {
     expect(commission[0]!.audience).toBe("supplier");
   });
 
+  it("hold for the websites and the mobile apps alike", async () => {
+    const entries = new Map((await prisma.faqEntry.findMany()).map((e) => [e.id, e]));
+    const answer = (id: string) => entries.get(id)!.answer as Text;
+    const both = (id: string) => {
+      const entry = entries.get(id)!;
+      const q = entry.question as Text;
+      const a = entry.answer as Text;
+      return { en: `${q.en} ${a.en}`, ru: `${q.ru} ${a.ru}`, tj: `${q.tj} ${a.tj}` };
+    };
+    // The supplier app has no Campaigns or Spots screens: they are on the supplier website.
+    for (const id of ["faq-s-campaigns", "faq-s-spots"]) {
+      expect(answer(id).en, id).toMatch(/website/);
+      expect(answer(id).ru, id).toMatch(/сайт/);
+      expect(answer(id).tj, id).toMatch(/сомона/);
+    }
+    // The buyer app places one order per supplier in a single checkout; the website has one checkout each.
+    expect(answer("faq-b-one-supplier").en).toMatch(/app/);
+    expect(answer("faq-b-one-supplier").ru).toMatch(/приложени/);
+    expect(answer("faq-b-one-supplier").tj).toMatch(/барнома/);
+    // The receipt button is named differently on the website and in the app.
+    expect(both("faq-b-received").en).toMatch(/I received this order[\s\S]*Confirm receipt|Confirm receipt[\s\S]*I received this order/);
+    expect(both("faq-b-received").ru).toMatch(/Я получил заказ[\s\S]*Подтвердить получение|Подтвердить получение[\s\S]*Я получил заказ/);
+    expect(both("faq-b-received").tj).toMatch(/Ман фармоишро гирифтам[\s\S]*Гирифтанро тасдиқ кунед|Гирифтанро тасдиқ кунед[\s\S]*Ман фармоишро гирифтам/);
+    // Campaigns run up to 90 days, not "a few".
+    for (const entry of entries.values()) {
+      const a = entry.answer as Text;
+      expect(a.en, entry.id).not.toMatch(/few days/i);
+      expect(a.ru, entry.id).not.toMatch(/несколько дней/i);
+      expect(a.tj, entry.id).not.toMatch(/чанд рӯз/i);
+    }
+    // Buyers see an image's caption once approved, never its description.
+    expect(answer("faq-s-captions").en).not.toMatch(/description/i);
+    expect(answer("faq-s-captions").ru).not.toMatch(/описани/i);
+    expect(answer("faq-s-captions").tj).not.toMatch(/шарҳ/i);
+    // A reviewer without a name is shown by a masked phone number, not anonymously.
+    expect(answer("faq-b-reviews").en).toMatch(/phone/);
+    expect(answer("faq-b-reviews").ru).toMatch(/телефон/);
+    expect(answer("faq-b-reviews").tj).toMatch(/телефон/);
+  });
+
   it("are what the buyers' Help page shows", async () => {
     const res = await http().get("/v1/help").expect(200);
     expect(res.body.sections.length).toBeGreaterThanOrEqual(6);
