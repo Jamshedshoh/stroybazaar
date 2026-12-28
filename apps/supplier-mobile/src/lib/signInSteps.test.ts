@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeLabel, countryRefusal, resendChannel, stepAfterError, stepAfterPassword } from './signInSteps';
+import { codeLabel, countryRefusal, resendChannel, stepAfterError, stepAfterPassword, telegramFailed } from './signInSteps';
 
 describe('stepAfterError', () => {
   it('an expired setup goes back to asking for a new code', () => {
@@ -31,6 +31,24 @@ describe('stepAfterPassword', () => {
 
   it('a code already sent opens the code step', () => {
     expect(stepAfterPassword({ challengeToken: 'c', to: 'x', channel: 'sms' })).toEqual({ kind: 'loginCode', challengeToken: 'c', to: 'x', channel: 'sms' });
+  });
+});
+
+describe('telegramFailed', () => {
+  it('Telegram asked, the code texted: Telegram could not be reached', () => {
+    expect(telegramFailed({ askedTelegram: true, sent: 'sms' })).toBe(true);
+  });
+
+  it('Telegram asked and delivered: nothing to say', () => {
+    expect(telegramFailed({ askedTelegram: true, sent: 'telegram' })).toBe(false);
+  });
+
+  it('SMS chosen: not a failure', () => {
+    expect(telegramFailed({ askedTelegram: false, sent: 'sms' })).toBe(false);
+  });
+
+  it('a resend by SMS after the failure keeps saying it', () => {
+    expect(telegramFailed({ askedTelegram: false, sent: 'sms', before: true })).toBe(true);
   });
 });
 

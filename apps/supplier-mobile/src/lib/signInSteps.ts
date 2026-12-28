@@ -20,6 +20,14 @@ export function stepAfterPassword(result: {
   return channel === null ? { kind: 'loginChoose', challengeToken, to } : { kind: 'loginCode', challengeToken, to, channel };
 }
 
+/**
+ * Whether the code step says Telegram couldn't be reached: the person asked for Telegram (picked it, or resent on a
+ * Telegram step) and the code was texted. It keeps saying so (`before`) while later codes go by SMS.
+ */
+export function telegramFailed(send: { askedTelegram: boolean; sent: CodeChannel; before?: boolean }): boolean {
+  return send.sent === 'sms' && (send.askedTelegram || send.before === true);
+}
+
 /** A resend goes the same way: once the step is SMS ("Send by SMS instead"), it asks for SMS; else auth-api picks. */
 export function resendChannel(channel: CodeChannel): 'sms' | undefined {
   return channel === 'sms' ? 'sms' : undefined;

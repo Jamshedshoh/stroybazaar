@@ -25,6 +25,8 @@ export interface SignInState {
   challengeToken?: string;
   /** Which way the sign-in code went: to the account's connected Telegram, or by SMS (`sentTo`). */
   codeChannel?: "sms" | "telegram";
+  /** The person wanted the code in Telegram, but Telegram couldn't be reached and it was texted instead. */
+  telegramFailed?: boolean;
   /** The sign-up code is off: the sign-up form asks for no code. */
   signupWithoutCode?: boolean;
   error?: string;
@@ -134,7 +136,11 @@ export async function signInStep(
       const onChoose: SignInState = { step: "loginChoose", phone, challengeToken, sentTo: field("sentTo") || undefined };
       const channel = intent === "chooseTelegram" ? ("telegram" as const) : ("sms" as const);
       const r = await attempt(onChoose, () => unwrap(auth.POST("/auth/password/login/resend", { body: { challengeToken, channel } })));
-      if (r.ok) return { state: { step: "loginCode", phone, challengeToken, sentTo: r.value.to, codeChannel: r.value.channel } };
+      if (r.ok) {
+        const codeChannel = r.value.channel;
+        const telegramFailed = channel === "telegram" && codeChannel === "sms" ? true : undefined;
+        return { state: { step: "loginCode", phone, challengeToken, sentTo: r.value.to, codeChannel, telegramFailed } };
+      }
       // The 10 minutes ran out, or a reset or logout came meanwhile: enter the password again.
       if (r.error instanceof ApiRequestError && r.error.code === "CHALLENGE_INVALID") {
         return { state: { step: "password", phone, error: r.state.error } };
@@ -152,13 +158,18 @@ export async function signInStep(
         challengeToken,
         sentTo: field("sentTo") || undefined,
         codeChannel: channel === "telegram" || channel === "sms" ? channel : undefined,
+        telegramFailed: field("telegramFailed") === "1" ? true : undefined,
       };
       if (intent !== "loginVerify") {
         // "Send by SMS instead" asks for an SMS, and so does a resend once the step is SMS (it goes the same way);
         // otherwise the server picks (Telegram, or SMS if it refuses).
         const body = intent === "loginSms" || channel === "sms" ? { challengeToken, channel: "sms" as const } : { challengeToken };
         const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/resend", { body })));
-        return { state: r.ok ? { ...onCode, sentTo: r.value.to, codeChannel: r.value.channel } : r.state };
+        if (!r.ok) return { state: r.state };
+        // Telegram was asked (a resend on a Telegram step) and the code was texted: say so, and keep saying it while
+        // the step stays SMS. "Send by SMS instead" is the person's own choice, not Telegram failing.
+        const asked = intent === "loginSms" ? undefined : onCode.telegramFailed || (channel === "telegram" && r.value.channel === "sms");
+        return { state: { ...onCode, sentTo: r.value.to, codeChannel: r.value.channel, telegramFailed: asked && r.value.channel === "sms" ? true : undefined } };
       }
       const r = await attempt(onCode, () => unwrap(auth.POST("/auth/password/login/verify", { body: { challengeToken, code } })));
       if (r.ok) return { session: r.value };

@@ -10,7 +10,7 @@ import { LanguagePicker } from '@/components/LanguagePicker';
 import { useT } from '@/i18n';
 import { useSession } from '@/store/session';
 import { colors, radius, spacing } from '@/theme';
-import { codeLabel, countryRefusal, resendChannel, stepAfterError, stepAfterPassword } from '@/lib/signInSteps';
+import { codeLabel, countryRefusal, resendChannel, stepAfterError, stepAfterPassword, telegramFailed } from '@/lib/signInSteps';
 
 /**
  * Sign-in by phone only, like the supplier website: phone + password (no SMS). Accounts without a
@@ -45,7 +45,7 @@ type Step =
   | { kind: 'setupCode' }
   | { kind: 'setupPassword'; setupToken: string }
   | { kind: 'loginChoose'; challengeToken: string; to: string }
-  | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel }
+  | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel; telegramFailed?: boolean }
   | { kind: 'forgot' }
   | { kind: 'resetCode'; to: string };
 
@@ -207,7 +207,13 @@ function Flow() {
       const choose = (channel: CodeChannel) =>
         run(async () => {
           const sent = await auth.resendLoginCode(step.challengeToken, channel);
-          go({ kind: 'loginCode', challengeToken: step.challengeToken, to: sent.to, channel: sent.channel });
+          go({
+            kind: 'loginCode',
+            challengeToken: step.challengeToken,
+            to: sent.to,
+            channel: sent.channel,
+            telegramFailed: telegramFailed({ askedTelegram: channel === 'telegram', sent: sent.channel }),
+          });
         });
       body = (
         <>
@@ -230,7 +236,11 @@ function Flow() {
       body = (
         <>
           <Text style={formStyles.hint}>
-            {step.channel === 'telegram' ? t('login.codeSentTelegram') : t('login.codeSentTo', { to: step.to })}
+            {step.channel === 'telegram'
+              ? t('login.codeSentTelegram')
+              : step.telegramFailed
+                ? t('login.telegramUnreachable', { to: step.to })
+                : t('login.codeSentTo', { to: step.to })}
           </Text>
           {codeField(t(codeLabel(step.channel)))}
           <Button
@@ -245,7 +255,12 @@ function Flow() {
             small
             style={styles.secondary}
             disabled={busy}
-            onPress={() => run(async () => go({ ...step, ...(await auth.resendLoginCode(step.challengeToken, resendChannel(step.channel))) }))}
+            onPress={() =>
+              run(async () => {
+                const sent = await auth.resendLoginCode(step.challengeToken, resendChannel(step.channel));
+                go({ ...step, ...sent, telegramFailed: telegramFailed({ askedTelegram: step.channel === 'telegram', sent: sent.channel, before: step.telegramFailed }) });
+              })
+            }
           />
           {/* The way out when Telegram is out of reach. */}
           {step.channel === 'telegram' ? (
@@ -255,7 +270,8 @@ function Flow() {
               small
               style={styles.secondary}
               disabled={busy}
-              onPress={() => run(async () => go({ ...step, ...(await auth.resendLoginCode(step.challengeToken, 'sms')) }))}
+              // The person's own choice, so no "Telegram couldn't be reached".
+              onPress={() => run(async () => go({ ...step, ...(await auth.resendLoginCode(step.challengeToken, 'sms')), telegramFailed: false }))}
             />
           ) : null}
           {back}

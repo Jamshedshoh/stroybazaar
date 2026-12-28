@@ -64,7 +64,8 @@ type Step =
   | { kind: 'setupPassword'; setupToken: string }
   | { kind: 'signupCode'; withoutCode: boolean }
   | { kind: 'loginChoose'; challengeToken: string; to: string }
-  | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel }
+  // telegramFailed: Telegram was asked but couldn't be reached, so the code was texted (kept while later codes go by SMS).
+  | { kind: 'loginCode'; challengeToken: string; to: string; channel: CodeChannel; telegramFailed?: boolean }
   | { kind: 'forgot' }
   | { kind: 'resetCode'; to: string };
 
@@ -263,7 +264,13 @@ function Flow({ mode }: { mode: Mode }) {
       const choose = (channel: CodeChannel) =>
         run(async () => {
           const sent = await resendLoginCode(step.challengeToken, channel);
-          go({ kind: 'loginCode', challengeToken: step.challengeToken, to: sent.to, channel: sent.channel });
+          go({
+            kind: 'loginCode',
+            challengeToken: step.challengeToken,
+            to: sent.to,
+            channel: sent.channel,
+            telegramFailed: channel === 'telegram' && sent.channel === 'sms',
+          });
         });
       body = (
         <>
@@ -286,7 +293,11 @@ function Flow({ mode }: { mode: Mode }) {
       body = (
         <>
           <Text style={styles.hint}>
-            {step.channel === 'telegram' ? t('auth.codeSentTelegram') : t('auth.codeSentTo', { to: step.to })}
+            {step.channel === 'telegram'
+              ? t('auth.codeSentTelegram')
+              : step.telegramFailed
+                ? t('auth.telegramUnreachable', { to: step.to })
+                : t('auth.codeSentTo', { to: step.to })}
           </Text>
           {codeField(step.channel === 'telegram' ? t('auth.codeTelegram') : t('auth.code', { phone: step.to }))}
           <Button
@@ -302,7 +313,13 @@ function Flow({ mode }: { mode: Mode }) {
             style={styles.secondary}
             disabled={busy}
             // The same way: an SMS step (after "Send by SMS instead") asks for SMS again; else auth-api picks.
-            onPress={() => run(async () => go({ ...step, ...(await resendLoginCode(step.challengeToken, step.channel === 'sms' ? 'sms' : undefined)) }))}
+            onPress={() =>
+              run(async () => {
+                const sent = await resendLoginCode(step.challengeToken, step.channel === 'sms' ? 'sms' : undefined);
+                const failed = sent.channel === 'sms' && (step.channel === 'telegram' || step.telegramFailed === true);
+                go({ ...step, ...sent, telegramFailed: failed });
+              })
+            }
           />
           {/* The way out when Telegram is out of reach. */}
           {step.channel === 'telegram' ? (
@@ -312,7 +329,8 @@ function Flow({ mode }: { mode: Mode }) {
               small
               style={styles.secondary}
               disabled={busy}
-              onPress={() => run(async () => go({ ...step, ...(await resendLoginCode(step.challengeToken, 'sms')) }))}
+              // The person's own choice, so no "Telegram couldn't be reached".
+              onPress={() => run(async () => go({ ...step, ...(await resendLoginCode(step.challengeToken, 'sms')), telegramFailed: false }))}
             />
           ) : null}
           {back}

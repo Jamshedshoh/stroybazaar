@@ -47,6 +47,7 @@ export type SignInTextKey =
   | "login.chooseTitle"
   | "login.chooseTelegram"
   | "login.chooseSms"
+  | "login.telegramUnreachable"
   | "login.resend"
   | "login.sendSmsInstead"
   | "password.short"
@@ -293,12 +294,23 @@ function Steps({ t, next, devHint, signIn, countries, start, goTo }: FlowProps &
     case "loginCode": {
       // A connected Telegram gets the code from the bot; "Send by SMS instead" is the way out when Telegram is out of reach.
       const telegram = state.codeChannel === "telegram";
-      const codeStep = { phone: state.phone, challengeToken: state.challengeToken, sentTo: state.sentTo, codeChannel: state.codeChannel };
+      const codeStep = {
+        phone: state.phone,
+        challengeToken: state.challengeToken,
+        sentTo: state.sentTo,
+        codeChannel: state.codeChannel,
+        telegramFailed: state.telegramFailed ? "1" : undefined,
+      };
+      const sentText = telegram
+        ? t("login.codeSentTelegram")
+        : state.telegramFailed
+          ? t("login.telegramUnreachable", { to: state.sentTo ?? "" })
+          : t("login.codeSentTo", { to: state.sentTo ?? "" });
       return (
         <div className="space-y-4">
           <form action={action} className="space-y-4">
             {hidden({ intent: "loginVerify", ...codeStep })}
-            <p className="text-sm text-stone-600">{telegram ? t("login.codeSentTelegram") : t("login.codeSentTo", { to: state.sentTo ?? "" })}</p>
+            <p className="text-sm text-stone-600">{sentText}</p>
             {/* The development hint points at the log, where only SMS codes are written. */}
             <CodeField label={telegram ? t("login.codeTelegram") : t("login.code")} hint={telegram ? undefined : devCodeHint} />
             {error}

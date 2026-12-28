@@ -145,7 +145,7 @@ describe("signInStep", () => {
     const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
     const result = await signInStep(form({ intent: "loginResend", phone: "+992925550101", challengeToken: "c-1", codeChannel: "telegram" }), ctx);
     expect(result).toEqual({
-      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms" },
+      state: { step: "loginCode", phone: "+992925550101", challengeToken: "c-1", sentTo: "+992*****0101", codeChannel: "sms", telegramFailed: true },
     });
     expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1" });
   });
@@ -200,6 +200,29 @@ describe("signInStep", () => {
     const result = await signInStep(form({ intent: "chooseSms", ...choice }), ctx);
     expect(result).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms" } });
     expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1", channel: "sms" });
+  });
+
+  it("choosing Telegram that goes by SMS says Telegram couldn't be reached", async () => {
+    respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
+    const result = await signInStep(form({ intent: "chooseTelegram", ...choice }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms", telegramFailed: true } });
+  });
+
+  it("the note stays through a resend by SMS and a wrong code", async () => {
+    const fetch = respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
+    const resent = await signInStep(form({ intent: "loginResend", ...choice, codeChannel: "sms", telegramFailed: "1" }), ctx);
+    expect(resent).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms", telegramFailed: true } });
+    expect((await sentBody(fetch)).body).toEqual({ challengeToken: "c-1", channel: "sms" });
+
+    respond(401, { code: "OTP_INVALID", message: "The code is invalid." });
+    const wrong = await signInStep(form({ intent: "loginVerify", ...choice, codeChannel: "sms", telegramFailed: "1", code: "000000" }), ctx);
+    expect(wrong).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms", telegramFailed: true, error: "The code is invalid." } });
+  });
+
+  it("Send by SMS instead is a choice, not Telegram failing", async () => {
+    respond(200, { sent: true, expiresIn: 300, to: "+992*****0101", channel: "sms" });
+    const result = await signInStep(form({ intent: "loginSms", ...choice, codeChannel: "telegram", telegramFailed: "1" }), ctx);
+    expect(result).toEqual({ state: { step: "loginCode", ...choice, codeChannel: "sms" } });
   });
 
   it("a failed send keeps the choice on screen", async () => {
