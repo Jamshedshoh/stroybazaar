@@ -34,6 +34,7 @@ export type SignInTextKey =
   | "login.back"
   | "login.codeSentTo"
   | "login.codeSentTelegram"
+  | "login.codeTelegram"
   | "login.resend"
   | "login.sendSmsInstead"
   | "password.short"
@@ -254,7 +255,7 @@ function Steps({ t, next, devHint, signIn, start, goTo }: FlowProps & { goTo: (s
             {hidden({ intent: "loginVerify", ...codeStep })}
             <p className="text-sm text-stone-600">{telegram ? t("login.codeSentTelegram") : t("login.codeSentTo", { to: state.sentTo ?? "" })}</p>
             {/* The development hint points at the log, where only SMS codes are written. */}
-            <CodeField label={t("login.code")} hint={telegram ? undefined : devCodeHint} />
+            <CodeField label={telegram ? t("login.codeTelegram") : t("login.code")} hint={telegram ? undefined : devCodeHint} />
             {error}
             <SubmitButton className="w-full">{t("login.verify")}</SubmitButton>
           </form>
