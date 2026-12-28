@@ -6,6 +6,7 @@
 // A start that times out or loses its connection counts as not sent: asking again sends that same code, so
 // nothing is lost. A start is retried (by send.ts) only when Twilio says it didn't take it (429 / 20429).
 import twilio from "twilio";
+import { credentialsOf, type TwilioLogin } from "./twilio";
 import { ProviderError, type CodeVerifier } from "./types";
 
 const TIMEOUT_MS = 12_000;
@@ -19,17 +20,19 @@ export type VerifyClient = {
   createCheck(to: string, code: string): Promise<{ status: string }>;
 };
 
-export type TwilioVerifySettings = {
-  accountSid: string;
-  /** Only ever handed to the twilio package. */
-  authToken: string;
+export type TwilioVerifySettings = TwilioLogin & {
   /** The Verify service (VA…): its friendly name is the name in Twilio's message, its code length must stay 6. */
   serviceSid: string;
 };
 
+/** The twilio package's client for `login`, under its account. autoRetry stays off: send.ts decides what is retried. */
+export function twilioClient(login: TwilioLogin) {
+  const { username, password } = credentialsOf(login);
+  return twilio(username, password, { accountSid: login.accountSid, timeout: TIMEOUT_MS, autoRetry: false });
+}
+
 function packageClient(settings: TwilioVerifySettings): VerifyClient {
-  // autoRetry stays off: send.ts decides what is retried.
-  const service = twilio(settings.accountSid, settings.authToken, { timeout: TIMEOUT_MS, autoRetry: false }).verify.v2.services(settings.serviceSid);
+  const service = twilioClient(settings).verify.v2.services(settings.serviceSid);
   return {
     createVerification: (to) => service.verifications.create({ to, channel: "sms" }),
     createCheck: (to, code) => service.verificationChecks.create({ to, code }),

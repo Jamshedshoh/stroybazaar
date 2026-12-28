@@ -1,6 +1,6 @@
 // Twilio (twilio.com), a backup SMS provider switched to by hand (SMS_PROVIDER=twilio) when OsonSMS is down.
-// REST API 2010-04-01: https://www.twilio.com/docs/messaging/api/message-resource. Authenticated with the Account
-// SID and Auth Token (HTTP Basic): Twilio prefers API keys, but one pair is enough for a backup that is rarely on.
+// REST API 2010-04-01: https://www.twilio.com/docs/messaging/api/message-resource. Authenticated (HTTP Basic) with an
+// API key and its secret when they are set, as Twilio advises, else with the Account SID and Auth Token.
 //
 // Twilio's Messages docs give no idempotency key, so a send is retried only when Twilio says it did not take it
 // (HTTP 429, code 20429: "aren't processed and are safe to retry"). A timeout, a lost connection, a 5xx or an
@@ -8,10 +8,20 @@
 // still count as "may have been sent", so auth-api keeps the code.
 import { ProviderError, type DeliveryState, type SmsProvider } from "./types";
 
-export type TwilioSettings = {
+/** How message-api signs in to a Twilio account: an API key (SK…) and its secret when given, else the auth token. */
+export type TwilioLogin = {
   accountSid: string;
-  /** Only ever sent in the Authorization header. */
-  authToken: string;
+  /** Secrets: only ever sent in the Authorization header, or handed to the twilio package. */
+  authToken?: string;
+  apiKey?: string;
+  apiSecret?: string;
+};
+
+/** The username and password of `login`'s HTTP Basic auth. */
+export const credentialsOf = (login: TwilioLogin) =>
+  login.apiKey && login.apiSecret ? { username: login.apiKey, password: login.apiSecret } : { username: login.accountSid, password: login.authToken ?? "" };
+
+export type TwilioSettings = TwilioLogin & {
   /** A Twilio number of the account (+1...) or a sender name (at most 11 letters and digits). */
   from: string;
   baseUrl?: string;
@@ -32,7 +42,8 @@ type TwilioError = { code?: number | string; message?: string };
 
 export function createTwilioSms(settings: TwilioSettings, fetchImpl: typeof fetch = fetch): SmsProvider {
   const base = `${(settings.baseUrl ?? "https://api.twilio.com").replace(/\/+$/, "")}/2010-04-01/Accounts/${encodeURIComponent(settings.accountSid)}`;
-  const authorization = `Basic ${Buffer.from(`${settings.accountSid}:${settings.authToken}`).toString("base64")}`;
+  const { username, password } = credentialsOf(settings);
+  const authorization = `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`;
 
   /** `path` under the account, with `form` POSTed when given; the parsed JSON of a 2xx answer, else a ProviderError. */
   async function call(path: string, form?: Record<string, string>): Promise<Record<string, unknown>> {

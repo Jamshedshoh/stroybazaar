@@ -83,7 +83,9 @@ its allow list), an admin switches SMS to a backup on the Messages page. Nothing
 backup's settings in `deploy/.env` ahead of time; they do nothing until an admin switches to it.
 
 - **Twilio:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (a Twilio number of the account, or
-  a sender name of at most 11 letters and digits). In the Twilio account: a paid account (trial accounts can't
+  a sender name of at most 11 letters and digits). Instead of the auth token, an API key (Twilio Console →
+  Account → API keys, Standard): `TWILIO_API_KEY` (its `SK…` id) and `TWILIO_API_SECRET`; when either is set,
+  message-api signs in with the key and needs both. In the Twilio account: a paid account (trial accounts can't
   send from a sender name), Tajikistan and every other country admins allow turned on in Messaging Geo
   Permissions (else error 21408 in the Messages log), and a sender name Twilio accepts in each (else 21212
   or 21606).

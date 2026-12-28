@@ -107,6 +107,17 @@ describe("Twilio", () => {
     expect(calls[0]!.headers.get("authorization")).toMatch(/^Basic /);
   });
 
+  it("signs in with an API key and its secret when given one, still under the account", async () => {
+    const { fetch, calls } = replies([201, { sid: "SM1", num_segments: "1" }], [200, { balance: "1.5", currency: "USD" }]);
+    const twilio = createTwilioSms({ accountSid: "AC123", apiKey: "SK456", apiSecret: "key-secret", from: "StroyBazaar" }, fetch);
+    await twilio.send(msg);
+    await twilio.balance!();
+    for (const call of calls) {
+      expect(call.url.startsWith(`${BASE}/`)).toBe(true);
+      expect(call.headers.get("authorization")).toBe(`Basic ${Buffer.from("SK456:key-secret").toString("base64")}`);
+    }
+  });
+
   it("reads the balance in the account's currency", async () => {
     const { fetch, calls } = replies([200, { account_sid: "AC123", balance: "12.345", currency: "USD" }], [200, { balance: "n/a", currency: "USD" }]);
     const twilio = createTwilioSms(S, fetch);

@@ -42,6 +42,29 @@ describe("SMS providers to switch between", () => {
     await expect(verify.check("+12895550101", "123456")).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
   });
 
+  it("Twilio signs in with TWILIO_API_KEY and TWILIO_API_SECRET instead of the auth token when they are set", async () => {
+    const API_KEY = { TWILIO_API_KEY: "SK456", TWILIO_API_SECRET: "secret-key" };
+    const authorizations: string[] = [];
+    const fetch = (async (_url: string | URL, init?: RequestInit) => {
+      authorizations.push(new Headers(init?.headers).get("authorization") ?? "");
+      return new Response(JSON.stringify({ sid: "SM1", num_segments: "1" }), { status: 201, headers: { "content-type": "application/json" } });
+    }) as typeof globalThis.fetch;
+    const keyOnly = { TWILIO_ACCOUNT_SID: "AC1", TWILIO_FROM: "StroyBazaar", ...API_KEY };
+    // No auth token needed with a key; with both, the key is used.
+    expect(options(readProviders(keyOnly))[1]).toEqual({ name: "twilio", ready: true, missing: [] });
+    const twilio = readProviders({ ...TWILIO, ...API_KEY, SMS_PROVIDER: "twilio" }, fetch).sms;
+    await twilio.send({ id: "m1", phone: "+12895550101", text: "hi", confidential: false });
+    expect(authorizations).toEqual([`Basic ${Buffer.from("SK456:secret-key").toString("base64")}`]);
+  });
+
+  it("half an API key names the other half as missing, even with an auth token", () => {
+    const p = readProviders({ SMS_PROVIDER: "osonsms", ...OSONSMS, ...TWILIO, TWILIO_API_KEY: "SK456" });
+    expect(options(p)[1]).toEqual({ name: "twilio", ready: false, missing: ["TWILIO_API_SECRET"] });
+    expect(() => readProviders({ ...TWILIO, TWILIO_API_SECRET: "secret-key", SMS_PROVIDER: "twilio" })).toThrow(
+      "SMS_PROVIDER=twilio needs TWILIO_ACCOUNT_SID, TWILIO_API_KEY, TWILIO_API_SECRET, TWILIO_FROM",
+    );
+  });
+
   it("a half set-up provider doesn't stop message-api unless SMS_PROVIDER names it", () => {
     const p = readProviders({ SMS_PROVIDER: "osonsms", ...OSONSMS, TWILIO_AUTH_TOKEN: "secret-tw" });
     expect(options(p)[1]).toEqual({ name: "twilio", ready: false, missing: ["TWILIO_ACCOUNT_SID", "TWILIO_FROM"] });

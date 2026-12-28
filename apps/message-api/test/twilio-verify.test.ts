@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTwilioVerify, type VerifyClient } from "../src/providers/twilio-verify";
+import { createTwilioVerify, twilioClient, type VerifyClient } from "../src/providers/twilio-verify";
 import { ProviderError } from "../src/providers/types";
 
 /** An error shaped like the twilio package's RestException: the HTTP status and Twilio's own code. */
@@ -78,5 +78,14 @@ describe("Twilio Verify", () => {
     const { client } = fakeClient([rest(401, 20003, "Authenticate")]);
     const error = await createTwilioVerify(SETTINGS, client).start(PHONE).catch((e: unknown) => e);
     expect(JSON.stringify({ ...(error as object), message: (error as Error).message })).not.toContain("secret-tw");
+  });
+});
+
+describe("the twilio package client", () => {
+  it("signs in with the auth token, or with an API key and its secret under the account", () => {
+    const byToken = twilioClient({ accountSid: "AC123", authToken: "tw-secret" });
+    expect([byToken.username, byToken.password, byToken.accountSid]).toEqual(["AC123", "tw-secret", "AC123"]);
+    const byKey = twilioClient({ accountSid: "AC123", apiKey: "SK456", apiSecret: "key-secret" });
+    expect([byKey.username, byKey.password, byKey.accountSid]).toEqual(["SK456", "key-secret", "AC123"]);
   });
 });
