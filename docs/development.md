@@ -230,6 +230,21 @@ afterwards; the files are where new content comes from.
   names in all three languages, units and icons that exist, every source category placed. Run it
   with `pnpm --filter @stroybazaar/api exec vitest run test/catalog-content.test.ts`.
 
+### The Help pages
+
+Buyers and suppliers each have a Help page (buyer website `/help` and the Profile tab of the buyer app; supplier
+website `/help` and the Settings tab of the supplier app): FAQ sections in three languages and up to three Telegram
+links (the news channel, that audience's group, the support account). Admins write them in admin-app under Help,
+which also holds the links; answers are plain text, with a blank line between paragraphs, and links must be
+`https://t.me/…`.
+
+- The buyer API serves `GET /help` to anyone; supplier-api serves the suppliers' version only to supplier staff,
+  since it carries the suppliers' group link. Both leave out hidden sections and questions, and sections with no
+  visible question.
+- The first drafts come from the migration `20261227160000_help_drafts` (fixed ids `faq-b-…` and `faq-s-…`), which
+  inserts them once; editing them in admin-app afterwards is what changes them. `apps/api/test/help-drafts.test.ts`
+  checks them: both audiences, all three languages, and nothing about subscriptions or cancelling.
+
 To open a SQL shell:
 
 ```sh

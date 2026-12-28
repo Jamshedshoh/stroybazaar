@@ -17,9 +17,9 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 | `apps/supplier-api` | Supplier API: own products, quote requests, orders and dashboard numbers (supplier staff only) | 4002 |
 | `apps/auth-api` | Sign-in for every app: by phone only: phone + password (no SMS) and buyer sign-up; issues the token the other APIs accept | 4004 |
 | `apps/media-api` | Media API: product image library kept by moderators, supplier uploads, caption moderation; serves the image files | 4003 |
-| `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews | 3000 |
-| `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders | 3001 |
-| `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders | 3002 |
+| `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews, Help (FAQs and Telegram links) | 3000 |
+| `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, the Help pages' FAQs and Telegram links | 3001 |
+| `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders, Help | 3002 |
 | `apps/mobile-app` | Expo / React Native app (Expo Go, Android, iOS, web) | 8081 (Metro) |
 | `apps/supplier-mobile` | Expo app for suppliers: the supplier website's features on a phone | 8082 (Metro) |
 | `packages/db` | Prisma schema, migrations, seed (PostgreSQL) | |
