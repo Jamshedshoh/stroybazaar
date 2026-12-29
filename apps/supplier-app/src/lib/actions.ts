@@ -214,6 +214,11 @@ export async function loadSubgroup(subgroupId: string): Promise<SupplierApi["Sup
   }
 }
 
+/** The units products are sold by. */
+export async function loadUnits(): Promise<SupplierApi["SellUnit"][]> {
+  return unwrap((await supplierApi()).GET("/units"));
+}
+
 /** Uploads an image for the supplier the form was shown for; the form then selects it. */
 export async function uploadImage(supplierId: string, form: FormData): Promise<{ media?: MediaApi["Media"]; error?: string }> {
   const file = form.get("file");

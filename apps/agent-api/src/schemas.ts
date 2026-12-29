@@ -1,4 +1,5 @@
 import { z } from "@stroybazaar/server";
+import { CITIES } from "@stroybazaar/shared";
 
 const Text3 = z.object({ en: z.string().max(200), ru: z.string().max(200), tj: z.string().max(200) }).openapi("LocalizedText");
 const ShortId = z.string().min(1).max(100);
@@ -40,6 +41,7 @@ export const OrderMoveCard = z
     from: z.string(),
     to: z.enum(["confirmed", "out_for_delivery", "delivered"]),
     total: z.number(),
+    city: z.enum(CITIES),
     address: z.string(),
     lines: z.array(z.object({ name: Text3, quantity: z.number(), unit: Text3 })),
   })

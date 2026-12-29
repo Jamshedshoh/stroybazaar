@@ -10,6 +10,9 @@ import { useI18n } from "./i18n-provider";
 type Label = SupplierApi["SupplierSubgroupField"];
 type Specs = SupplierApi["Product"]["specs"];
 
+/** One list for every render: a new one each time would reset `changed` without end. */
+const NO_PROBLEMS: SpecProblem[] = [];
+
 const isChoice = (label: Label) => label.fieldType === "single" || label.fieldType === "multi";
 
 /**
@@ -17,7 +20,8 @@ const isChoice = (label: Label) => label.fieldType === "single" || label.fieldTy
  * that isn't listed), read by `specsFromForm`. Required labels come first, then recommended ones,
  * then the optional ones folded away. Required labels still empty are marked as the supplier types.
  */
-export function SpecFields({ labels, initial, problems = [] }: { labels: Label[]; initial: Specs; problems?: SpecProblem[] }) {
+export function SpecFields({ labels, initial, problems = NO_PROBLEMS, narrow = false }: { labels: Label[]; initial: Specs; problems?: SpecProblem[]; /** One column whatever the window's width, for the assistant's panel. */ narrow?: boolean }) {
+  const grid = narrow ? "grid gap-2" : "grid gap-2 sm:grid-cols-2";
   const { t, text, locale } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const [missing, setMissing] = useState(() => missingSpecs(labels, { specs: initial, suggestions: [] }));
@@ -146,17 +150,17 @@ export function SpecFields({ labels, initial, problems = [] }: { labels: Label[]
   if (labels.length === 0) return <p className="text-sm text-stone-500">{t("specs.none")}</p>;
   return (
     <div ref={ref} onChange={recheck} className="space-y-4">
-      {required.length > 0 && <div className="grid gap-2 sm:grid-cols-2">{required.map(field)}</div>}
+      {required.length > 0 && <div className={grid}>{required.map(field)}</div>}
       {recommended.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t("specs.recommended")}</h3>
-          <div className="grid gap-2 sm:grid-cols-2">{recommended.map(field)}</div>
+          <div className={grid}>{recommended.map(field)}</div>
         </div>
       )}
       {optional.length > 0 && (
         <details open={optional.some((l) => initial[l.key] !== undefined) || problems.some((p) => optional.some((l) => l.key === p.label))} className="rounded-lg border border-stone-200">
           <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-stone-700">{t("specs.more", { n: optional.length })}</summary>
-          <div className="grid gap-2 p-2 sm:grid-cols-2">{optional.map(field)}</div>
+          <div className={`${grid} p-2`}>{optional.map(field)}</div>
         </details>
       )}
     </div>

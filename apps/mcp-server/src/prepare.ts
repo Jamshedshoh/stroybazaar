@@ -58,7 +58,8 @@ export async function prepareOrderMove(api: Reader, orderId: string): Promise<Or
     from: order.status,
     to: order.nextStatus,
     total: order.total,
-    address: `${order.city}, ${order.deliveryAddress}`,
+    city: order.city,
+    address: order.deliveryAddress,
     lines: order.lines.map((line) => ({ name: line.productName, quantity: line.quantity, unit: line.unit })),
   };
 }

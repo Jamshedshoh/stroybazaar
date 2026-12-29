@@ -1,5 +1,6 @@
 // The suppliers' assistant: what its cards hold, shared by mcp-server (which prepares them), agent-api
 // (which checks and saves them) and both chat screens.
+import type { City } from "./cities";
 import { missingRequired, type Specs, type SubgroupField } from "./catalog";
 
 export type Text3 = { en: string; ru: string; tj: string };
@@ -43,6 +44,8 @@ export type OrderMoveCard = {
   from: string;
   to: "confirmed" | "out_for_delivery" | "delivered";
   total: number;
+  /** The city's code, named by the screen in its own language. */
+  city: City;
   address: string;
   lines: { name: Text3; quantity: number; unit: Text3 }[];
 };

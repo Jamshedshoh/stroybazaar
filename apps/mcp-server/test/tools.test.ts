@@ -176,7 +176,7 @@ describe("prepare_order_move", () => {
   it("offers the order's one next step", async () => {
     const result = await call("prepare_order_move", { orderId: "A7X2" });
     expect(result.structuredContent!.card).toEqual({
-      kind: "order_move", orderId: "A7X2", from: "placed", to: "confirmed", total: 720, address: "khujand, Somoni 1",
+      kind: "order_move", orderId: "A7X2", from: "placed", to: "confirmed", total: 720, city: "khujand", address: "Somoni 1",
       lines: [{ name: { en: "Cement M400", ru: "Цемент М400", tj: "Цемент М400" }, quantity: 10, unit: { en: "bag", ru: "мешок", tj: "мешок" } }],
     });
   });

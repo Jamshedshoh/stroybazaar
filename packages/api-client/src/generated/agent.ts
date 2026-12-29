@@ -503,6 +503,8 @@ export interface components {
             /** @enum {string} */
             to: "confirmed" | "out_for_delivery" | "delivered";
             total: number;
+            /** @enum {string} */
+            city: "dushanbe" | "khujand" | "kulob" | "bokhtar" | "khorog" | "isfara" | "istaravshan" | "panjakent" | "tursunzade";
             address: string;
             lines: {
                 name: components["schemas"]["LocalizedText"];
