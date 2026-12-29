@@ -19,7 +19,7 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 | `apps/media-api` | Media API: product image library kept by moderators, supplier uploads, caption moderation; serves the image files | 4003 |
 | `apps/help-api` | Help requests: the Telegram bot, the websites' and apps' "Write to us", the admin site's Requests page; replies go back the way each request came | 4006 |
 | `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews, Help (FAQs, Telegram links, write to us) | 3000 |
-| `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, the Help pages' FAQs and Telegram links, help requests | 3001 |
+| `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, quote requests (to watch), the Help pages' FAQs and Telegram links, help requests | 3001 |
 | `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders, Help | 3002 |
 | `apps/mobile-app` | Expo / React Native app (Expo Go, Android, iOS, web) | 8081 (Metro) |
 | `apps/supplier-mobile` | Expo app for suppliers: the supplier website's features on a phone | 8082 (Metro) |

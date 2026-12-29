@@ -47,6 +47,10 @@ After the first deploy with the catalog, an admin picks the home screen's cards 
 tick **On the home page** on a node): the catalog files can't mark them, and until then the home screen shows the
 departments.
 
+Rolling back past quote requests with items that aren't in the catalog (migration `20261229120000_rfq_custom_items`):
+once buyers have posted such items, an older `api` or `supplier-api` fails to show those requests. Fix forward
+instead, or keep those two on this version.
+
 ## Seed (once)
 
 ```sh
