@@ -18,3 +18,4 @@ export * from "./live-refresh";
 export * from "./telegram-connect";
 export * from "./product-search";
 export * from "./rfq-draft";
+export * from "./assistant";
