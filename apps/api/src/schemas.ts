@@ -69,6 +69,16 @@ export const SubgroupMatch = z
   })
   .openapi("SubgroupMatch");
 
+export const ProductSuggestion = z
+  .object({
+    id: Id("p-1"),
+    name: LocalizedText,
+    unit: LocalizedText,
+    supplierName: z.string().openapi({ example: "Cement Yard" }),
+    category: LocalizedText.nullable().openapi({ description: "The catalog category it is in; null when it isn't placed yet." }),
+  })
+  .openapi("ProductSuggestion");
+
 const FacetBase = { label: Id("finish"), name: LocalizedText, family: LabelFamily };
 export const Facet = z
   .discriminatedUnion("kind", [

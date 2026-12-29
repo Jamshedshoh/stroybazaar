@@ -447,6 +447,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/product-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest products while a buyer types
+         * @description Every word must fit, in any order and language: in the name, attributes, catalog path or spec values. Small typos are forgiven, except in grades and sizes. Only products of suppliers serving the city.
+         */
+        get: {
+            parameters: {
+                query: {
+                    search: string;
+                    city: components["schemas"]["City"];
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, best first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductSuggestion"][];
+                    };
+                };
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalog/facets": {
         parameters: {
             query?: never;
@@ -1759,6 +1804,16 @@ export interface components {
             path: components["schemas"]["CatalogNodeRef"][];
             /** @description The category's catch-all subgroup ("Other …"). */
             fallback: boolean;
+        };
+        ProductSuggestion: {
+            /** @example p-1 */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            unit: components["schemas"]["LocalizedText"];
+            /** @example Cement Yard */
+            supplierName: string;
+            /** @description The catalog category it is in; null when it isn't placed yet. */
+            category: components["schemas"]["LocalizedText"] | null;
         };
         CatalogFacets: {
             /** @description The filters that matter most here; each is counted without its own selection. */
