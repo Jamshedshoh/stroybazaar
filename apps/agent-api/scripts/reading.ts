@@ -111,9 +111,13 @@ export async function runReadingTest(options: {
       }
     };
     const limit = async () => {
-      if (spent + (underWay + 1) * RESERVE_USD > maxUsd) {
-        skipped = true;
-        return "daily_limit" as const;
+      while (spent + (underWay + 1) * RESERVE_USD > maxUsd) {
+        if (!underWay) {
+          skipped = true;
+          return "daily_limit" as const;
+        }
+        // Most of the money set aside comes back when a request under way is done.
+        await new Promise((done) => setTimeout(done, 50));
       }
       underWay++;
       return null;

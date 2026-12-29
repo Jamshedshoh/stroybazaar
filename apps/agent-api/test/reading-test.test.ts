@@ -65,3 +65,18 @@ it("runs the samples, adds up the results, saves nothing and cleans up after its
   expect(asked).toEqual([]);
   expect(stopped.map((r) => r.skipped)).toEqual([true, true]);
 });
+
+it("waits for the money set aside for other requests instead of skipping samples", async () => {
+  const yard = await supplier("Yard");
+  const farida = await staff("+992900000001", [yard]);
+  const answer = (params: { messages: { role: string }[] }) => (params.messages.at(-1)!.role === "system" ? uses(["prepare_product", cement]) : says("ok"));
+  claudeWill(...Array.from({ length: 8 }, () => answer));
+  const results = await runReadingTest({
+    samples: Array.from({ length: 4 }, () => ({ row: row(), photo: JPEG })),
+    models: ["claude-opus-5-6"], mcpUrl: mcpAddress(), maxUsd: 0.5, atOnce: 4,
+    // Slow enough for the samples to overlap.
+    ask: async (params) => { await new Promise((done) => setTimeout(done, 300)); return scriptedAsk(params); },
+    caller: { token: farida.token, supplierId: yard.id }, userId: farida.user.id,
+  });
+  expect(results.map((r) => [r.skipped, r.failure])).toEqual(Array(4).fill([false, null]));
+});
