@@ -29,6 +29,9 @@ export function requestSettings(model: string) {
 
 /** What went wrong, for the log: never what was said. */
 export function describeError(error: unknown): string {
-  if (error instanceof Anthropic.APIError) return `${error.constructor.name} ${error.status ?? ""} ${error.requestID ?? ""}`.trim();
+  if (error instanceof Anthropic.APIError) {
+    const what = `${error.constructor.name} ${error.status ?? ""} ${error.requestID ?? ""}`.trim();
+    return /credit balance is too low/i.test(error.message) ? `${what}: the Anthropic account is out of credit` : what;
+  }
   return error instanceof Error ? error.name : "error";
 }
