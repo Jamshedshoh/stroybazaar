@@ -1,0 +1,28 @@
+import { prisma } from "@stroybazaar/db";
+import { tajikToday } from "@stroybazaar/shared";
+
+export type LimitReason = "daily_limit" | "monthly_limit";
+
+const DEFAULTS = { enabled: true, dailyUsd: 1, monthlyUsd: 50 };
+
+export async function loadSettings() {
+  const row = await prisma.assistantSettings.findUnique({ where: { id: 1 } });
+  return row ? { enabled: row.enabled, dailyUsd: Number(row.dailyUsd), monthlyUsd: Number(row.monthlyUsd) } : DEFAULTS;
+}
+
+const startOf = (day: string) => new Date(`${day}T00:00:00+05:00`);
+/** When Tajikistan's current day and calendar month began. */
+export const dayStart = (now = new Date()) => startOf(tajikToday(now));
+export const monthStart = (now = new Date()) => startOf(`${tajikToday(now).slice(0, 7)}-01`);
+
+async function spent(since: Date, supplierId?: string) {
+  const { _sum } = await prisma.assistantUsage.aggregate({ where: { createdAt: { gte: since }, supplierId }, _sum: { costUsd: true } });
+  return Number(_sum.costUsd ?? 0);
+}
+
+/** Which limit is used up, if any. Checked before every request to Claude, so only the last one can pass it. */
+export async function reachedLimit(supplierId: string): Promise<LimitReason | null> {
+  const [settings, today, month] = await Promise.all([loadSettings(), spent(dayStart(), supplierId), spent(monthStart())]);
+  if (month >= settings.monthlyUsd) return "monthly_limit";
+  return today >= settings.dailyUsd ? "daily_limit" : null;
+}

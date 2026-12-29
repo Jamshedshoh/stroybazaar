@@ -163,10 +163,12 @@ export function createToolServer(api: Reader) {
         priceSource: z.enum(["typed", "photo"]).nullable().describe("Where the price is from; null without a price"),
         stock: z.number().int().min(0).nullable().describe("How many units they have; null unless they said"),
         photoId: Id.nullable().describe("The id of the chat photo that shows the product itself; null for a price list or a document"),
+        replacesCardId: Id.optional().describe("When this is a new version of a card you prepared earlier in this chat: that card's cardId"),
       },
       annotations,
     },
-    (draft) => answer(async () => prepared(await prepareProduct(api, draft))),
+    // agent-api keeps the cards, so it is the one that takes the old card away.
+    ({ replacesCardId: _replaced, ...draft }) => answer(async () => prepared(await prepareProduct(api, draft))),
   );
 
   server.registerTool(
