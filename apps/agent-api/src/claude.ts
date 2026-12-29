@@ -5,7 +5,8 @@ export type Answer = Anthropic.Beta.BetaMessage;
 /** One request to Claude. Tests put a script in its place. */
 export type Ask = (params: AskParams) => Promise<Answer>;
 
-export const DEFAULT_MODEL = "claude-opus-5-6";
+/** The cheapest (owner, 2026-12-29). ASSISTANT_MODEL changes it: claude-sonnet-5-6 or claude-opus-5-6 are more careful. */
+export const DEFAULT_MODEL = "claude-haiku-5-5";
 
 /** From ANTHROPIC_API_KEY; null without one, and the assistant says it isn't set up. */
 export function readAsk(): Ask | null {

@@ -90,6 +90,7 @@ export async function addMessage(id: string, owner: { supplierId: string; userId
         content: contextOf({
           today: tajikToday(),
           locale: body.locale,
+        text: body.text,
           page: body.page,
           fileIds: body.fileIds,
           cards: cards.map((c) => ({ id: c.id, kind: (c.card as unknown as AssistantCard).kind, status: cardStatus(c), resultId: c.resultId })),

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { expect, it } from "vitest";
-import { describeError } from "../src/claude";
+import { DEFAULT_MODEL, describeError, requestSettings } from "../src/claude";
+import { replyLanguage } from "../src/prompt";
 
 const refusal = (message: string) =>
   Anthropic.APIError.generate(400, { type: "error", error: { type: "invalid_request_error", message } }, undefined, new Headers({ "request-id": "req_1" }));
@@ -12,3 +13,20 @@ it("says in the log when the account is out of credit", () => {
 it("never logs the rest of what Claude's API says: it may quote the chat", () => {
   expect(describeError(refusal("messages.0: secret words"))).toBe("BadRequestError 400 req_1");
 });
+
+it("uses the cheapest model, without the stand-in Haiku doesn't have", () => {
+  expect(DEFAULT_MODEL).toBe("claude-haiku-5-5");
+  expect(requestSettings(DEFAULT_MODEL)).not.toHaveProperty("fallbacks");
+  expect(requestSettings("claude-sonnet-5-6")).toHaveProperty("fallbacks", "default");
+});
+
+it.each([
+  ["тахта 50х150, 2800 сомонӣ", "ru", "Tajik"],
+  ["Ҳа", "en", "Tajik"],
+  ["Цемент М400, 72 сомони", "ru", "Russian"],
+  ["семент 72 сомони", "tj", "Tajik"],
+  ["cement M400", "ru", "English"],
+  ["M400 72", "ru", "Russian"],
+  ["", "tj", "Tajik"],
+  ["72", "en", "English"],
+] as const)("answers «%s» (app in %s) in %s", (text, locale, language) => expect(replyLanguage(text, locale)).toBe(language));
