@@ -34,6 +34,7 @@ describe("a turn", () => {
   });
 
   it("sends the agreed request", async () => {
+    await prisma.assistantSettings.create({ data: { id: 1, model: "claude-opus-5-6" } });
     claudeWill(says("ok"));
     await say(farida, conversation, "Привет", { page: { screen: "order", id: "A7X2" } });
     const [params] = asked;
@@ -136,7 +137,7 @@ describe("a turn", () => {
     expect(asked[0]).not.toHaveProperty("thinking");
     for (const params of asked.slice(1)) {
       expect(params.thinking).toEqual({ type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } });
-      expect(params.betas).toEqual(["server-side-fallback-2026-07-01", "thinking-binding-controls-2026-08-01"]);
+      expect(params.betas).toEqual(["thinking-binding-controls-2026-08-01"]);
     }
   });
 

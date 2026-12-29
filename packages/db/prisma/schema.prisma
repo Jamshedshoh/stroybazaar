@@ -1073,6 +1073,8 @@ model TelegramUpdate {
 model AssistantSettings {
   id          Int      @id @default(1)
   enabled     Boolean  @default(true)
+  /// The Claude model that answers: one of ASSISTANT_MODELS in packages/shared.
+  model       String   @default("claude-haiku-5-5")
   /// US dollars one supplier may use a day (Tajikistan's day).
   dailyUsd    Decimal  @default(1) @db.Decimal(8, 2)
   /// US dollars all suppliers together may use a calendar month.

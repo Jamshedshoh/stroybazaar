@@ -231,7 +231,6 @@ services:
       PORT: "4007"
       PUBLIC_URL: https://agent-api.${BASE_DOMAIN}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
       MCP_URL: http://mcp-server:4008/mcp
       SUPPLIER_API_URL: http://supplier-api:4002/v1
       MEDIA_API_URL: http://media-api:4003/v1

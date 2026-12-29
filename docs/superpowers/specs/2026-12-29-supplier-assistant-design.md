@@ -97,7 +97,7 @@ supplier-app / supplier-mobile ──> agent-api ──> Claude
 ## Limits, cost and privacy
 
 - **Model:** Claude Haiku 5.5, the cheapest (owner, 2026-12-29, after a trial on five stock photos: about $0.0014 a product
-  against $0.025 for Sonnet 5.6 and $0.06 for Opus 5.6). `ASSISTANT_MODEL` changes it. Reading prices, labels and
+  against $0.025 for Sonnet 5.6 and $0.06 for Opus 5.6). Admins change it in the admin app's Settings. Reading prices, labels and
   handwriting from real photos is still to be tested before suppliers get it.
 - **Cost:** a rough guess of $0.05–0.10 per product and $0.50 per 100-row list. Every exchange's real cost is recorded.
 - **Limits** *(my call)*: a daily cost limit per supplier, starting at $1, and a monthly one for everyone, starting at $50.

@@ -1,3 +1,4 @@
+import type { AgentApi } from "@stroybazaar/api-client";
 import { Alert, Card, Field, inputClass, SubmitButton } from "@stroybazaar/ui";
 import Link from "next/link";
 import { saveAssistantSettings } from "@/lib/actions";
@@ -5,7 +6,13 @@ import { assistant, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 import { ActionForm } from "./action-form";
 
-/** The suppliers' assistant on the Settings page: switch, limits and what it has cost. The other settings don't wait on agent-api being up. */
+const MODELS: { id: AgentApi["AssistantSettings"]["model"]; name: `assistant.model.${"haiku" | "sonnet" | "opus"}` }[] = [
+  { id: "claude-haiku-5-5", name: "assistant.model.haiku" },
+  { id: "claude-sonnet-5-6", name: "assistant.model.sonnet" },
+  { id: "claude-opus-5-6", name: "assistant.model.opus" },
+];
+
+/** The suppliers' assistant on the Settings page: switch, model, limits and what it has cost. The other settings don't wait on agent-api being up. */
 export async function AssistantSettings() {
   const { t, money, dateTime } = await getI18n();
   const settings = await unwrap((await assistant()).GET("/admin/settings", { signal: AbortSignal.timeout(5000) })).catch(() => null);
@@ -28,6 +35,16 @@ export async function AssistantSettings() {
                 <span className="block text-sm text-stone-600">{t("assistant.enabledHint")}</span>
               </span>
             </label>
+            <Field label={t("assistant.model")} hint={t("assistant.modelHint")}>
+              {/* The key: React puts a select back to its first value after a form is sent. */}
+              <select key={settings.model} name="model" defaultValue={settings.model} className={inputClass}>
+                {MODELS.map((model) => (
+                  <option key={model.id} value={model.id}>
+                    {t(model.name)}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("assistant.daily")} hint={t("assistant.dailyHint")}>
                 <input name="dailyUsd" type="number" min="0" max="1000" step="0.01" required defaultValue={settings.dailyUsd} className={inputClass} />

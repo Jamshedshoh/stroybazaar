@@ -1,13 +1,16 @@
 import { prisma } from "@stroybazaar/db";
 import { tajikToday } from "@stroybazaar/shared";
+import { ASSISTANT_MODELS, DEFAULT_MODEL } from "./claude";
 
 export type LimitReason = "daily_limit" | "monthly_limit";
 
-const DEFAULTS = { enabled: true, dailyUsd: 1, monthlyUsd: 50 };
+const DEFAULTS = { enabled: true, model: DEFAULT_MODEL, dailyUsd: 1, monthlyUsd: 50 };
 
 export async function loadSettings() {
   const row = await prisma.assistantSettings.findUnique({ where: { id: 1 } });
-  return row ? { enabled: row.enabled, dailyUsd: Number(row.dailyUsd), monthlyUsd: Number(row.monthlyUsd) } : DEFAULTS;
+  // A model taken off the list since it was chosen.
+  const model = ASSISTANT_MODELS.find((m) => m === row?.model) ?? DEFAULT_MODEL;
+  return row ? { enabled: row.enabled, model, dailyUsd: Number(row.dailyUsd), monthlyUsd: Number(row.monthlyUsd) } : DEFAULTS;
 }
 
 const startOf = (day: string) => new Date(`${day}T00:00:00+05:00`);

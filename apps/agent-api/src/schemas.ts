@@ -1,5 +1,6 @@
 import { z } from "@stroybazaar/server";
 import { CITIES } from "@stroybazaar/shared";
+import { ASSISTANT_MODELS } from "./claude";
 
 const Text3 = z.object({ en: z.string().max(200), ru: z.string().max(200), tj: z.string().max(200) }).openapi("LocalizedText");
 const ShortId = z.string().min(1).max(100);
@@ -113,6 +114,7 @@ const Usd = z.number().min(0).max(1000);
 export const UpdateSettings = z
   .object({
     enabled: z.boolean(),
+    model: z.enum(ASSISTANT_MODELS).openapi({ description: "The Claude model that answers." }),
     dailyUsd: Usd.openapi({ description: "US dollars one supplier may use a day, in Tajikistan's time." }),
     monthlyUsd: Usd.openapi({ description: "US dollars all suppliers together may use a calendar month." }),
   })

@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { expect, it } from "vitest";
-import { DEFAULT_MODEL, describeError, requestSettings } from "../src/claude";
+import { ASSISTANT_MODELS, DEFAULT_MODEL, describeError, requestSettings } from "../src/claude";
 import { replyLanguage } from "../src/prompt";
 
 const refusal = (message: string) =>
@@ -16,6 +16,7 @@ it("never logs the rest of what Claude's API says: it may quote the chat", () =>
 
 it("uses the cheapest model, without the stand-in Haiku doesn't have", () => {
   expect(DEFAULT_MODEL).toBe("claude-haiku-5-5");
+  expect(ASSISTANT_MODELS).toContain(DEFAULT_MODEL);
   expect(requestSettings(DEFAULT_MODEL)).not.toHaveProperty("fallbacks");
   expect(requestSettings("claude-sonnet-5-6")).toHaveProperty("fallbacks", "default");
 });

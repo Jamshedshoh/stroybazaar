@@ -8,6 +8,7 @@ import {
   signInStep,
   unwrap,
   type Admin,
+  type AgentApi,
   type Auth,
   type HelpApi,
   type MessageApi,
@@ -248,6 +249,8 @@ export async function saveCatalogSettings(_prev: ActionState, form: FormData): P
 export async function saveAssistantSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
   const body = {
     enabled: form.get("enabled") === "on",
+    // The API refuses anything that isn't on its list.
+    model: text(form, "model") as AgentApi["UpdateAssistantSettings"]["model"],
     dailyUsd: Number(text(form, "dailyUsd") || NaN),
     monthlyUsd: Number(text(form, "monthlyUsd") || NaN),
   };

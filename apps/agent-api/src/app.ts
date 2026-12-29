@@ -2,7 +2,7 @@ import { ApiRouter, authenticate, errorHandler, notFoundHandler, openApiDocs } f
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { DEFAULT_MODEL, readAsk, type Ask } from "./claude";
+import { readAsk, type Ask } from "./claude";
 import { registerAdminRoutes } from "./routes/admin";
 import { registerCardRoutes } from "./routes/cards";
 import { registerConversationRoutes } from "./routes/conversations";
@@ -13,7 +13,6 @@ export interface AppOptions {
   publicUrl?: string;
   /** Sends a request to Claude; from ANTHROPIC_API_KEY when left out, null when there is no key. */
   ask?: Ask | null;
-  model?: string;
   /** mcp-server's /mcp. */
   mcpUrl?: string;
   /** supplier-api and media-api with `/v1`: approved cards are saved there. */
@@ -26,7 +25,6 @@ export function resolveOptions(overrides: AppOptions = {}): Required<AppOptions>
   return {
     publicUrl: overrides.publicUrl ?? process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4007}`,
     ask: overrides.ask === undefined ? readAsk() : overrides.ask,
-    model: overrides.model ?? (process.env.ASSISTANT_MODEL?.trim() || DEFAULT_MODEL),
     mcpUrl: overrides.mcpUrl ?? process.env.MCP_URL ?? "http://localhost:4008/mcp",
     supplierApiUrl: overrides.supplierApiUrl ?? process.env.SUPPLIER_API_URL ?? "http://localhost:4002/v1",
     mediaApiUrl: overrides.mediaApiUrl ?? process.env.MEDIA_API_URL ?? "http://localhost:4003/v1",

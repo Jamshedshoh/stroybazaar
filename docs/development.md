@@ -83,7 +83,6 @@ All apps read the root `.env`.
 | `EXPO_PUBLIC_HELP_API_URL` | mobile-app, supplier-mobile | `http://localhost:4006/v1` | help-api base URL for Help → Write to us and My requests; same on a phone |
 | `HELP_API_URL` | app, admin-app, supplier-app | `http://localhost:4006/v1` | help-api base URL, called from the Next.js server only |
 | `ANTHROPIC_API_KEY` | agent-api | none | The key the suppliers' assistant works with, from platform.claude.com. Unset: the assistant says it isn't available. **Every message costs money**, in development too |
-| `ASSISTANT_MODEL` | agent-api | `claude-haiku-5-5` | The Claude model the assistant uses. Haiku is the cheapest; `claude-sonnet-5-6` and `claude-opus-5-6` read and write better for more |
 | `MCP_URL` | agent-api | `http://localhost:4008/mcp` | mcp-server, the assistant's tools |
 | `AGENT_API_URL` | supplier-app, admin-app | `http://localhost:4007/v1` | agent-api base URL, called from the Next.js server only |
 | `EXPO_PUBLIC_AGENT_API_URL` | supplier-mobile | `http://localhost:4007/v1` | agent-api base URL for the assistant; same on a phone |

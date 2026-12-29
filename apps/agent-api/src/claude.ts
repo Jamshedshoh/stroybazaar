@@ -5,8 +5,11 @@ export type Answer = Anthropic.Beta.BetaMessage;
 /** One request to Claude. Tests put a script in its place. */
 export type Ask = (params: AskParams) => Promise<Answer>;
 
-/** The cheapest (owner, 2026-12-29). ASSISTANT_MODEL changes it: claude-sonnet-5-6 or claude-opus-5-6 are more careful. */
-export const DEFAULT_MODEL = "claude-haiku-5-5";
+/** What admins can choose from, cheapest first. Each needs its price in cost.ts. */
+export const ASSISTANT_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"] as const;
+export type AssistantModel = (typeof ASSISTANT_MODELS)[number];
+/** Until an admin chooses another: the cheapest (owner, 2026-12-29). */
+export const DEFAULT_MODEL: AssistantModel = "claude-haiku-5-5";
 
 /** From ANTHROPIC_API_KEY; null without one, and the assistant says it isn't set up. */
 export function readAsk(): Ask | null {

@@ -409,7 +409,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The assistant's limits, and what it has cost this month
+         * The assistant's model and limits, and what it has cost this month
          * @description **Roles:** admin
          */
         get: {
@@ -436,7 +436,7 @@ export interface paths {
             };
         };
         /**
-         * Change the limits, or switch the assistant off
+         * Change the model or the limits, or switch the assistant off
          * @description Applies from the next message. Records the admin who changed them.
          *
          *     **Roles:** admin
@@ -636,6 +636,11 @@ export interface components {
         };
         UpdateAssistantSettings: {
             enabled: boolean;
+            /**
+             * @description The Claude model that answers.
+             * @enum {string}
+             */
+            model: "claude-haiku-5-5" | "claude-sonnet-5-6" | "claude-opus-5-6";
             /** @description US dollars one supplier may use a day, in Tajikistan's time. */
             dailyUsd: number;
             /** @description US dollars all suppliers together may use a calendar month. */

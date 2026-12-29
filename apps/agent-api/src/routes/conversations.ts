@@ -9,7 +9,7 @@ import { runTurn } from "../turn";
 /** A chat left this long is closed: every new message pays for reading the whole history again. */
 const FRESH_MS = 24 * 60 * 60 * 1000;
 
-export type ChatOptions = { ask: Ask | null; mcpUrl: string; model: string };
+export type ChatOptions = { ask: Ask | null; mcpUrl: string };
 
 /** A person's chats are theirs alone, and apart for each supplier they work for. */
 export const ownerOf = (user: AuthUser, headers: { "x-supplier-id"?: string }) => ({ supplierId: supplierIdOf(user, headers), userId: user.id });

@@ -50,7 +50,6 @@ export async function start() {
   await new Promise((done) => mcp.once("listening", done));
   app = createApp({
     publicUrl: "http://localhost:4007",
-    model: "claude-opus-5-6",
     ask: scriptedAsk,
     mcpUrl: mcpAddress(),
     supplierApiUrl: api.url,

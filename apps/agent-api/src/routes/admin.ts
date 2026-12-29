@@ -34,7 +34,7 @@ export function registerAdminRoutes(api: ApiRouter, { ask }: { ask: Ask | null }
   api.route({
     ...common,
     method: "get",
-    summary: "The assistant's limits, and what it has cost this month",
+    summary: "The assistant's model and limits, and what it has cost this month",
     response: { status: 200, description: "OK.", schema: S.Settings },
     handler: () => describeSettings(ask),
   });
@@ -42,14 +42,14 @@ export function registerAdminRoutes(api: ApiRouter, { ask }: { ask: Ask | null }
   api.route({
     ...common,
     method: "put",
-    summary: "Change the limits, or switch the assistant off",
+    summary: "Change the model or the limits, or switch the assistant off",
     description: "Applies from the next message. Records the admin who changed them.",
     body: S.UpdateSettings,
     response: { status: 200, description: "Saved.", schema: S.Settings },
     handler: async ({ user, body }) => {
       const data = { ...body, updatedById: user.id };
       await prisma.assistantSettings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
-      console.info(`[admin] assistant settings enabled=${body.enabled} dailyUsd=${body.dailyUsd} monthlyUsd=${body.monthlyUsd} by=${user.id}`);
+      console.info(`[admin] assistant settings enabled=${body.enabled} model=${body.model} dailyUsd=${body.dailyUsd} monthlyUsd=${body.monthlyUsd} by=${user.id}`);
       return describeSettings(ask);
     },
   });

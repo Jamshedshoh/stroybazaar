@@ -5,7 +5,7 @@ import type { AssistantCard } from "@stroybazaar/shared";
 import { holdToChat } from "./cards";
 import { describeError, isOldThinking, requestSettings, withoutOldThinking, type Answer, type Ask, type AskParams } from "./claude";
 import { costUsd } from "./cost";
-import { reachedLimit, type LimitReason } from "./limits";
+import { loadSettings, reachedLimit, type LimitReason } from "./limits";
 import { connectTools, type Caller } from "./mcp";
 import { SYSTEM_PROMPT } from "./prompt";
 
@@ -81,7 +81,8 @@ async function storeCard(tx: Prisma.TransactionClient, conversationId: string, t
 export type TurnOptions = {
   ask: Ask;
   mcpUrl: string;
-  model: string;
+  /** The admins' choice when left out (the reading test names its own). */
+  model?: string;
   /** Asked before every request; the admins' limits when left out (the reading test keeps to its own). */
   limit?: (supplierId: string) => Promise<LimitReason | null>;
 };
@@ -106,8 +107,10 @@ export async function runTurn(options: TurnOptions, conversationId: string, call
   }
 }
 
-async function converse({ ask, mcpUrl, model, limit: limitOf = reachedLimit }: TurnOptions, conversationId: string, caller: Caller, userId: string) {
+async function converse({ ask, mcpUrl, model: named, limit: limitOf = reachedLimit }: TurnOptions, conversationId: string, caller: Caller, userId: string) {
   const started = Date.now();
+  // The same one for the whole answer.
+  const model = named ?? (await loadSettings()).model;
   const history = await loadHistory(conversationId);
   const { messages, typed, fileIds } = history;
   let seq = history.nextSeq;

@@ -238,7 +238,7 @@ assistant says it isn't available yet.
    credit under Billing. When the credit runs out every answer fails, and agent-api's log says so.
 2. **A second guard.** In the same workspace set a monthly spend limit a little above the one on admin-app's Settings.
    It also covers a leaked key or a mistake in our own count.
-3. In `deploy/.env`: `ANTHROPIC_API_KEY=<the key>`, and only to change the model `ASSISTANT_MODEL=<its id>`
+3. In `deploy/.env`: `ANTHROPIC_API_KEY=<the key>`. The model is chosen in the admin app (Settings)
    (`claude-haiku-5-5`, the cheapest, by default). Then `docker compose -f compose.prod.yaml up -d agent-api`.
 4. Check it: `docker compose -f compose.prod.yaml logs --tail 20 agent-api mcp-server`, then send a message as a supplier.
 
