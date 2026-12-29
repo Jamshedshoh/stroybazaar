@@ -5,9 +5,11 @@ import { AppState } from 'react-native';
 import React, { useEffect } from 'react';
 import { ApiError, renewLogin } from '@/api/client';
 import { registerDevice, showNotifications } from '@/lib/pushDevice';
+import { AssistantButton } from '@/components/assistant/AssistantButton';
 import { ErrorState, LoadingState } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { useT } from '@/i18n';
+import AssistantScreen from '@/screens/AssistantScreen';
 import ChooseSupplierScreen, { ChooseSupplier } from '@/screens/ChooseSupplierScreen';
 import NoAccessScreen from '@/screens/NoAccessScreen';
 import HelpRequestScreen from '@/screens/HelpRequestScreen';
@@ -44,6 +46,7 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerTitleStyle: { fontWeight: '800', color: colors.ink },
+        headerRight: () => <AssistantButton page={{ screen: route.name === 'Products' ? 'products' : route.name === 'Orders' ? 'orders' : 'other' }} />,
         tabBarActiveTintColor: colors.primaryDark,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { borderTopColor: colors.line, height: 62, paddingBottom: 6 },
@@ -67,9 +70,21 @@ function SupplierApp() {
   return (
     <Stack.Navigator screenOptions={{ headerTintColor: colors.primaryDark, headerTitleStyle: { color: colors.ink }, headerBackTitle: t('common.back') }}>
       <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
-      <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: t('nav.orders') }} />
+      <Stack.Screen
+        name="OrderDetail"
+        component={OrderDetailScreen}
+        options={({ route }) => ({ title: t('nav.orders'), headerRight: () => <AssistantButton page={{ screen: 'order', id: route.params.orderId }} /> })}
+      />
       <Stack.Screen name="RfqDetail" component={RfqDetailScreen} options={{ title: t('nav.rfqs') }} />
-      <Stack.Screen name="ProductForm" component={ProductFormScreen} options={{ title: t('nav.products') }} />
+      <Stack.Screen
+        name="ProductForm"
+        component={ProductFormScreen}
+        options={({ route }) => ({
+          title: t('nav.products'),
+          headerRight: () => <AssistantButton page={route.params?.productId ? { screen: 'product', id: route.params.productId } : { screen: 'products' }} />,
+        })}
+      />
+      <Stack.Screen name="Assistant" component={AssistantScreen} options={{ title: t('assistant.title'), animation: 'slide_from_right' }} />
       <Stack.Screen name="Help" component={HelpScreen} options={{ title: t('help.title') }} />
       <Stack.Screen name="HelpRequests" component={HelpRequestsScreen} options={{ title: t('requests.title') }} />
       <Stack.Screen name="NewHelpRequest" component={NewHelpRequestScreen} options={{ title: t('requests.new') }} />

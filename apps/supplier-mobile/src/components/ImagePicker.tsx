@@ -1,14 +1,11 @@
 import type { MediaApi } from '@stroybazaar/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as FileSystem from 'expo-file-system';
-import * as ImageManipulator from 'expo-image-manipulator';
-import * as Picker from 'expo-image-picker';
 import React, { useState } from 'react';
 import { FlatList, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { media } from '@/api/client';
 import { useT } from '@/i18n';
-import { fitSteps, MAX_UPLOAD_BYTES } from '@/lib/imageFit';
+import { filePart, fit, pickPhotos, type Photo, type PhotoSource } from '@/lib/photo';
 import { colors, radius, spacing } from '@/theme';
 import { Field, FormError } from './Field';
 import { Button, Chip } from './ui';
@@ -18,30 +15,6 @@ export type Media = MediaApi['Media'];
 export type ChosenImage = Pick<Media, 'id' | 'url' | 'caption' | 'textStatus'>;
 
 type Tab = 'library' | 'uploads' | 'upload';
-type Photo = { uri: string; width: number; height: number; type: string; name: string };
-
-/** Bytes of a local file: expo-file-system on a phone, a fetch of the blob URL on web. */
-async function sizeOf(uri: string): Promise<number> {
-  if (Platform.OS === 'web') return (await (await fetch(uri)).blob()).size;
-  const info = await FileSystem.getInfoAsync(uri, { size: true } as never);
-  return info.exists ? (info as { size: number }).size : 0;
-}
-
-/** Shrinks a photo until it fits media-api's 5 MB limit (Review Focus: big camera photos). */
-async function fit(photo: Photo): Promise<Photo | null> {
-  const bytes = await sizeOf(photo.uri);
-  const steps = fitSteps(photo.width, photo.height, bytes);
-  if (steps.length === 0) return photo;
-  for (const step of steps) {
-    const out = await ImageManipulator.manipulateAsync(photo.uri, [{ resize: { width: step.width } }], {
-      compress: step.quality,
-      format: ImageManipulator.SaveFormat.JPEG,
-    });
-    if ((await sizeOf(out.uri)) <= MAX_UPLOAD_BYTES)
-      return { uri: out.uri, width: out.width, height: out.height, type: 'image/jpeg', name: photo.name.replace(/\.\w+$/, '') + '.jpg' };
-  }
-  return null;
-}
 
 /**
  * Product image, as on the website: a library image, one of your uploads, or a new upload —
@@ -63,10 +36,7 @@ export function ImagePicker({ value, onChange }: { value: ChosenImage | null; on
   const uploads = useQuery({ queryKey: ['uploads'], queryFn: () => media.get<Media[]>('/uploads') });
 
   const upload = useMutation({
-    mutationFn: async (chosen: Photo) => {
-      const file = Platform.OS === 'web' ? await (await fetch(chosen.uri)).blob() : { uri: chosen.uri, name: chosen.name, type: chosen.type };
-      return media.upload(file, chosen.name, caption);
-    },
+    mutationFn: async (chosen: Photo) => media.upload(await filePart(chosen), chosen.name, caption),
     onSuccess: (uploaded) => {
       client.setQueryData<Media[]>(['uploads'], (current: Media[] | undefined) => [uploaded, ...(current ?? [])]);
       onChange(uploaded);
@@ -76,21 +46,12 @@ export function ImagePicker({ value, onChange }: { value: ChosenImage | null; on
     },
   });
 
-  const pick = async (source: 'camera' | 'gallery') => {
+  const pick = async (source: PhotoSource) => {
     setProblem(null);
-    const permission = source === 'camera' ? await Picker.requestCameraPermissionsAsync() : await Picker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return setProblem(t('photo.permission'));
-    const options: Picker.ImagePickerOptions = { mediaTypes: Picker.MediaTypeOptions.Images, quality: 1 };
-    const result = source === 'camera' ? await Picker.launchCameraAsync(options) : await Picker.launchImageLibraryAsync(options);
-    const asset = result.canceled ? undefined : result.assets[0];
-    if (!asset) return;
-    const fitted = await fit({
-      uri: asset.uri,
-      width: asset.width,
-      height: asset.height,
-      type: asset.mimeType ?? 'image/jpeg',
-      name: asset.fileName ?? `photo-${Date.now()}.jpg`,
-    });
+    const picked = await pickPhotos(source);
+    if (!picked) return setProblem(t('photo.permission'));
+    if (!picked[0]) return;
+    const fitted = await fit(picked[0]);
     if (!fitted) return setProblem(t('photo.tooLarge'));
     setPhoto(fitted);
   };

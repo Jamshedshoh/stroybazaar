@@ -1,4 +1,4 @@
-import type { Auth, HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
+import type { AgentApi, Auth, HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
 import { isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
@@ -18,6 +18,8 @@ export const SUPPLIER_API_URL = base(process.env.EXPO_PUBLIC_SUPPLIER_API_URL, '
 export const MEDIA_API_URL = base(process.env.EXPO_PUBLIC_MEDIA_API_URL, 'http://localhost:4003/v1');
 /** apps/help-api: the supplier's requests to StroyBazaar (Help → My requests). */
 export const HELP_API_URL = base(process.env.EXPO_PUBLIC_HELP_API_URL, 'http://localhost:4006/v1');
+/** apps/agent-api: the assistant. */
+export const AGENT_API_URL = base(process.env.EXPO_PUBLIC_AGENT_API_URL, 'http://localhost:4007/v1');
 /** apps/message-api, where the phone is recorded for push (lib/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/lib/pushDevice';
 
@@ -111,6 +113,36 @@ export const helpRequests = {
     help.post<HelpApi['MyHelpRequest']>('/supplier/requests', { ...input, source: 'app' }),
   addMessage: (requestId: string, text: string) =>
     help.post<HelpApi['PersonHelpMessage']>(`/supplier/requests/${encodeURIComponent(requestId)}/messages`, { text }),
+};
+
+const chat = client(AGENT_API_URL);
+
+export type Conversation = NonNullable<AgentApi['AssistantConversation']>;
+export type CardRow = AgentApi['AssistantCard'];
+export type Availability = AgentApi['AssistantAvailability'];
+
+/** The assistant's chat (agent-api), as the signed-in person and for the supplier they work as. */
+export const agent = {
+  availability: () => chat.get<Availability>('/assistant'),
+  /** The chat to go on with, from any device; null when there is none from the last 24 hours. */
+  latest: () => chat.get<Conversation | null>('/conversations/latest'),
+  start: () => chat.post<Conversation>('/conversations', {}),
+  conversation: (id: string) => chat.get<Conversation>(`/conversations/${encodeURIComponent(id)}`),
+  send: (id: string, message: AgentApi['SendAssistantMessage']) => chat.post<Conversation>(`/conversations/${encodeURIComponent(id)}/messages`, message),
+  /** The supplier's tap; `draft` holds their changes to a product. */
+  approve: (cardId: string, draft?: AgentApi['ProductDraft']) => chat.post<CardRow>(`/cards/${encodeURIComponent(cardId)}/approve`, draft ? { draft } : {}),
+  /** A photo for the next message, as in `media.upload`. */
+  upload(file: Blob | { uri: string; name: string; type: string }, fileName: string) {
+    const form = new FormData();
+    if (file instanceof Blob) form.append('file', file, fileName);
+    else form.append('file', file as unknown as Blob);
+    return call<AgentApi['AssistantFile']>(AGENT_API_URL, '/files', { method: 'POST', form });
+  },
+  /** Where a chat photo is, with the login it needs. */
+  photo(fileId: string) {
+    const { token, supplierId } = useSession.getState();
+    return { uri: `${AGENT_API_URL}/files/${encodeURIComponent(fileId)}`, headers: { Authorization: `Bearer ${token}`, ...(supplierId && { 'X-Supplier-Id': supplierId }) } };
+  },
 };
 
 export const media = {

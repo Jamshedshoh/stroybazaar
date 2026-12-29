@@ -25,8 +25,9 @@ export function OrderCard({ row, card, supplierId, onCard, onStale }: { row: Car
     try {
       onCard(await ask<CardRow>(`cards/${row.id}/approve`, supplierId, {}));
     } catch (error) {
-      if (error instanceof AssistantError && error.code === "CARD_NOT_OPEN") onStale();
-      else setOffline(true);
+      if (!(error instanceof AssistantError && error.code === "CARD_NOT_OPEN")) setOffline(true);
+      // It may have been saved before the connection was cut.
+      onStale();
     } finally {
       busy.current = false;
       setSaving(false);

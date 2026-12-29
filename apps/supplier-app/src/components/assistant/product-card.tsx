@@ -42,11 +42,10 @@ export function ProductCard({ row, card, supplierId, onCard, onStale }: { row: C
       onCard(await ask<CardRow>(`cards/${row.id}/approve`, supplierId, edited ? { draft: edited.draft } : {}));
     } catch (failure) {
       const failed = failure instanceof AssistantError ? failure : null;
-      if (failed?.code === "CARD_NOT_OPEN") onStale();
-      else {
-        if (failed?.code === "CARD_INCOMPLETE") setEdited({ ...shown, needs: (failed.details?.needs as string[]) ?? shown.needs });
-        setError(failed?.code === "CARD_INCOMPLETE" || failed?.code === "VALIDATION_ERROR" ? failed.code : "UNAVAILABLE");
-      }
+      if (failed?.code === "CARD_INCOMPLETE") setEdited({ ...shown, needs: (failed.details?.needs as string[]) ?? shown.needs });
+      if (failed?.code !== "CARD_NOT_OPEN") setError(failed?.code === "CARD_INCOMPLETE" || failed?.code === "VALIDATION_ERROR" ? failed.code : "UNAVAILABLE");
+      // It may have been saved before the connection was cut.
+      if (failed?.code !== "CARD_INCOMPLETE") onStale();
     } finally {
       busy.current = false;
       setSaving(false);
@@ -195,9 +194,11 @@ function Editor({ product, supplierId, photoId, onCancel, onDone }: { product: P
     const get = (name: string) => String(form.get(name) ?? "").trim();
     const price = readNumber(get("price"));
     const stock = readNumber(get("stock"));
+    const { specs } = specsFromForm(form, labels);
     const bad = [
       ...(price !== null && !(price > 0) ? ["price"] : []),
       ...(stock !== null && !(Number.isInteger(stock) && stock >= 0) ? ["stock"] : []),
+      ...labels.filter((label) => label.fieldType === "number" && typeof specs[label.key] === "string").map((label) => `spec:${label.key}`),
     ];
     setWrong(bad);
     if (bad.length) return;
@@ -207,7 +208,7 @@ function Editor({ product, supplierId, photoId, onCancel, onDone }: { product: P
       name: { ...draft.name, [locale]: get("name") },
       subgroupId: subgroup?.id ?? null,
       unitId: unit?.id ?? null,
-      specs: specsFromForm(form, labels).specs,
+      specs,
       classNote: subgroup?.fallback ? get("classNote") || null : null,
       price,
       priceSource: price === draft.price ? draft.priceSource : "typed",

@@ -1,4 +1,5 @@
 import type { SupplierApi } from '@stroybazaar/api-client';
+import type { AssistantPage } from '@stroybazaar/shared';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -15,6 +16,8 @@ export type RootStackParamList = {
   OrderDetail: { orderId: string };
   RfqDetail: { rfqId: string };
   ProductForm: { productId?: string };
+  /** `page`: what the supplier was looking at. */
+  Assistant: { page: AssistantPage };
   ChooseSupplier: undefined;
   Help: undefined;
   HelpRequests: undefined;

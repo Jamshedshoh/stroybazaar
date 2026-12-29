@@ -96,7 +96,7 @@ export function priceWasTyped(price: number, texts: string[]): boolean {
   const same = (n: number) => Math.abs(n - price) < 0.005;
   return texts.some((text) =>
     [...text.matchAll(NUMBERS)].some((match) => {
-      const rest = text.slice(match.index + match[0].length);
+      const rest = text.slice((match.index ?? 0) + match[0].length);
       const numbers = readings(match[0]);
       if (THOUSAND.test(rest)) return numbers.some((n) => same(n * 1000));
       const glued = rest.match(AFTER)?.[0];
