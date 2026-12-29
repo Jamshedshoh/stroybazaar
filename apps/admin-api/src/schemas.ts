@@ -152,6 +152,42 @@ export const AdminOrder = z
   .openapi("AdminOrder");
 export const OrderPage = paginated(AdminOrder, "OrderPage");
 
+export const RfqStatus = z.enum(["open", "quoted", "awarded"]).openapi("RfqStatus");
+export const AdminRfq = z
+  .object({
+    id: z.string(),
+    buyerId: z.string(),
+    buyerPhone: z.string(),
+    buyerName: z.string().nullable(),
+    city: City,
+    deliveryLocation: z.string(),
+    neededBy: z.string().openapi({ format: "date" }),
+    status: RfqStatus,
+    createdAt: DateTime,
+    items: z.array(
+      z.object({
+        productId: z.string().openapi({ description: "Empty for an item that isn't in the catalog (`custom`)." }),
+        name: LocalizedText,
+        unit: LocalizedText,
+        quantity: z.number(),
+        custom: z.boolean().openapi({ description: "The buyer typed it because it isn't in the catalog." }),
+        description: z.string().nullable(),
+      }),
+    ),
+    quotes: z.array(
+      z.object({
+        id: z.string(),
+        supplierId: z.string(),
+        supplierName: z.string(),
+        total: Money,
+        deliveryDays: z.number().int(),
+        awarded: z.boolean().openapi({ description: "The quote the buyer accepted." }),
+      }),
+    ),
+  })
+  .openapi("AdminRfq");
+export const RfqPage = paginated(AdminRfq, "RfqPage");
+
 export const Stats = z
   .object({
     activeSuppliers: z.number().int().openapi({ description: "Verified suppliers." }),

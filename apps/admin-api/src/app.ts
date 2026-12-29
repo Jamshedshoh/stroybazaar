@@ -11,6 +11,7 @@ import helmet from "helmet";
 import { registerCatalogNodeRoutes } from "./routes/catalog-nodes";
 import { registerCatalogLabelRoutes } from "./routes/catalog-labels";
 import { registerOrderRoutes } from "./routes/orders";
+import { registerRfqRoutes } from "./routes/rfqs";
 import { registerStaffRoutes } from "./routes/staff";
 import { registerStatsRoutes } from "./routes/stats";
 import { registerSupplierRoutes } from "./routes/suppliers";
@@ -29,6 +30,7 @@ export function buildApi() {
   registerCatalogLabelRoutes(api);
   registerUserRoutes(api);
   registerOrderRoutes(api);
+  registerRfqRoutes(api);
   registerSettingsRoutes(api);
   registerPromotionRoutes(api);
   registerSpotRoutes(api);
@@ -51,6 +53,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       { name: "Catalog", description: "Platform-owned, translated categories" },
       { name: "Users" },
       { name: "Orders" },
+      { name: "Quote requests", description: "What buyers ask suppliers to quote on, to watch only" },
       { name: "Settings", description: "Sign-in switches auth-api follows" },
       { name: "Help", description: "FAQs and Telegram links on the buyer and supplier Help pages" },
     ],
