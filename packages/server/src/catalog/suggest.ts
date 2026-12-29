@@ -33,7 +33,11 @@ export async function suggestProducts(search: string, { city, limit }: { city: C
       other: [
         ...words(product.attributes),
         ...display[i]!.path.flatMap((node) => words(node.name)),
-        ...display[i]!.specs.flatMap((spec) => (spec.values ?? []).flatMap((value) => words(value.name))),
+        ...display[i]!.specs.flatMap((spec) => [
+          ...(spec.values ?? []).flatMap((value) => words(value.name)),
+          ...(spec.number === undefined ? [] : [`${spec.number} ${spec.unit ?? ""}`]),
+          ...(spec.text ? [spec.text] : []),
+        ]),
       ],
     })),
     limit,

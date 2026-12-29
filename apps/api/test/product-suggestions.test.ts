@@ -34,6 +34,15 @@ describe("product suggestions", () => {
     expect(await suggest("portland")).toEqual([]);
   });
 
+  it("finds a product by a number spec", async () => {
+    const field = await prisma.subgroupLabel.findFirstOrThrow({ where: { labelId: "thickness", shownOnPage: true } });
+    const product = await prisma.product.create({
+      data: { supplierId: world.supplierA.id, subgroupId: field.subgroupId, unitId: "bag", specs: { thickness: 8 }, name: { en: "Oak floor", ru: "", tj: "" }, attributes: { en: "", ru: "", tj: "" }, price: 1, stock: 1 },
+    });
+    expect((await suggest("oak 8mm")).map((p) => p.id)).toEqual([product.id]);
+    expect(await suggest("oak 9mm")).toEqual([]);
+  });
+
   it("respects the limit and refuses an empty search", async () => {
     await prisma.product.create({
       data: { supplierId: world.supplierB.id, subgroupId: "other-building", classNote: "x", unitId: "t", name: { en: "Rebar 14 mm", ru: "", tj: "" }, attributes: { en: "", ru: "", tj: "" }, price: 1, stock: 1 },

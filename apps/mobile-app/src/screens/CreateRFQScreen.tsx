@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { createRFQ, searchProducts, type CreateRFQInput } from '@/api/client';
 import { RequireSession } from '@/components/SignIn';
 import { Button, Card } from '@/components/ui';
+import { rfqDraftItems } from '@stroybazaar/shared';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
@@ -23,17 +24,11 @@ import { colors, radius, spacing } from '@/theme';
 import { cityLabel, localize } from '@/utils/format';
 
 /** A line of the request: nothing chosen yet, a catalog product, or an item the buyer typed. */
-interface DraftItem {
-  key: number;
-  kind: 'empty' | 'product' | 'custom';
-  product?: ProductSuggestion;
-  name: string;
-  unit: string;
-  description: string;
-  quantity: string;
-}
-
-const emptyItem = (key: number): DraftItem => ({ key, kind: 'empty', name: '', unit: '', description: '', quantity: '' });
+type DraftChoice =
+  | { kind: 'empty' }
+  | { kind: 'product'; product: ProductSuggestion }
+  | { kind: 'custom'; name: string; unit: string; description: string };
+type DraftItem = { key: number; quantity: string } & DraftChoice;
 
 const defaultDate = () => {
   const d = new Date();
@@ -56,7 +51,7 @@ function CreateRFQ({ navigation }: RootProps<'CreateRFQ'>) {
   const queryClient = useQueryClient();
   const city = useStore((state) => state.city);
   const nextKey = useRef(1);
-  const [items, setItems] = useState<DraftItem[]>([emptyItem(0)]);
+  const [items, setItems] = useState<DraftItem[]>([{ key: 0, kind: 'empty', quantity: '' }]);
   const [location, setLocation] = useState('');
   const [neededBy, setNeededBy] = useState(defaultDate());
   const [searchingKey, setSearchingKey] = useState<number | null>(null);
@@ -69,39 +64,27 @@ function CreateRFQ({ navigation }: RootProps<'CreateRFQ'>) {
     },
   });
 
-  const change = (key: number, values: Partial<DraftItem>) => {
+  const change = (key: number, values: { quantity?: string; name?: string; unit?: string; description?: string }) => {
     setItems((current) => current.map((item) => (item.key === key ? { ...item, ...values } : item)));
   };
 
-  const choose = (values: Partial<DraftItem>) => {
-    if (searchingKey !== null) change(searchingKey, values);
+  // Replaces what the line held, keeping only its quantity.
+  const choose = (choice: DraftChoice) => {
+    setItems((current) => current.map(({ key, quantity, ...rest }) => ({ key, quantity, ...(key === searchingKey ? choice : rest) })));
     setSearchingKey(null);
   };
 
   const submit = () => {
-    const incomplete = items.some(
-      (item) => item.kind === 'custom' && !(item.name.trim() && item.unit.trim() && Number(item.quantity) > 0),
-    );
-    if (incomplete) {
-      Alert.alert(t('createRfq.customIncomplete'));
-      return;
-    }
-    const rfqItems = items.flatMap((item): CreateRFQInput['items'] => {
-      const quantity = Number(item.quantity);
-      if (!(quantity > 0)) return [];
-      if (item.product) return [{ productId: item.product.id, quantity }];
-      if (item.kind === 'custom') return [{ name: item.name, unit: item.unit, description: item.description, quantity }];
-      return [];
-    });
-    if (rfqItems.length === 0) {
-      Alert.alert(t('createRfq.atLeastOne'));
+    const draft = rfqDraftItems(items);
+    if (!draft.ok) {
+      Alert.alert(t(draft.problem === 'empty' ? 'createRfq.atLeastOne' : 'createRfq.incomplete'));
       return;
     }
     if (!location.trim()) {
       Alert.alert(t('createRfq.locationRequired'));
       return;
     }
-    mutation.mutate({ items: rfqItems, city, deliveryLocation: location.trim(), neededBy });
+    mutation.mutate({ items: draft.items, city, deliveryLocation: location.trim(), neededBy });
   };
 
   return (
@@ -153,8 +136,8 @@ function CreateRFQ({ navigation }: RootProps<'CreateRFQ'>) {
           ) : (
             <Pressable style={styles.selectButton} onPress={() => setSearchingKey(item.key)}>
               <Ionicons name="search-outline" size={18} color={colors.primaryDark} />
-              <Text style={[styles.selectText, !item.product && styles.selectPlaceholder]}>
-                {item.product ? localize(item.product.name) : t('createRfq.search')}
+              <Text style={[styles.selectText, item.kind === 'empty' && styles.selectPlaceholder]}>
+                {item.kind === 'product' ? localize(item.product.name) : t('createRfq.search')}
               </Text>
             </Pressable>
           )}
@@ -166,7 +149,7 @@ function CreateRFQ({ navigation }: RootProps<'CreateRFQ'>) {
             placeholder="0"
             style={styles.input}
           />
-          {item.product ? <Text style={styles.unitHint}>/ {localize(item.product.unit)}</Text> : null}
+          {item.kind === 'product' ? <Text style={styles.unitHint}>/ {localize(item.product.unit)}</Text> : null}
         </Card>
       ))}
 
@@ -174,7 +157,7 @@ function CreateRFQ({ navigation }: RootProps<'CreateRFQ'>) {
         label={t('createRfq.addItem')}
         variant="outline"
         icon="add-outline"
-        onPress={() => setItems((current) => [...current, emptyItem(nextKey.current++)])}
+        onPress={() => setItems((current) => [...current, { key: nextKey.current++, kind: 'empty', quantity: '' }])}
       />
 
       <Text style={[styles.itemLabel, styles.fieldLabel]}>{t('createRfq.deliveryLocation')}</Text>
@@ -209,7 +192,7 @@ function CreateRFQ({ navigation }: RootProps<'CreateRFQ'>) {
           city={city}
           onClose={() => setSearchingKey(null)}
           onPick={(product) => choose({ kind: 'product', product })}
-          onCustom={(name) => choose({ kind: 'custom', name })}
+          onCustom={(name) => choose({ kind: 'custom', name, unit: '', description: '' })}
         />
       </Modal>
     </ScrollView>

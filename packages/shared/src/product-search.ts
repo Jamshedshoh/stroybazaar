@@ -16,10 +16,27 @@ export const foldText = (text: string) =>
     .toLowerCase()
     .replace(/[ғҳқӯӣҷё]/g, (letter) => LETTERS[letter]!);
 
-const wordsOf = (text: string): string[] =>
-  (foldText(text).match(/[\p{L}\p{N}]+/gu) ?? []).map((word) =>
-    HAS_DIGIT.test(word) ? word.replace(/[abcehkmoptx]/g, (letter) => LOOKALIKES[letter]!) : word,
-  );
+const rawWords = (text: string): string[] => foldText(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+const foldGrade = (word: string) => (HAS_DIGIT.test(word) ? word.replace(/[abcehkmoptx]/g, (letter) => LOOKALIKES[letter]!) : word);
+
+type Words = {
+  words: string[];
+  /** Neighbours run together where one has a digit, as people type them: "12 мм" as "12мм", "ПФ-115" as "пф115". */
+  joined: string[];
+};
+
+function wordsOf(texts: string[]): Words {
+  const result: Words = { words: [], joined: [] };
+  for (const text of texts) {
+    const raw = rawWords(text);
+    result.words.push(...raw.map(foldGrade));
+    for (let i = 1; i < raw.length; i++) {
+      const pair = raw[i - 1]! + raw[i]!;
+      if (HAS_DIGIT.test(pair)) result.joined.push(foldGrade(pair));
+    }
+  }
+  return result;
+}
 
 /** Edits (a letter added, dropped, changed, or two neighbours swapped) that turn `a` into `b`. */
 function editDistance(a: string, b: string): number {
@@ -52,21 +69,25 @@ function fit(typed: string, word: string): number {
   return Math.min(editDistance(typed, word), editDistance(typed, word.slice(0, typed.length))) <= allowed ? 1 : 0;
 }
 
+/** The best fit of a typed word. Joined words count only whole or from their start, so "2мм" isn't "12 мм". */
+const bestFit = (typed: string, { words, joined }: Words) =>
+  Math.max(0, ...words.map((word) => fit(typed, word)), ...joined.map((word) => (word === typed ? 4 : word.startsWith(typed) ? 3 : 0)));
+
 /** The ids of the products every typed word fits, best first. */
 export function rankProducts(query: string, docs: SearchDoc[], limit = 8): string[] {
-  const typed = [...new Set(wordsOf(query))].slice(0, 10);
+  const typed = [...new Set(rawWords(query).map(foldGrade))].slice(0, 10);
   if (!typed.length) return [];
-  const best = (word: string, words: string[]) => words.reduce((top, other) => Math.max(top, fit(word, other)), 0);
 
   const hits: { id: string; score: number; length: number }[] = [];
   for (const doc of docs) {
-    const name = doc.name.flatMap(wordsOf);
-    const other = doc.other.flatMap(wordsOf);
+    const name = wordsOf(doc.name);
+    const other = wordsOf(doc.other);
     let score = 0;
     for (const word of typed) {
-      const inName = best(word, name);
-      // Any match in the name beats every match elsewhere.
-      const points = inName ? inName + 4 : best(word, other);
+      const inName = bestFit(word, name);
+      const elsewhere = inName > 1 ? 0 : bestFit(word, other);
+      // Right in the name (6 to 8), then right elsewhere (3 to 5), then a typo in the name (2) or elsewhere (1).
+      const points = inName > 1 ? inName + 4 : elsewhere > 1 ? elsewhere + 1 : inName ? 2 : elsewhere;
       if (!points) {
         score = 0;
         break;

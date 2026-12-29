@@ -1,4 +1,4 @@
-import { HOME_COUNTRY, isCountryId, onHost, parseOnHost, type CountryId } from '@stroybazaar/shared';
+import { HOME_COUNTRY, isCountryId, onHost, parseOnHost, type CountryId, type RfqDraftItem } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
 import { unregisterDevice } from '@/utils/pushDevice';
@@ -326,7 +326,7 @@ export async function fetchRFQ(id: string): Promise<RFQ> {
 
 export interface CreateRFQInput {
   /** Catalog products, or anything else by name and unit. */
-  items: ({ productId: string; quantity: number } | { name: string; unit: string; description?: string; quantity: number })[];
+  items: RfqDraftItem[];
   city: City;
   deliveryLocation: string;
   neededBy: string;

@@ -42,6 +42,28 @@ describe("rankProducts", () => {
     expect(rankProducts("", docs)).toEqual([]);
   });
 
+  it.each([
+    ["арматура 12мм", "Арматура А500С, 12 мм"],
+    ["rebar 12mm", "Rebar A500C, 12 mm"],
+    ["цемент 50кг", "Портландцемент М400, 50 кг"],
+    ["пф115", "Эмаль ПФ-115"],
+    ["pf115", "Enamel PF-115"],
+  ])("finds a size or grade typed without its space or hyphen: %s", (query, name) => {
+    expect(rankProducts(query, [{ id: "x", name: [name], other: [] }])).toEqual(["x"]);
+  });
+
+  it("keeps sizes typed that way exact", () => {
+    const rebar: SearchDoc = { id: "x", name: ["Арматура 12 мм"], other: [] };
+    expect(rankProducts("14мм", [rebar])).toEqual([]);
+    expect(rankProducts("2мм", [rebar])).toEqual([]);
+  });
+
+  it("puts an exact match elsewhere before a typo in the name", () => {
+    const paint: SearchDoc = { id: "paint", name: ["Краска белая"], other: [] };
+    const tap: SearchDoc = { id: "tap", name: ["Смеситель для кухни"], other: ["Кран"] };
+    expect(rankProducts("кран", [paint, tap])).toEqual(["tap", "paint"]);
+  });
+
   it("respects the limit", () => {
     expect(rankProducts("cement", docs)).toHaveLength(2);
     expect(rankProducts("cement", docs, 1)).toHaveLength(1);
