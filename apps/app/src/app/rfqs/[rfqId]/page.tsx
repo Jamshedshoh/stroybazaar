@@ -47,9 +47,13 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
         <Card className="h-fit overflow-hidden">
           <h2 className="border-b border-stone-200 px-5 py-3 font-semibold">{t("rfq.detail.materials")}</h2>
           <ul className="divide-y divide-stone-100">
-            {rfq.items.map((item) => (
-              <li key={item.productId} className="flex justify-between gap-3 px-5 py-3 text-sm">
-                <span>{text(item.productName)}</span>
+            {rfq.items.map((item, i) => (
+              <li key={i} className="flex justify-between gap-3 px-5 py-3 text-sm">
+                <div className="min-w-0 space-y-1 break-words">
+                  <p>{text(item.productName)}</p>
+                  {item.custom && <Badge tone="warning">{t("rfq.custom")}</Badge>}
+                  {item.description && <p className="whitespace-pre-line text-stone-500">{item.description}</p>}
+                </div>
                 <span className="font-medium whitespace-nowrap">
                   {number(item.quantity)} {text(item.unit)}
                 </span>

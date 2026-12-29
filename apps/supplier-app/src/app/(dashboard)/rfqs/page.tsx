@@ -1,6 +1,6 @@
 import type { SupplierApi } from "@stroybazaar/api-client";
 import { cityName } from "@stroybazaar/shared";
-import { EmptyState, PageHeader } from "@stroybazaar/ui";
+import { Badge, EmptyState, PageHeader } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterTabs, RfqStatusBadge } from "@/components/ui";
@@ -42,7 +42,8 @@ export default async function RfqsPage({ searchParams }: { searchParams: Promise
               className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-stone-200 bg-white px-5 py-4 transition hover:border-brand-500"
             >
               <div className="min-w-48 flex-1">
-                <p className="font-medium">{rfq.items.map((item) => text(item.productName)).join(", ")}</p>
+                <p className="font-medium break-words">{rfq.items.map((item) => text(item.productName)).join(", ")}</p>
+                {rfq.items.some((item) => item.custom) && <Badge tone="warning">{t("rfqs.custom")}</Badge>}
                 <p className="text-sm text-stone-500">
                   {cityName(rfq.city, locale)}, {rfq.deliveryLocation} · {t("field.neededBy")}: {date(rfq.neededBy)}
                 </p>

@@ -1,5 +1,5 @@
-import { cityName, estimateUnitPrice } from "@stroybazaar/shared";
-import { Alert, Card, Field, inputClass, SubmitButton } from "@stroybazaar/ui";
+import { cityName, estimateUnitPrice, startingTotal } from "@stroybazaar/shared";
+import { Alert, Badge, Card, Field, inputClass, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -48,9 +48,13 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
 
       <Card className="overflow-hidden">
         <ul className="divide-y divide-stone-100">
-          {rfq.items.map((item) => (
-            <li key={item.productId} className="flex justify-between gap-3 px-5 py-3 text-sm">
-              <span>{text(item.productName)}</span>
+          {rfq.items.map((item, i) => (
+            <li key={i} className="flex justify-between gap-3 px-5 py-3 text-sm">
+              <div className="min-w-0 space-y-1 break-words">
+                <p>{text(item.productName)}</p>
+                {item.custom && <Badge tone="warning">{t("rfqs.custom")}</Badge>}
+                {item.description && <p className="whitespace-pre-line text-stone-500">{item.description}</p>}
+              </div>
               <span className="font-medium whitespace-nowrap">
                 {number(item.quantity)} {text(item.unit)}
               </span>
@@ -81,7 +85,12 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
       ) : (
         <Card className="p-6">
           <h2 className="mb-1 font-semibold">{t("rfqs.quoteTitle")}</h2>
-          {estimate > 0 && <p className="mb-4 text-sm text-stone-500">{t("rfqs.catalogEstimate", { total: money(estimate) })}</p>}
+          {estimate > 0 && (
+            <p className="mb-4 text-sm text-stone-500">
+              {t("rfqs.catalogEstimate", { total: money(estimate) })}
+              {rfq.items.some((item) => item.custom) && ` ${t("rfqs.estimatePartial")}`}
+            </p>
+          )}
           <ActionForm action={submitQuote} className="space-y-4" successMessage={false}>
             <input type="hidden" name="rfqId" value={rfq.id} />
             <input type="hidden" name="supplierId" value={supplier.id} />
@@ -93,7 +102,7 @@ export default async function RfqPage({ params }: { params: Promise<{ rfqId: str
                   step="0.01"
                   min="0.01"
                   required
-                  defaultValue={estimate > 0 ? Math.round(estimate) : undefined}
+                  defaultValue={startingTotal(estimate, rfq.items) ?? undefined}
                   className={inputClass}
                 />
               </Field>
