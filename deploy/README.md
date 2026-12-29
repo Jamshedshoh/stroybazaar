@@ -51,6 +51,11 @@ Rolling back past quote requests with items that aren't in the catalog (migratio
 once buyers have posted such items, an older `api` or `supplier-api` fails to show those requests. Fix forward
 instead, or keep those two on this version.
 
+Removing Telnyx (migration `20261229150000_remove_telnyx`): before deploying, check that `SMS_PROVIDER` in
+`deploy/.env` isn't `telnyx`, or message-api won't start, and delete the `TELNYX_` lines. The migration drops a
+price column that an older message-api needs to send anything, so to go back past it, add the column again
+first: `ALTER TABLE "MessageSettings" ADD COLUMN "telnyxSmsPartPrice" DECIMAL(12,4) NOT NULL DEFAULT 0;`
+
 ## Seed (once)
 
 ```sh
@@ -82,9 +87,9 @@ Messages log. The page also shows the OsonSMS balance. OsonSMS reaches Tajik num
 countries admins allow go through the provider chosen "For other countries" (see "Countries that can sign
 in" below).
 
-**Backup SMS (Twilio or Telnyx).** When OsonSMS can't send (it is down, the balance is used up, the IP left
-its allow list), an admin switches SMS to a backup on the Messages page. Nothing switches by itself. Put the
-backup's settings in `deploy/.env` ahead of time; they do nothing until an admin switches to it.
+**Backup SMS (Twilio).** When OsonSMS can't send (it is down, the balance is used up, the IP left
+its allow list), an admin switches SMS to Twilio on the Messages page. Nothing switches by itself. Put its
+settings in `deploy/.env` ahead of time; they do nothing until an admin switches to it.
 
 - **Twilio:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (a Twilio number of the account, or
   a sender name of at most 11 letters and digits). Instead of the auth token, an API key (Twilio Console →
@@ -102,10 +107,6 @@ backup's settings in `deploy/.env` ahead of time; they do nothing until an admin
   `docker compose -f compose.prod.yaml up -d` (a plain restart doesn't read `deploy/.env` again). A trial
   account can send Verify codes, but only to its verified numbers (Phone Numbers → Verified Caller IDs). The
   Messages page's test send still uses Twilio's Messages API, which a trial account refuses (error 572006).
-- **Telnyx:** `TELNYX_API_KEY`, `TELNYX_FROM` (a number of the account, or a sender name) and, for a sender
-  name, `TELNYX_MESSAGING_PROFILE_ID`. In the Telnyx account: Level 2 verification (needed for a sender name),
-  the sender name on the messaging profile, and Tajikistan and every other country admins allow in the
-  profile's allowed destinations (else error 40309).
 
 After adding or changing a provider's settings, run `docker compose -f compose.prod.yaml up -d` once. Then
 the SMS provider card on the Messages page shows it as ready, with its balance in the account's currency
@@ -156,12 +157,11 @@ page warns while SMS only goes to the log.
 sign up, sign in and be added as staff. Tajikistan is always on, and an admin can't turn off the country of
 their own number. Turning a country off signs its people out until it is back on. A country can be ticked
 only while an SMS reaches it: through the main provider, or the one picked under **For other countries** on
-the Messages page (Twilio or Telnyx; OsonSMS and the log-only console in production reach Tajik numbers only).
-Twilio and Telnyx count every well-formed number as reachable, so the page can't tell whether the account
+the Messages page (Twilio; OsonSMS and the log-only console in production reach Tajik numbers only).
+Twilio counts every well-formed number as reachable, so the page can't tell whether the account
 allows a country. Before turning a country on:
 
-1. Allow the country in the provider's account (Twilio's Messaging Geo Permissions, Telnyx's allowed
-   destinations on the messaging profile).
+1. Allow the country in the provider's account (Twilio's Messaging Geo Permissions).
 2. Send a test SMS from the Messages page to a real number there, and check it arrived and the log shows
    it sent.
 3. Edit the Help answers that say only Tajik numbers can be used.

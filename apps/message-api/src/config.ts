@@ -5,7 +5,6 @@ import { createExpoPush } from "./providers/expo";
 import { createOsonSms } from "./providers/osonsms";
 import { createSmtp } from "./providers/smtp";
 import { notConfiguredTelegram, telegramProvider } from "./providers/telegram";
-import { createTelnyxSms } from "./providers/telnyx";
 import { createTwilioSms } from "./providers/twilio";
 import { createTwilioVerify } from "./providers/twilio-verify";
 import {
@@ -37,31 +36,23 @@ const twilioUsesApiKey = (env: Env) => Boolean(read(env, "TWILIO_API_KEY") || re
 /** The settings provider `name` needs. */
 function smsSettings(name: SmsProviderName, env: Env): string[] {
   if (name === "osonsms") return ["OSONSMS_LOGIN", "OSONSMS_TOKEN", "OSONSMS_SENDER"];
-  if (name === "telnyx") return ["TELNYX_API_KEY", "TELNYX_FROM"];
   return twilioUsesApiKey(env)
     ? ["TWILIO_ACCOUNT_SID", "TWILIO_API_KEY", "TWILIO_API_SECRET", "TWILIO_FROM"]
     : ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"];
 }
-const SENDER_NAME_NEEDS_PROFILE = "TELNYX_MESSAGING_PROFILE_ID";
 
 function buildSms(name: SmsProviderName, env: Env, fetchImpl: typeof fetch): SmsProvider {
   if (name === "osonsms") {
     return createOsonSms({ login: read(env, "OSONSMS_LOGIN"), token: read(env, "OSONSMS_TOKEN"), sender: read(env, "OSONSMS_SENDER") }, fetchImpl);
   }
-  if (name === "twilio") {
-    const accountSid = read(env, "TWILIO_ACCOUNT_SID");
-    const login = twilioUsesApiKey(env)
-      ? { accountSid, apiKey: read(env, "TWILIO_API_KEY"), apiSecret: read(env, "TWILIO_API_SECRET") }
-      : { accountSid, authToken: read(env, "TWILIO_AUTH_TOKEN") };
-    const sms = createTwilioSms({ ...login, from: read(env, "TWILIO_FROM") }, fetchImpl);
-    // Optional: with a Verify service, one-time codes go through Twilio Verify (send.ts).
-    const serviceSid = read(env, "TWILIO_VERIFY_SERVICE_SID");
-    return serviceSid ? { ...sms, verify: createTwilioVerify({ ...login, serviceSid }) } : sms;
-  }
-  return createTelnyxSms(
-    { apiKey: read(env, "TELNYX_API_KEY"), from: read(env, "TELNYX_FROM"), messagingProfileId: read(env, "TELNYX_MESSAGING_PROFILE_ID") || undefined },
-    fetchImpl,
-  );
+  const accountSid = read(env, "TWILIO_ACCOUNT_SID");
+  const login = twilioUsesApiKey(env)
+    ? { accountSid, apiKey: read(env, "TWILIO_API_KEY"), apiSecret: read(env, "TWILIO_API_SECRET") }
+    : { accountSid, authToken: read(env, "TWILIO_AUTH_TOKEN") };
+  const sms = createTwilioSms({ ...login, from: read(env, "TWILIO_FROM") }, fetchImpl);
+  // Optional: with a Verify service, one-time codes go through Twilio Verify (send.ts).
+  const serviceSid = read(env, "TWILIO_VERIFY_SERVICE_SID");
+  return serviceSid ? { ...sms, verify: createTwilioVerify({ ...login, serviceSid }) } : sms;
 }
 
 /**
@@ -71,10 +62,6 @@ function buildSms(name: SmsProviderName, env: Env, fetchImpl: typeof fetch): Sms
 function smsOptions(env: Env, fetchImpl: typeof fetch): SmsOption[] {
   return SMS_PROVIDER_NAMES.map((name) => {
     const missing = smsSettings(name, env).filter((setting) => !read(env, setting));
-    // Telnyx sends from a sender name only through a messaging profile.
-    if (name === "telnyx" && missing.length === 0 && !read(env, "TELNYX_FROM").startsWith("+") && !read(env, SENDER_NAME_NEEDS_PROFILE)) {
-      missing.push(SENDER_NAME_NEEDS_PROFILE);
-    }
     return { name, missing, provider: missing.length === 0 ? buildSms(name, env, fetchImpl) : null };
   });
 }
@@ -86,9 +73,6 @@ function smsProvider(env: Env, options: SmsOption[]): SmsProvider {
   const option = options.find((o) => o.name === value);
   if (!option) throw new Error(`Unknown SMS_PROVIDER "${value}"`);
   if (option.provider) return option.provider;
-  if (option.missing.length === 1 && option.missing[0] === SENDER_NAME_NEEDS_PROFILE) {
-    throw new Error(`TELNYX_FROM is a sender name: it needs ${SENDER_NAME_NEEDS_PROFILE}`);
-  }
   throw new Error(`SMS_PROVIDER=${value} needs ${smsSettings(option.name, env).join(", ")}`);
 }
 

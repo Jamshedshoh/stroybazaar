@@ -154,7 +154,7 @@ const Status = z.enum(["sent", "failed", "delivered", "undelivered"]).openapi("M
 const SmsProviderName = z.enum(SMS_PROVIDER_NAMES).openapi("SmsProviderName");
 const Balance = z.object({
   amount: z.number(),
-  currency: z.string().openapi({ example: "TJS", description: "ISO 4217: TJS for OsonSMS, the account's currency for Twilio and Telnyx." }),
+  currency: z.string().openapi({ example: "TJS", description: "ISO 4217: TJS for OsonSMS, the account's currency for Twilio." }),
 });
 const AdminRef = z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() });
 
@@ -266,7 +266,6 @@ export const MessageSettings = z
   .object({
     smsPartPrice: Money.openapi({ description: "TJS per SMS part through OsonSMS (and the console)." }),
     twilioSmsPartPrice: Money.openapi({ description: "TJS per SMS part through Twilio, the backup." }),
-    telnyxSmsPartPrice: Money.openapi({ description: "TJS per SMS part through Telnyx, the backup." }),
     emailPrice: Money.openapi({ description: "TJS per email." }),
     updatedAt: DateTime.nullable(),
     updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
@@ -274,7 +273,7 @@ export const MessageSettings = z
   .openapi("MessageSettings");
 
 export const MessageSettingsRequest = z
-  .object({ smsPartPrice: Price, twilioSmsPartPrice: Price, telnyxSmsPartPrice: Price, emailPrice: Price })
+  .object({ smsPartPrice: Price, twilioSmsPartPrice: Price, emailPrice: Price })
   .openapi("MessageSettingsRequest");
 
 const TestText = z.string().trim().min(1).max(500);

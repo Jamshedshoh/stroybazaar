@@ -1,7 +1,7 @@
 // Fills in whether sent messages arrived: OsonSMS's delivery state for SMS, Expo's receipts for push. Email has no
 // delivery report, so it stays "sent". Runs every few minutes in the service (index.ts), never in tests.
-// Every ready SMS provider is asked about the SMS it sent itself, so switching between OsonSMS and a backup
-// (Twilio, Telnyx) on the Messages page loses no delivery reports, and no provider sees another's ids.
+// Every ready SMS provider is asked about the SMS it sent itself, so switching between OsonSMS and Twilio
+// on the Messages page loses no delivery reports, and no provider sees another's ids.
 import { prisma } from "@stroybazaar/db";
 import type { Providers, SmsProvider } from "./providers/types";
 import { DEVICE_NOT_REGISTERED } from "./send";

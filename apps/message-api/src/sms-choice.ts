@@ -39,8 +39,8 @@ export function smsProvidersOf(providers: Providers): SmsProvider[] {
 }
 
 // "For other countries" (Messages page): the provider for numbers the main one doesn't reach. OsonSMS reaches only
-// Tajik numbers, so only the international ones can be chosen. One SmsOtherCountriesChoice row; none before the first.
-export const OTHER_COUNTRIES_PROVIDERS = ["twilio", "telnyx"] as const;
+// Tajik numbers, so only Twilio can be chosen. One SmsOtherCountriesChoice row; none before the first.
+export const OTHER_COUNTRIES_PROVIDERS = ["twilio"] as const;
 export type OtherCountriesProvider = (typeof OTHER_COUNTRIES_PROVIDERS)[number];
 export type OtherCountriesChoice = { provider: string | null; changedAt: Date; changedById: string };
 

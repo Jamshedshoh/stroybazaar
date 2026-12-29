@@ -130,7 +130,6 @@ describe("checkDeliveries", () => {
       smsOptions: [
         { name: "osonsms", provider: oson, missing: [] },
         { name: "twilio", provider: twilio, missing: [] },
-        { name: "telnyx", provider: null, missing: ["TELNYX_API_KEY"] },
       ],
     };
 

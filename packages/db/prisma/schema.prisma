@@ -828,7 +828,7 @@ model Message {
   id                String         @id @default(cuid())
   createdAt         DateTime       @default(now())
   channel           MessageChannel
-  /// The provider that sent it: osonsms, twilio, telnyx, smtp, expo or console.
+  /// The provider that sent it: osonsms, twilio, smtp, expo or console (telnyx on old rows).
   provider          String
   /// What it was for (MESSAGE_PURPOSES in @stroybazaar/shared); the log groups costs by it.
   purpose           String
@@ -866,9 +866,8 @@ model MessageSettings {
   id                 Int      @id @default(1)
   /// TJS per SMS part through OsonSMS, or the console (OsonSMS starts at 0.05).
   smsPartPrice       Decimal  @default(0.05) @db.Decimal(12, 4)
-  /// TJS per SMS part through the backups, Twilio and Telnyx; 0 until an admin sets them.
+  /// TJS per SMS part through Twilio, the backup; 0 until an admin sets it.
   twilioSmsPartPrice Decimal  @default(0) @db.Decimal(12, 4)
-  telnyxSmsPartPrice Decimal  @default(0) @db.Decimal(12, 4)
   emailPrice         Decimal  @default(0) @db.Decimal(12, 4)
   updatedAt          DateTime @updatedAt
   updatedById        String?
@@ -878,7 +877,7 @@ model MessageSettings {
 /// switch doesn't show as a price change.
 model SmsProviderChoice {
   id          Int      @id @default(1)
-  /// osonsms, twilio or telnyx.
+  /// osonsms or twilio.
   provider    String
   changedAt   DateTime @updatedAt
   changedById String
@@ -888,7 +887,7 @@ model SmsProviderChoice {
 /// a missing row means none. Credentials stay in message-api's environment.
 model SmsOtherCountriesChoice {
   id          Int      @id @default(1)
-  /// twilio or telnyx; null: none.
+  /// twilio; null: none.
   provider    String?
   changedAt   DateTime @updatedAt
   changedById String

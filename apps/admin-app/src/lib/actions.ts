@@ -251,7 +251,6 @@ export async function saveMessagePrices(_prev: ActionState, form: FormData): Pro
   const body = {
     smsPartPrice: Number(text(form, "smsPartPrice")),
     twilioSmsPartPrice: Number(text(form, "twilioSmsPartPrice")),
-    telnyxSmsPartPrice: Number(text(form, "telnyxSmsPartPrice")),
     emailPrice: Number(text(form, "emailPrice")),
   };
   return mutate(["/admin/messages"], async () => unwrap((await messages()).PUT("/admin/settings", { body })));

@@ -2,7 +2,7 @@
 // settings in config.ts; the services that send never change.
 
 export type SendResult = {
-  /** The provider's id for the message (OsonSMS msg_id, Twilio sid, Telnyx id, SMTP message id, Expo ticket id), when it gives one. */
+  /** The provider's id for the message (OsonSMS msg_id, Twilio sid, SMTP message id, Expo ticket id), when it gives one. */
   providerMessageId: string | null;
   /** SMS parts billed; 1 for email and push. */
   parts: number;
@@ -63,7 +63,7 @@ export interface TelegramProvider {
 }
 
 /** The SMS providers admins can switch between on the Messages page (never the console). */
-export const SMS_PROVIDER_NAMES = ["osonsms", "twilio", "telnyx"] as const;
+export const SMS_PROVIDER_NAMES = ["osonsms", "twilio"] as const;
 export type SmsProviderName = (typeof SMS_PROVIDER_NAMES)[number];
 
 /** A switchable SMS provider: built when its settings are complete, else null with the names of those it lacks. */
