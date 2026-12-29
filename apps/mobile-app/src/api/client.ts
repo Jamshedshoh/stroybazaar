@@ -1,4 +1,4 @@
-import { HOME_COUNTRY, isCountryId, onHost, parseOnHost, type CountryId } from '@stroybazaar/shared';
+import { HOME_COUNTRY, isCountryId, onHost, parseOnHost, type CountryId, type RfqDraftItem } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
 import { unregisterDevice } from '@/utils/pushDevice';
@@ -18,6 +18,7 @@ import type {
   Order,
   PaymentMethod,
   Product,
+  ProductSuggestion,
   RFQ,
   Review,
   Supplier,
@@ -265,6 +266,11 @@ export async function fetchProducts(
   return request('GET', `/products${query(filter)}`);
 }
 
+/** Products fitting what a buyer types for a quote request, best first, from suppliers delivering to `city`. */
+export async function searchProducts(search: string, city: City): Promise<ProductSuggestion[]> {
+  return request('GET', `/catalog/product-suggestions${query({ search, city })}`);
+}
+
 export async function fetchProduct(id: string): Promise<Product> {
   return request('GET', `/products/${encodeURIComponent(id)}`);
 }
@@ -319,7 +325,8 @@ export async function fetchRFQ(id: string): Promise<RFQ> {
 }
 
 export interface CreateRFQInput {
-  items: { productId: string; quantity: number }[];
+  /** Catalog products, or anything else by name and unit. */
+  items: RfqDraftItem[];
   city: City;
   deliveryLocation: string;
   neededBy: string;

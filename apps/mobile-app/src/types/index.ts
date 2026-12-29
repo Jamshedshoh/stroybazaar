@@ -27,6 +27,7 @@ export type PaymentMethod = Api['PaymentMethod'];
 export type OrderStatus = Api['OrderStatus'];
 export type OrderLine = Api['OrderLine'];
 export type Order = Api['Order'];
+export type ProductSuggestion = Api['ProductSuggestion'];
 export type RFQItem = Api['RFQItem'];
 export type RFQStatus = Api['RFQStatus'];
 export type Quote = Api['Quote'];

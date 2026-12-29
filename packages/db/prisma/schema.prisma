@@ -533,9 +533,14 @@ model RfqItem {
   id        String  @id @default(cuid())
   rfqId     String
   rfq       Rfq     @relation(fields: [rfqId], references: [id], onDelete: Cascade)
-  productId String
-  product   Product @relation(fields: [productId], references: [id])
-  quantity  Decimal @db.Decimal(12, 3)
+  // Null for something not in the catalog: customName and customUnit hold what the buyer typed
+  // (a check constraint keeps it to one or the other).
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: Restrict)
+  customName  String?
+  customUnit  String?
+  description String?
+  quantity    Decimal  @db.Decimal(12, 3)
 
   @@index([rfqId])
 }

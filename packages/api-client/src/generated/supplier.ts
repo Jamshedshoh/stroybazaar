@@ -1820,7 +1820,10 @@ export interface components {
             createdAt: string;
         };
         RFQItem: {
-            /** @example p-1 */
+            /**
+             * @description Empty for an item that isn't in the catalog (`custom`).
+             * @example p-1
+             */
             productId: string;
             productName: components["schemas"]["LocalizedText"];
             unit: components["schemas"]["LocalizedText"];
@@ -1829,6 +1832,13 @@ export interface components {
              * @example 500
              */
             quantity: number;
+            /**
+             * @description True when the buyer typed the item because it isn't in the catalog; its name and unit read the same in every language.
+             * @example false
+             */
+            custom: boolean;
+            /** @description What the buyer added about an item that isn't in the catalog. */
+            description: string | null;
         };
         /** @enum {string} */
         RFQStatus: "open" | "quoted" | "awarded";

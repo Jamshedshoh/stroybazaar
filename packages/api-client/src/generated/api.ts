@@ -447,6 +447,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/product-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest products while a buyer types
+         * @description Every word must fit, in any order and language: in the name, attributes, catalog path or spec values. Small typos are forgiven, except in grades and sizes. Only products of suppliers serving the city.
+         */
+        get: {
+            parameters: {
+                query: {
+                    search: string;
+                    city: components["schemas"]["City"];
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, best first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductSuggestion"][];
+                    };
+                };
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalog/facets": {
         parameters: {
             query?: never;
@@ -1760,6 +1805,16 @@ export interface components {
             /** @description The category's catch-all subgroup ("Other …"). */
             fallback: boolean;
         };
+        ProductSuggestion: {
+            /** @example p-1 */
+            id: string;
+            name: components["schemas"]["LocalizedText"];
+            unit: components["schemas"]["LocalizedText"];
+            /** @example Cement Yard */
+            supplierName: string;
+            /** @description The catalog category it is in; null when it isn't placed yet. */
+            category: components["schemas"]["LocalizedText"] | null;
+        };
         CatalogFacets: {
             /** @description The filters that matter most here; each is counted without its own selection. */
             facets: components["schemas"]["Facet"][];
@@ -1993,7 +2048,10 @@ export interface components {
             awardedQuoteId: string | null;
         };
         RFQItem: {
-            /** @example p-1 */
+            /**
+             * @description Empty for an item that isn't in the catalog (`custom`).
+             * @example p-1
+             */
             productId: string;
             productName: components["schemas"]["LocalizedText"];
             unit: components["schemas"]["LocalizedText"];
@@ -2002,6 +2060,13 @@ export interface components {
              * @example 500
              */
             quantity: number;
+            /**
+             * @description True when the buyer typed the item because it isn't in the catalog; its name and unit read the same in every language.
+             * @example false
+             */
+            custom: boolean;
+            /** @description What the buyer added about an item that isn't in the catalog. */
+            description: string | null;
         };
         /** @enum {string} */
         RFQStatus: "open" | "quoted" | "awarded";
@@ -2033,7 +2098,13 @@ export interface components {
         CreateRFQRequest: {
             items: {
                 /** @example p-1 */
-                productId: string;
+                productId?: string;
+                /** @example OSB-3 board */
+                name?: string;
+                /** @example sheet */
+                unit?: string;
+                /** @example 12 mm, moisture resistant */
+                description?: string;
                 /**
                  * Format: float
                  * @example 500

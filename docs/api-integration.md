@@ -151,12 +151,13 @@ Public endpoints (catalog, suppliers, reviews) need no token. Everything under
 | `fetchFacets(filter)` | `GET /catalog/facets` | public | The filters for a list (section 3a) |
 | `fetchProducts(filter)` | `GET /products?nodeId=...&filters=...` | public | Optional `search`, `priceMin`, `priceMax`, `supplierId`, `city`, `Accept-Language` |
 | `fetchProduct(id)` | `GET /products/{productId}` | public | |
+| `searchProducts(search, city)` | `GET /catalog/product-suggestions?search=...&city=...` | public | For the quote request form: best matches first, small typos forgiven, except in grades and sizes |
 | `fetchSuppliers` | `GET /suppliers` | public | |
 | `fetchSupplier(id)` | `GET /suppliers/{supplierId}` | public | |
 | `fetchReviews(supplierId)` | `GET /suppliers/{supplierId}/reviews` | public | |
 | `fetchRFQs` | `GET /rfqs` | buyer | Current buyer only |
 | `fetchRFQ(id)` | `GET /rfqs/{rfqId}` | buyer | Includes quotes |
-| `createRFQ(input)` | `POST /rfqs` | buyer | Body: `items[]`, `deliveryLocation`, `neededBy` |
+| `createRFQ(input)` | `POST /rfqs` | buyer | Body: `items[]`, `city`, `deliveryLocation`, `neededBy`. An item is `{ productId, quantity }`, or `{ name, unit, description?, quantity }` for something not in the catalog |
 | `simulateSupplierQuotes` | `POST /rfqs/{rfqId}/quotes/simulate` | — | **Demo only** — delete this button in production |
 | `awardQuote(id, quoteId)` | `POST /rfqs/{rfqId}/award` | buyer | Body: `{ quoteId }` |
 | `fetchOrders` | `GET /orders` | buyer | Current buyer only |
@@ -164,6 +165,10 @@ Public endpoints (catalog, suppliers, reviews) need no token. Everything under
 | `advanceOrderStatus(id)` | `PATCH /orders/{orderId}` | supplier/admin | Remove the buyer-side "advance" button in production |
 | `confirmReceipt(id)` | `POST /orders/{orderId}/confirm-receipt` | buyer | Idempotent; triggers the review prompt |
 | `submitReview(input)` | `POST /reviews` | buyer | One review per order |
+
+A quote request item that isn't in the catalog comes back with `custom: true`, an empty `productId`, the
+buyer's `description` (or null), and the text they typed as `productName` and `unit` in every language.
+Don't link such an item to a product or use `productId` as a list key.
 
 New endpoints the mock has no equivalent for: the sign-in and sign-up routes on auth-api
 (section 2), `GET /me`, `PATCH /me` (name, language),
@@ -306,7 +311,7 @@ signatures — no screen needs to change:
 
 ```ts
 import { api } from './http';
-import type { Product, RFQ, RFQItem, Order, Review } from '@/types';
+import type { Product, RFQ, Order, Review } from '@/types';
 
 export const fetchProducts = (nodeId?: string, filters?: string) =>
   api<Product[]>(`/products?${new URLSearchParams({ ...(nodeId && { nodeId }), ...(filters && { filters }) })}`);
@@ -316,7 +321,7 @@ export const fetchProduct = (id: string) => api<Product>(`/products/${id}`);
 export const fetchRFQs = () => api<RFQ[]>('/rfqs');
 
 export const createRFQ = (input: {
-  items: RFQItem[];
+  items: ({ productId: string; quantity: number } | { name: string; unit: string; description?: string; quantity: number })[];
   deliveryLocation: string;
   neededBy: string;
 }) => api<RFQ>('/rfqs', { method: 'POST', body: JSON.stringify(input) });

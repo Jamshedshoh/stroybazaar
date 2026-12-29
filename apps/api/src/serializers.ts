@@ -3,6 +3,7 @@ import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-
 import {
   activeDeals,
   catalogDisplay,
+  rfqItemDisplay,
   tajikToday,
   unitNameInclude,
   unitNameOf,
@@ -174,12 +175,10 @@ export type RfqWithRelations = Prisma.RfqGetPayload<{ include: typeof rfqInclude
 export function serializeRfq(rfq: RfqWithRelations, quotes = rfq.quotes): Out<typeof S.RFQ> {
   return {
     id: rfq.id,
-    items: rfq.items.map((item) => ({
-      productId: item.productId,
-      productName: text(item.product.name),
-      unit: text(unitNameOf(item.product)),
-      quantity: num(item.quantity),
-    })),
+    items: rfq.items.map((item) => {
+      const { name, unit, ...rest } = rfqItemDisplay(item);
+      return { ...rest, productName: text(name), unit: text(unit), quantity: num(item.quantity) };
+    }),
     deliveryLocation: rfq.deliveryLocation,
     neededBy: dateOnly(rfq.neededBy),
     status: rfq.status,

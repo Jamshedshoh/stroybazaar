@@ -1,70 +1,59 @@
 "use client";
 
 import type { Api } from "@stroybazaar/api-client";
-import { Plus, Trash2 } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { Trash2 } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
 import { createRfq } from "@/lib/actions";
 import { QuantityInput } from "./add-to-cart";
 import { useI18n } from "./i18n-provider";
-import { Alert, buttonClass, Card, Field, inputClass } from "@stroybazaar/ui";
+import { RfqProductSearch } from "./rfq-product-search";
+import { Alert, Badge, buttonClass, Card, Field, inputClass } from "@stroybazaar/ui";
 
-interface Line {
-  productId: string;
-  quantity: number;
-}
+type PickedProduct = Pick<Api["ProductSuggestion"], "id" | "name" | "unit" | "supplierName">;
+
+/** A catalog product, or an item the buyer typed because nobody lists it. */
+type Line = { key: number; quantity: number } & (
+  | { product: PickedProduct }
+  | { product: null; name: string; unit: string; description: string }
+);
+type CustomLine = Extract<Line, { product: null }>;
 
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
-/** The group a product is listed under in the request form: its catalog category. */
-const groupOf = (product: Api["Product"]) => product.subgroupPath[0] ?? null;
-
 export function RfqBuilder({
-  products,
-  supplierNames,
-  initialProductId,
+  initialProduct,
   cityLabel,
 }: {
-  products: Api["Product"][];
-  supplierNames: Record<string, string>;
-  initialProductId?: string;
+  initialProduct?: PickedProduct;
   /** The buyer's chosen city; the request goes to suppliers serving it. */
   cityLabel: string;
 }) {
   const { t, text } = useI18n();
-  const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
-  const [lines, setLines] = useState<Line[]>(
-    initialProductId && byId.has(initialProductId) ? [{ productId: initialProductId, quantity: 100 }] : [],
-  );
-  const [picked, setPicked] = useState("");
+  const nextKey = useRef(1);
+  const [lines, setLines] = useState<Line[]>(initialProduct ? [{ key: 0, product: initialProduct, quantity: 100 }] : []);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
-  const available = products.filter((p) => !lines.some((l) => l.productId === p.id));
-  // Groups by name; products not yet placed in the catalog come last, under "Other".
-  const byGroup = new Map<string, { id: string; name: string; items: Api["Product"][] }>();
-  for (const product of available) {
-    const group = groupOf(product);
-    const id = group?.id ?? "";
-    if (!byGroup.has(id)) byGroup.set(id, { id, name: group ? text(group.name) : t("rfq.form.otherGroup"), items: [] });
-    byGroup.get(id)!.items.push(product);
-  }
-  const groups = [...byGroup.values()].sort((a, b) => Number(!a.id) - Number(!b.id) || a.name.localeCompare(b.name));
-
-  const addLine = () => {
-    if (!picked) return;
-    setLines((current) => [...current, { productId: picked, quantity: 100 }]);
-    setPicked("");
-  };
+  const change = (key: number, values: Partial<Omit<CustomLine, "key" | "product">>) =>
+    setLines((current) => current.map((line) => (line.key === key ? { ...line, ...values } : line)));
 
   const submit = (form: FormData) => {
     if (lines.length === 0) {
       setError(t("rfq.form.noItems"));
       return;
     }
+    if (lines.some((line) => !line.product && (!line.name.trim() || !line.unit.trim()))) {
+      setError(t("rfq.form.customIncomplete"));
+      return;
+    }
     setError(undefined);
     startTransition(async () => {
       const result = await createRfq({
-        items: lines,
+        items: lines.map((line) =>
+          line.product
+            ? { productId: line.product.id, quantity: line.quantity }
+            : { name: line.name, unit: line.unit, description: line.description, quantity: line.quantity },
+        ),
         deliveryLocation: String(form.get("deliveryLocation") ?? ""),
         neededBy: String(form.get("neededBy") ?? ""),
       });
@@ -76,53 +65,77 @@ export function RfqBuilder({
   return (
     <form action={submit} className="space-y-6">
       <Card className="space-y-4 p-5">
-        <h2 className="font-semibold">{t("rfq.form.addProduct")}</h2>
-        <div className="flex gap-2">
-          <select value={picked} onChange={(e) => setPicked(e.target.value)} className={inputClass}>
-            <option value="">{t("rfq.form.pick")}</option>
-            {groups.map((group) => (
-              <optgroup key={group.id || "other"} label={group.name}>
-                {group.items.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {text(p.name)} · {supplierNames[p.supplierId]}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <button type="button" onClick={addLine} disabled={!picked} className={buttonClass("secondary")}>
-            <Plus className="h-4 w-4" /> {t("rfq.form.add")}
-          </button>
+        <div>
+          <h2 className="font-semibold">{t("rfq.form.addProduct")}</h2>
+          <p className="text-sm text-stone-500">{t("rfq.form.searchHint")}</p>
         </div>
+        <RfqProductSearch
+          excludeIds={lines.flatMap((line) => line.product?.id ?? [])}
+          onPick={(product) => setLines((current) => [...current, { key: nextKey.current++, product, quantity: 100 }])}
+          onCustom={(name) =>
+            setLines((current) => [...current, { key: nextKey.current++, product: null, name, unit: "", description: "", quantity: 1 }])
+          }
+        />
 
         {lines.length > 0 && (
           <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
-            {lines.map((line) => {
-              const product = byId.get(line.productId);
-              if (!product) return null;
-              return (
-                <li key={line.productId} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            {lines.map((line) => (
+              <li key={line.key} className="flex flex-wrap items-start gap-3 px-4 py-3">
+                {line.product ? (
                   <div className="min-w-48 flex-1">
-                    <p className="font-medium">{text(product.name)}</p>
-                    <p className="text-sm text-stone-500">{text(product.unit)}</p>
+                    <p className="font-medium">{text(line.product.name)}</p>
+                    <p className="text-sm text-stone-500">
+                      {text(line.product.unit)} · {line.product.supplierName}
+                    </p>
                   </div>
-                  <QuantityInput
-                    value={line.quantity}
-                    onChange={(quantity) =>
-                      setLines((current) => current.map((l) => (l.productId === line.productId ? { ...l, quantity } : l)))
-                    }
-                  />
-                  <button
-                    type="button"
-                    className={buttonClass("ghost", "sm")}
-                    onClick={() => setLines((current) => current.filter((l) => l.productId !== line.productId))}
-                    aria-label={t("cart.remove")}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </li>
-              );
-            })}
+                ) : (
+                  <div className="min-w-48 flex-1 space-y-3">
+                    <Badge tone="warning">{t("rfq.custom")}</Badge>
+                    <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
+                      <Field label={t("rfq.form.customName")}>
+                        <input
+                          value={line.name}
+                          onChange={(e) => change(line.key, { name: e.target.value })}
+                          required
+                          maxLength={200}
+                          className={inputClass}
+                        />
+                      </Field>
+                      <Field label={t("rfq.form.customUnit")}>
+                        <input
+                          value={line.unit}
+                          onChange={(e) => change(line.key, { unit: e.target.value })}
+                          required
+                          maxLength={30}
+                          autoFocus
+                          placeholder={t("rfq.form.customUnitPlaceholder")}
+                          className={inputClass}
+                        />
+                      </Field>
+                    </div>
+                    <Field label={t("rfq.form.customDescription")}>
+                      <textarea
+                        value={line.description}
+                        onChange={(e) => change(line.key, { description: e.target.value })}
+                        maxLength={1000}
+                        rows={2}
+                        placeholder={t("rfq.form.customDescriptionPlaceholder")}
+                        className={inputClass}
+                      />
+                    </Field>
+                  </div>
+                )}
+                <QuantityInput value={line.quantity} onChange={(quantity) => change(line.key, { quantity })} />
+                <button
+                  type="button"
+                  className={buttonClass("ghost", "sm")}
+                  onClick={() => setLines((current) => current.filter((l) => l.key !== line.key))}
+                  aria-label={t("cart.remove")}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
           </ul>
         )}
       </Card>

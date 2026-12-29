@@ -680,12 +680,14 @@ components:
 
     RFQItem:
       type: object
-      required: [productId, productName, unit, quantity]
+      required: [productId, productName, unit, quantity, custom, description]
       properties:
-        productId: { type: string, example: p-1 }
+        productId: { type: string, example: p-1, description: Empty for an item that is not in the catalog. }
         productName: { $ref: '#/components/schemas/LocalizedText' }
         unit: { $ref: '#/components/schemas/LocalizedText' }
         quantity: { type: number, format: float, example: 500 }
+        custom: { type: boolean, description: The buyer typed it because it is not in the catalog. }
+        description: { type: string, nullable: true }
 
     Quote:
       type: object
@@ -728,9 +730,13 @@ components:
           minItems: 1
           items:
             type: object
-            required: [productId, quantity]
+            required: [quantity]
+            description: Either productId, or name and unit for an item that is not in the catalog.
             properties:
               productId: { type: string, example: p-1 }
+              name: { type: string, minLength: 1, maxLength: 200 }
+              unit: { type: string, minLength: 1, maxLength: 30 }
+              description: { type: string, maxLength: 1000 }
               quantity: { type: number, format: float, minimum: 1, example: 500 }
         deliveryLocation: { type: string, minLength: 1, example: 'Site X, Ghafurov district' }
         neededBy: { type: string, format: date, example: '2025-11-25' }

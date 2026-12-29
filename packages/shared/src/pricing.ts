@@ -10,3 +10,10 @@ export function estimateUnitPrice(product: PriceTiers, quantity: number) {
     product.price,
   );
 }
+
+/**
+ * The total a supplier's quote form starts with: the estimate at their catalog prices, or nothing
+ * when an item isn't in the catalog, since the estimate would leave it out unnoticed.
+ */
+export const startingTotal = (estimate: number, items: { custom: boolean }[]): number | null =>
+  estimate > 0 && !items.some((item) => item.custom) ? Math.round(estimate) : null;

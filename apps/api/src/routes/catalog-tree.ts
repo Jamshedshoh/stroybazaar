@@ -16,6 +16,7 @@ import {
   searchSubgroups,
   specsOf,
   subgroupIdsOf,
+  suggestProducts,
   treeOrder,
   z,
   type ApiRouter,
@@ -107,6 +108,29 @@ export function registerCatalogTreeRoutes(api: ApiRouter) {
         name: text(node.name),
         path: path.map(serializeNodeRef),
         fallback: node.fallback,
+      })),
+  });
+
+  api.route({
+    method: "get",
+    path: "/catalog/product-suggestions",
+    tags: ["Catalog"],
+    summary: "Suggest products while a buyer types",
+    description:
+      "Every word must fit, in any order and language: in the name, attributes, catalog path or spec values. Small typos are forgiven, except in grades and sizes. Only products of suppliers serving the city.",
+    access: "public",
+    query: z.object({
+      search: z.string().trim().min(1).max(100),
+      city: S.City,
+      limit: z.coerce.number().int().min(1).max(20).default(8),
+    }),
+    response: { status: 200, description: "OK, best first.", schema: z.array(S.ProductSuggestion) },
+    handler: async ({ query }) =>
+      (await suggestProducts(query.search, query)).map((product) => ({
+        ...product,
+        name: text(product.name),
+        unit: text(product.unit),
+        category: product.category ? text(product.category) : null,
       })),
   });
 

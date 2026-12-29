@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet,
 import { Field, FormError } from '@/components/Field';
 import { RfqStatusBadge } from '@/components/Status';
 import { Notice } from '@/components/Stats';
+import { startingTotal } from '@stroybazaar/shared';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
 import { useMe } from '@/hooks/useMe';
 import { useProducts } from '@/hooks/useProducts';
@@ -32,9 +33,10 @@ export default function RfqDetailScreen() {
 
   const estimate = rfq.data && products.data ? catalogEstimate(rfq.data.items, products.data) : 0;
   // Start from the catalog estimate, as the website does, until the supplier types something.
+  const start = rfq.data ? startingTotal(estimate, rfq.data.items) : null;
   useEffect(() => {
-    if (estimate > 0) setTotal((current) => current || String(Math.round(estimate)));
-  }, [estimate]);
+    if (start !== null) setTotal((current) => current || String(start));
+  }, [start]);
 
   if (rfq.isPending) return <LoadingState />;
   if (rfq.isError) return <ErrorState error={rfq.error} onRetry={refresh.onRefresh} />;
@@ -60,9 +62,13 @@ export default function RfqDetailScreen() {
         </Text>
 
         <Card>
-          {r.items.map((item) => (
-            <View key={item.productId} style={styles.item}>
-              <Text style={styles.product}>{text(item.productName)}</Text>
+          {r.items.map((item, index) => (
+            <View key={index} style={styles.item}>
+              <View style={styles.info}>
+                <Text style={styles.product}>{text(item.productName)}</Text>
+                {item.custom ? <Text style={styles.custom}>{t('rfqs.custom')}</Text> : null}
+                {item.description ? <Text style={styles.meta}>{item.description}</Text> : null}
+              </View>
               <Text style={styles.qty}>
                 {number(item.quantity)} {text(item.unit)}
               </Text>
@@ -91,7 +97,12 @@ export default function RfqDetailScreen() {
         ) : (
           <Card>
             <Text style={styles.section}>{t('rfqs.quoteTitle')}</Text>
-            {estimate > 0 ? <Text style={styles.estimate}>{t('rfqs.catalogEstimate', { total: money(estimate) })}</Text> : null}
+            {estimate > 0 ? (
+              <Text style={styles.estimate}>
+                {t('rfqs.catalogEstimate', { total: money(estimate) })}
+                {r.items.some((item) => item.custom) ? ` ${t('rfqs.estimatePartial')}` : ''}
+              </Text>
+            ) : null}
             <Field
               label={t('rfqs.total')}
               value={total}
@@ -123,7 +134,9 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '800', color: colors.ink, flexShrink: 1 },
   meta: { fontSize: 13, color: colors.muted, lineHeight: 19 },
   item: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
-  product: { flex: 1, fontSize: 14, color: colors.ink },
+  info: { flex: 1, gap: 2 },
+  product: { fontSize: 14, color: colors.ink },
+  custom: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
   qty: { fontSize: 14, fontWeight: '700', color: colors.ink },
   section: { fontSize: 16, fontWeight: '800', color: colors.ink, marginBottom: spacing.sm },
   price: { fontSize: 22, fontWeight: '800', color: colors.ink },

@@ -83,10 +83,14 @@ function RFQDetail({ route }: RootProps<'RFQDetail'>) {
 
         <View style={styles.divider} />
         {rfq.items.map((item, index) => (
-          <View style={styles.line} key={`${item.productId}-${index}`}>
-            <Text style={styles.lineName} numberOfLines={1}>
-              {localize(item.productName)}
-            </Text>
+          <View style={styles.line} key={index}>
+            <View style={styles.lineInfo}>
+              <Text style={styles.lineName} numberOfLines={item.custom ? undefined : 1}>
+                {localize(item.productName)}
+              </Text>
+              {item.custom ? <Text style={styles.lineNote}>{t('createRfq.custom')}</Text> : null}
+              {item.description ? <Text style={styles.lineNote}>{item.description}</Text> : null}
+            </View>
             <Text style={styles.lineQty}>
               {item.quantity} {localize(item.unit)}
             </Text>
@@ -165,6 +169,8 @@ const styles = StyleSheet.create({
   metaText: { fontSize: 13, color: colors.ink },
   divider: { height: 1, backgroundColor: colors.line, marginVertical: spacing.md },
   line: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, gap: 12 },
+  lineInfo: { flex: 1, marginRight: 12 },
+  lineNote: { fontSize: 12, color: colors.muted, marginTop: 2 },
   lineName: { fontSize: 13, color: colors.ink, flexShrink: 1 },
   lineQty: { fontSize: 13, fontWeight: '600', color: colors.primaryDark },
   error: { color: colors.danger, fontSize: 13, marginBottom: spacing.sm },

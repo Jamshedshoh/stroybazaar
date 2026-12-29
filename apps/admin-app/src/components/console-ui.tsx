@@ -151,6 +151,10 @@ export function OrderStatusBadge({ status, t }: { status: Api["OrderStatus"]; t:
   return <Badge tone={ORDER_TONES[status]}>{t(`orderStatus.${status}`)}</Badge>;
 }
 
+const RFQ_TONES = { open: "warning", quoted: "info", awarded: "success" } as const;
+export function RfqStatusBadge({ status, t }: { status: Admin["RfqStatus"]; t: T["t"] }) {
+  return <Badge tone={RFQ_TONES[status]}>{t(`rfqStatus.${status}`)}</Badge>;
+}
 
 /** A GET form for list filters. */
 export function FilterBar({ children, t }: { children: React.ReactNode; t: T["t"] }) {
@@ -190,4 +194,5 @@ export function FilterSelect({
 }
 
 export const ORDER_STATUSES: Api["OrderStatus"][] = ["placed", "confirmed", "out_for_delivery", "delivered", "confirmed_receipt"];
+export const RFQ_STATUSES: Admin["RfqStatus"][] = ["open", "quoted", "awarded"];
 export const SUPPLIER_STATUSES: Admin["SupplierStatus"][] = ["pending", "verified", "suspended"];

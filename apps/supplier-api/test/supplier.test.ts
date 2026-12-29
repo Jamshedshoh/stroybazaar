@@ -178,6 +178,24 @@ describe("supplier-api", () => {
     expect(badCategory.body.code).toBe("UNKNOWN_SUBGROUP");
   });
 
+  it("shows items the buyer typed in, and takes a quote on them", async () => {
+    const rfq = await prisma.rfq.create({
+      data: {
+        buyerId,
+        city: "khujand",
+        deliveryLocation: "Site X",
+        neededBy: new Date("2030-01-01"),
+        items: { create: [{ customName: "Лист ОСБ-3", customUnit: "лист", description: "12 мм", quantity: 20 }] },
+      },
+    });
+    const same = (value: string) => ({ en: value, ru: value, tj: value });
+    const seen = await http().get(`/v1/rfqs/${rfq.id}`).set(bearer(staffToken)).expect(200);
+    expect(seen.body.items).toEqual([
+      { productId: "", custom: true, productName: same("Лист ОСБ-3"), unit: same("лист"), description: "12 мм", quantity: 20 },
+    ]);
+    await http().post(`/v1/rfqs/${rfq.id}/quotes`).set(bearer(staffToken)).send({ total: 900, deliveryDays: 2, note: t("Mine") }).expect(201);
+  });
+
   it("quotes on requests without seeing other suppliers' quotes", async () => {
     const product = await createProduct();
     const rfq = await createRfq(product.id);

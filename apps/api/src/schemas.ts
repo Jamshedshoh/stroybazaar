@@ -69,6 +69,16 @@ export const SubgroupMatch = z
   })
   .openapi("SubgroupMatch");
 
+export const ProductSuggestion = z
+  .object({
+    id: Id("p-1"),
+    name: LocalizedText,
+    unit: LocalizedText,
+    supplierName: z.string().openapi({ example: "Cement Yard" }),
+    category: LocalizedText.nullable().openapi({ description: "The catalog category it is in; null when it isn't placed yet." }),
+  })
+  .openapi("ProductSuggestion");
+
 const FacetBase = { label: Id("finish"), name: LocalizedText, family: LabelFamily };
 export const Facet = z
   .discriminatedUnion("kind", [
@@ -243,10 +253,15 @@ export const UpdateProductInput = ProductInput.omit({ supplierId: true })
 
 export const RFQItem = z
   .object({
-    productId: Id("p-1"),
+    productId: z.string().openapi({ example: "p-1", description: "Empty for an item that isn't in the catalog (`custom`)." }),
     productName: LocalizedText,
     unit: LocalizedText,
     quantity: z.number().openapi({ format: "float", example: 500 }),
+    custom: z.boolean().openapi({
+      example: false,
+      description: "True when the buyer typed the item because it isn't in the catalog; its name and unit read the same in every language.",
+    }),
+    description: z.string().nullable().openapi({ description: "What the buyer added about an item that isn't in the catalog." }),
   })
   .openapi("RFQItem");
 
@@ -285,10 +300,22 @@ export const CreateRFQRequest = z
   .object({
     items: z
       .array(
-        z.object({
-          productId: Id("p-1"),
-          quantity: z.number().min(1).openapi({ format: "float", example: 500 }),
-        }),
+        z
+          .object({
+            productId: Id("p-1").optional(),
+            name: z.string().trim().min(1).max(200).optional().openapi({ example: "OSB-3 board" }),
+            unit: z.string().trim().min(1).max(30).optional().openapi({ example: "sheet" }),
+            description: z.string().trim().max(1000).optional().openapi({ example: "12 mm, moisture resistant" }),
+            quantity: z.number().min(1).openapi({ format: "float", example: 500 }),
+          })
+          .refine(
+            (item) =>
+              item.productId
+                ? item.name === undefined && item.unit === undefined && item.description === undefined
+                : item.name !== undefined && item.unit !== undefined,
+            "Give either productId, or name and unit for an item that isn't in the catalog.",
+          )
+          .openapi({ description: "A catalog product (`productId`), or anything else by `name` and `unit`, with an optional `description`." }),
       )
       .min(1),
     city: City,

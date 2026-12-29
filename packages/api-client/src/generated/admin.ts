@@ -1698,6 +1698,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rfqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List buyers' quote requests with their quotes
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                    status?: components["schemas"]["RfqStatus"];
+                    /** @description Only requests with an item that isn't in the catalog. */
+                    custom?: "true";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, newest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RfqPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/catalog": {
         parameters: {
             query?: never;
@@ -3254,6 +3303,50 @@ export interface components {
         };
         /** @enum {string} */
         OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt";
+        RfqPage: {
+            items: components["schemas"]["AdminRfq"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        AdminRfq: {
+            id: string;
+            buyerId: string;
+            buyerPhone: string;
+            buyerName: string | null;
+            city: components["schemas"]["City"];
+            deliveryLocation: string;
+            /** Format: date */
+            neededBy: string;
+            status: components["schemas"]["RfqStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            items: {
+                /** @description Empty for an item that isn't in the catalog (`custom`). */
+                productId: string;
+                name: components["schemas"]["LocalizedText"];
+                unit: components["schemas"]["LocalizedText"];
+                quantity: number;
+                /** @description The buyer typed it because it isn't in the catalog. */
+                custom: boolean;
+                description: string | null;
+            }[];
+            quotes: {
+                id: string;
+                supplierId: string;
+                supplierName: string;
+                /**
+                 * Format: float
+                 * @description Amount in TJS (Somoni).
+                 */
+                total: number;
+                deliveryDays: number;
+                /** @description The quote the buyer accepted. */
+                awarded: boolean;
+            }[];
+        };
+        /** @enum {string} */
+        RfqStatus: "open" | "quoted" | "awarded";
         CatalogSettings: {
             /** @description On: buyers see every category, group and subgroup, empty ones with a count of 0. Off: branches with nothing listed in the buyer's city are hidden. Admin-hidden nodes are hidden either way. */
             showEmptyBranches: boolean;

@@ -341,10 +341,15 @@ export const UpdateProductRequest = CreateProductRequest.partial()
 
 export const RFQItem = z
   .object({
-    productId: Id("p-1"),
+    productId: z.string().openapi({ example: "p-1", description: "Empty for an item that isn't in the catalog (`custom`)." }),
     productName: LocalizedText,
     unit: LocalizedText,
     quantity: z.number().openapi({ format: "float", example: 500 }),
+    custom: z.boolean().openapi({
+      example: false,
+      description: "True when the buyer typed the item because it isn't in the catalog; its name and unit read the same in every language.",
+    }),
+    description: z.string().nullable().openapi({ description: "What the buyer added about an item that isn't in the catalog." }),
   })
   .openapi("RFQItem");
 
