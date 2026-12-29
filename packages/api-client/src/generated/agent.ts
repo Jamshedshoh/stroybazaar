@@ -401,6 +401,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The assistant's limits, and what it has cost this month
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantSettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        /**
+         * Change the limits, or switch the assistant off
+         * @description Applies from the next message. Records the admin who changed them.
+         *
+         *     **Roles:** admin
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAssistantSettings"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantSettings"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -535,6 +611,33 @@ export interface components {
         };
         ApproveCard: {
             draft?: components["schemas"]["ProductDraft"];
+        };
+        AssistantSettings: components["schemas"]["UpdateAssistantSettings"] & {
+            /** @description Whether this server has an ANTHROPIC_API_KEY. */
+            setUp: boolean;
+            /** @description Used this month by all suppliers. */
+            monthUsd: number;
+            /** @description The ten who used the most this month. */
+            topSuppliers: {
+                id: string;
+                /** @description Null for a deleted supplier. */
+                name: string | null;
+                monthUsd: number;
+            }[];
+            /** Format: date-time */
+            updatedAt: string | null;
+            updatedBy: {
+                id: string;
+                name: string | null;
+                phone: string;
+            } | null;
+        };
+        UpdateAssistantSettings: {
+            enabled: boolean;
+            /** @description US dollars one supplier may use a day, in Tajikistan's time. */
+            dailyUsd: number;
+            /** @description US dollars all suppliers together may use a calendar month. */
+            monthlyUsd: number;
         };
     };
     responses: {

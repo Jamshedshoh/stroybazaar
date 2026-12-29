@@ -15,7 +15,7 @@ const startOf = (day: string) => new Date(`${day}T00:00:00+05:00`);
 export const dayStart = (now = new Date()) => startOf(tajikToday(now));
 export const monthStart = (now = new Date()) => startOf(`${tajikToday(now).slice(0, 7)}-01`);
 
-async function spent(since: Date, supplierId?: string) {
+export async function spent(since: Date, supplierId?: string) {
   const { _sum } = await prisma.assistantUsage.aggregate({ where: { createdAt: { gte: since }, supplierId }, _sum: { costUsd: true } });
   return Number(_sum.costUsd ?? 0);
 }

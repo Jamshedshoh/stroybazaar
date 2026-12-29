@@ -28,6 +28,7 @@ x-web-env: &web-env
   MEDIA_API_URL: http://media-api:4003/v1
   MESSAGE_API_URL: http://message-api:4005/v1
   HELP_API_URL: http://help-api:4006/v1
+  AGENT_API_URL: http://agent-api:4007/v1
   SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
 
 services:
@@ -218,6 +219,40 @@ services:
       traefik.http.routers.sb-help-api.entrypoints: web,websecure
       traefik.http.routers.sb-help-api.tls.certresolver: mytlschallenge
       traefik.http.services.sb-help-api.loadbalancer.server.port: "4006"
+
+  # The suppliers' assistant (see README.md, "The suppliers' assistant"). Without ANTHROPIC_API_KEY it answers
+  # nothing and says so. Public for the supplier app; the website reaches it through its own server.
+  agent-api:
+    <<: *app
+    working_dir: /repo/apps/agent-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4007"
+      PUBLIC_URL: https://agent-api.${BASE_DOMAIN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+      MCP_URL: http://mcp-server:4008/mcp
+      SUPPLIER_API_URL: http://supplier-api:4002/v1
+      MEDIA_API_URL: http://media-api:4003/v1
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-agent-api.rule: Host(`agent-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-agent-api.entrypoints: web,websecure
+      traefik.http.routers.sb-agent-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-agent-api.loadbalancer.server.port: "4007"
+
+  # The assistant's tools. Private: only agent-api calls it, so it has no route, no port and no secrets.
+  mcp-server:
+    <<: *app
+    networks: [internal]
+    working_dir: /repo/apps/mcp-server
+    command: ["node", "dist/index.js"]
+    environment:
+      NODE_ENV: production
+      PORT: "4008"
+      SUPPLIER_API_URL: http://supplier-api:4002/v1
 
   app:
     <<: *app

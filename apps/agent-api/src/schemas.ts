@@ -102,3 +102,23 @@ export const ConversationParams = z.object({ conversationId: ShortId });
 export const FileParams = z.object({ fileId: ShortId });
 export const CardParams = z.object({ cardId: ShortId });
 export const FileRef = z.object({ id: z.string() }).openapi("AssistantFile");
+
+const Usd = z.number().min(0).max(1000);
+
+export const UpdateSettings = z
+  .object({
+    enabled: z.boolean(),
+    dailyUsd: Usd.openapi({ description: "US dollars one supplier may use a day, in Tajikistan's time." }),
+    monthlyUsd: Usd.openapi({ description: "US dollars all suppliers together may use a calendar month." }),
+  })
+  .openapi("UpdateAssistantSettings");
+
+export const Settings = UpdateSettings.extend({
+  setUp: z.boolean().openapi({ description: "Whether this server has an ANTHROPIC_API_KEY." }),
+  monthUsd: z.number().openapi({ description: "Used this month by all suppliers." }),
+  topSuppliers: z
+    .array(z.object({ id: z.string(), name: z.string().nullable().openapi({ description: "Null for a deleted supplier." }), monthUsd: z.number() }))
+    .openapi({ description: "The ten who used the most this month." }),
+  updatedAt: z.iso.datetime().nullable(),
+  updatedBy: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable(),
+}).openapi("AssistantSettings");

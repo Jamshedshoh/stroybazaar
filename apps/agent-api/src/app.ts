@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { DEFAULT_MODEL, readAsk, type Ask } from "./claude";
+import { registerAdminRoutes } from "./routes/admin";
 import { registerCardRoutes } from "./routes/cards";
 import { registerConversationRoutes } from "./routes/conversations";
 import { registerFileRoutes } from "./routes/files";
@@ -37,6 +38,7 @@ export function buildApi(options: Required<AppOptions>) {
   registerConversationRoutes(api, options);
   registerFileRoutes(api);
   registerCardRoutes(api, options);
+  registerAdminRoutes(api, options);
   return api;
 }
 
@@ -58,6 +60,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       { name: "Chat", description: "Messages to the assistant and its answers" },
       { name: "Cards", description: "What the assistant prepared, saved by the supplier's tap" },
       { name: "Photos", description: "Photos sent in a chat" },
+      { name: "Admin", description: "Limits, cost and the off switch, for StroyBazaar's moderators" },
     ],
   });
 }
