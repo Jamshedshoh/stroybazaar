@@ -23,7 +23,7 @@ async function checkDraft(card: ProductCard, draft: ProductDraft, options: SaveO
   const api = createSupplierClient(options.supplierApiUrl, caller.token, caller.supplierId);
   const signal = AbortSignal.timeout(READ_MS);
   const missingIsNull = (error: unknown) => {
-    if (error instanceof ApiRequestError && error.status === 404) return null;
+    if (error instanceof ApiRequestError && error.status === 404 && error.code === "NOT_FOUND") return null;
     throw error;
   };
   const [subgroup, units] = await Promise.all([

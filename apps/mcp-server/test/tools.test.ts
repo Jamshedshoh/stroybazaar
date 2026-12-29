@@ -96,6 +96,13 @@ describe("the tools", () => {
     expect(found.content[0]!.text).not.toContain("p-2");
   });
 
+  it("don't pass off a missing route as an empty answer", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    api.override.set("GET /v1/catalog/subgroups", { status: 404, body: { code: "ROUTE_NOT_FOUND", message: "No route." } });
+    expect((await call("search_subgroups", { words: "цемент" })).isError).toBe(true);
+    logged.mockRestore();
+  });
+
   it("report a refusal or an outage without addresses or tokens", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     api.override.set("GET /v1/orders", { status: 401, body: { code: "UNAUTHORIZED", message: "Missing or invalid token." } });

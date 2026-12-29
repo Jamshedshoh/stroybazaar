@@ -1,12 +1,10 @@
-import { prisma, type Prisma } from "@stroybazaar/db";
-import { ApiError, conflict, notFound, SupplierHeader, supplierIdOf, unprocessable, type ApiRouter, type AuthUser } from "@stroybazaar/server";
-import { tajikToday, type AssistantCard } from "@stroybazaar/shared";
+import { prisma } from "@stroybazaar/db";
+import { ApiError, notFound, SupplierHeader, supplierIdOf, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import type { Ask } from "../claude";
-import { cardStatus, conversationInclude, loadConversation, serializeConversation } from "../conversations";
+import { addMessage, conversationInclude, loadConversation, serializeConversation } from "../conversations";
 import { loadSettings, reachedLimit } from "../limits";
-import { contextOf } from "../prompt";
 import * as S from "../schemas";
-import { runTurn, STALE_MS } from "../turn";
+import { runTurn } from "../turn";
 
 /** A chat left this long is closed: every new message pays for reading the whole history again. */
 const FRESH_MS = 24 * 60 * 60 * 1000;
@@ -108,47 +106,7 @@ export function registerConversationRoutes(api: ApiRouter, options: ChatOptions)
       const { ask } = options;
       if (reason || !ask) throw new ApiError(503, "ASSISTANT_UNAVAILABLE", "The assistant can't answer right now.", { reason });
 
-      await prisma.$transaction(async (tx) => {
-        const claimed = await tx.assistantConversation.updateMany({
-          where: { id, OR: [{ workingSince: null }, { workingSince: { lt: new Date(Date.now() - STALE_MS) } }] },
-          data: { workingSince: new Date(), failure: null },
-        });
-        if (!claimed.count) throw conflict("ASSISTANT_BUSY", "The assistant is still answering the last message.");
-        const linked = await tx.assistantFile.updateMany({
-          where: { id: { in: body.fileIds }, ...owner, conversationId: null },
-          data: { conversationId: id },
-        });
-        if (linked.count !== body.fileIds.length) throw unprocessable("UNKNOWN_FILE", "Add the photo again.");
-
-        const [last, cards] = await Promise.all([
-          tx.assistantMessage.findFirst({ where: { conversationId: id }, orderBy: { seq: "desc" } }),
-          tx.assistantCard.findMany({ where: { conversationId: id }, orderBy: { createdAt: "asc" } }),
-        ]);
-        const rows: Omit<Prisma.AssistantMessageCreateManyInput, "conversationId" | "seq">[] = [];
-        // The last message got no answer. Claude wants one before the next message, and the history can't be changed.
-        if (last && last.role !== "assistant") {
-          rows.push({ role: "assistant", content: [{ type: "text", text: "(A technical problem cut this answer off. The supplier saw no reply.)" }] });
-        }
-        rows.push(
-          {
-            role: "user",
-            content: [...body.fileIds.map((fileId) => ({ type: "photo", fileId })), ...(body.text ? [{ type: "text", text: body.text }] : [])],
-            shown: body.text,
-          },
-          {
-            role: "system",
-            content: contextOf({
-              today: tajikToday(),
-              locale: body.locale,
-              page: body.page,
-              fileIds: body.fileIds,
-              cards: cards.map((c) => ({ id: c.id, kind: (c.card as unknown as AssistantCard).kind, status: cardStatus(c), resultId: c.resultId })),
-            }),
-          },
-        );
-        await tx.assistantMessage.createMany({ data: rows.map((row, i) => ({ ...row, conversationId: id, seq: (last?.seq ?? 0) + 1 + i })) });
-      });
-
+      await addMessage(id, owner, body);
       const sent = await loadConversation(id);
       void runTurn({ ...options, ask }, id, { token: tokenOf(req), supplierId: owner.supplierId }, user.id);
       return sent;

@@ -36,19 +36,22 @@ export let api: Awaited<ReturnType<typeof fakeSupplierApi>>;
 export let app: ReturnType<typeof createApp>;
 let mcp: Server;
 
+export const scriptedAsk = async (params: AskParams) => {
+  asked.push(structuredClone(params));
+  const next = script.shift();
+  if (!next) throw new Error("the script is over");
+  return next(params);
+};
+export const mcpAddress = () => `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
+
 export async function start() {
   api = await fakeSupplierApi();
   mcp = createMcpServer({ supplierApiUrl: api.url }).listen(0, "127.0.0.1");
   await new Promise((done) => mcp.once("listening", done));
   app = createApp({
     publicUrl: "http://localhost:4007",
-    ask: async (params) => {
-      asked.push(structuredClone(params));
-      const next = script.shift();
-      if (!next) throw new Error("the script is over");
-      return next(params);
-    },
-    mcpUrl: `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`,
+    ask: scriptedAsk,
+    mcpUrl: mcpAddress(),
     supplierApiUrl: api.url,
     mediaApiUrl: api.url,
   });

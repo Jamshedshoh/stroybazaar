@@ -14,9 +14,9 @@ async function read<T>(request: Promise<{ data?: T; error?: unknown; response: R
     return await unwrap(request);
   } catch (error) {
     if (error instanceof ApiRequestError) {
-      if (error.status === 404) return null;
+      if (error.status === 404 && error.code === "NOT_FOUND") return null;
       if (error.status === 401 || error.status === 403) throw new ToolProblem("The supplier's sign-in isn't accepted any more. They need to sign in again.");
-      if (error.status < 500) throw new ToolProblem(`StroyBazaar refused this: ${error.code}.`);
+      if (error.status < 500 && error.status !== 404) throw new ToolProblem(`StroyBazaar refused this: ${error.code}.`);
       console.error(`supplier-api answered ${error.status} ${error.code}`);
     } else {
       console.error(`supplier-api can't be reached: ${error instanceof Error ? error.name : "error"}`);

@@ -1,5 +1,7 @@
 import { prisma, type Prisma } from "@stroybazaar/db";
-import type { z } from "@stroybazaar/server";
+import { conflict, unprocessable, type z } from "@stroybazaar/server";
+import { tajikToday, type AssistantCard } from "@stroybazaar/shared";
+import { contextOf } from "./prompt";
 import type * as S from "./schemas";
 import { photosOf, STALE_MS, type Failure } from "./turn";
 
@@ -50,3 +52,50 @@ export const serializeConversation = (c: Loaded): Out<typeof S.Conversation> => 
 
 export const loadConversation = async (id: string) =>
   serializeConversation(await prisma.assistantConversation.findUniqueOrThrow({ where: { id }, include: conversationInclude }));
+
+/**
+ * Claims the conversation for one answer and adds the supplier's message and what the app knows to its history.
+ * `runTurn` answers it.
+ */
+export async function addMessage(id: string, owner: { supplierId: string; userId: string }, body: z.output<typeof S.SendMessage>) {
+  await prisma.$transaction(async (tx) => {
+    const claimed = await tx.assistantConversation.updateMany({
+      where: { id, OR: [{ workingSince: null }, { workingSince: { lt: new Date(Date.now() - STALE_MS) } }] },
+      data: { workingSince: new Date(), failure: null },
+    });
+    if (!claimed.count) throw conflict("ASSISTANT_BUSY", "The assistant is still answering the last message.");
+    const linked = await tx.assistantFile.updateMany({
+      where: { id: { in: body.fileIds }, ...owner, conversationId: null },
+      data: { conversationId: id },
+    });
+    if (linked.count !== body.fileIds.length) throw unprocessable("UNKNOWN_FILE", "Add the photo again.");
+
+    const [last, cards] = await Promise.all([
+      tx.assistantMessage.findFirst({ where: { conversationId: id }, orderBy: { seq: "desc" } }),
+      tx.assistantCard.findMany({ where: { conversationId: id }, orderBy: { createdAt: "asc" } }),
+    ]);
+    const rows: Omit<Prisma.AssistantMessageCreateManyInput, "conversationId" | "seq">[] = [];
+    // The last message got no answer. Claude wants one before the next message, and the history can't be changed.
+    if (last && last.role !== "assistant") {
+      rows.push({ role: "assistant", content: [{ type: "text", text: "(A technical problem cut this answer off. The supplier saw no reply.)" }] });
+    }
+    rows.push(
+      {
+        role: "user",
+        content: [...body.fileIds.map((fileId) => ({ type: "photo", fileId })), ...(body.text ? [{ type: "text", text: body.text }] : [])],
+        shown: body.text,
+      },
+      {
+        role: "system",
+        content: contextOf({
+          today: tajikToday(),
+          locale: body.locale,
+          page: body.page,
+          fileIds: body.fileIds,
+          cards: cards.map((c) => ({ id: c.id, kind: (c.card as unknown as AssistantCard).kind, status: cardStatus(c), resultId: c.resultId })),
+        }),
+      },
+    );
+    await tx.assistantMessage.createMany({ data: rows.map((row, i) => ({ ...row, conversationId: id, seq: (last?.seq ?? 0) + 1 + i })) });
+  });
+}

@@ -5,7 +5,7 @@ import type { AssistantCard } from "@stroybazaar/shared";
 import { holdToChat } from "./cards";
 import { describeError, requestSettings, type Answer, type Ask } from "./claude";
 import { costUsd } from "./cost";
-import { reachedLimit } from "./limits";
+import { reachedLimit, type LimitReason } from "./limits";
 import { connectTools, type Caller } from "./mcp";
 import { SYSTEM_PROMPT } from "./prompt";
 
@@ -72,7 +72,13 @@ async function storeCard(tx: Prisma.TransactionClient, conversationId: string, t
   await tx.assistantCard.create({ data: { id, conversationId, turnSeq, card: card as unknown as Prisma.InputJsonValue } });
 }
 
-export type TurnOptions = { ask: Ask; mcpUrl: string; model: string };
+export type TurnOptions = {
+  ask: Ask;
+  mcpUrl: string;
+  model: string;
+  /** Asked before every request; the admins' limits when left out (the reading test keeps to its own). */
+  limit?: (supplierId: string) => Promise<LimitReason | null>;
+};
 
 /**
  * Answers the last message of a conversation that `workingSince` has claimed. What Claude and the tools say is stored
@@ -94,7 +100,7 @@ export async function runTurn(options: TurnOptions, conversationId: string, call
   }
 }
 
-async function converse({ ask, mcpUrl, model }: TurnOptions, conversationId: string, caller: Caller, userId: string) {
+async function converse({ ask, mcpUrl, model, limit: limitOf = reachedLimit }: TurnOptions, conversationId: string, caller: Caller, userId: string) {
   const started = Date.now();
   const history = await loadHistory(conversationId);
   const { messages, typed, fileIds } = history;
@@ -104,7 +110,7 @@ async function converse({ ask, mcpUrl, model }: TurnOptions, conversationId: str
   const tools = await connectTools(mcpUrl, caller);
   try {
     for (let request = 0; request < MAX_REQUESTS; request++) {
-      const limit = await reachedLimit(caller.supplierId);
+      const limit = await limitOf(caller.supplierId);
       if (limit) throw new TurnFailed(limit, limit);
       if (Date.now() - started > TURN_MS) throw new TurnFailed("error", "it took too long");
 
