@@ -1,6 +1,6 @@
 import type { OrderStatus, Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
-import { specsOf, unitNameInclude, unitNameOf, type z } from "@stroybazaar/server";
+import { rfqItemDisplay, specsOf, unitNameInclude, unitNameOf, type z } from "@stroybazaar/server";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -104,12 +104,10 @@ export function serializeRfq(
   const mine = rfq.quotes.find((quote) => quote.supplierId === supplierId);
   return {
     id: rfq.id,
-    items: rfq.items.map((item) => ({
-      productId: item.productId,
-      productName: text(item.product.name),
-      unit: text(unitNameOf(item.product)),
-      quantity: num(item.quantity),
-    })),
+    items: rfq.items.map((item) => {
+      const { name, unit, ...rest } = rfqItemDisplay(item);
+      return { ...rest, productName: text(name), unit: text(unit), quantity: num(item.quantity) };
+    }),
     city: rfq.city,
     deliveryLocation: rfq.deliveryLocation,
     neededBy: dateOnly(rfq.neededBy),

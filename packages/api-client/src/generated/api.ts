@@ -2048,7 +2048,10 @@ export interface components {
             awardedQuoteId: string | null;
         };
         RFQItem: {
-            /** @example p-1 */
+            /**
+             * @description Empty for an item that isn't in the catalog (`custom`).
+             * @example p-1
+             */
             productId: string;
             productName: components["schemas"]["LocalizedText"];
             unit: components["schemas"]["LocalizedText"];
@@ -2057,6 +2060,13 @@ export interface components {
              * @example 500
              */
             quantity: number;
+            /**
+             * @description True when the buyer typed the item because it isn't in the catalog; its name and unit read the same in every language.
+             * @example false
+             */
+            custom: boolean;
+            /** @description What the buyer added about an item that isn't in the catalog. */
+            description: string | null;
         };
         /** @enum {string} */
         RFQStatus: "open" | "quoted" | "awarded";
@@ -2088,7 +2098,13 @@ export interface components {
         CreateRFQRequest: {
             items: {
                 /** @example p-1 */
-                productId: string;
+                productId?: string;
+                /** @example OSB-3 board */
+                name?: string;
+                /** @example sheet */
+                unit?: string;
+                /** @example 12 mm, moisture resistant */
+                description?: string;
                 /**
                  * Format: float
                  * @example 500

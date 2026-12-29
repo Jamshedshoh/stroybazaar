@@ -90,7 +90,7 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
       if (body.neededBy < todayUtc()) {
         throw unprocessable("NEEDED_BY_IN_PAST", "neededBy must be today or later.");
       }
-      const productIds = [...new Set(body.items.map((item) => item.productId))];
+      const productIds = [...new Set(body.items.flatMap((item) => item.productId ?? []))];
       const found = await prisma.product.findMany({
         where: { id: { in: productIds }, active: true },
         select: { id: true },
@@ -106,7 +106,14 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
           city: body.city,
           deliveryLocation: body.deliveryLocation,
           neededBy: new Date(body.neededBy),
-          items: { create: body.items },
+          items: {
+            create: body.items.map(({ name, unit, description, ...item }) => ({
+              ...item,
+              customName: name,
+              customUnit: unit,
+              description: description || null,
+            })),
+          },
         },
         include: rfqInclude,
       });
@@ -236,13 +243,15 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
       }
 
       const products = await prisma.product.findMany({
-        where: { id: { in: rfq.items.map((item) => item.productId) } },
+        where: { id: { in: rfq.items.flatMap((item) => item.productId ?? []) } },
         include: { wholesaleTiers: true },
       });
       const catalogTotal = rfq.items.reduce((sum, item) => {
         const product = products.find((p) => p.id === item.productId);
         return product ? sum.plus(unitPriceFor(product, Number(item.quantity)).times(item.quantity)) : sum;
       }, new Prisma.Decimal(0));
+      // Nothing from the catalog to go by: the buyer typed every item.
+      const demoTotal = catalogTotal.isZero() ? new Prisma.Decimal(100) : catalogTotal;
 
       await prisma.$transaction([
         ...suppliers.map((supplier, index) =>
@@ -250,7 +259,7 @@ export function registerRfqRoutes(api: ApiRouter, options: { demoEndpoints: bool
             data: {
               rfqId: rfq.id,
               supplierId: supplier.id,
-              total: roundMoney(catalogTotal.times(0.92 + index * 0.05)),
+              total: roundMoney(demoTotal.times(0.92 + index * 0.05)),
               deliveryDays: 1 + index,
               note: {
                 en: "Demo quote, price includes delivery.",

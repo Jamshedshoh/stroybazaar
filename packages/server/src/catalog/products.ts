@@ -164,6 +164,26 @@ export const unitNameInclude = { sellUnit: { select: { name: true } } } satisfie
 export const unitNameOf = (product: { sellUnit: { name: Json } | null; legacyUnit: Json | null }): Json =>
   product.sellUnit?.name ?? product.legacyUnit ?? { en: "", ru: "", tj: "" };
 
+type RfqItemRow = {
+  productId: string | null;
+  product: ({ name: Json } & Parameters<typeof unitNameOf>[0]) | null;
+  customName: string | null;
+  customUnit: string | null;
+  description: string | null;
+};
+
+/**
+ * A quote request's item as every app shows it. One the buyer typed has an empty `productId`, which
+ * apps from before such items can still read, and its text stands for all three languages.
+ */
+export function rfqItemDisplay(item: RfqItemRow): { productId: string; name: Json; unit: Json; custom: boolean; description: string | null } {
+  if (item.product) {
+    return { productId: item.productId!, name: item.product.name, unit: unitNameOf(item.product), custom: false, description: null };
+  }
+  const same = (value: string | null) => ({ en: value ?? "", ru: value ?? "", tj: value ?? "" });
+  return { productId: "", name: same(item.customName), unit: same(item.customUnit), custom: true, description: item.description };
+}
+
 /**
  * For each product, in order: where its subgroup sits in the catalog, the specs its page shows (the
  * subgroup's shown-on-page labels that have a value, by family then the subgroup's order) and its unit's

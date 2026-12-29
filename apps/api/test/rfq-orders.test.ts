@@ -119,6 +119,57 @@ describe("RFQ flow", () => {
   });
 });
 
+describe("items not in the catalog", () => {
+  const same = (value: string) => ({ en: value, ru: value, tj: value });
+  const osb = { name: " Лист ОСБ-3 ", unit: "лист", quantity: 20 };
+  const post = (items: object[]) =>
+    http()
+      .post("/v1/rfqs")
+      .set(bearer(world.tokens.buyer))
+      .send({ items, city: "khujand", deliveryLocation: "Site X", neededBy: nextWeek() });
+
+  it("posts them next to catalog products", async () => {
+    const res = await post([{ productId: world.cement.id, quantity: 200 }, { ...osb, description: "12 мм" }]).expect(201);
+    expect(res.body.items).toHaveLength(2);
+    const [product, typed] = [...res.body.items].sort((a: { custom: boolean }, b: { custom: boolean }) => Number(a.custom) - Number(b.custom));
+    expect(product).toMatchObject({ productId: world.cement.id, custom: false, description: null });
+    expect(typed).toEqual({
+      productId: "",
+      custom: true,
+      productName: same("Лист ОСБ-3"),
+      unit: same("лист"),
+      description: "12 мм",
+      quantity: 20,
+    });
+  });
+
+  it("keeps two of the same name, and stores a blank description as none", async () => {
+    const res = await post([{ ...osb, description: "  " }, { ...osb, description: "18 мм" }]).expect(201);
+    expect(res.body.items.map((i: { description: string | null }) => i.description).sort()).toEqual(["18 мм", null].sort());
+  });
+
+  it.each([
+    ["a product and a name", { ...osb, productId: "p-1" }],
+    ["neither", { quantity: 1 }],
+    ["a blank name", { ...osb, name: " " }],
+    ["no unit", { name: "x", quantity: 1 }],
+    ["a long name", { ...osb, name: "x".repeat(201) }],
+    ["a long unit", { ...osb, unit: "x".repeat(31) }],
+    ["a long description", { ...osb, description: "x".repeat(1001) }],
+    ["a product with a description", { productId: "p-1", description: "x", quantity: 1 }],
+  ])("refuses %s", async (_, item) => {
+    const res = await post([item]).expect(422);
+    expect(res.body.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("can be quoted and awarded, demo quotes included", async () => {
+    const { body: rfq } = await post([osb]).expect(201);
+    const { body } = await http().post(`/v1/rfqs/${rfq.id}/quotes/simulate`).set(bearer(world.tokens.buyer)).expect(200);
+    expect(body.quotes[0].total).toBeGreaterThan(0);
+    await http().post(`/v1/rfqs/${rfq.id}/award`).set(bearer(world.tokens.buyer)).send({ quoteId: body.quotes[0].id }).expect(200);
+  });
+});
+
 describe("orders", () => {
   async function placeOrder(quantity = 150) {
     const res = await http()
