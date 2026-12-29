@@ -106,6 +106,9 @@ model User {
   // Sign-in codes in Telegram (apps/auth-api): the chat they go to, and the one-time links that connect one.
   telegramSignIn     TelegramSignIn?
   telegramLinkTokens TelegramLinkToken[]
+
+  // The assistant (apps/agent-api).
+  assistantConversations AssistantConversation[]
 }
 
 /// A user working as staff of a supplier. One user can be staff of several suppliers.
@@ -290,6 +293,9 @@ model Supplier {
   campaigns            Campaign[]
   bookings             Booking[]
   helpRequests         HelpRequest[]
+
+  // The assistant (apps/agent-api).
+  assistantConversations AssistantConversation[]
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1059,4 +1065,129 @@ model TelegramUpdate {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// ---- The suppliers' assistant (apps/agent-api) -----------------------------------------------
+
+/// Limits and the off switch, set by admins. One row (id 1); no row means the defaults.
+model AssistantSettings {
+  id          Int      @id @default(1)
+  enabled     Boolean  @default(true)
+  /// The Claude model that answers: one of ASSISTANT_MODELS in packages/shared.
+  model       String   @default("claude-haiku-5-5")
+  /// US dollars one supplier may use a day (Tajikistan's day).
+  dailyUsd    Decimal  @default(1) @db.Decimal(8, 2)
+  /// US dollars all suppliers together may use a calendar month.
+  monthlyUsd  Decimal  @default(50) @db.Decimal(8, 2)
+  /// New tokens one person may use a day, at all their suppliers together. What Claude reads from its cache isn't counted.
+  userDailyTokens Int  @default(100000)
+  /// Whether a person who used them up waits until the next day.
+  userFreeze  Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}
+
+/// One staff member's chat for one supplier. Deleted with everything in it 90 days after its last message.
+model AssistantConversation {
+  id           String    @id @default(cuid())
+  supplierId   String
+  supplier     Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Set while the assistant is answering; only one answer at a time.
+  workingSince DateTime?
+  /// Why the last message got no answer: error, daily_limit or monthly_limit.
+  failure      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  messages AssistantMessage[]
+  cards    AssistantCard[]
+  files    AssistantFile[]
+
+  @@index([supplierId, userId, updatedAt(sort: Desc)])
+  @@index([updatedAt])
+}
+
+/// What was sent to and received from Claude, in order. Rows are only ever added: Claude refuses a history that changed.
+model AssistantMessage {
+  id             String                @id @default(cuid())
+  conversationId String
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  seq            Int
+  /// user, assistant or system.
+  role           String
+  /// The content blocks as sent or received; a photo is kept as { type: "photo", fileId }. Plain JSON, not
+  /// JSONB, which would reorder the fields.
+  content        Json                  @db.Json
+  /// What the chat shows; null for what only Claude sees (lookups, context).
+  shown          String?
+  createdAt      DateTime              @default(now())
+
+  @@unique([conversationId, seq])
+}
+
+enum AssistantCardStatus {
+  open
+  saving
+  done
+  failed
+  /// Saving was cut off: it may or may not have been saved, so it can't be tried again.
+  unknown
+  /// A newer card took its place.
+  replaced
+}
+
+/// A product or order move the assistant prepared, waiting for the supplier's tap.
+model AssistantCard {
+  id             String                @id @default(cuid())
+  conversationId String
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// The supplier's message it answers.
+  turnSeq        Int
+  card           Json
+  status         AssistantCardStatus   @default(open)
+  savingSince    DateTime?
+  /// The product's picture once media-api has it, so trying again doesn't upload it twice.
+  mediaId        String?
+  /// The product or order it became.
+  resultId       String?
+  /// Why saving failed: a code the chat has words for.
+  error          String?
+  createdAt      DateTime              @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+/// A photo sent in a chat.
+model AssistantFile {
+  id             String                 @id @default(cuid())
+  supplierId     String
+  userId         String
+  conversationId String?
+  conversation   AssistantConversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  mime           String
+  bytes          Bytes
+  createdAt      DateTime               @default(now())
+
+  @@index([conversationId])
+  @@index([supplierId, userId, createdAt])
+}
+
+/// What each request to Claude cost. Kept after the chat is deleted; holds no words from it.
+model AssistantUsage {
+  id               String   @id @default(cuid())
+  supplierId       String
+  userId           String
+  model            String
+  inputTokens      Int
+  outputTokens     Int
+  cacheReadTokens  Int
+  cacheWriteTokens Int
+  costUsd          Decimal  @db.Decimal(12, 6)
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([supplierId, createdAt])
+  @@index([userId, createdAt])
 }

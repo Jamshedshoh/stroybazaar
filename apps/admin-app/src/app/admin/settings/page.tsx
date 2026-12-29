@@ -2,6 +2,7 @@ import { countryByPrefix, countrySettingRows, type CountryRowNote } from "@stroy
 import { Alert, Card, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
+import { AssistantSettings } from "@/components/assistant-settings";
 import { PromotionForm } from "@/components/promotion-form";
 import { TelegramSettings } from "@/components/telegram-settings";
 import { saveAuthSettings, saveCatalogSettings, telegramStatus } from "@/lib/actions";
@@ -140,6 +141,7 @@ export default async function SettingsPage() {
         </ActionForm>
         {changed(catalog)}
       </Card>
+      <AssistantSettings />
       <Card className="p-6">
         <h2 className="mb-1 text-lg font-semibold">{t("promotion.title")}</h2>
         <p className="mb-5 text-sm text-stone-600">{t("promotion.intro")}</p>

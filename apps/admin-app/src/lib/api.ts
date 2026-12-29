@@ -1,8 +1,8 @@
 import "server-only";
-import { createAdminClient, createApiClient, createHelpClient, createMediaClient, createMessageClient, unwrap, type Api } from "@stroybazaar/api-client";
+import { createAdminClient, createAgentClient, createApiClient, createHelpClient, createMediaClient, createMessageClient, unwrap, type Api } from "@stroybazaar/api-client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { ADMIN_API_URL, API_URL, HELP_API_URL, MEDIA_API_URL, MESSAGE_API_URL } from "./config";
+import { ADMIN_API_URL, AGENT_API_URL, API_URL, HELP_API_URL, MEDIA_API_URL, MESSAGE_API_URL } from "./config";
 import { getToken } from "./session";
 
 /** apps/admin-api client as the signed-in user (admin console). */
@@ -23,6 +23,11 @@ export async function messages() {
 /** apps/help-api client as the signed-in user (the Requests page). */
 export async function help() {
   return createHelpClient(HELP_API_URL, await getToken());
+}
+
+/** apps/agent-api client as the signed-in user (the suppliers' assistant: its limits and cost). */
+export async function assistant() {
+  return createAgentClient(AGENT_API_URL, await getToken());
 }
 
 export const getViewer = cache(async (): Promise<Api["User"] | null> => {

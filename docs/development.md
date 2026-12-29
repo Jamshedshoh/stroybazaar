@@ -34,6 +34,8 @@ Check that everything is up:
 | auth-api | http://localhost:4004/health, docs at http://localhost:4004/docs |
 | message-api | http://localhost:4005/health, docs at http://localhost:4005/docs |
 | help-api | http://localhost:4006/health, docs at http://localhost:4006/docs |
+| agent-api | http://localhost:4007/health, docs at http://localhost:4007/docs |
+| mcp-server | http://localhost:4008/health |
 | app | http://localhost:3000 |
 | admin-app | http://localhost:3001 |
 | supplier-app | http://localhost:3002 |
@@ -80,6 +82,10 @@ All apps read the root `.env`.
 | `EXPO_PUBLIC_MESSAGE_API_URL` | mobile-app, supplier-mobile | `http://localhost:4005/v1` | message-api base URL, where the app records the phone for push (read from `apps/<app>/.env`); same on a phone |
 | `EXPO_PUBLIC_HELP_API_URL` | mobile-app, supplier-mobile | `http://localhost:4006/v1` | help-api base URL for Help → Write to us and My requests; same on a phone |
 | `HELP_API_URL` | app, admin-app, supplier-app | `http://localhost:4006/v1` | help-api base URL, called from the Next.js server only |
+| `ANTHROPIC_API_KEY` | agent-api | none | The key the suppliers' assistant works with, from platform.claude.com. Unset: the assistant says it isn't available. **Every message costs money**, in development too |
+| `MCP_URL` | agent-api | `http://localhost:4008/mcp` | mcp-server, the assistant's tools |
+| `AGENT_API_URL` | supplier-app, admin-app | `http://localhost:4007/v1` | agent-api base URL, called from the Next.js server only |
+| `EXPO_PUBLIC_AGENT_API_URL` | supplier-mobile | `http://localhost:4007/v1` | agent-api base URL for the assistant; same on a phone |
 | `TELEGRAM_BOT_TOKEN` | help-api | none | The help bot's token from @BotFather. Unset: the bot is off, and replies to Telegram requests are marked undelivered |
 | `TELEGRAM_WEBHOOK_SECRET` | help-api | none | Set (production): help-api registers `PUBLIC_URL/telegram` as the bot's webhook and refuses updates without this secret. Unset: the bot polls Telegram, for development |
 | `EXPO_PUBLIC_EAS_PROJECT_ID` | mobile-app, supplier-mobile | none | The app's EAS project (`npx eas init`). Read by `app.config.ts` from `apps/<app>/.env` or the EAS build. Push addresses need it: without it the app records no device |
@@ -262,6 +268,20 @@ with a push.
 To try the bot locally, create a bot of your own with @BotFather and put its token in the root `.env` as
 `TELEGRAM_BOT_TOKEN`, without `TELEGRAM_WEBHOOK_SECRET`: help-api then polls Telegram (and drops the bot's webhook if
 it had one). Never use the production bot's token: polling would take its messages away from production.
+
+### The suppliers' assistant
+
+Suppliers open it from a button on supplier-app (a panel on the right) and in the supplier app's header (its own
+screen). A message goes to agent-api, which asks Claude; Claude looks things up and prepares products and order steps
+through mcp-server, which calls supplier-api as the signed-in supplier. What it prepares is shown as a card, and only
+the supplier's tap saves it, through supplier-api again. mcp-server has no tool that saves anything.
+
+- Put `ANTHROPIC_API_KEY` in the root `.env` to try it. The tests never call Claude: they use a scripted one.
+- What each answer cost is in `AssistantUsage`; the model, the limits and the daily tokens of one person (with a freeze until the next day) are on admin-app's Settings.
+- `pnpm --filter @stroybazaar/agent-api reading-test <folder> --max-usd <amount>` reads a folder of photos and its
+  `expected.csv` (the right answers, one row a photo) with the real models and writes what each understood to a CSV. **It costs money.** Run it with real photos (price tags, sacks,
+  handwriting, Tajik) before changing the model or the prompt in `src/prompt.ts`.
+- Chats and their photos are deleted 90 days after the last message.
 
 To open a SQL shell:
 

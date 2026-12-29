@@ -8,6 +8,7 @@ import {
   signInStep,
   unwrap,
   type Admin,
+  type AgentApi,
   type Auth,
   type HelpApi,
   type MessageApi,
@@ -17,7 +18,7 @@ import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { admin, help, homeFor, media, messages } from "./api";
+import { admin, assistant, help, homeFor, media, messages } from "./api";
 import { AUTH_API_URL } from "./config";
 import { lines, localized, localizedOrNull, text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -242,6 +243,20 @@ export async function saveAuthSettings(_prev: ActionState, form: FormData): Prom
 export async function saveCatalogSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
   const body = { showEmptyBranches: form.get("showEmptyBranches") === "on" };
   return mutate(["/admin/settings"], async () => unwrap((await admin()).PUT("/settings/catalog", { body })));
+}
+
+/** The suppliers' assistant: on or off, and what it may cost, in US dollars. */
+export async function saveAssistantSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const body = {
+    enabled: form.get("enabled") === "on",
+    // The API refuses anything that isn't on its list.
+    model: text(form, "model") as AgentApi["UpdateAssistantSettings"]["model"],
+    dailyUsd: Number(text(form, "dailyUsd") || NaN),
+    monthlyUsd: Number(text(form, "monthlyUsd") || NaN),
+    userDailyTokens: Number(text(form, "userDailyTokens") || NaN),
+    userFreeze: form.get("userFreeze") === "on",
+  };
+  return mutate(["/admin/settings"], async () => unwrap((await assistant()).PUT("/admin/settings", { body })));
 }
 
 // Admin: messages

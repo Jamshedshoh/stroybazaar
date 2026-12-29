@@ -4,6 +4,7 @@ import React, { useLayoutEffect, useState } from 'react';
 import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FilterChips } from '@/components/Status';
+import { AssistantButton } from '@/components/assistant/AssistantButton';
 import { Badge, EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { useProducts, useSubgroup } from '@/hooks/useProducts';
 import { useRefresh } from '@/hooks/useRefresh';
@@ -24,9 +25,12 @@ export default function ProductsScreen() {
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <Pressable onPress={() => navigation.navigate('ProductForm', {})} accessibilityRole="button" accessibilityLabel={t('products.new')} style={styles.add}>
-          <Ionicons name="add-circle" size={28} color={colors.primary} />
-        </Pressable>
+        <View style={styles.header}>
+          <AssistantButton page={{ screen: 'products' }} />
+          <Pressable onPress={() => navigation.navigate('ProductForm', {})} accessibilityRole="button" accessibilityLabel={t('products.new')} style={styles.add}>
+            <Ionicons name="add-circle" size={28} color={colors.primary} />
+          </Pressable>
+        </View>
       ),
     });
   }, [navigation, t]);
@@ -105,6 +109,7 @@ export default function ProductsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'center' },
   add: { paddingHorizontal: spacing.lg },
   list: { padding: spacing.lg, paddingTop: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm, ...shadow.card },

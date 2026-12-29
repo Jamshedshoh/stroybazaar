@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '@/store/session';
 import { useLocale } from '@/store/locale';
-import { ApiError, AUTH_API_URL, auth, media, MEDIA_API_URL, supplier, SUPPLIER_API_URL, tokenAge } from './client';
+import { agent, ApiError, AUTH_API_URL, auth, media, MEDIA_API_URL, supplier, SUPPLIER_API_URL, tokenAge } from './client';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -219,5 +219,32 @@ describe('API client', () => {
     const form = init.body as FormData;
     expect((form.get('file') as File).name).toBe('photo.jpg');
     expect(form.get('caption')).toBe('Cement bags');
+  });
+});
+
+describe('the assistant', () => {
+  beforeEach(() => useSession.setState({ token: 'tok', phone: '+992900000001', supplierId: 's1' }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('approves a card with the changes made to it, or none', async () => {
+    const fetch = respond(200, {});
+    vi.stubGlobal('fetch', fetch);
+    await agent.approve('c1');
+    await agent.approve('c1', { price: 72 } as never);
+    const calls = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([url, init]) => [url, init.body])).toEqual([
+      ['http://localhost:4007/v1/cards/c1/approve', '{}'],
+      ['http://localhost:4007/v1/cards/c1/approve', '{"draft":{"price":72}}'],
+    ]);
+    expect(calls[0]![1].headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Supplier-Id': 's1' });
+  });
+
+  it("a chat photo's address comes with the login it needs", () => {
+    expect(agent.photo('f1')).toEqual({ uri: 'http://localhost:4007/v1/files/f1', headers: { Authorization: 'Bearer tok', 'X-Supplier-Id': 's1' } });
+  });
+
+  it('tells no chat yet from a failure', async () => {
+    vi.stubGlobal('fetch', respond(200, null));
+    expect(await agent.latest()).toBeNull();
   });
 });

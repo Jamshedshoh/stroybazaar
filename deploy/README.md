@@ -9,7 +9,7 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 | `app.<BASE_DOMAIN>` | buyer website |
 | `admin.<BASE_DOMAIN>` | admin website |
 | `supplier.<BASE_DOMAIN>` | supplier website |
-| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.` / `help-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`); help-api also serves the Telegram bot's webhook at `/telegram` |
+| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.` / `help-api.` / `agent-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`); help-api also serves the Telegram bot's webhook at `/telegram` |
 
 `BASE_DOMAIN` is `187-77-6-137.sslip.io` until a real domain is pointed at the server.
 
@@ -17,7 +17,8 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 
 `/opt/stroybazaar/deploy/.env` (mode 600, only on the server) holds `BASE_DOMAIN`, `POSTGRES_PASSWORD`,
 `JWT_SECRET`, `DEMO_ENDPOINTS`, the message settings below (`MESSAGE_API_KEY_AUTH` and each provider's) and the
-help requests' (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MESSAGE_API_KEY_HELP`).
+help requests' (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MESSAGE_API_KEY_HELP`) and the assistant's
+(`ANTHROPIC_API_KEY`).
 It is never copied into the image or the repository.
 
 ## Redeploy
@@ -138,7 +139,8 @@ project:
    own project id.
 2. Build each app with `EXPO_PUBLIC_EAS_PROJECT_ID=<its project id>` and
    `EXPO_PUBLIC_MESSAGE_API_URL=https://message-api.<BASE_DOMAIN>/v1` and
-   `EXPO_PUBLIC_HELP_API_URL=https://help-api.<BASE_DOMAIN>/v1` (in its `eas.json` build profile, or
+   `EXPO_PUBLIC_HELP_API_URL=https://help-api.<BASE_DOMAIN>/v1` (the supplier app also
+   `EXPO_PUBLIC_AGENT_API_URL=https://agent-api.<BASE_DOMAIN>/v1`; in its `eas.json` build profile, or
    `apps/<app>/.env`). Without a project id the app records no device. Android pushes also need the app's
    Firebase (FCM) key, and iOS an APNs key: add them with `npx eas credentials`.
 3. To really send pushes, set `PUSH_PROVIDER=expo` in `deploy/.env`, plus `EXPO_ACCESS_TOKEN` if the Expo
@@ -222,3 +224,30 @@ Once admins have chosen a real SMS provider on the Messages page:
 2. `docker compose -f compose.prod.yaml up -d auth-api message-api`.
 
 Until then the Telegram sections on the profile pages say connecting isn't available yet.
+
+## The suppliers' assistant
+
+agent-api answers suppliers' messages with Claude (Anthropic), paid by use. mcp-server holds its tools; it has no public
+address and no secrets. Nothing the assistant prepares is saved until the supplier taps it.
+
+**Before suppliers get it**, run the reading test on about ten real photos (price tags, sacks, handwriting, Tajik): see
+"The suppliers' assistant" in `docs/development.md`. Until `ANTHROPIC_API_KEY` is set the button is there, and the
+assistant says it isn't available yet.
+
+1. **Key.** On [platform.claude.com](https://platform.claude.com) create a workspace for StroyBazaar, an API key in it, and add
+   credit under Billing. When the credit runs out every answer fails, and agent-api's log says so.
+2. **A second guard.** In the same workspace set a monthly spend limit a little above the one on admin-app's Settings.
+   It also covers a leaked key or a mistake in our own count.
+3. In `deploy/.env`: `ANTHROPIC_API_KEY=<the key>`. The model is chosen in the admin app (Settings)
+   (`claude-haiku-5-5`, the cheapest, by default). Then `docker compose -f compose.prod.yaml up -d agent-api`.
+4. Check it: `docker compose -f compose.prod.yaml logs --tail 20 agent-api mcp-server`, then send a message as a supplier.
+
+**Limits.** admin-app's **Settings** holds the limit for one supplier a day ($1) and for everyone a month ($50), what this
+month has cost, and who used the most. Limits are checked before each request to Claude, so the last answer may go a
+little over.
+
+**Switching it off.** Untick it on Settings: it stops with the next message, and suppliers are told. Removing the key from
+`deploy/.env` (and `up -d agent-api`) does the same without the admin site.
+
+**Privacy.** Messages, photos and the orders the assistant looks at go to Anthropic, which keeps them for up to 30 days; the
+chat says so before the first message. We delete a chat with its photos 90 days after its last message.

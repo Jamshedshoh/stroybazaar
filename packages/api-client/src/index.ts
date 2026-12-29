@@ -1,5 +1,6 @@
 import createClient from "openapi-fetch";
 import type { components as AdminComponents, paths as AdminPaths } from "./generated/admin";
+import type { components as AgentComponents, paths as AgentPaths } from "./generated/agent";
 import type { components as ApiComponents, paths as ApiPaths } from "./generated/api";
 import type { components as AuthComponents, paths as AuthPaths } from "./generated/auth";
 import type { components as HelpComponents, paths as HelpPaths } from "./generated/help";
@@ -21,6 +22,8 @@ export type MessageApi = MessageComponents["schemas"];
 export type MessageClient = ReturnType<typeof createMessageClient>;
 export type HelpApi = HelpComponents["schemas"];
 export type HelpClient = ReturnType<typeof createHelpClient>;
+export type AgentApi = AgentComponents["schemas"];
+export type AgentClient = ReturnType<typeof createAgentClient>;
 
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
@@ -77,6 +80,17 @@ export function createMessageClient(baseUrl: string, token?: string) {
  */
 export function createHelpClient(baseUrl: string, token?: string, supplierId?: string) {
   return createClient<HelpPaths>({
+    baseUrl,
+    headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
+  });
+}
+
+/**
+ * Client for apps/agent-api: the suppliers' assistant. `baseUrl` includes `/v1`.
+ * `supplierId` is sent as `X-Supplier-Id`, as with supplier-api.
+ */
+export function createAgentClient(baseUrl: string, token?: string, supplierId?: string) {
+  return createClient<AgentPaths>({
     baseUrl,
     headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
   });

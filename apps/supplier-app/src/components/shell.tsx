@@ -87,7 +87,8 @@ export async function Shell({ me, children }: { me: Extract<Viewer, { status: "o
             </button>
           </form>
         </div>
-        <main className="mx-auto max-w-6xl px-4 py-8 lg:px-8">{children}</main>
+        {/* Room at the bottom for the assistant's button. */}
+        <main className="mx-auto max-w-6xl px-4 pt-8 pb-24 lg:px-8">{children}</main>
       </div>
     </div>
   );
