@@ -5,8 +5,8 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 
 /**
- * A table row that opens `details` under itself. `children` are the row's cells; a last cell with the
- * button is added, so the table's head needs one more column and `colSpan` counts it.
+ * A table row that opens `details` under itself. `children` are the row's cells; a first cell with
+ * the button is added, so the table's head needs one more column and `colSpan` counts it.
  */
 export function ExpandableRow({
   children,
@@ -32,8 +32,7 @@ export function ExpandableRow({
   return (
     <>
       <tr onClick={onRowClick} className={cx("cursor-pointer hover:bg-stone-50", open && "bg-stone-50")}>
-        {children}
-        <td className="w-10 py-3 pr-4 text-right align-middle">
+        <td className="w-10 py-3 pl-3 align-middle">
           <button
             type="button"
             onClick={() => setOpen(!open)}
@@ -45,6 +44,7 @@ export function ExpandableRow({
             <ChevronDown className={cx("h-4 w-4 transition-transform", open && "rotate-180")} />
           </button>
         </td>
+        {children}
       </tr>
       <tr id={id} hidden={!open} className="bg-stone-50">
         <td colSpan={colSpan} className="px-4 pt-1 pb-5">

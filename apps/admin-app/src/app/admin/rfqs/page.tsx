@@ -1,5 +1,6 @@
 import { cityName } from "@stroybazaar/shared";
 import { Badge, PageHeader } from "@stroybazaar/ui";
+import { PenLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyRow, FilterBar, FilterSelect, Pagination, RFQ_STATUSES, RfqStatusBadge, Table, Td } from "@/components/console-ui";
@@ -41,17 +42,15 @@ export default async function RfqsPage({ searchParams }: { searchParams: Promise
         </label>
       </FilterBar>
       <Table
-        head={[t("common.created"), t("field.buyer"), t("field.city"), t("rfqs.neededBy"), t("rfqs.items"), t("rfqs.quotes"), t("field.status"), ""]}
+        head={["", t("common.created"), t("field.buyer"), t("field.city"), t("rfqs.items"), t("rfqs.quotes"), t("field.status")]}
       >
-        {rfqs.items.length === 0 && <EmptyRow colSpan={8} t={t} />}
+        {rfqs.items.length === 0 && <EmptyRow colSpan={7} t={t} />}
         {rfqs.items.map((rfq) => {
           const [first, ...others] = rfq.items;
-          // Quotes come cheapest first.
-          const cheapest = rfq.quotes[0];
           return (
             <ExpandableRow
               key={rfq.id}
-              colSpan={8}
+              colSpan={7}
               label={t("rfqs.details")}
               details={
                 <div className="grid gap-6 lg:grid-cols-2">
@@ -71,6 +70,9 @@ export default async function RfqsPage({ searchParams }: { searchParams: Promise
                         </li>
                       ))}
                     </ul>
+                    <p className="text-stone-500">
+                      {t("common.created")}: {dateTime(rfq.createdAt)} · {t("rfqs.neededBy")}: {date(rfq.neededBy)}
+                    </p>
                     {rfq.buyerName && (
                       <p className="text-stone-500">
                         {t("field.buyer")}: {rfq.buyerName}, {rfq.buyerPhone}
@@ -106,25 +108,26 @@ export default async function RfqsPage({ searchParams }: { searchParams: Promise
                 </div>
               }
             >
-              <Td className="whitespace-nowrap text-stone-500">{dateTime(rfq.createdAt)}</Td>
+              <Td className="whitespace-nowrap text-stone-500">{date(rfq.createdAt)}</Td>
               <Td className="whitespace-nowrap">
                 <Link href={`/admin/users/${rfq.buyerId}`} className="hover:underline" title={rfq.buyerPhone}>
                   {rfq.buyerName ?? rfq.buyerPhone}
                 </Link>
               </Td>
               <Td className="whitespace-nowrap">{cityName(rfq.city, locale)}</Td>
-              <Td className="whitespace-nowrap">{date(rfq.neededBy)}</Td>
               <Td>
                 <div className="flex items-center gap-2 whitespace-nowrap">
-                  <span className="max-w-56 truncate">{first && text(first.name)}</span>
+                  <span className="max-w-44 truncate">{first && text(first.name)}</span>
                   {others.length > 0 && <span className="text-stone-500">+{others.length}</span>}
-                  {rfq.items.some((item) => item.custom) && <Badge tone="warning">{t("rfqs.custom")}</Badge>}
+                  {rfq.items.some((item) => item.custom) && (
+                    <span title={t("rfqs.custom")} className="text-amber-600">
+                      <PenLine className="h-4 w-4" aria-hidden />
+                      <span className="sr-only">{t("rfqs.custom")}</span>
+                    </span>
+                  )}
                 </div>
               </Td>
-              <Td className="whitespace-nowrap">
-                {rfq.quotes.length}
-                {cheapest && <span className="text-stone-500"> · {t("rfqs.from", { total: money(cheapest.total) })}</span>}
-              </Td>
+              <Td>{rfq.quotes.length}</Td>
               <Td className="whitespace-nowrap">
                 <RfqStatusBadge status={rfq.status} t={t} />
               </Td>
