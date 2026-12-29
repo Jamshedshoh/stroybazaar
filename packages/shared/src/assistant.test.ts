@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newlyDone, nextPoll, pageOf, priceWasTyped, productNeeds, startersFor, type ProductDraft } from "./assistant";
+import { attemptFor, newlyDone, nextPoll, pageOf, priceWasTyped, timesTyped, productNeeds, startersFor, type ProductDraft } from "./assistant";
 import type { SubgroupField } from "./catalog";
 
 const text = (s: string) => ({ en: s, ru: s, tj: s });
@@ -32,6 +32,19 @@ const requiredGrade: SubgroupField = {
   sortOrder: 1,
 };
 
+describe("attemptFor", () => {
+  it("keeps the id while the same message is sent again", () => {
+    const first = attemptFor(null, "72", ["a"]);
+    expect(first.id).toMatch(/^[a-z0-9]{24}$/);
+    expect(attemptFor(first, "72", ["a"]).id).toBe(first.id);
+  });
+  it("gives a changed message, or the same one after it was sent, a new id", () => {
+    const first = attemptFor(null, "72", ["a"]);
+    const ids = [attemptFor(first, "73", ["a"]), attemptFor(first, "72", ["b"]), attemptFor(null, "72", ["a"])].map((a) => a.id);
+    expect(new Set([first.id, ...ids]).size).toBe(4);
+  });
+});
+
 describe("priceWasTyped", () => {
   it.each([
     [72, "M400, 72 сомони, 200 мешков"],
@@ -61,6 +74,12 @@ describe("priceWasTyped", () => {
   it("looks in every message", () => {
     expect(priceWasTyped(72, ["цемент М400", "72"])).toBe(true);
     expect(priceWasTyped(72, [])).toBe(false);
+  });
+
+  it("counts how often a number was written", () => {
+    expect(timesTyped(200, ["цемент М400, 200 мешков"])).toBe(1);
+    expect(timesTyped(200, ["200 мешков по 200", "М200"])).toBe(2);
+    expect(timesTyped(200, ["М200"])).toBe(0);
   });
 });
 

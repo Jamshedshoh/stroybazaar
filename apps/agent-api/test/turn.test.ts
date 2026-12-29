@@ -1,3 +1,4 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { prisma } from "@stroybazaar/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanUp, recoverInterrupted } from "../src/upkeep";
@@ -14,6 +15,8 @@ beforeEach(async () => {
   conversation = (await farida.post("/conversations")).body.id;
 });
 
+/** Claude's 400, built by the SDK as it builds a real one. */
+const refused = (message: string) => Anthropic.APIError.generate(400, { type: "error", error: { type: "invalid_request_error", message } }, undefined, new Headers());
 const quiet = () => vi.spyOn(console, "error").mockImplementation(() => {});
 
 describe("a turn", () => {
@@ -111,6 +114,40 @@ describe("a turn", () => {
     log.mockRestore();
   });
 
+  it.each([[[]], [[{ type: "text", text: " \n" }]]])("keeps the chat usable when Claude adds nothing to a card: %j", async (nothing) => {
+    claudeWill(uses(["prepare_product", { ...cement, price: null }]), reply(nothing));
+    const after = await say(farida, conversation, "Цемент М400");
+    expect(after).toMatchObject({ failure: null, cards: [{ status: "open" }] });
+    expect(after.messages).toHaveLength(1);
+    claudeWill(says("ok"));
+    await say(farida, conversation, "72");
+    // Claude refuses a history with an empty message in it.
+    for (const { content } of asked[2]!.messages) {
+      expect(content!.length).toBeGreaterThan(0);
+      if (typeof content !== "string") for (const block of content!) if (block.type === "text") expect(block.text.trim()).not.toBe("");
+    }
+  });
+
+  it("goes on with a chat begun before the instructions or tools changed", async () => {
+    claudeWill(refused("messages.1.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation."), uses(["list_units", {}]), says("Салом!"));
+    const after = await say(farida, conversation, "Привет");
+    expect(after.failure).toBeNull();
+    expect(after.messages.at(-1).text).toBe("Салом!");
+    expect(asked[0]).not.toHaveProperty("thinking");
+    for (const params of asked.slice(1)) {
+      expect(params.thinking).toEqual({ type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } });
+      expect(params.betas).toEqual(["server-side-fallback-2026-07-01", "thinking-binding-controls-2026-08-01"]);
+    }
+  });
+
+  it("doesn't ask again after any other refusal", async () => {
+    const log = quiet();
+    claudeWill(refused("something else"), says("ok"));
+    expect((await say(farida, conversation, "Привет")).failure).toBe("error");
+    expect(asked).toHaveLength(1);
+    log.mockRestore();
+  });
+
   it("never asks Claude a 13th time", async () => {
     const log = quiet();
     claudeAlways(() => uses(["list_units", {}]));
@@ -131,6 +168,12 @@ describe("prices", () => {
     const { card } = await priced("Цемент М400, 200 мешков", { price: 85 });
     expect(card).toMatchObject({ draft: { price: null, priceSource: null }, needs: ["price"] });
     expect(JSON.stringify(asked[1]!.messages.at(-1))).toContain("left blank");
+  });
+
+  it("aren't the quantity, unless the number was written twice", async () => {
+    const { card } = await priced("Цемент М400, 200 мешков", { price: 200, stock: 200 });
+    expect(card).toMatchObject({ draft: { price: null, priceSource: null, stock: 200 }, needs: ["price"] });
+    expect((await priced("нет, 200 мешков по 200", { price: 200, stock: 200 })).card.draft.price).toBe(200);
   });
 
   it("may be from a photo only when there is one", async () => {

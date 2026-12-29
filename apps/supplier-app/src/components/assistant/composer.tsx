@@ -10,9 +10,11 @@ import { ask, AssistantError } from "./client";
 const PHOTOS_MAX = 5;
 const TEXT_MAX = 2000;
 
+/** "photosGone": the server no longer has the photos, so they are uploaded again with the next try. */
+export type SendResult = "sent" | "notSent" | "photosGone";
 type Photo = { key: number; preview: string; blob: Blob; id?: string };
 
-export function Composer({ supplierId, working, disabled, onSend }: { supplierId: string; working: boolean; disabled: boolean; onSend: (text: string, fileIds: string[]) => Promise<boolean> }) {
+export function Composer({ supplierId, working, disabled, onSend }: { supplierId: string; working: boolean; disabled: boolean; onSend: (text: string, fileIds: string[]) => Promise<SendResult> }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -70,7 +72,9 @@ export function Composer({ supplierId, working, disabled, onSend }: { supplierId
       );
       // Kept, so that trying again doesn't upload them twice.
       setPhotos(uploaded);
-      if (await onSend(text.trim(), uploaded.map((photo) => photo.id))) {
+      const result = await onSend(text.trim(), uploaded.map((photo) => photo.id));
+      if (result === "photosGone") setPhotos(uploaded.map((photo) => ({ ...photo, id: undefined })));
+      if (result === "sent") {
         uploaded.forEach((photo) => URL.revokeObjectURL(photo.preview));
         setPhotos([]);
         setText("");

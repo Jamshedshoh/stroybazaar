@@ -3,7 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { prisma, type Prisma } from "@stroybazaar/db";
 import type { AssistantCard } from "@stroybazaar/shared";
 import { holdToChat } from "./cards";
-import { describeError, requestSettings, type Answer, type Ask } from "./claude";
+import { describeError, isOldThinking, requestSettings, withoutOldThinking, type Answer, type Ask, type AskParams } from "./claude";
 import { costUsd } from "./cost";
 import { reachedLimit, type LimitReason } from "./limits";
 import { connectTools, type Caller } from "./mcp";
@@ -61,6 +61,12 @@ const textOf = (answer: Answer) =>
     .join("\n")
     .trim();
 
+/** Claude refuses a history with an empty message in it, and may have nothing to add to a card. */
+const withText = (content: Anthropic.Beta.BetaContentBlockParam[]): Anthropic.Beta.BetaContentBlockParam[] => [
+  ...content.filter((block) => block.type !== "text" || block.text.trim()),
+  { type: "text", text: "(The supplier sees the card.)" },
+];
+
 /** Stores a prepared card. A newer version takes the old one's place, as long as nobody has tapped it. */
 async function storeCard(tx: Prisma.TransactionClient, conversationId: string, turnSeq: number, id: string, card: AssistantCard, replaces?: unknown) {
   const open = { conversationId, status: { in: ["open", "failed"] } } satisfies Prisma.AssistantCardWhereInput;
@@ -108,13 +114,19 @@ async function converse({ ask, mcpUrl, model, limit: limitOf = reachedLimit }: T
   // The supplier's message and the context after it are the last two rows.
   const turnSeq = seq - 2;
   const tools = await connectTools(mcpUrl, caller);
+  let dropOldThinking = false;
   try {
     for (let request = 0; request < MAX_REQUESTS; request++) {
       const limit = await limitOf(caller.supplierId);
       if (limit) throw new TurnFailed(limit, limit);
       if (Date.now() - started > TURN_MS) throw new TurnFailed("error", "it took too long");
 
-      const answer = await ask({ ...requestSettings(model), system: SYSTEM_PROMPT, tools: tools.tools, messages });
+      const params: AskParams = { ...requestSettings(model), system: SYSTEM_PROMPT, tools: tools.tools, messages };
+      const answer = await ask(dropOldThinking ? withoutOldThinking(params) : params).catch((error) => {
+        if (dropOldThinking || !isOldThinking(error)) throw error;
+        dropOldThinking = true;
+        return ask(withoutOldThinking(params));
+      });
       const { usage } = answer;
       await prisma.assistantUsage.create({
         data: {
@@ -133,7 +145,7 @@ async function converse({ ask, mcpUrl, model, limit: limitOf = reachedLimit }: T
       const content = answer.content as unknown as Anthropic.Beta.BetaContentBlockParam[];
       if (answer.stop_reason === "end_turn") {
         if (!said && !(await prisma.assistantCard.count({ where: { conversationId, turnSeq } }))) throw new TurnFailed("error", "an empty answer");
-        await prisma.assistantMessage.create({ data: { conversationId, seq, role: "assistant", content: content as unknown as Prisma.InputJsonValue, shown: said } });
+        await prisma.assistantMessage.create({ data: { conversationId, seq, role: "assistant", content: (said ? content : withText(content)) as unknown as Prisma.InputJsonValue, shown: said } });
         return;
       }
       // Anything but tool_use may have cut a tool call short: run none of them, and keep none of it.

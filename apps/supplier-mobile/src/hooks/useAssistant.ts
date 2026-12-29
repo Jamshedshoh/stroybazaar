@@ -1,10 +1,13 @@
-import { newlyDone, nextPoll, type AssistantPage } from '@stroybazaar/shared';
+import { attemptFor, newlyDone, nextPoll, type AssistantPage, type SendAttempt } from '@stroybazaar/shared';
 import { useIsFocused } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { agent, ApiError, type Availability, type CardRow, type Conversation } from '@/api/client';
 import { useT } from '@/i18n';
+
+/** "photosGone": the server no longer has the photos, so they are uploaded again with the next try. */
+export type SendResult = 'sent' | 'notSent' | 'photosGone';
 
 /** The app is open and this screen is in front. */
 function useInFront() {
@@ -99,25 +102,31 @@ export function useAssistant(page: AssistantPage) {
     };
   }, [waitingFor, show, explain]);
 
-  /** True when it was sent; otherwise what was written stays in the box. */
-  const send = async (text: string, fileIds: string[]): Promise<boolean> => {
+  const attempt = useRef<SendAttempt | null>(null);
+  /** When it wasn't sent, what was written stays in the box. */
+  const send = async (text: string, fileIds: string[]): Promise<SendResult> => {
     setProblem(null);
+    const { id } = (attempt.current = attemptFor(attempt.current, text, fileIds));
     try {
       const chat = current.current ?? (await agent.start());
       current.current = chat;
-      const sent = await agent.send(chat.id, { text, fileIds, page, locale });
+      const sent = await agent.send(chat.id, { id, text, fileIds, page, locale });
       if (current.current?.id === sent.id) show(sent);
-      return true;
     } catch (error) {
       if (error instanceof ApiError && error.code === 'ASSISTANT_UNAVAILABLE') {
         setAvailability({ available: false, reason: (error.details?.reason as Availability['reason']) ?? 'off' });
-      } else {
-        // Written to from another device: show that.
-        if (error instanceof ApiError && error.code === 'ASSISTANT_BUSY') await load();
-        setProblem(explain(error));
+        return 'notSent';
       }
-      return false;
+      // Only the answer may have been lost, or the chat was written to from another device: look.
+      await load();
+      if (!current.current?.messages.some((message) => message.id === id)) {
+        setProblem(explain(error));
+        return error instanceof ApiError && error.code === 'UNKNOWN_FILE' ? 'photosGone' : 'notSent';
+      }
+      setProblem(null);
     }
+    attempt.current = null;
+    return 'sent';
   };
 
   const startNew = useCallback(() => {

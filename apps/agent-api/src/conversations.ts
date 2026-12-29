@@ -53,16 +53,21 @@ export const serializeConversation = (c: Loaded): Out<typeof S.Conversation> => 
 export const loadConversation = async (id: string) =>
   serializeConversation(await prisma.assistantConversation.findUniqueOrThrow({ where: { id }, include: conversationInclude }));
 
+/** The app sent this message before; only the answer to it was lost. */
+export const alreadySent = async (conversationId: string, id: string | undefined, db: Prisma.TransactionClient = prisma) =>
+  !!id && (await db.assistantMessage.count({ where: { id, conversationId } })) > 0;
+
 /**
  * Claims the conversation for one answer and adds the supplier's message and what the app knows to its history.
- * `runTurn` answers it.
+ * `runTurn` answers it. False when the message was there already.
  */
-export async function addMessage(id: string, owner: { supplierId: string; userId: string }, body: z.output<typeof S.SendMessage>) {
-  await prisma.$transaction(async (tx) => {
+export async function addMessage(id: string, owner: { supplierId: string; userId: string }, body: z.output<typeof S.SendMessage>): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
     const claimed = await tx.assistantConversation.updateMany({
       where: { id, OR: [{ workingSince: null }, { workingSince: { lt: new Date(Date.now() - STALE_MS) } }] },
       data: { workingSince: new Date(), failure: null },
     });
+    if (!claimed.count && (await alreadySent(id, body.id, tx))) return false;
     if (!claimed.count) throw conflict("ASSISTANT_BUSY", "The assistant is still answering the last message.");
     const linked = await tx.assistantFile.updateMany({
       where: { id: { in: body.fileIds }, ...owner, conversationId: null },
@@ -82,6 +87,7 @@ export async function addMessage(id: string, owner: { supplierId: string; userId
     }
     rows.push(
       {
+        id: body.id,
         role: "user",
         content: [...body.fileIds.map((fileId) => ({ type: "photo", fileId })), ...(body.text ? [{ type: "text", text: body.text }] : [])],
         shown: body.text,
@@ -99,5 +105,6 @@ export async function addMessage(id: string, owner: { supplierId: string; userId
       },
     );
     await tx.assistantMessage.createMany({ data: rows.map((row, i) => ({ ...row, conversationId: id, seq: (last?.seq ?? 0) + 1 + i })) });
+    return true;
   });
 }

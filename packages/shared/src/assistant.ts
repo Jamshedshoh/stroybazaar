@@ -91,18 +91,29 @@ function readings(run: string): number[] {
   return found;
 }
 
-/** Whether `price` is written as a number in what the supplier typed: "72", "72,50", "1 500", "1500 сомони", "1,5 тыс". */
-export function priceWasTyped(price: number, texts: string[]): boolean {
+/** How often `price` is written as a number in what the supplier typed: "72", "72,50", "1 500", "1500 сомони", "1,5 тыс". */
+export function timesTyped(price: number, texts: string[]): number {
   const same = (n: number) => Math.abs(n - price) < 0.005;
-  return texts.some((text) =>
-    [...text.matchAll(NUMBERS)].some((match) => {
+  return texts.flatMap((text) =>
+    [...text.matchAll(NUMBERS)].filter((match) => {
       const rest = text.slice((match.index ?? 0) + match[0].length);
       const numbers = readings(match[0]);
       if (THOUSAND.test(rest)) return numbers.some((n) => same(n * 1000));
       const glued = rest.match(AFTER)?.[0];
       return (!glued || MONEY.test(glued)) && numbers.some(same);
     }),
-  );
+  ).length;
+}
+export const priceWasTyped = (price: number, texts: string[]) => timesTyped(price, texts) > 0;
+
+/** One message on its way. Its id lets the server take it once, however often it is sent. */
+export type SendAttempt = { id: string; text: string; fileIds: string[] };
+/** The attempt to send this: the last one again when nothing in it changed (its answer may have been lost), else a new one. */
+export function attemptFor(last: SendAttempt | null, text: string, fileIds: string[]): SendAttempt {
+  if (last && last.text === text && last.fileIds.join() === fileIds.join()) return last;
+  // Not crypto.randomUUID: React Native and pages opened over http don't have it. The id only has to be new.
+  const id = Array.from({ length: 24 }, () => Math.floor(Math.random() * 36).toString(36)).join("");
+  return { id, text, fileIds };
 }
 
 /** The page open beside the chat, from its path. The site and the mobile app name their pages alike. */

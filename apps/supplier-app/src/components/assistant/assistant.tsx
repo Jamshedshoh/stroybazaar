@@ -1,6 +1,6 @@
 "use client";
 
-import { newlyDone, nextPoll, pageOf, startersFor } from "@stroybazaar/shared";
+import { attemptFor, newlyDone, nextPoll, pageOf, startersFor, type SendAttempt } from "@stroybazaar/shared";
 import { Alert, buttonClass, cx } from "@stroybazaar/ui";
 import { MessageCircle, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n-provider";
 import { ask, AssistantError, type Availability, type CardRow, type Conversation } from "./client";
-import { Composer } from "./composer";
+import { Composer, type SendResult } from "./composer";
 import { Messages } from "./messages";
 
 const PRIVACY_KEY = "sb_assistant_privacy";
@@ -144,26 +144,32 @@ function Panel({ supplierId, open, onClose }: { supplierId: string; open: boolea
     };
   }, [waitingFor, supplierId, show, explain]);
 
-  /** True when it was sent; otherwise what was written stays in the box. */
-  const send = async (text: string, fileIds: string[]): Promise<boolean> => {
+  const attempt = useRef<SendAttempt | null>(null);
+  /** When it wasn't sent, what was written stays in the box. */
+  const send = async (text: string, fileIds: string[]): Promise<SendResult> => {
     setProblem(null);
     setAnnounced("");
+    const { id } = (attempt.current = attemptFor(attempt.current, text, fileIds));
     try {
       const chat = current.current ?? (await ask<Conversation>("conversations", supplierId, {}));
       current.current = chat;
-      const sent = await ask<Conversation>(`conversations/${chat.id}/messages`, supplierId, { text, fileIds, page, locale });
+      const sent = await ask<Conversation>(`conversations/${chat.id}/messages`, supplierId, { id, text, fileIds, page, locale });
       if (current.current?.id === sent.id) show(sent);
-      return true;
     } catch (error) {
       if (error instanceof AssistantError && error.code === "ASSISTANT_UNAVAILABLE") {
         setAvailability({ available: false, reason: (error.details?.reason as Availability["reason"]) ?? "off" });
-      } else {
-        setProblem(explain(error));
-        // Written to from another device: show that.
-        if (error instanceof AssistantError && error.code === "ASSISTANT_BUSY") void load();
+        return "notSent";
       }
-      return false;
+      // Only the answer may have been lost, or the chat was written to from another device: look.
+      await load();
+      if (!current.current?.messages.some((message) => message.id === id)) {
+        setProblem(explain(error));
+        return error instanceof AssistantError && error.code === "UNKNOWN_FILE" ? "photosGone" : "notSent";
+      }
+      setProblem(null);
     }
+    attempt.current = null;
+    return "sent";
   };
 
   const startNew = () => {

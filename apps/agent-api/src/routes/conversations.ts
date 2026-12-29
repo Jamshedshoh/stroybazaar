@@ -1,7 +1,7 @@
 import { prisma } from "@stroybazaar/db";
 import { ApiError, notFound, SupplierHeader, supplierIdOf, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import type { Ask } from "../claude";
-import { addMessage, conversationInclude, loadConversation, serializeConversation } from "../conversations";
+import { addMessage, alreadySent, conversationInclude, loadConversation, serializeConversation } from "../conversations";
 import { loadSettings, reachedLimit } from "../limits";
 import * as S from "../schemas";
 import { runTurn } from "../turn";
@@ -102,13 +102,14 @@ export function registerConversationRoutes(api: ApiRouter, options: ChatOptions)
       const owner = ownerOf(user, headers);
       const id = params.conversationId;
       if (!(await prisma.assistantConversation.count({ where: { id, ...owner } }))) throw notFound("Conversation");
+      if (await alreadySent(id, body.id)) return loadConversation(id);
       const reason = await unavailableReason(owner.supplierId);
       const { ask } = options;
       if (reason || !ask) throw new ApiError(503, "ASSISTANT_UNAVAILABLE", "The assistant can't answer right now.", { reason });
 
-      await addMessage(id, owner, body);
+      const added = await addMessage(id, owner, body);
       const sent = await loadConversation(id);
-      void runTurn({ ...options, ask }, id, { token: tokenOf(req), supplierId: owner.supplierId }, user.id);
+      if (added) void runTurn({ ...options, ask }, id, { token: tokenOf(req), supplierId: owner.supplierId }, user.id);
       return sent;
     },
   });

@@ -80,6 +80,11 @@ export const PHOTOS_MAX = 5;
 
 export const SendMessage = z
   .object({
+    id: z
+      .string()
+      .regex(/^[\w-]{16,64}$/)
+      .optional()
+      .openapi({ description: "Made up by the app, new for every message. A message sent again with the same id, because its answer was lost, is added once." }),
     text: z.string().trim().max(TEXT_MAX),
     fileIds: z.array(ShortId).max(PHOTOS_MAX).default([]).transform((ids) => [...new Set(ids)]),
     page: z

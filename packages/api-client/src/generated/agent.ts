@@ -594,6 +594,8 @@ export interface components {
          */
         AssistantCardStatus: "open" | "saving" | "done" | "failed" | "unknown" | "replaced";
         SendAssistantMessage: {
+            /** @description Made up by the app, new for every message. A message sent again with the same id, because its answer was lost, is added once. */
+            id?: string;
             text: string;
             /** @default [] */
             fileIds: string[];

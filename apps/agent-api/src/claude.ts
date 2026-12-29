@@ -28,6 +28,19 @@ export function requestSettings(model: string) {
   };
 }
 
+/**
+ * Claude ties its earlier thinking to the instructions and tools it had then, and refuses it when a newer version of
+ * ours has changed them. Sending the same again can't work.
+ */
+export const isOldThinking = (error: unknown) => error instanceof Anthropic.BadRequestError && /bound to a different conversation/i.test(error.message);
+
+/** The same request, letting Claude leave that thinking out. */
+export const withoutOldThinking = (params: AskParams): AskParams => ({
+  ...params,
+  thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
+  betas: [...(params.betas ?? []), "thinking-binding-controls-2026-08-01"],
+});
+
 /** What went wrong, for the log: never what was said. */
 export function describeError(error: unknown): string {
   if (error instanceof Anthropic.APIError) {

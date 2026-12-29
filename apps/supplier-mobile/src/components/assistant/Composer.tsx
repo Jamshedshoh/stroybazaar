@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { agent, ApiError } from '@/api/client';
+import type { SendResult } from '@/hooks/useAssistant';
 import { useT } from '@/i18n';
 import { filePart, forChat, pickPhotos, type Photo, type PhotoSource } from '@/lib/photo';
 import { colors, radius, spacing } from '@/theme';
@@ -12,7 +13,7 @@ const TEXT_MAX = 2000;
 
 type Chosen = { photo: Photo; id?: string };
 
-export function Composer({ working, disabled, onSend }: { working: boolean; disabled: boolean; onSend: (text: string, fileIds: string[]) => Promise<boolean> }) {
+export function Composer({ working, disabled, onSend }: { working: boolean; disabled: boolean; onSend: (text: string, fileIds: string[]) => Promise<SendResult> }) {
   const { t } = useT();
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<Chosen[]>([]);
@@ -50,7 +51,9 @@ export function Composer({ working, disabled, onSend }: { working: boolean; disa
       const uploaded = await Promise.all(photos.map(async (chosen) => ({ ...chosen, id: chosen.id ?? (await agent.upload(await filePart(chosen.photo), chosen.photo.name)).id })));
       // Kept, so that trying again doesn't upload them twice.
       setPhotos(uploaded);
-      if (await onSend(text.trim(), uploaded.map((chosen) => chosen.id))) {
+      const result = await onSend(text.trim(), uploaded.map((chosen) => chosen.id));
+      if (result === 'photosGone') setPhotos(uploaded.map(({ photo }) => ({ photo })));
+      if (result === 'sent') {
         setPhotos([]);
         setText('');
       }
