@@ -12,11 +12,10 @@ const options = (p: Providers) => p.smsOptions!.map((o) => ({ name: o.name, read
 
 describe("SMS providers to switch between", () => {
   it("lists each SMS provider, ready or with the settings it lacks", () => {
-    const p = readProviders({ SMS_PROVIDER: "osonsms", ...OSONSMS, ...TWILIO, TELNYX_API_KEY: "secret-tx" });
+    const p = readProviders({ SMS_PROVIDER: "osonsms", ...OSONSMS, ...TWILIO });
     expect(options(p)).toEqual([
       { name: "osonsms", ready: true, missing: [] },
       { name: "twilio", ready: true, missing: [] },
-      { name: "telnyx", ready: false, missing: ["TELNYX_FROM"] },
     ]);
     expect(p.sms).toBe(p.smsOptions![0]!.provider);
     expect(p.smsOptions![1]!.provider!.name).toBe("twilio");
@@ -24,12 +23,9 @@ describe("SMS providers to switch between", () => {
 
   it("Twilio gets Verify only when TWILIO_VERIFY_SERVICE_SID is set too", () => {
     const twilio = (p: Providers) => p.smsOptions!.find((o) => o.name === "twilio")!.provider!;
-    const telnyx = (p: Providers) => p.smsOptions!.find((o) => o.name === "telnyx")!.provider!;
-    const TELNYX = { TELNYX_API_KEY: "secret-tx", TELNYX_FROM: "+15550100" };
-    expect(twilio(readProviders({ ...TWILIO, ...TELNYX })).verify).toBeUndefined();
-    const withVerify = readProviders({ ...TWILIO, ...TELNYX, TWILIO_VERIFY_SERVICE_SID: "VA123" });
+    expect(twilio(readProviders(TWILIO)).verify).toBeUndefined();
+    const withVerify = readProviders({ ...TWILIO, TWILIO_VERIFY_SERVICE_SID: "VA123" });
     expect(twilio(withVerify).verify).toBeDefined();
-    expect(telnyx(withVerify).verify).toBeUndefined();
     // The service id alone doesn't make Twilio ready.
     expect(options(readProviders({ TWILIO_VERIFY_SERVICE_SID: "VA123" }))[1]!.ready).toBe(false);
   });
@@ -71,18 +67,12 @@ describe("SMS providers to switch between", () => {
     expect(JSON.stringify(options(p))).not.toContain("secret-tw");
   });
 
-  it("a Telnyx sender name without a profile id is not ready", () => {
-    const p = readProviders({ TELNYX_API_KEY: "k", TELNYX_FROM: "StroyBazaar" });
-    expect(options(p)[2]).toEqual({ name: "telnyx", ready: false, missing: ["TELNYX_MESSAGING_PROFILE_ID"] });
-  });
-
   it("starts on the console with every provider listed", () => {
     const p = readProviders({});
     expect(p.sms.name).toBe("console");
     expect(options(p)).toEqual([
       { name: "osonsms", ready: false, missing: ["OSONSMS_LOGIN", "OSONSMS_TOKEN", "OSONSMS_SENDER"] },
       { name: "twilio", ready: false, missing: ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"] },
-      { name: "telnyx", ready: false, missing: ["TELNYX_API_KEY", "TELNYX_FROM"] },
     ]);
   });
 });
@@ -101,7 +91,8 @@ describe("SMS by country", () => {
   });
 
   it("an other-countries choice whose settings are gone reaches nothing", () => {
-    expect(pickSms(p, { main: "osonsms", other: "telnyx" }, "+998901234567")).toBeNull();
+    const p = readProviders({ SMS_PROVIDER: "osonsms", ...OSONSMS });
+    expect(pickSms(p, { main: "osonsms", other: "twilio" }, "+998901234567")).toBeNull();
   });
 
   it("the console reaches every number, but only Tajik ones in production", () => {

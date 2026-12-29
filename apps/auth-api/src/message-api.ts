@@ -1,5 +1,5 @@
-// Codes go out by SMS through apps/message-api, which picks the provider (OsonSMS, or a backup: Twilio or
-// Telnyx) and logs every message; to a connected Telegram chat through its telegram channel.
+// Codes go out by SMS through apps/message-api, which picks the provider (OsonSMS, or Twilio as
+// the backup) and logs every message; to a connected Telegram chat through its telegram channel.
 import type { SmsSender } from "./sms";
 import type { TelegramSender } from "./telegram";
 

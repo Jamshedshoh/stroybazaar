@@ -705,7 +705,7 @@ export interface components {
             balance: {
                 amount: number;
                 /**
-                 * @description ISO 4217: TJS for OsonSMS, the account's currency for Twilio and Telnyx.
+                 * @description ISO 4217: TJS for OsonSMS, the account's currency for Twilio.
                  * @example TJS
                  */
                 currency: string;
@@ -728,7 +728,7 @@ export interface components {
                     balance: {
                         amount: number;
                         /**
-                         * @description ISO 4217: TJS for OsonSMS, the account's currency for Twilio and Telnyx.
+                         * @description ISO 4217: TJS for OsonSMS, the account's currency for Twilio.
                          * @example TJS
                          */
                         currency: string;
@@ -745,13 +745,13 @@ export interface components {
             };
         };
         /** @enum {string} */
-        SmsProviderName: "osonsms" | "twilio" | "telnyx";
+        SmsProviderName: "osonsms" | "twilio";
         OtherCountriesChoice: {
             /**
              * @description What admins chose for other countries; null: none (or never chosen).
              * @enum {string|null}
              */
-            chosen: "twilio" | "telnyx" | null;
+            chosen: "twilio" | null;
             /**
              * @description The provider numbers the main one doesn't reach go through now: the chosen one while it is set up, else null (they get no SMS).
              * @example twilio
@@ -775,7 +775,7 @@ export interface components {
              * @description The provider admins last switched to; null before the first switch. Differs from active while it isn't set up: SMS then go through SMS_PROVIDER's, and go back to it once its settings return.
              * @enum {string|null}
              */
-            chosen: "osonsms" | "twilio" | "telnyx" | null;
+            chosen: "osonsms" | "twilio" | null;
             /**
              * Format: date-time
              * @description When an admin last switched; null before the first switch.
@@ -822,8 +822,6 @@ export interface components {
             smsPartPrice: number;
             /** @description TJS per SMS part through Twilio, the backup. */
             twilioSmsPartPrice: number;
-            /** @description TJS per SMS part through Telnyx, the backup. */
-            telnyxSmsPartPrice: number;
             /** @description TJS per email. */
             emailPrice: number;
             /** Format: date-time */
@@ -837,7 +835,6 @@ export interface components {
         MessageSettingsRequest: {
             smsPartPrice: number;
             twilioSmsPartPrice: number;
-            telnyxSmsPartPrice: number;
             emailPrice: number;
         };
         SmsProviderRequest: {
@@ -848,7 +845,7 @@ export interface components {
              * @description null: none.
              * @enum {string|null}
              */
-            provider: "twilio" | "telnyx" | null;
+            provider: "twilio" | null;
         };
         TestMessageRequest: {
             /** @enum {string} */

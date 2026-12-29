@@ -37,9 +37,8 @@ const ATTEMPTS = 2;
 /** What the log keeps for a Twilio Verify send: our own text (and its digits) never went out. */
 export const VERIFY_TEXT = "Twilio Verify code";
 
-// Failures after which the provider may still deliver: it took the message but its answer never came, or (Telnyx's
-// IN_PROGRESS) the retry found the first attempt still being processed.
-const MAYBE_SENT = new Set(["TIMEOUT", "NETWORK_ERROR", "ETIMEDOUT", "IN_PROGRESS"]);
+// Failures after which the provider may still deliver: it took the message but its answer never came.
+const MAYBE_SENT = new Set(["TIMEOUT", "NETWORK_ERROR", "ETIMEDOUT"]);
 
 /** What a failed attempt says, for the log. Anything that isn't a ProviderError (network, timeout) may pass on a retry. */
 function describeFailure(error: unknown): { code: string; message: string; retriable: boolean } {

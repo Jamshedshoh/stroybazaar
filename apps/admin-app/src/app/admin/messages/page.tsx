@@ -14,7 +14,7 @@ const TEST_CHANNELS = CHANNELS.filter((value) => value !== "telegram");
 const STATUSES: MessageApi["MessageStatus"][] = ["sent", "failed", "delivered", "undelivered"];
 const STATUS_TONES = { sent: "info", failed: "danger", delivered: "success", undelivered: "warning" } as const;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const SMS_PROVIDERS = ["osonsms", "twilio", "telnyx"] as const;
+const SMS_PROVIDERS = ["osonsms", "twilio"] as const;
 const isSmsProvider = (name: string): name is (typeof SMS_PROVIDERS)[number] => (SMS_PROVIDERS as readonly string[]).includes(name);
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,7 +51,7 @@ export default async function MessagesPage({
   const sms = overview.smsProviders;
   const smsName = (name: string) => (isSmsProvider(name) ? t(`provider.${name}`) : name);
   const other = sms.otherCountries;
-  // Allowed countries no SMS reaches now: none when the main provider reaches them all (Twilio, Telnyx).
+  // Allowed countries no SMS reaches now: none when the main provider reaches them all (Twilio).
   const unreached = unreachedCountries(countries, sms.reach);
   // OsonSMS reaches only Tajik numbers, so only the international providers can carry other countries.
   const otherOptions = [
@@ -165,7 +165,7 @@ export default async function MessagesPage({
           <p className="mb-5 text-sm text-stone-600">{t("messages.pricesIntro")}</p>
           <ActionForm action={saveMessagePrices} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              {(["smsPartPrice", "twilioSmsPartPrice", "telnyxSmsPartPrice"] as const).map((name) => (
+              {(["smsPartPrice", "twilioSmsPartPrice"] as const).map((name) => (
                 <Field key={name} label={t(`messages.${name}`)}>
                   <input name={name} type="number" min="0" step="0.0001" required defaultValue={settings[name]} className={inputClass} />
                 </Field>

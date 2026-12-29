@@ -23,7 +23,7 @@ const CHANNELS: MessageChannel[] = ["sms", "email", "push", "telegram"];
 /** Sums of TJS amounts, kept to the 4 decimals the log stores. */
 const tjs = (value: number) => Math.round(value * 10_000) / 10_000;
 
-const LABELS: Record<SmsProviderName, string> = { osonsms: "OsonSMS", twilio: "Twilio", telnyx: "Telnyx" };
+const LABELS: Record<SmsProviderName, string> = { osonsms: "OsonSMS", twilio: "Twilio" };
 
 const adminRef = (id: string | null | undefined) =>
   id ? prisma.user.findUnique({ where: { id }, select: { id: true, name: true, phone: true } }) : Promise.resolve(null);
@@ -63,7 +63,6 @@ async function settingsPayload() {
   return {
     smsPartPrice: settings.smsPartPrice,
     twilioSmsPartPrice: settings.twilioSmsPartPrice,
-    telnyxSmsPartPrice: settings.telnyxSmsPartPrice,
     emailPrice: settings.emailPrice,
     updatedAt: settings.updatedAt?.toISOString() ?? null,
     updatedBy,
