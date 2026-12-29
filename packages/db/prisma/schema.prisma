@@ -1080,7 +1080,7 @@ model AssistantSettings {
   /// US dollars all suppliers together may use a calendar month.
   monthlyUsd  Decimal  @default(50) @db.Decimal(8, 2)
   /// New tokens one person may use a day, at all their suppliers together. What Claude reads from its cache isn't counted.
-  userDailyTokens Int  @default(10000)
+  userDailyTokens Int  @default(100000)
   /// Whether a person who used them up waits until the next day.
   userFreeze  Boolean  @default(true)
   updatedAt   DateTime @updatedAt

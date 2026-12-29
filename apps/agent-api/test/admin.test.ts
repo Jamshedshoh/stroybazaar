@@ -13,7 +13,7 @@ const spend = (supplierId: string, costUsd: number, createdAt = new Date()) =>
     data: { supplierId, userId: "u", model: "m", inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd, createdAt },
   });
 
-const PERSON = { userDailyTokens: 10_000, userFreeze: true };
+const PERSON = { userDailyTokens: 100_000, userFreeze: true };
 
 beforeAll(start);
 afterAll(stop);

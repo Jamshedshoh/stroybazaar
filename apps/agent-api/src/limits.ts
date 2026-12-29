@@ -4,7 +4,7 @@ import { ASSISTANT_MODELS, DEFAULT_MODEL } from "./claude";
 
 export type LimitReason = "daily_limit" | "monthly_limit";
 
-const DEFAULTS = { enabled: true, model: DEFAULT_MODEL, dailyUsd: 1, monthlyUsd: 50, userDailyTokens: 10_000, userFreeze: true };
+const DEFAULTS = { enabled: true, model: DEFAULT_MODEL, dailyUsd: 1, monthlyUsd: 50, userDailyTokens: 100_000, userFreeze: true };
 
 export async function loadSettings() {
   const row = await prisma.assistantSettings.findUnique({ where: { id: 1 } });
