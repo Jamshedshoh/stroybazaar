@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { prisma } from "@stroybazaar/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { dayStart } from "../src/limits";
 import { cleanUp, recoverInterrupted } from "../src/upkeep";
 import { api, asked, cement, claudeAlways, claudeWill, JPEG, message, reply, reset, says, settled, start, staff, stop, supplier, say, uses, type Staff } from "./helpers";
 
@@ -245,6 +246,35 @@ describe("limits", () => {
     expect((await farida.get("/assistant")).body).toEqual({ available: true, reason: null });
     await usage(50, new Date());
     expect((await farida.get("/assistant")).body.reason).toBe("monthly_limit");
+  });
+
+  it("freeze a person who used up the day's tokens until the next day, at every supplier, and nobody else", async () => {
+    const [yard, depot] = [await supplier("Yard 2"), await supplier("Depot")];
+    const rustam = await staff("+992900000003", [yard, depot]);
+    const colleague = await staff("+992900000004", [yard]);
+    const use = (tokens: object, createdAt = new Date()) =>
+      prisma.assistantUsage.create({ data: { supplierId: yard.id, userId: rustam.user.id, model: "m", inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0, createdAt, ...tokens } });
+    await use({ inputTokens: 50_000 }, new Date(dayStart().getTime() - 1));
+    // What Claude reads again from its cache isn't counted.
+    await use({ inputTokens: 3000, outputTokens: 3000, cacheWriteTokens: 3999, cacheReadTokens: 90_000 });
+    expect((await rustam.get("/assistant")).body).toEqual({ available: true, reason: null });
+    await use({ outputTokens: 1 });
+    for (const at of [rustam, rustam.as(depot.id)]) expect((await at.get("/assistant")).body).toEqual({ available: false, reason: "user_limit" });
+    const { id } = (await rustam.post("/conversations")).body;
+    const refused = await rustam.post(`/conversations/${id}/messages`, message("ещё"));
+    expect([refused.status, refused.body.details]).toEqual([503, { reason: "user_limit" }]);
+    expect((await colleague.get("/assistant")).body.available).toBe(true);
+    await prisma.assistantSettings.create({ data: { id: 1, userDailyTokens: 10_001 } });
+    expect((await rustam.get("/assistant")).body.available).toBe(true);
+    await prisma.assistantSettings.update({ where: { id: 1 }, data: { userDailyTokens: 1, userFreeze: false } });
+    expect((await rustam.get("/assistant")).body.available).toBe(true);
+  });
+
+  it("let an answer that has begun finish when the person's tokens run out", async () => {
+    claudeWill(reply(uses(["list_units", {}]).content as never, "tool_use", { output_tokens: 20_000 }), says("Готово"));
+    const after = await say(farida, conversation, "привет");
+    expect([after.failure, after.messages.at(-1).text]).toEqual([null, "Готово"]);
+    expect((await farida.get("/assistant")).body.reason).toBe("user_limit");
   });
 
   it("switch off", async () => {

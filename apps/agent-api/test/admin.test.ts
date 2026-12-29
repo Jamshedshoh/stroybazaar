@@ -13,6 +13,8 @@ const spend = (supplierId: string, costUsd: number, createdAt = new Date()) =>
     data: { supplierId, userId: "u", model: "m", inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd, createdAt },
   });
 
+const PERSON = { userDailyTokens: 10_000, userFreeze: true };
+
 beforeAll(start);
 afterAll(stop);
 beforeEach(async () => {
@@ -25,23 +27,23 @@ beforeEach(async () => {
 describe("the assistant's settings", () => {
   it("are for admins only", async () => {
     expect((await farida.get("/admin/settings")).status).toBe(403);
-    expect((await farida.put("/admin/settings", { enabled: true, model: "claude-haiku-5-5", dailyUsd: 1000, monthlyUsd: 1000 })).status).toBe(403);
+    expect((await farida.put("/admin/settings", { enabled: true, model: "claude-haiku-5-5", dailyUsd: 1000, monthlyUsd: 1000, ...PERSON })).status).toBe(403);
     expect(await prisma.assistantSettings.count()).toBe(0);
   });
 
   it("start with the defaults, and say who changed them", async () => {
     expect((await admin.get("/admin/settings")).body).toEqual({
-      enabled: true, model: "claude-haiku-5-5", dailyUsd: 1, monthlyUsd: 50, setUp: true, monthUsd: 0, topSuppliers: [], updatedAt: null, updatedBy: null,
+      enabled: true, model: "claude-haiku-5-5", dailyUsd: 1, monthlyUsd: 50, ...PERSON, setUp: true, monthUsd: 0, topSuppliers: [], updatedAt: null, updatedBy: null,
     });
-    const saved = await admin.put("/admin/settings", { enabled: true, model: "claude-haiku-5-5", dailyUsd: 2.5, monthlyUsd: 80 });
+    const saved = await admin.put("/admin/settings", { enabled: true, model: "claude-haiku-5-5", dailyUsd: 2.5, monthlyUsd: 80, ...PERSON });
     expect(saved.status).toBe(200);
     expect(saved.body).toMatchObject({ dailyUsd: 2.5, monthlyUsd: 80, updatedAt: expect.any(String), updatedBy: { id: admin.user.id, phone: "+992900000009" } });
     expect((await admin.get("/admin/settings")).body).toEqual(saved.body);
   });
 
   it("refuse amounts outside 0 to 1000", async () => {
-    for (const wrong of [{ dailyUsd: -1 }, { monthlyUsd: 1001 }, { dailyUsd: "1" }]) {
-      expect((await admin.put("/admin/settings", { enabled: true, model: "claude-haiku-5-5", dailyUsd: 1, monthlyUsd: 50, ...wrong })).status).toBe(422);
+    for (const wrong of [{ dailyUsd: -1 }, { monthlyUsd: 1001 }, { dailyUsd: "1" }, { userDailyTokens: 0 }, { userDailyTokens: 1.5 }]) {
+      expect((await admin.put("/admin/settings", { enabled: true, model: "claude-haiku-5-5", dailyUsd: 1, monthlyUsd: 50, ...PERSON, ...wrong })).status).toBe(422);
     }
   });
 
@@ -49,7 +51,7 @@ describe("the assistant's settings", () => {
     const { id } = (await farida.post("/conversations")).body;
     claudeWill(says("Салом!"));
     await say(farida, id, "Привет");
-    await admin.put("/admin/settings", { enabled: true, model: "claude-haiku-5-5", dailyUsd: 0.001, monthlyUsd: 50 });
+    await admin.put("/admin/settings", { enabled: true, model: "claude-haiku-5-5", dailyUsd: 0.001, monthlyUsd: 50, ...PERSON });
     const refused = await farida.post(`/conversations/${id}/messages`, message("Ещё"));
     expect(refused.body).toMatchObject({ code: "ASSISTANT_UNAVAILABLE", details: { reason: "daily_limit" } });
     expect(asked).toHaveLength(1);
@@ -60,7 +62,7 @@ describe("the assistant's settings", () => {
     claudeWill(says("Салом!"));
     await say(farida, id, "Привет");
     for (const model of ["claude-sonnet-5-6", "claude-opus-5-6"]) {
-      const saved = await admin.put("/admin/settings", { enabled: true, model, dailyUsd: 1, monthlyUsd: 50 });
+      const saved = await admin.put("/admin/settings", { enabled: true, model, dailyUsd: 1, monthlyUsd: 50, ...PERSON });
       expect([saved.status, saved.body.model]).toEqual([200, model]);
       claudeWill(says("ok"));
       expect((await say(farida, id, "Ещё")).failure).toBeNull();
@@ -71,13 +73,13 @@ describe("the assistant's settings", () => {
   });
 
   it("refuse a model that isn't on the list", async () => {
-    const settings = { enabled: true, dailyUsd: 1, monthlyUsd: 50 };
+    const settings = { enabled: true, dailyUsd: 1, monthlyUsd: 50, ...PERSON };
     for (const model of ["claude-next", "", undefined]) expect((await admin.put("/admin/settings", { ...settings, model })).status).toBe(422);
   });
 
   it("switching off stops new messages", async () => {
     const { id } = (await farida.post("/conversations")).body;
-    await admin.put("/admin/settings", { enabled: false, model: "claude-haiku-5-5", dailyUsd: 1, monthlyUsd: 50 });
+    await admin.put("/admin/settings", { enabled: false, model: "claude-haiku-5-5", dailyUsd: 1, monthlyUsd: 50, ...PERSON });
     expect((await farida.get("/assistant")).body).toEqual({ available: false, reason: "off" });
     expect((await farida.post(`/conversations/${id}/messages`, message("Привет"))).body.details).toEqual({ reason: "off" });
   });

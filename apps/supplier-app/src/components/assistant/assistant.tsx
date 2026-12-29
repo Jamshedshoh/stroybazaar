@@ -129,6 +129,9 @@ function Panel({ supplierId, open, onClose }: { supplierId: string; open: boolea
       timer = setTimeout(async () => {
         try {
           const next = await ask<Conversation>(`conversations/${waitingFor}`, supplierId);
+          // It may have used up the day's limit: say so before the next message is written.
+          const state = next.working ? null : await ask<Availability>("assistant", supplierId).catch(() => null);
+          if (!stopped && state) setAvailability(state);
           if (!stopped && current.current?.id === waitingFor) show(next);
         } catch (error) {
           // A cut connection comes back; being signed out or another supplier doesn't.

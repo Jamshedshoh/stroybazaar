@@ -101,7 +101,7 @@ supplier-app / supplier-mobile ──> agent-api ──> Claude
   handwriting from real photos is still to be tested before suppliers get it.
 - **Cost:** a rough guess of $0.05–0.10 per product and $0.50 per 100-row list. Every exchange's real cost is recorded.
 - **Limits** *(my call)*: a daily cost limit per supplier, starting at $1, and a monthly one for everyone, starting at $50.
-  Admins see the use, change both limits and can switch the assistant off, on the admin site's Settings.
+  Admins see the use, choose the model, change the limits (one person also has daily tokens and is frozen until the next day) and can switch the assistant off, on the admin site's Settings.
 - **Files:** up to 10 MB each and 5 per message *(my call)*.
 - **Privacy:** messages, photos and order details the assistant looks up go to Anthropic, which keeps them for 30 days for
   this model. Buyers' names and phone numbers are never sent: supplier-api doesn't give them out, only the delivery address. A

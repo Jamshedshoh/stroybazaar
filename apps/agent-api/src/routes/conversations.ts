@@ -2,7 +2,7 @@ import { prisma } from "@stroybazaar/db";
 import { ApiError, notFound, SupplierHeader, supplierIdOf, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import type { Ask } from "../claude";
 import { addMessage, alreadySent, conversationInclude, loadConversation, serializeConversation } from "../conversations";
-import { loadSettings, reachedLimit } from "../limits";
+import { isFrozen, loadSettings, reachedLimit } from "../limits";
 import * as S from "../schemas";
 import { runTurn } from "../turn";
 
@@ -20,10 +20,10 @@ export const tokenOf = (req: { header(name: string): string | undefined }) => re
 export function registerConversationRoutes(api: ApiRouter, options: ChatOptions) {
   const common = { tags: ["Chat"], access: "authenticated" as const, headers: SupplierHeader };
 
-  async function unavailableReason(supplierId: string) {
+  async function unavailableReason({ supplierId, userId }: { supplierId: string; userId: string }) {
     if (!options.ask) return "not_set_up" as const;
     if (!(await loadSettings()).enabled) return "off" as const;
-    return reachedLimit(supplierId);
+    return (await reachedLimit(supplierId)) ?? ((await isFrozen(userId)) ? ("user_limit" as const) : null);
   }
 
   api.route({
@@ -34,7 +34,7 @@ export function registerConversationRoutes(api: ApiRouter, options: ChatOptions)
     response: { status: 200, description: "OK.", schema: S.Availability },
     errors: [403, 409],
     handler: async ({ user, headers }) => {
-      const reason = await unavailableReason(supplierIdOf(user, headers));
+      const reason = await unavailableReason(ownerOf(user, headers));
       return { available: !reason, reason };
     },
   });
@@ -103,7 +103,7 @@ export function registerConversationRoutes(api: ApiRouter, options: ChatOptions)
       const id = params.conversationId;
       if (!(await prisma.assistantConversation.count({ where: { id, ...owner } }))) throw notFound("Conversation");
       if (await alreadySent(id, body.id)) return loadConversation(id);
-      const reason = await unavailableReason(owner.supplierId);
+      const reason = await unavailableReason(owner);
       const { ask } = options;
       if (reason || !ask) throw new ApiError(503, "ASSISTANT_UNAVAILABLE", "The assistant can't answer right now.", { reason });
 

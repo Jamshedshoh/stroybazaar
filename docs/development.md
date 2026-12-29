@@ -277,7 +277,7 @@ through mcp-server, which calls supplier-api as the signed-in supplier. What it 
 the supplier's tap saves it, through supplier-api again. mcp-server has no tool that saves anything.
 
 - Put `ANTHROPIC_API_KEY` in the root `.env` to try it. The tests never call Claude: they use a scripted one.
-- What each answer cost is in `AssistantUsage`; the limits are on admin-app's Settings.
+- What each answer cost is in `AssistantUsage`; the model, the limits and the daily tokens of one person (with a freeze until the next day) are on admin-app's Settings.
 - `pnpm --filter @stroybazaar/agent-api reading-test <folder> --max-usd <amount>` reads a folder of photos and its
   `expected.csv` (the right answers, one row a photo) with the real models and writes what each understood to a CSV. **It costs money.** Run it with real photos (price tags, sacks,
   handwriting, Tajik) before changing the model or the prompt in `src/prompt.ts`.

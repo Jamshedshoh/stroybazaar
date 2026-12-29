@@ -101,7 +101,7 @@ export const SendMessage = z
   .openapi("SendAssistantMessage");
 
 export const Availability = z
-  .object({ available: z.boolean(), reason: z.enum(["off", "not_set_up", "daily_limit", "monthly_limit"]).nullable() })
+  .object({ available: z.boolean(), reason: z.enum(["off", "not_set_up", "daily_limit", "monthly_limit", "user_limit"]).nullable() })
   .openapi("AssistantAvailability");
 
 export const ConversationParams = z.object({ conversationId: ShortId });
@@ -117,6 +117,10 @@ export const UpdateSettings = z
     model: z.enum(ASSISTANT_MODELS).openapi({ description: "The Claude model that answers." }),
     dailyUsd: Usd.openapi({ description: "US dollars one supplier may use a day, in Tajikistan's time." }),
     monthlyUsd: Usd.openapi({ description: "US dollars all suppliers together may use a calendar month." }),
+    userDailyTokens: z.int().min(1).max(10_000_000).openapi({
+      description: "New tokens one person may use a day, in Tajikistan's time, at all their suppliers together: sent, stored for the chat and answered. What Claude reads again from its cache isn't counted.",
+    }),
+    userFreeze: z.boolean().openapi({ description: "Whether a person who used them up waits until the next day. Off: there is no limit for a person." }),
   })
   .openapi("UpdateAssistantSettings");
 

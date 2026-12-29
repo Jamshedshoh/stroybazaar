@@ -253,6 +253,8 @@ export async function saveAssistantSettings(_prev: ActionState, form: FormData):
     model: text(form, "model") as AgentApi["UpdateAssistantSettings"]["model"],
     dailyUsd: Number(text(form, "dailyUsd") || NaN),
     monthlyUsd: Number(text(form, "monthlyUsd") || NaN),
+    userDailyTokens: Number(text(form, "userDailyTokens") || NaN),
+    userFreeze: form.get("userFreeze") === "on",
   };
   return mutate(["/admin/settings"], async () => unwrap((await assistant()).PUT("/admin/settings", { body })));
 }

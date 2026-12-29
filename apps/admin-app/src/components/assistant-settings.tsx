@@ -53,6 +53,16 @@ export async function AssistantSettings() {
                 <input name="monthlyUsd" type="number" min="0" max="1000" step="0.01" required defaultValue={settings.monthlyUsd} className={inputClass} />
               </Field>
             </div>
+            <Field label={t("assistant.person")} hint={t("assistant.personHint")}>
+              <input name="userDailyTokens" type="number" min="1" max="10000000" step="1" required defaultValue={settings.userDailyTokens} className={inputClass} />
+            </Field>
+            <label className="flex gap-3">
+              <input type="checkbox" name="userFreeze" defaultChecked={settings.userFreeze} className="mt-1 h-4 w-4 accent-stone-900" />
+              <span>
+                <span className="block font-medium">{t("assistant.freeze")}</span>
+                <span className="block text-sm text-stone-600">{t("assistant.freezeHint")}</span>
+              </span>
+            </label>
             <SubmitButton>{t("common.save")}</SubmitButton>
           </ActionForm>
           <p className="mt-5 text-sm">{t("assistant.spent", { spent: usd(settings.monthUsd), limit: usd(settings.monthlyUsd) })}</p>

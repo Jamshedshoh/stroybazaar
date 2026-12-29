@@ -493,7 +493,7 @@ export interface components {
         AssistantAvailability: {
             available: boolean;
             /** @enum {string|null} */
-            reason: "off" | "not_set_up" | "daily_limit" | "monthly_limit" | null;
+            reason: "off" | "not_set_up" | "daily_limit" | "monthly_limit" | "user_limit" | null;
         };
         AssistantConversation: {
             id: string;
@@ -645,6 +645,10 @@ export interface components {
             dailyUsd: number;
             /** @description US dollars all suppliers together may use a calendar month. */
             monthlyUsd: number;
+            /** @description New tokens one person may use a day, in Tajikistan's time, at all their suppliers together: sent, stored for the chat and answered. What Claude reads again from its cache isn't counted. */
+            userDailyTokens: number;
+            /** @description Whether a person who used them up waits until the next day. Off: there is no limit for a person. */
+            userFreeze: boolean;
         };
     };
     responses: {

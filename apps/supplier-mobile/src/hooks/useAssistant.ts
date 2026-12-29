@@ -87,6 +87,9 @@ export function useAssistant(page: AssistantPage) {
       timer = setTimeout(async () => {
         try {
           const next = await agent.conversation(waitingFor);
+          // It may have used up the day's limit: say so before the next message is written.
+          const state = next.working ? null : await agent.availability().catch(() => null);
+          if (!stopped && state) setAvailability(state);
           if (!stopped && current.current?.id === waitingFor) show(next);
         } catch (error) {
           // A cut connection comes back.

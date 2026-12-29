@@ -49,7 +49,7 @@ export function registerAdminRoutes(api: ApiRouter, { ask }: { ask: Ask | null }
     handler: async ({ user, body }) => {
       const data = { ...body, updatedById: user.id };
       await prisma.assistantSettings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
-      console.info(`[admin] assistant settings enabled=${body.enabled} model=${body.model} dailyUsd=${body.dailyUsd} monthlyUsd=${body.monthlyUsd} by=${user.id}`);
+      console.info(`[admin] assistant settings enabled=${body.enabled} model=${body.model} dailyUsd=${body.dailyUsd} monthlyUsd=${body.monthlyUsd} userDailyTokens=${body.userDailyTokens} userFreeze=${body.userFreeze} by=${user.id}`);
       return describeSettings(ask);
     },
   });
