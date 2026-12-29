@@ -34,10 +34,10 @@ const order = (id: string, status: string, nextStatus: string | null) => ({
 
 export type Seen = { method: string; path: string; headers: IncomingHttpHeaders; body: string };
 
-/** supplier-api with a few fixed answers. `seen` holds every request; `override` answers a path instead ("GET /v1/orders"). */
+/** supplier-api with a few fixed answers. `seen` holds every request; `override` answers a path instead ("GET /v1/orders"); "drop" cuts the connection. */
 export async function fakeSupplierApi() {
   const seen: Seen[] = [];
-  const override = new Map<string, { status: number; body: unknown }>();
+  const override = new Map<string, { status: number; body: unknown } | "drop">();
   const answers: Record<string, unknown> = {
     "/v1/catalog/subgroups": [{ id: "cements", name: cements.name, path: cements.path, fallback: false }],
     "/v1/catalog/subgroups/cements": cements,
@@ -59,6 +59,7 @@ export async function fakeSupplierApi() {
       const path = new URL(req.url!, "http://x").pathname;
       seen.push({ method: req.method!, path, headers: req.headers, body });
       const changed = override.get(`${req.method} ${path}`);
+      if (changed === "drop") return void req.socket.destroy();
       const answer = changed ?? (path in answers && req.method === "GET" ? { status: 200, body: answers[path] } : { status: 404, body: { code: "NOT_FOUND", message: "Not found." } });
       res.writeHead(answer.status, { "content-type": "application/json" }).end(JSON.stringify(answer.body));
     });

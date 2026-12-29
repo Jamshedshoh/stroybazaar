@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { DEFAULT_MODEL, readAsk, type Ask } from "./claude";
+import { registerCardRoutes } from "./routes/cards";
 import { registerConversationRoutes } from "./routes/conversations";
 import { registerFileRoutes } from "./routes/files";
 
@@ -35,6 +36,7 @@ export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
   registerConversationRoutes(api, options);
   registerFileRoutes(api);
+  registerCardRoutes(api, options);
   return api;
 }
 
@@ -54,6 +56,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
     servers: [{ url: `${publicUrl}/v1`, description: "This server" }],
     tags: [
       { name: "Chat", description: "Messages to the assistant and its answers" },
+      { name: "Cards", description: "What the assistant prepared, saved by the supplier's tap" },
       { name: "Photos", description: "Photos sent in a chat" },
     ],
   });

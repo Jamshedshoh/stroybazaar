@@ -345,6 +345,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cards/{cardId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a card: add the product or move the order
+         * @description The supplier's tap. Saves through supplier-api as them, once: 409 `CARD_NOT_OPEN` for a card already used or replaced. `draft` holds the supplier's changes to a product. 422 `CARD_INCOMPLETE` with `details.needs` when something is missing. Works while the assistant is switched off. The answer's `status` says how it went.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    cardId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApproveCard"];
+                };
+            };
+            responses: {
+                /** @description Tried; see `status`. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantCard"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -474,6 +530,9 @@ export interface components {
         };
         AssistantFile: {
             id: string;
+        };
+        ApproveCard: {
+            draft?: components["schemas"]["ProductDraft"];
         };
     };
     responses: {

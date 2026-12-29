@@ -13,6 +13,12 @@ type Loaded = Prisma.AssistantConversationGetPayload<{ include: typeof conversat
 
 export const isWorking = (c: { workingSince: Date | null }) => !!c.workingSince && Date.now() - c.workingSince.getTime() < STALE_MS;
 
+const SAVING_MS = 2 * 60_000;
+/** Saving never takes this long: the server that was at it is gone, and nobody knows whether the card was saved. */
+export const isSavingLost = (card: { status: string; savingSince: Date | null }) =>
+  card.status === "saving" && !!card.savingSince && Date.now() - card.savingSince.getTime() > SAVING_MS;
+export const cardStatus = (card: Loaded["cards"][number]) => (isSavingLost(card) ? "unknown" : card.status);
+
 export function serializeCard(card: Loaded["cards"][number], messages: Loaded["messages"]): Out<typeof S.Card> {
   // Under the last thing said in its turn: the answer, or the question while there is no answer yet.
   const next = messages.find((m) => m.role === "user" && m.seq > card.turnSeq)?.seq ?? Infinity;
@@ -21,7 +27,7 @@ export function serializeCard(card: Loaded["cards"][number], messages: Loaded["m
     id: card.id,
     afterMessageId: after?.id ?? "",
     card: card.card as unknown as Out<typeof S.Card>["card"],
-    status: card.status,
+    status: cardStatus(card),
     resultId: card.resultId,
     error: card.error,
   };

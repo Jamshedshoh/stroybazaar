@@ -2,7 +2,7 @@ import { prisma, type Prisma } from "@stroybazaar/db";
 import { ApiError, conflict, notFound, SupplierHeader, supplierIdOf, unprocessable, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import { tajikToday, type AssistantCard } from "@stroybazaar/shared";
 import type { Ask } from "../claude";
-import { conversationInclude, loadConversation, serializeConversation } from "../conversations";
+import { cardStatus, conversationInclude, loadConversation, serializeConversation } from "../conversations";
 import { loadSettings, reachedLimit } from "../limits";
 import { contextOf } from "../prompt";
 import * as S from "../schemas";
@@ -142,7 +142,7 @@ export function registerConversationRoutes(api: ApiRouter, options: ChatOptions)
               locale: body.locale,
               page: body.page,
               fileIds: body.fileIds,
-              cards: cards.map((c) => ({ id: c.id, kind: (c.card as unknown as AssistantCard).kind, status: c.status, resultId: c.resultId })),
+              cards: cards.map((c) => ({ id: c.id, kind: (c.card as unknown as AssistantCard).kind, status: cardStatus(c), resultId: c.resultId })),
             }),
           },
         );
