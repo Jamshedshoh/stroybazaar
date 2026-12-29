@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { priceWasTyped, productNeeds, type ProductDraft } from "./assistant";
+import { newlyDone, nextPoll, pageOf, priceWasTyped, productNeeds, startersFor, type ProductDraft } from "./assistant";
 import type { SubgroupField } from "./catalog";
 
 const text = (s: string) => ({ en: s, ru: s, tj: s });
@@ -85,4 +85,39 @@ describe("productNeeds", () => {
     expect(productNeeds(draftWith(), [], true)).toEqual(["classNote"]);
     expect(productNeeds(draftWith({ classNote: "Roof hooks" }), [], true)).toEqual([]);
   });
+});
+
+describe("the page beside the chat", () => {
+  it.each([
+    ["/products", { screen: "products" }],
+    ["/products/new", { screen: "products" }],
+    ["/products/p1", { screen: "product", id: "p1" }],
+    ["/orders", { screen: "orders" }],
+    ["/orders/o1/", { screen: "order", id: "o1" }],
+    ["/", { screen: "other" }],
+    ["/rfqs/r1", { screen: "other" }],
+    ["/products/%D1%8F", { screen: "products" }],
+  ])("reads %s", (path, page) => expect(pageOf(path)).toEqual(page));
+
+  it("offers what fits the page", () => {
+    expect(startersFor({ screen: "products" })).toEqual(["addProduct"]);
+    expect(startersFor({ screen: "orders" })).toEqual(["whatsNew", "waiting"]);
+    expect(startersFor({ screen: "order", id: "o1" })).toEqual(["moveOrder"]);
+    expect(startersFor({ screen: "other" })).toEqual(["addProduct", "whatsNew"]);
+    expect(startersFor({ screen: "product", id: "p1" })).toEqual(["addProduct", "whatsNew"]);
+  });
+});
+
+it("asks every second for 20 seconds, then every three", () => {
+  expect(nextPoll(1000, 1000)).toBe(1000);
+  expect(nextPoll(1000, 20_999)).toBe(1000);
+  expect(nextPoll(1000, 21_000)).toBe(3000);
+});
+
+it("names the cards that became done", () => {
+  const chat = (...cards: [string, string][]) => ({ id: "c1", cards: cards.map(([id, status]) => ({ id, status })) });
+  expect(newlyDone(chat(["a", "saving"], ["b", "done"]), chat(["a", "done"], ["b", "done"], ["c", "open"]))).toEqual(["a"]);
+  // Saved before this screen opened: the page beside it already shows them.
+  expect(newlyDone(null, chat(["a", "done"]))).toEqual([]);
+  expect(newlyDone({ ...chat(), id: "other" }, chat(["a", "done"]))).toEqual([]);
 });

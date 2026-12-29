@@ -21,12 +21,18 @@ it("uses the cheapest model, without the stand-in Haiku doesn't have", () => {
 });
 
 it.each([
-  ["тахта 50х150, 2800 сомонӣ", "ru", "Tajik"],
-  ["Ҳа", "en", "Tajik"],
-  ["Цемент М400, 72 сомони", "ru", "Russian"],
-  ["семент 72 сомони", "tj", "Tajik"],
-  ["cement M400", "ru", "English"],
-  ["M400 72", "ru", "Russian"],
-  ["", "tj", "Tajik"],
-  ["72", "en", "English"],
-] as const)("answers «%s» (app in %s) in %s", (text, locale, language) => expect(replyLanguage(text, locale)).toBe(language));
+  ["тахта 50х150, 2800 сомонӣ", [], "ru", "Tajik"],
+  ["Ҳа", [], "en", "Tajik"],
+  ["Цемент М400, 72 сомони", [], "ru", "Russian"],
+  ["семент 72 сомони", [], "tj", "Tajik"],
+  ["please add this cement", [], "ru", "English"],
+  // A brand or a size says nothing about the language.
+  ["PVC 110", [], "ru", "Russian"],
+  ["72", [], "en", "English"],
+  ["", [], "tj", "Tajik"],
+  // A short answer goes on in the chat's language.
+  ["72", ["цемент М400"], "en", "Russian"],
+  ["200 халта", ["Сементи М400 дорам, нархаш 72 сомонӣ"], "ru", "Tajik"],
+  ["72", ["Ҳа", "200 халта"], "ru", "Tajik"],
+  ["теперь добавьте песок, мытый", ["Ҳа"], "ru", "Russian"],
+] as const)("answers «%s» after %j (app in %s) in %s", (text, earlier, locale, language) => expect(replyLanguage([...earlier, text], locale)).toBe(language));

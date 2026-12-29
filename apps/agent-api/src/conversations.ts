@@ -70,9 +70,10 @@ export async function addMessage(id: string, owner: { supplierId: string; userId
     });
     if (linked.count !== body.fileIds.length) throw unprocessable("UNKNOWN_FILE", "Add the photo again.");
 
-    const [last, cards] = await Promise.all([
+    const [last, cards, earlier] = await Promise.all([
       tx.assistantMessage.findFirst({ where: { conversationId: id }, orderBy: { seq: "desc" } }),
       tx.assistantCard.findMany({ where: { conversationId: id }, orderBy: { createdAt: "asc" } }),
+      tx.assistantMessage.findMany({ where: { conversationId: id, role: "user", shown: { not: null } }, orderBy: { seq: "asc" }, select: { shown: true } }),
     ]);
     const rows: Omit<Prisma.AssistantMessageCreateManyInput, "conversationId" | "seq">[] = [];
     // The last message got no answer. Claude wants one before the next message, and the history can't be changed.
@@ -90,7 +91,7 @@ export async function addMessage(id: string, owner: { supplierId: string; userId
         content: contextOf({
           today: tajikToday(),
           locale: body.locale,
-        text: body.text,
+          texts: [...earlier.map((m) => m.shown!), body.text],
           page: body.page,
           fileIds: body.fileIds,
           cards: cards.map((c) => ({ id: c.id, kind: (c.card as unknown as AssistantCard).kind, status: cardStatus(c), resultId: c.resultId })),

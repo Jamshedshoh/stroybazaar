@@ -32,12 +32,22 @@ Write plain text without headings, tables or bold. Don't show ids or field keys 
 
 const LANGUAGES = { en: "English", ru: "Russian", tj: "Tajik" } as const;
 
-/** The language to answer in, by the letters of the message; the app's language when they don't tell. */
-export function replyLanguage(text: string, locale: keyof typeof LANGUAGES): string {
-  if (/[ғӣқӯҳҷ]/iu.test(text)) return LANGUAGES.tj;
-  // Tajik is often typed with Russian letters only.
-  if (/[а-яё]/iu.test(text)) return locale === "tj" ? LANGUAGES.tj : LANGUAGES.ru;
-  return /[a-z]{3}/i.test(text) ? LANGUAGES.en : LANGUAGES[locale];
+/**
+ * The language to answer in, by the letters of what the supplier wrote, oldest first; the app's language when they
+ * don't tell. Tajik is often typed with Russian letters only, so its own letters earlier in the chat count too.
+ */
+export function replyLanguage(texts: string[], locale: keyof typeof LANGUAGES): string {
+  const TAJIK = /[ғӣқӯҳҷ]/iu;
+  for (const text of [...texts].reverse()) {
+    if (TAJIK.test(text)) return LANGUAGES.tj;
+    if (/[а-яё]/iu.test(text)) {
+      // Tajik has no ы, щ or ь.
+      const tajik = locale === "tj" || (!/[ыщь]/iu.test(text) && texts.some((t) => TAJIK.test(t)));
+      return tajik ? LANGUAGES.tj : LANGUAGES.ru;
+    }
+    if ((text.match(/\p{Script=Latin}{2,}/gu)?.length ?? 0) >= 3) return LANGUAGES.en;
+  }
+  return LANGUAGES[locale];
 }
 
 /**
@@ -47,8 +57,8 @@ export function replyLanguage(text: string, locale: keyof typeof LANGUAGES): str
 export function contextOf(input: {
   today: string;
   locale: keyof typeof LANGUAGES;
-  /** Only its language is told: the words themselves stay the supplier's. */
-  text: string;
+  /** What the supplier wrote, oldest first. Only its language is told: the words themselves stay theirs. */
+  texts: string[];
   page: AssistantPage;
   fileIds: string[];
   cards: { id: string; kind: string; status: string; resultId: string | null }[];
@@ -56,7 +66,7 @@ export function contextOf(input: {
   const open = input.page.id && (input.page.screen === "order" || input.page.screen === "product");
   const lines = [
     "From the StroyBazaar app, not from the supplier:",
-    `Today is ${input.today}. Answer in ${replyLanguage(input.text, input.locale)}.`,
+    `Today is ${input.today}. Answer in ${replyLanguage(input.texts, input.locale)}.`,
     open ? `The supplier has ${input.page.screen} ${input.page.id} open.` : input.page.screen !== "other" && `The supplier is on the ${input.page.screen} page.`,
     input.fileIds.length > 0 && `Photo ids in this message, in order: ${input.fileIds.join(", ")}.`,
     ...input.cards.map((card) => `Card ${card.id} (${card.kind}): ${CARD_STATUS[card.status] ?? card.status}${card.resultId ? `, ${card.resultId}` : ""}.`),

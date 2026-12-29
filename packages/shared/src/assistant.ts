@@ -101,3 +101,32 @@ export function priceWasTyped(price: number, texts: string[]): boolean {
     }),
   );
 }
+
+/** The page open beside the chat, from its path. The site and the mobile app name their pages alike. */
+export function pageOf(pathname: string): AssistantPage {
+  const [section, id] = pathname.split("/").filter(Boolean);
+  if (section !== "products" && section !== "orders") return { screen: "other" };
+  // "new" is the empty form; anything that can't be an id isn't one.
+  if (!id || id === "new" || !/^[\w-]{1,100}$/.test(id)) return { screen: section };
+  return { screen: section === "products" ? "product" : "order", id };
+}
+
+/** The buttons offered before the first message. */
+export type Starter = "addProduct" | "whatsNew" | "waiting" | "moveOrder";
+export function startersFor(page: AssistantPage): Starter[] {
+  if (page.screen === "products") return ["addProduct"];
+  if (page.screen === "orders") return ["whatsNew", "waiting"];
+  if (page.screen === "order") return ["moveOrder"];
+  return ["addProduct", "whatsNew"];
+}
+
+/** How long to wait before asking again whether the assistant has answered. */
+export const nextPoll = (startedAt: number, now: number): number => (now - startedAt < 20_000 ? 1000 : 3000);
+
+type ChatCards = { id: string; cards: { id: string; status: string }[] };
+/** Cards that became done since `before`: what the page beside the chat must reload for. */
+export function newlyDone(before: ChatCards | null, after: ChatCards): string[] {
+  if (before?.id !== after.id) return [];
+  const wasDone = new Set(before.cards.filter((card) => card.status === "done").map((card) => card.id));
+  return after.cards.filter((card) => card.status === "done" && !wasDone.has(card.id)).map((card) => card.id);
+}
