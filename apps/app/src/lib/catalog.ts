@@ -2,15 +2,16 @@ import type { Api } from "@stroybazaar/api-client";
 
 import type { CatalogQuery } from "@stroybazaar/shared";
 
-/** A link to a catalog node, keeping only what is set. */
-export function catalogHref(nodeId: string, query: CatalogQuery = {}) {
+/** A link to a catalog node, or to the main catalog when there is none, keeping only what is set. */
+export function catalogHref(nodeId: string | undefined, query: CatalogQuery = {}) {
   const params = new URLSearchParams();
   if (query.filters) params.set("filters", query.filters);
   if (query.priceMin !== undefined) params.set("priceMin", String(query.priceMin));
   if (query.priceMax !== undefined) params.set("priceMax", String(query.priceMax));
   if (query.q) params.set("q", query.q);
+  if (query.letter) params.set("letter", query.letter);
   const search = params.toString();
-  return `/catalog/${encodeURIComponent(nodeId)}${search ? `?${search}` : ""}`;
+  return `/catalog${nodeId ? `/${encodeURIComponent(nodeId)}` : ""}${search ? `?${search}` : ""}`;
 }
 
 type WithIcon = { id: string; icon: Api["CatalogIcon"] };

@@ -9,16 +9,18 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { readCatalogQuery, type CatalogQuery } from '@stroybazaar/shared';
+import { byLetter, letterOf, readCatalogQuery, readLetter, type CatalogQuery } from '@stroybazaar/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError, fetchProducts } from '@/api/client';
 import CityPicker from '@/components/CityPicker';
 import FiltersSheet from '@/components/FiltersSheet';
+import LetterRow from '@/components/LetterRow';
 import ProductCard from '@/components/ProductCard';
 import CategoryCard from '@/components/CategoryCard';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { iconMap, iconOf, useFacets, useNode, useRootNodes } from '@/hooks/useCatalog';
+import type { Language } from '@/types';
 import type { TabProps } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
 import { cityLabel, localize } from '@/utils/format';
@@ -54,7 +56,7 @@ export default function CatalogScreen({ navigation, route }: TabProps<'Catalog'>
           </Pressable>
         </View>
       </View>
-      {/* A new level starts with no price range, search or sort. */}
+      {/* A new level starts with no price range, search, letter or sort. */}
       <CatalogLevel
         key={nodeId ?? 'root'}
         nodeId={nodeId}
@@ -77,11 +79,15 @@ function CatalogLevel({
   open: (next: { nodeId?: string; filters?: string }) => void;
   onProduct: (productId: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language as Language;
   const { width } = useWindowDimensions();
   const cardWidth = (width - spacing.lg * 2 - spacing.md) / 2;
   const city = useStore((state) => state.city);
   const [search, setSearch] = useState('');
+  const [picked, setPicked] = useState<string>();
+  // A letter picked before the language was changed may not be in the new row.
+  const letter = readLetter(picked, locale);
   const [sort, setSort] = useState<Sort>('default');
   const [price, setPrice] = useState<Pick<CatalogQuery, 'priceMin' | 'priceMax'>>({});
   const [sheet, setSheet] = useState(false);
@@ -106,7 +112,7 @@ function CatalogLevel({
   const children = nodeId ? page?.children ?? [] : categories.data ?? [];
   const icons = useMemo(() => iconMap(categories.data ?? [], page ? [page.node] : [], page?.children ?? []), [categories.data, page]);
 
-  const filtered = useMemo(() => {
+  const searched = useMemo(() => {
     let list = products ?? [];
     const query = search.trim().toLowerCase();
     if (query) {
@@ -114,10 +120,16 @@ function CatalogLevel({
         Object.values(p.name).concat(Object.values(p.attributes)).join(' ').toLowerCase().includes(query),
       );
     }
-    if (sort === 'asc') list = [...list].sort((a, b) => a.price - b.price);
-    if (sort === 'desc') list = [...list].sort((a, b) => b.price - a.price);
     return list;
-  }, [products, search, sort]);
+  }, [products, search]);
+  const starts = useMemo(() => new Set(searched.map((p) => letterOf(localize(p.name), locale))), [searched, locale]);
+
+  const filtered = useMemo(() => {
+    const list = byLetter(searched, (p) => localize(p.name), letter, locale);
+    if (sort === 'asc') return [...list].sort((a, b) => a.price - b.price);
+    if (sort === 'desc') return [...list].sort((a, b) => b.price - a.price);
+    return list;
+  }, [searched, letter, locale, sort]);
 
   const chosen = (filters ? filters.split(';').length : 0) + (price.priceMin !== undefined || price.priceMax !== undefined ? 1 : 0);
   const canFilter = Boolean(nodeId) && (chosen > 0 || Boolean(facets.data && (facets.data.facets.length || facets.data.more.length || facets.data.price)));
@@ -157,6 +169,8 @@ function CatalogLevel({
           <Ionicons name="swap-vertical" size={18} color={colors.primaryDark} />
         </Pressable>
       </View>
+
+      <LetterRow locale={locale} letter={letter} starts={starts} onPick={setPicked} />
 
       {nodeId ? (
         <ScrollView
