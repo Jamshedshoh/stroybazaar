@@ -272,7 +272,7 @@ export function formatFilters(selection: FilterSelection): string {
 }
 
 /** What a buyer's catalog link carries besides the node: spec filters, a price range and a search. */
-export type CatalogQuery = { filters?: string; priceMin?: number; priceMax?: number; q?: string };
+export type CatalogQuery = { filters?: string; priceMin?: number; priceMax?: number; q?: string; /** A button of the letter row; `readLetter` checks it. */ letter?: string };
 
 /** The longest filter string and search the API takes. */
 export const CATALOG_FILTERS_MAX = 2000;
@@ -288,7 +288,7 @@ const priceFrom = (text: string | undefined) => {
  * canonical form with bad parts dropped, prices that are numbers of zero or more (a decimal comma
  * is fine), and a search cut to the length the API takes. Old or hand-edited links still open.
  */
-export function readCatalogQuery(params: { filters?: string; priceMin?: string; priceMax?: string; q?: string }): CatalogQuery {
+export function readCatalogQuery(params: { filters?: string; priceMin?: string; priceMax?: string; q?: string; letter?: string }): CatalogQuery {
   const filters = formatFilters(parseFilters(params.filters));
   const q = params.q?.trim().slice(0, CATALOG_SEARCH_MAX);
   return {
@@ -296,12 +296,13 @@ export function readCatalogQuery(params: { filters?: string; priceMin?: string; 
     priceMin: priceFrom(params.priceMin),
     priceMax: priceFrom(params.priceMax),
     q: q || undefined,
+    letter: params.letter?.trim().slice(0, 4) || undefined,
   };
 }
 
 /**
  * A filters form's fields as a catalog query: `v.<label>` for each ticked value, `min.<label>` and
- * `max.<label>` for a range, `b.<label>` = "true" for yes, and `priceMin`, `priceMax`, `q`. Other
+ * `max.<label>` for a range, `b.<label>` = "true" for yes, and `priceMin`, `priceMax`, `q`, `letter`. Other
  * fields are ignored, and so are labels the API doesn't know.
  */
 export function catalogQueryFromFields(entries: Iterable<[string, string]>): CatalogQuery {
@@ -327,7 +328,7 @@ export function catalogQueryFromFields(entries: Iterable<[string, string]>): Cat
       selection[key] = true;
     }
   }
-  return readCatalogQuery({ filters: formatFilters(selection), priceMin: plain.priceMin, priceMax: plain.priceMax, q: plain.q });
+  return readCatalogQuery({ filters: formatFilters(selection), priceMin: plain.priceMin, priceMax: plain.priceMax, q: plain.q, letter: plain.letter });
 }
 
 /**

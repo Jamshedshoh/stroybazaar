@@ -124,10 +124,11 @@ export function FiltersPanel({
     >
       <input type="hidden" name="apply" value="1" />
       {query.q && <input type="hidden" name="q" value={query.q} />}
+      {query.letter && <input type="hidden" name="letter" value={query.letter} />}
       <div className="flex items-baseline justify-between">
         <h2 className="font-semibold">{t("filters.title")}</h2>
         {chosen && (
-          <Link href={catalogHref(nodeId, { q: query.q })} className="text-sm text-brand-700 hover:underline" scroll={false}>
+          <Link href={catalogHref(nodeId, { q: query.q, letter: query.letter })} className="text-sm text-brand-700 hover:underline" scroll={false}>
             {t("filters.clear")}
           </Link>
         )}

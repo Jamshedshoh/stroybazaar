@@ -1,10 +1,11 @@
-import { parseFilters, catalogQueryFromFields, pinFirst, readCatalogQuery } from "@stroybazaar/shared";
+import { byLetter, parseFilters, catalogQueryFromFields, pinFirst, readCatalogQuery, readLetter } from "@stroybazaar/shared";
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { FiltersPanel } from "@/components/filters-panel";
+import { LetterRow } from "@/components/letter-row";
 import { NodeCards } from "@/components/node-cards";
 import { ProductCard } from "@/components/product-card";
 import { SponsoredCarousel } from "@/components/sponsored";
@@ -45,7 +46,7 @@ export default async function CatalogNodePage({ params, searchParams }: { params
     const fields = Object.entries(search).flatMap(([name, value]) => (Array.isArray(value) ? value : [value ?? ""]).map((v) => [name, v] as [string, string]));
     redirect(catalogHref(nodeId, catalogQueryFromFields(fields)));
   }
-  const query = readCatalogQuery({ filters: first(search.filters), priceMin: first(search.priceMin), priceMax: first(search.priceMax), q: first(search.q) });
+  const query = readCatalogQuery({ filters: first(search.filters), priceMin: first(search.priceMin), priceMax: first(search.priceMax), q: first(search.q), letter: first(search.letter) });
 
   const page = await loadNode(nodeId);
   // A shortcut opens the node it points at, under that node's own address.
@@ -54,17 +55,20 @@ export default async function CatalogNodePage({ params, searchParams }: { params
   const [client, city] = await Promise.all([api(), getCity()]);
   // The facets count what the list shows, so they take the price range too.
   const shared = { nodeId, filters: query.filters, city, search: query.q, priceMin: query.priceMin, priceMax: query.priceMax };
-  const [i18n, facets, products, supplierNames, sponsored] = await Promise.all([
+  const [i18n, facets, found, supplierNames, sponsored] = await Promise.all([
     getI18n(),
     unwrap(client.GET("/catalog/facets", { params: { query: shared } })),
     unwrap(client.GET("/products", { params: { query: shared } })),
     getSupplierNames(),
     sponsoredCatalog(nodeId, city),
   ]);
+  const { t, text, locale } = i18n;
+  // A letter of another language's row (an old link, or the language was changed) is left out.
+  query.letter = readLetter(query.letter, locale);
+  const products = byLetter(found, (product) => text(product.name), query.letter, locale);
   // Pinned products show only when the list has them (filters and search apply), moved to the top.
   const listed = pinFirst(products, sponsored.pinned);
   recordViews([...sponsored.banners.map((b) => b.bookingId), ...listed.map((l) => l.bookingId)]);
-  const { t, text } = i18n;
   const icons = iconMap([page.node], page.children);
   const filtered = Boolean(query.filters || query.priceMin !== undefined || query.priceMax !== undefined);
   const hasFilters = facets.facets.length > 0 || facets.more.length > 0 || facets.price !== null || filtered;
@@ -105,7 +109,7 @@ export default async function CatalogNodePage({ params, searchParams }: { params
           </aside>
         )}
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <form className="flex gap-2" action={catalogHref(nodeId)}>
             {query.filters && <input type="hidden" name="filters" value={query.filters} />}
             {query.priceMin !== undefined && <input type="hidden" name="priceMin" value={query.priceMin} />}
@@ -114,16 +118,18 @@ export default async function CatalogNodePage({ params, searchParams }: { params
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
               <input name="q" defaultValue={query.q} placeholder={t("catalog.searchIn", { name: text(page.node.name) })} className={`${inputClass} pl-9`} />
             </div>
+            {query.letter && <input type="hidden" name="letter" value={query.letter} />}
             <button className={buttonClass("secondary")}>{t("catalog.searchButton")}</button>
           </form>
+          <LetterRow names={found.map((product) => text(product.name))} nodeId={nodeId} query={query} i18n={i18n} />
 
           {products.length === 0 ? (
             <EmptyState>
-              {filtered ? t("catalog.emptyFiltered") : query.q ? t("catalog.empty") : t("catalog.emptyNode")}
+              {filtered ? t("catalog.emptyFiltered") : query.q || query.letter ? t("catalog.empty") : t("catalog.emptyNode")}
               {filtered && (
                 <>
                   {" "}
-                  <Link href={catalogHref(nodeId, { q: query.q })} className="text-brand-700 hover:underline">
+                  <Link href={catalogHref(nodeId, { q: query.q, letter: query.letter })} className="text-brand-700 hover:underline">
                     {t("filters.clear")}
                   </Link>
                 </>
