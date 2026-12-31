@@ -43,6 +43,9 @@ a selling unit. Its result is in the service's log:
 ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.prod.yaml logs migrate | tail -5'
 ```
 
+It then adds the vehicle sizes delivery starts with, and their prices (`packages/db/src/vehicle-sizes.ts`), where the
+database lacks them; sizes and prices admins changed stay as they are.
+
 To approve a new content batch, add its number to `manifest.yaml` and redeploy.
 
 After the first deploy with the catalog, an admin picks the home screen's cards in admin-app (**Catalog**,
@@ -260,7 +263,8 @@ Independent drivers carry suppliers' orders: `delivery-api`, and `delivery-app`,
 
 1. Add `MESSAGE_API_KEY_DELIVERY=<key>` to `deploy/.env`, made with
    `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, then `docker compose -f compose.prod.yaml up -d`.
-2. In admin-app, **Delivery** → **Vehicles and prices**: add the vehicle sizes and their prices in each city.
+2. In admin-app, **Delivery** → **Vehicles and prices**: check the starting sizes and prices, and change what
+   doesn't fit.
 3. Drivers sign up at `delivery.<BASE_DOMAIN>`; approve them under **Delivery** → **Drivers**.
 4. Turn **Delivery** on for suppliers in **Settings**, first for a few chosen ones. Until then suppliers see nothing new.
 

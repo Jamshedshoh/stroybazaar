@@ -209,9 +209,10 @@ The schema is in `packages/db/prisma/schema.prisma`.
 |---|---|
 | `pnpm db:migrate` | After editing the schema: creates a migration and applies it (asks for a name) |
 | `pnpm db:generate` | Regenerates the Prisma client (also runs before `dev`, `build`, `test`) |
-| `pnpm db:seed` | Imports the product catalog (as `pnpm db:catalog` does), then adds demo data. Safe to re-run: demo suppliers are only created into an empty database |
+| `pnpm db:seed` | Imports the product catalog (as `pnpm db:catalog` does), then adds the starting vehicle sizes with their prices and demo data. Safe to re-run: demo suppliers are only created into an empty database |
 | `pnpm db:demo` | Adds the demo suppliers and products (`packages/db/src/demo-data.ts`: two in every category, sold in Dushanbe and Khujand) that are missing, on any database. Products whose catalog batch is not imported yet are skipped; run it again after importing them. Running it twice adds nothing |
 | `pnpm db:catalog` | Imports the product catalog from `packages/db/catalog` (see below); add `--all-batches` to import unapproved batches too |
+| `pnpm db:vehicle-sizes` | Adds the vehicle sizes delivery starts with, and their prices (`packages/db/src/vehicle-sizes.ts`), where they are missing; never changes what admins edited. Also runs on every deploy |
 | `pnpm db:reset` | **Deletes all data**, re-applies migrations and re-seeds |
 | `pnpm db:studio` | Opens Prisma Studio to browse and edit data |
 
@@ -276,7 +277,7 @@ it had one). Never use the production bot's token: polling would take its messag
 ### Delivery
 
 Independent drivers carry suppliers' orders at prices admins set. `pnpm --filter @stroybazaar/db db:demo-delivery` adds
-vehicle sizes, prices in Dushanbe and Khujand, and two approved drivers with tested vehicles (`+992900000011`, `+992900000012`; set a password with
+the starting vehicle sizes with their prices, and two approved drivers with tested vehicles (`+992900000011`, `+992900000012`; set a password with
 "Forgot password", the code is in message-api's console). Then turn **Delivery** on in admin-app's Settings.
 
 A driver sees loads after two checks on their page under **Delivery → Drivers** in admin-app: an admin approves the driver

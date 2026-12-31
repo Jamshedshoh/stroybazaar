@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { importCatalog } from "../src/catalog-import";
 import { addDemoData } from "../src/demo-data";
+import { addVehicleSizes } from "../src/vehicle-sizes";
 
 const prisma = new PrismaClient();
 
@@ -20,6 +21,7 @@ async function main() {
   // before the catalog, this also gives the old demo products their subgroups and units.
   const { added, legacy } = await importCatalog(prisma, { dir: resolve(import.meta.dirname, "../catalog") });
   console.log("catalog: added", added, "moved in from before the catalog", legacy);
+  console.log("vehicle sizes: added", await addVehicleSizes(prisma));
 
   if ((await prisma.supplier.count()) === 0) {
     await prisma.supplier.create({
