@@ -1,9 +1,11 @@
 import type { DriverRating, Load, Prisma, RaterKind } from "@stroybazaar/db";
-import { unitNameOf, type z } from "@stroybazaar/server";
-import { canBeChosen, canRate, goodsInclude, isStale } from "./loads";
+import { dayOf, unitNameOf, type z } from "@stroybazaar/server";
+import { canBeChosen, canRate, canTakeLoads, goodsInclude, isStale, vehicleStatusOf } from "./loads";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
+
+const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 export const text = (value: Prisma.JsonValue) => value as Out<typeof S.LocalizedText>;
 
@@ -24,12 +26,23 @@ export const serializeDriver = (driver: Prisma.DriverGetPayload<{ include: { siz
   cities: driver.cities,
   licencePhotoId: driver.licencePhotoId,
   vehiclePhotoId: driver.vehiclePhotoId,
+  backPhotoId: driver.backPhotoId,
+  sidePhotoId: driver.sidePhotoId,
+  cargoPhotoId: driver.cargoPhotoId,
+  certificatePhotoId: driver.certificatePhotoId,
+  vehicle: {
+    status: vehicleStatusOf(driver),
+    inPerson: driver.vehicleInPerson,
+    note: driver.vehicleNote,
+    testedAt: iso(driver.vehicleTestedAt),
+    validUntil: driver.vehicleValidUntil && dayOf(driver.vehicleValidUntil),
+  },
+  canTakeLoads: canTakeLoads(driver),
   createdAt: driver.createdAt.toISOString(),
 });
 
 // Loads --------------------------------------------------------------------------------------------
 
-const iso = (date: Date | null) => date?.toISOString() ?? null;
 const num = (value: Prisma.Decimal) => Number(value);
 
 type LoadRow = Prisma.LoadGetPayload<{ include: typeof goodsInclude }>;

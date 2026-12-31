@@ -17,11 +17,11 @@ export default async function BoardPage() {
   const driver = await requireDriver("/board");
   const i18n = await getI18n();
   const { t, tajikTime, locale } = i18n;
-  if (driver.status !== "approved") {
+  if (!driver.canTakeLoads) {
     return (
       <>
         <PageHeader title={t("board.title")} />
-        <DriverState driver={driver} t={t} />
+        <DriverState driver={driver} i18n={i18n} fixLink />
       </>
     );
   }

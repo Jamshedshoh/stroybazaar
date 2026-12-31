@@ -66,10 +66,13 @@ see where the order is.
 
 - Anyone can sign up with phone and password, as buyers do. An existing account can apply too: being a driver is
   added to an account, as supplier staff is.
-- The application: name, vehicle size, load capacity in kg, plate number, cities, a photo of the driving licence
-  and one of the vehicle.
-- Status: pending, approved, rejected (with a reason; can apply again), suspended. Only approved drivers see the
-  board. Changing the vehicle, plate or licence puts the driver back to pending; loads already taken continue.
+- The application: name, vehicle size, load capacity in kg, plate number, cities, photos of the driving licence,
+  the inspection certificate and the vehicle (front with the plate, back, side, where the goods go).
+- Status: pending, approved, rejected (with a reason; can apply again), suspended. Only approved drivers
+  with a tested vehicle see the board. A new licence photo puts the driver back to pending; loads already taken continue.
+- Vehicle test (owner, 2026-12-30), apart from the driver's check: an admin passes the vehicle by its certificate and
+  photos, until the certificate's last day, fails it with a reason, or calls it in for a test in person with a note saying
+  where and when. A called-in vehicle stays called until it passes. Any change to the vehicle needs a new test.
 - **Licence photos are private.** media-api serves its images publicly, so these don't go there: delivery-api
   keeps them and gives them only to admins and the driver.
 
@@ -139,7 +142,8 @@ within 30 days *(my call)*. The rating is the average of all. Comments are seen 
 ## Notices
 
 - SMS through message-api, with delivery-api's own key: to a driver when chosen or when their load is cancelled;
-  to a driver when approved or rejected. SMS costs money, so nothing else uses it.
+  to a driver when both checks are done, when
+  rejected, and when the vehicle failed or is called in. SMS costs money, so nothing else uses it.
 - Production needs a real SMS provider in message-api. Until then messages are only logged; the supplier sees the
   chosen driver's phone and can call.
 - The load board and the supplier's order refresh themselves while open.

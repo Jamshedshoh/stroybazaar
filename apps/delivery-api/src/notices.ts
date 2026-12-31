@@ -7,7 +7,7 @@ export interface SmsSender {
   send(input: SmsInput): Promise<void>;
 }
 
-export type NoticeKind = "chosen" | "load_cancelled" | "approved" | "rejected";
+export type NoticeKind = "chosen" | "load_cancelled" | "approved" | "rejected" | "vehicle_failed" | "vehicle_in_person";
 
 const TEXTS: Record<NoticeKind, Record<Language, string>> = {
   chosen: {
@@ -21,14 +21,24 @@ const TEXTS: Record<NoticeKind, Record<Language, string>> = {
     tj: "StroyBazaar: бори шумо бекор шуд. Барои гирифтан наравед.",
   },
   approved: {
-    en: "StroyBazaar: you are approved as a driver. Loads are waiting on the board.",
-    ru: "StroyBazaar: вы одобрены как водитель. Грузы ждут на доске.",
-    tj: "StroyBazaar: шумо ҳамчун ронанда тасдиқ шудед. Борҳо дар тахта мунтазиранд.",
+    en: "StroyBazaar: you and your vehicle passed the checks. Loads are on the board.",
+    ru: "StroyBazaar: вы и ваша машина прошли проверку. Грузы на доске.",
+    tj: "StroyBazaar: шумо ва мошинатон аз санҷиш гузаштед. Борҳо дар тахта.",
   },
   rejected: {
     en: "StroyBazaar: your driver application wasn't approved. See why on the site.",
     ru: "StroyBazaar: заявка водителя не одобрена. Причина на сайте.",
     tj: "StroyBazaar: аризаи ронанда тасдиқ нашуд. Сабаб дар сомона.",
+  },
+  vehicle_failed: {
+    en: "StroyBazaar: your vehicle didn't pass the test. See why on the site.",
+    ru: "StroyBazaar: ваша машина не прошла проверку. Причина на сайте.",
+    tj: "StroyBazaar: мошини шумо аз санҷиш нагузашт. Сабаб дар сомона.",
+  },
+  vehicle_in_person: {
+    en: "StroyBazaar: bring your vehicle in for a test. Where and when is on the site.",
+    ru: "StroyBazaar: привезите машину на проверку. Где и когда: на сайте.",
+    tj: "StroyBazaar: мошинро ба санҷиш биёред. Куҷо ва кай: дар сомона.",
   },
 };
 

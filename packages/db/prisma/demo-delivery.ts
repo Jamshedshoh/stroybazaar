@@ -1,4 +1,4 @@
-// `pnpm db:demo-delivery`: vehicle sizes with prices and two approved drivers, for trying out delivery on a
+// `pnpm db:demo-delivery`: vehicle sizes with prices and two approved drivers with tested vehicles, for trying out delivery on a
 // development database. Running it twice adds nothing. Then turn Delivery on in admin-app's Settings.
 import { prisma, type City } from "../src/index";
 
@@ -29,7 +29,10 @@ try {
     if (await prisma.driver.findUnique({ where: { userId: user.id } })) continue;
     const photo = await prisma.driverPhoto.create({ data: { userId: user.id, mime: "image/png", bytes: new Uint8Array(PIXEL) } });
     await prisma.driver.create({
-      data: { userId: user.id, status: "approved", name, sizeId: "demo-small-truck", capacityKg: 1500, plate, cities: CITIES, licencePhotoId: photo.id, vehiclePhotoId: photo.id },
+      data: { userId: user.id, status: "approved", name, sizeId: "demo-small-truck", capacityKg: 1500, plate, cities: CITIES, licencePhotoId: photo.id, vehiclePhotoId: photo.id,
+        backPhotoId: photo.id, sidePhotoId: photo.id, cargoPhotoId: photo.id, certificatePhotoId: photo.id,
+        vehicleStatus: "passed", vehicleTestedAt: new Date(), vehicleValidUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+      },
     });
   }
   console.log(`demo delivery: ${SIZES.length} vehicle sizes, drivers ${DRIVERS.map((d) => d.phone).join(" and ")}`);

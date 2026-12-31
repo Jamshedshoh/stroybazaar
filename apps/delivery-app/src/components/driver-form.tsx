@@ -1,7 +1,7 @@
 "use client";
 
 import type { DeliveryApi } from "@stroybazaar/api-client";
-import { CITIES, cityName } from "@stroybazaar/shared";
+import { CITIES, cityName, DRIVER_PHOTOS } from "@stroybazaar/shared";
 import { Alert, buttonClass, cx, Field, inputClass, shrinkPhoto, SubmitButton } from "@stroybazaar/ui";
 import { useState } from "react";
 import { saveDriver, uploadPhoto } from "@/lib/actions";
@@ -91,11 +91,12 @@ export function DriverForm({ driver, sizes }: { driver: DeliveryApi["Driver"] | 
         </div>
       </fieldset>
       <div className="grid gap-5 sm:grid-cols-2">
-        <PhotoField name="licencePhotoId" label={t("apply.licence")} value={driver?.licencePhotoId} />
-        <PhotoField name="vehiclePhotoId" label={t("apply.vehiclePhoto")} value={driver?.vehiclePhotoId} />
+        {DRIVER_PHOTOS.map(({ field, label }) => (
+          <PhotoField key={field} name={field} label={t(label)} value={driver?.[field] ?? undefined} />
+        ))}
       </div>
       <p className="text-xs text-stone-500">{t("apply.photoPrivate")}</p>
-      {driver?.status === "approved" && <Alert tone="warning">{t("apply.recheck")}</Alert>}
+      {driver?.canTakeLoads && <Alert tone="warning">{t("apply.recheck")}</Alert>}
       <SubmitButton className="w-full">{t(driver ? "apply.save" : "apply.send")}</SubmitButton>
     </ActionForm>
   );

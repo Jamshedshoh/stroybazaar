@@ -14,6 +14,10 @@ export const VehicleSizeRef = z.object({ id: z.string(), name: LocalizedText, ma
 
 export const DriverStatus = z.enum(["pending", "approved", "rejected", "suspended"]).openapi("DriverStatus");
 
+export const VehicleTestStatus = z.enum(["pending", "passed", "failed", "expired"]).openapi("VehicleTestStatus");
+export type VehicleTestStatusValue = z.infer<typeof VehicleTestStatus>;
+const Day = z.iso.date().openapi({ example: "2027-06-30" });
+
 export const DriverInput = z
   .object({
     name: Text(100),
@@ -22,7 +26,11 @@ export const DriverInput = z
     plate: Text(20).openapi({ example: "1234 AB 01" }),
     cities: z.array(City).min(1),
     licencePhotoId: Id.openapi({ description: "From `POST /photos`." }),
-    vehiclePhotoId: Id,
+    vehiclePhotoId: Id.openapi({ description: "The front, with the plate." }),
+    backPhotoId: Id,
+    sidePhotoId: Id,
+    cargoPhotoId: Id.openapi({ description: "Where the goods go." }),
+    certificatePhotoId: Id.openapi({ description: "The vehicle's official inspection certificate." }),
   })
   .openapi("DriverInput");
 
@@ -38,6 +46,18 @@ export const Driver = z
     cities: z.array(City),
     licencePhotoId: z.string(),
     vehiclePhotoId: z.string(),
+    backPhotoId: z.string().nullable(),
+    sidePhotoId: z.string().nullable(),
+    cargoPhotoId: z.string().nullable(),
+    certificatePhotoId: z.string().nullable(),
+    vehicle: z.object({
+      status: VehicleTestStatus,
+      inPerson: z.boolean().openapi({ description: "An admin wants to see the vehicle in person, or has done so when it is passed." }),
+      note: z.string().nullable().openapi({ description: "Why it failed, or where and when to bring it." }),
+      testedAt: DateTime.nullable(),
+      validUntil: Day.nullable().openapi({ description: "The certificate's last day." }),
+    }),
+    canTakeLoads: z.boolean().openapi({ description: "Approved, with a vehicle that passed its test: only then the board opens." }),
     createdAt: DateTime,
   })
   .openapi("Driver");
@@ -217,11 +237,20 @@ export const BuyerDelivery = z
 
 // Admin ------------------------------------------------------------------------------------------
 
-export const AdminDriver = Driver.extend({ phone: z.string(), ...History }).openapi("AdminDriver");
+export const AdminDriver = Driver.extend({ phone: z.string(), updatedAt: DateTime, ...History }).openapi("AdminDriver");
+const Seen = DateTime.optional().openapi({ description: "The driver's `updatedAt` you decided on: 409 `DRIVER_CHANGED` when the details have changed since." });
+export const VehicleTestInput = z
+  .object({
+    result: z.enum(["passed", "failed", "in_person"]),
+    validUntil: Day.optional().openapi({ description: "Needed to pass: the certificate's last day." }),
+    note: z.string().trim().max(500).optional().openapi({ description: "Needed for the other two: why it failed, or where and when to bring the vehicle." }),
+    seen: Seen,
+  })
+  .openapi("VehicleTestInput");
 export const DriverStatusInput = z
-  .object({ status: z.enum(["approved", "rejected", "suspended"]), reason: z.string().trim().max(500).optional() })
+  .object({ status: z.enum(["approved", "rejected", "suspended"]), reason: z.string().trim().max(500).optional(), seen: Seen })
   .openapi("DriverStatusInput");
-export const AdminDriversQuery = z.object({ status: DriverStatus.optional() });
+export const AdminDriversQuery = z.object({ status: DriverStatus.optional(), vehicle: VehicleTestStatus.optional() });
 export const AdminLoadsQuery = z.object({ status: LoadStatus.optional(), city: City.optional(), driverId: z.string().optional() });
 export const AdminLoad = LoadBasics.extend({
   orderId: z.string(),
