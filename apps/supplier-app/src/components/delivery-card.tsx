@@ -136,7 +136,18 @@ function LoadProgress({
       {load.status === "open" && (
         <>
           {remind && <Alert tone="warning">{t("delivery.remind")}</Alert>}
-          {candidates.length === 0 ? <p className="text-sm">{t("delivery.nobodyYet")}</p> : <Candidates candidates={candidates} loadId={load.id} supplierId={supplierId} />}
+          {candidates.length === 0 ? (
+            <p className="text-sm">{t("delivery.nobodyYet")}</p>
+          ) : (
+            <Candidates
+              candidates={candidates}
+              texts={Object.fromEntries(
+                candidates.map((c) => [c.requestId, { arriveAt: tajikTime(c.arriveAt), vehicle: `${text(c.size.name)}, ${t("delivery.upTo", { kg: number(c.capacityKg) })}` }]),
+              )}
+              loadId={load.id}
+              supplierId={supplierId}
+            />
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <ActionForm action={cancelDriverRequest} successMessage={false}>
               {ids}

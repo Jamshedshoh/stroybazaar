@@ -51,7 +51,7 @@ function PhotoField({ name, label, value }: { name: string; label: string; value
 
 /** Applying to drive, or changing the details later. */
 export function DriverForm({ driver, sizes }: { driver: DeliveryApi["Driver"] | null; sizes: DeliveryApi["VehicleSizeRef"][] }) {
-  const { t, text, number, locale } = useI18n();
+  const { t, text, locale } = useI18n();
   // A size no longer offered stays selectable for the driver who has it.
   const options = driver && !sizes.some((size) => size.id === driver.size.id) ? [driver.size, ...sizes] : sizes;
   return (
@@ -66,7 +66,8 @@ export function DriverForm({ driver, sizes }: { driver: DeliveryApi["Driver"] | 
           </option>
           {options.map((size) => (
             <option key={size.id} value={size.id}>
-              {text(size.name)} ({t("delivery.upTo", { kg: number(size.maxKg) })})
+              {/* No number(): browsers without Tajik would write it differently from the server. */}
+              {`${text(size.name)} (${t("delivery.upTo", { kg: size.maxKg })})`}
             </option>
           ))}
         </select>

@@ -8,9 +8,22 @@ import { chooseDriver } from "@/lib/actions";
 import { ActionForm } from "./action-form";
 import { useI18n } from "./i18n-provider";
 
-/** The drivers asking for a load, with what helps choosing: rating, history and when they arrive. */
-export function Candidates({ candidates, loadId, supplierId }: { candidates: DeliveryApi["LoadCandidate"][]; loadId: string; supplierId: string }) {
-  const { t, text, number, tajikTime } = useI18n();
+/**
+ * The drivers asking for a load, with what helps choosing: rating, history and when they arrive.
+ * `texts` (by request) come from the server: many browsers can't write Tajik dates and numbers.
+ */
+export function Candidates({
+  candidates,
+  texts,
+  loadId,
+  supplierId,
+}: {
+  candidates: DeliveryApi["LoadCandidate"][];
+  texts: Record<string, { arriveAt: string; vehicle: string }>;
+  loadId: string;
+  supplierId: string;
+}) {
+  const { t } = useI18n();
   const [sort, setSort] = useState<CandidateSort>("soonest");
   return (
     <div className="space-y-3">
@@ -34,15 +47,13 @@ export function Candidates({ candidates, loadId, supplierId }: { candidates: Del
                 {c.name} · {c.rating === null ? t("delivery.newDriver") : t("delivery.rating", { rating: c.rating, count: c.ratingCount })}
               </p>
               <p>
-                {t("delivery.arriveAt")}: {tajikTime(c.arriveAt)}
+                {t("delivery.arriveAt")}: {texts[c.requestId]?.arriveAt}
               </p>
               <p className="text-stone-600">
                 {t("delivery.history", { delivered: c.delivered, cancelled: c.cancelled, late: c.late })}
                 {c.deliveredForYou > 0 && ` · ${t("delivery.forYou", { count: c.deliveredForYou })}`}
               </p>
-              <p className="text-stone-600">
-                {text(c.size.name)}, {t("delivery.upTo", { kg: number(c.capacityKg) })}
-              </p>
+              <p className="text-stone-600">{texts[c.requestId]?.vehicle}</p>
             </div>
             <ActionForm action={chooseDriver} className="space-y-2" successMessage={false}>
               <input type="hidden" name="supplierId" value={supplierId} />
