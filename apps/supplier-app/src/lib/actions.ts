@@ -11,13 +11,14 @@ import {
   type MediaApi,
   type SupplierApi,
   type DeliveryApi,
+  type PaymentApi,
 } from "@stroybazaar/api-client";
-import { CITY_NAMES, deliveryErrorText, fromTajikInput, isCity, isLocale, type RefreshCheck } from "@stroybazaar/shared";
+import { CITY_NAMES, deliveryErrorText, fromTajikInput, isCity, isLocale, paymentErrorText, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { deliveryApi, getDeliveries, getViewer, mediaApi, supplierApi, SupplierSwitchedError } from "./api";
+import { deliveryApi, getDeliveries, getViewer, mediaApi, paymentApi, supplierApi, SupplierSwitchedError } from "./api";
 import { AUTH_API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -321,13 +322,14 @@ export async function createBooking(_prev: ActionState, form: FormData): Promise
     startsOn: text(form, "startsOn"),
     ...(kind === "campaign" ? { campaignId: id } : { productId: id }),
   };
+  let made: SupplierApi["SupplierBooking"];
   try {
-    await unwrap((await supplierApi(text(form, "supplierId"))).POST("/bookings", { body }));
+    made = await unwrap((await supplierApi(text(form, "supplierId"))).POST("/bookings", { body }));
   } catch (error) {
     return { error: await bookingError(error) };
   }
   revalidatePath("/spots");
-  redirect("/spots");
+  redirect(made.state === "waiting" ? `/spots#${made.id}` : "/spots");
 }
 
 export async function cancelBooking(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -335,6 +337,47 @@ export async function cancelBooking(_prev: ActionState, form: FormData): Promise
   return mutate(["/spots"], async () =>
     unwrap((await supplierApi(text(form, "supplierId"))).POST("/bookings/{bookingId}/cancel", { params: { path: { bookingId } } })),
   );
+}
+
+// Paying through Alif (payment-api)
+
+/** Starts a payment and sends the person to Alif's page. */
+export async function startPayment(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const method = text(form, "method") as PaymentApi["PayMethod"];
+  const bookingId = text(form, "bookingId");
+  const { t, locale } = await getI18n();
+  if (!method) return { error: paymentErrorText("BAD_METHOD", locale)! };
+  let url: string;
+  try {
+    const client = await paymentApi(text(form, "supplierId"));
+    const body: PaymentApi["CreatePayment"] = bookingId ? { kind: "booking", bookingId, method, from: "web" } : { kind: "pass", feature: "assistant", method, from: "web" };
+    ({ url } = await unwrap(client.POST("/supplier/payments", { body })));
+  } catch (error) {
+    // The booking may have run out of time, or been paid in another tab: show how it is now.
+    revalidatePath("/spots");
+    revalidatePath("/payments");
+    const known = error instanceof ApiRequestError ? paymentErrorText(error.code, locale) : null;
+    if (known || error instanceof ApiRequestError || error instanceof SupplierSwitchedError) return { error: known ?? (await errorMessage(error)) };
+    console.error(error);
+    return { error: t("pay.off") };
+  }
+  // Only Alif's page over https; the stand-in's plain address is for local work.
+  if (!url.startsWith("https://") && process.env.NODE_ENV === "production") {
+    console.error("payment-api gave an address that isn't https");
+    return { error: t("pay.off") };
+  }
+  redirect(url);
+}
+
+/** Whether a payment's page still shows how the payment is. */
+export async function checkPayment(supplierId: string, paymentId: string): Promise<RefreshCheck> {
+  try {
+    const payment = await unwrap((await paymentApi(supplierId)).GET("/supplier/payments/{paymentId}", { params: { path: { paymentId } } }));
+    return { stamp: payment.status };
+  } catch (error) {
+    console.error(error);
+    return { failed: true };
+  }
 }
 
 // Quote requests

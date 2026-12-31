@@ -23,9 +23,10 @@ function tone(d: SupplierApi["SpotDay"] | undefined): keyof typeof DAY_TONES {
 
 /**
  * Booking a spot: cities (all of the supplier's, to start), what it shows (refreshed for the dates), how long
- * from a start date with a 90-day calendar of the fullest ticked city, and a summary. Free during launch.
+ * from a start date with a 90-day calendar of the fullest ticked city, and a summary.
+ * `adsOn`: whether it has to be paid for; null when payment-api can't say.
  */
-export function BookingForm({ spot, supplierId, cities, today }: { spot: SupplierApi["SupplierSpot"]; supplierId: string; cities: SupplierApi["City"][]; today: string }) {
+export function BookingForm({ spot, supplierId, cities, today, adsOn }: { spot: SupplierApi["SupplierSpot"]; supplierId: string; cities: SupplierApi["City"][]; today: string; adsOn: boolean | null }) {
   const { t, text, money, day, month, weekdays } = useI18n();
   const tomorrow = addDays(today, 1);
   const [ticked, setTicked] = useState<SupplierApi["City"][]>(cities);
@@ -40,6 +41,7 @@ export function BookingForm({ spot, supplierId, cities, today }: { spot: Supplie
   const units = Number.isFinite(count) && count >= 1 ? Math.min(Math.floor(count), maxCount) : 1;
   const length = UNIT_DAYS[unit] * units;
   const endsOn = addDays(startsOn, length - 1);
+  const summary = adsOn === false ? "spots.freeSummary" : "spots.paySummary";
   const unitPrice = unit === "day" ? spot.priceDay : unit === "week" ? spot.priceWeek : spot.priceMonth;
 
   useEffect(() => {
@@ -185,11 +187,12 @@ export function BookingForm({ spot, supplierId, cities, today }: { spot: Supplie
         <p className="text-sm">{t("spots.dates", { from: day(startsOn), to: day(endsOn) })}</p>
         <p className="text-sm">{ticked.map((c) => text(CITY_NAMES[c])).join(", ") || "—"}</p>
         <p className="text-sm font-medium">
-          {t("spots.freeSummary", { price: money(unitPrice * units * ticked.length), unitPrice: money(unitPrice), count: units, cities: ticked.length })}
+          {t(summary, { price: money(unitPrice * units * ticked.length), unitPrice: money(unitPrice), count: units, cities: ticked.length })}
         </p>
+        {adsOn && <p className="text-sm text-stone-600">{t("spots.holdHint")}</p>}
       </fieldset>
 
-      <SubmitButton>{t("spots.submit")}</SubmitButton>
+      <SubmitButton>{t(adsOn ? "spots.submitPay" : "spots.submit")}</SubmitButton>
     </ActionForm>
   );
 }

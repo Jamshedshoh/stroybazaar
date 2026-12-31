@@ -1,10 +1,11 @@
+import { endsSoon } from "@stroybazaar/shared";
 import { Alert, ButtonLink, Card, PageHeader } from "@stroybazaar/ui";
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CoveredChoice } from "@/components/covered-choice";
 import { OrderStatusBadge, Stat } from "@/components/ui";
-import { getDeliverySettings, requireSupplier, supplierApi, unwrap } from "@/lib/api";
+import { getAssistantOffer, getDeliverySettings, requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { shortId } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -16,13 +17,14 @@ const PREVIEW = 5;
 
 export default async function OverviewPage() {
   const client = await supplierApi();
-  const [{ t, text, money, number, date }, { supplier }, stats, rfqs, orders, delivery] = await Promise.all([
+  const [{ t, text, money, number, date }, { supplier }, stats, rfqs, orders, delivery, offer] = await Promise.all([
     getI18n(),
     requireSupplier(),
     unwrap(client.GET("/dashboard")),
     unwrap(client.GET("/rfqs", { params: { query: { filter: "open" } } })),
     unwrap(client.GET("/orders")),
     getDeliverySettings(),
+    getAssistantOffer(),
   ]);
   const toHandle = orders.filter((order) => order.nextStatus !== null);
 
@@ -39,6 +41,14 @@ export default async function OverviewPage() {
       />
       {supplier.status === "pending" && <Alert tone="warning">{t("dashboard.pendingBanner")}</Alert>}
       {supplier.status === "suspended" && <Alert>{t("dashboard.suspendedBanner")}</Alert>}
+      {offer && offer.state !== "open" && endsSoon(offer.endsAt) && (
+        <Alert tone="warning">
+          {t("pass.endsSoon", { date: date(offer.endsAt!) })}{" "}
+          <Link href="/payments" className="font-medium underline">
+            {t("pass.renew")}
+          </Link>
+        </Alert>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
