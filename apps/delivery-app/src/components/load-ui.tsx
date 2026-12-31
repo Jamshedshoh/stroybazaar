@@ -56,15 +56,55 @@ export function LoadRefresh({ stamp, check, i18n: { t, locale } }: { stamp: stri
   );
 }
 
-/** What a driver who isn't approved sees, and what happens next. */
-export function DriverState({ driver, t }: { driver: DeliveryApi["Driver"]; t: I18n["t"] }) {
-  if (driver.status === "approved") return null;
+const DRIVER_TONES = { pending: "warning", approved: "success", rejected: "danger", suspended: "danger" } as const;
+const VEHICLE_TONES = { pending: "warning", passed: "success", failed: "danger", expired: "danger" } as const;
+
+/** What the driver has to know about their vehicle's test. */
+function vehicleNews({ status, inPerson, note, validUntil }: DeliveryApi["Driver"]["vehicle"], { t, day }: I18n) {
+  if (status === "pending") return inPerson ? (note ? t("state.bring", { note }) : t("state.bringSoon")) : null;
+  if (status === "failed") return note && t("state.reason", { reason: note });
+  return validUntil && t(status === "passed" ? "delivery.validUntil" : "state.expired", { day: day(validUntil) });
+}
+
+/** Where a driver is with the two checks, theirs and the vehicle's, and what to do next. */
+export function DriverState({ driver, i18n, fixLink = false }: { driver: DeliveryApi["Driver"]; i18n: I18n; fixLink?: boolean }) {
+  const { t } = i18n;
+  if (driver.status === "suspended") {
+    return (
+      <Card className="space-y-3 p-5">
+        <h2 className="font-semibold">{t("state.suspended")}</h2>
+        {driver.statusReason && <p className="text-sm">{t("state.reason", { reason: driver.statusReason })}</p>}
+        <p className="text-sm text-stone-600">{t("state.suspendedBody")}</p>
+      </Card>
+    );
+  }
+  const { vehicle } = driver;
+  const checks = [
+    { label: t("delivery.driver"), tone: DRIVER_TONES[driver.status], state: t(`driverStatus.${driver.status}`), news: driver.statusReason && t("state.reason", { reason: driver.statusReason }) },
+    {
+      label: t("delivery.vehicle"),
+      tone: VEHICLE_TONES[vehicle.status],
+      state: t(vehicle.status === "pending" && vehicle.inPerson ? "delivery.vehicleTest.inPerson" : `delivery.vehicleTest.${vehicle.status}`),
+      news: vehicleNews(vehicle, i18n),
+    },
+  ];
+  const toFix = driver.status === "rejected" || vehicle.status === "failed" || vehicle.status === "expired";
   return (
     <Card className="space-y-3 p-5">
-      <h2 className="font-semibold">{t(`state.${driver.status}`)}</h2>
-      {driver.statusReason && <p className="text-sm">{t("state.reason", { reason: driver.statusReason })}</p>}
-      <p className="text-sm text-stone-600">{t(`state.${driver.status}Body`)}</p>
-      {driver.status === "rejected" && <ButtonLink href="/profile">{t("state.fix")}</ButtonLink>}
+      <h2 className="font-semibold">{t(driver.canTakeLoads ? "state.ready" : "state.checks")}</h2>
+      <ul className="divide-y divide-stone-100">
+        {checks.map((check) => (
+          <li key={check.label} className="space-y-1 py-2">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-medium">{check.label}</span>
+              <Badge tone={check.tone}>{check.state}</Badge>
+            </div>
+            {check.news && <p className="text-sm break-words text-stone-600">{check.news}</p>}
+          </li>
+        ))}
+      </ul>
+      {!driver.canTakeLoads && !toFix && <p className="text-sm text-stone-600">{t("state.checksBody")}</p>}
+      {fixLink && toFix && <ButtonLink href="/profile">{t("state.fix")}</ButtonLink>}
     </Card>
   );
 }

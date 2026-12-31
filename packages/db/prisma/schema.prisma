@@ -1237,7 +1237,15 @@ enum DriverStatus {
   suspended
 }
 
-/// A person who drives their own vehicle for suppliers. Any account can apply; admins approve.
+/// Where a driver's vehicle is with its test. A passed test runs out on `vehicleValidUntil`.
+enum VehicleTestStatus {
+  pending
+  passed
+  failed
+}
+
+/// A person who drives their own vehicle for suppliers. Any account can apply; admins check the driver (`status`)
+/// and test the vehicle (`vehicleStatus`), and only a driver who has both sees loads.
 model Driver {
   id             String       @id @default(cuid())
   userId         String       @unique
@@ -1252,11 +1260,32 @@ model Driver {
   licencePhotoId String
   licencePhoto   DriverPhoto  @relation("LicencePhoto", fields: [licencePhotoId], references: [id])
   vehiclePhotoId String
+  /// The front, with the plate.
   vehiclePhoto   DriverPhoto  @relation("VehiclePhoto", fields: [vehiclePhotoId], references: [id])
+
+  /// The other sides and the official inspection certificate; null only for who applied before they were asked for.
+  backPhotoId        String?
+  backPhoto          DriverPhoto? @relation("BackPhoto", fields: [backPhotoId], references: [id])
+  sidePhotoId        String?
+  sidePhoto          DriverPhoto? @relation("SidePhoto", fields: [sidePhotoId], references: [id])
+  cargoPhotoId       String?
+  cargoPhoto         DriverPhoto? @relation("CargoPhoto", fields: [cargoPhotoId], references: [id])
+  certificatePhotoId String?
+  certificatePhoto   DriverPhoto? @relation("CertificatePhoto", fields: [certificatePhotoId], references: [id])
+
+  vehicleStatus     VehicleTestStatus @default(pending)
+  /// An admin wants to see this vehicle in person: photos aren't enough to pass it.
+  vehicleInPerson   Boolean           @default(false)
+  /// Why it failed, or where and when to bring it; the driver sees it.
+  vehicleNote       String?
+  vehicleTestedAt   DateTime?
+  /// The last day the certificate is valid.
+  vehicleValidUntil DateTime?         @db.Date
+
   /// Why an admin rejected or suspended the driver; the driver sees it.
-  statusReason   String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  statusReason String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   loads    Load[]
   requests LoadRequest[]
@@ -1264,9 +1293,10 @@ model Driver {
   ratings  DriverRating[]
 
   @@index([status, createdAt])
+  @@index([vehicleStatus, createdAt])
 }
 
-/// A driver's licence or vehicle photo. Private: only the driver and admins can open it, so it isn't in media-api.
+/// A driver's licence, vehicle or certificate photo. Private: only the driver and admins can open it, so it isn't in media-api.
 model DriverPhoto {
   id        String   @id @default(cuid())
   userId    String
@@ -1275,8 +1305,12 @@ model DriverPhoto {
   bytes     Bytes
   createdAt DateTime @default(now())
 
-  licenceOf Driver[] @relation("LicencePhoto")
-  vehicleOf Driver[] @relation("VehiclePhoto")
+  licenceOf     Driver[] @relation("LicencePhoto")
+  vehicleOf     Driver[] @relation("VehiclePhoto")
+  backOf        Driver[] @relation("BackPhoto")
+  sideOf        Driver[] @relation("SidePhoto")
+  cargoOf       Driver[] @relation("CargoPhoto")
+  certificateOf Driver[] @relation("CertificatePhoto")
 
   @@index([userId, createdAt])
 }

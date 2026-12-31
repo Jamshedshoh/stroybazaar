@@ -60,6 +60,15 @@ describe("promotion settings", () => {
     for (const maxDiscountPercent of [0, 95]) await http().put("/v1/settings/promotion").set(admin).send({ ...body, maxDiscountPercent }).expect(422);
     await http().get("/v1/settings/promotion").set(buyer).expect(403);
   });
+
+  it("a switch saved without the discount limit leaves the limit, who changed it and the other switches alone", async () => {
+    const before = await http().put("/v1/settings/promotion").set(admin).send({ flags: [{ key: "spots", mode: "all", supplierIds: [] }], maxDiscountPercent: 30 }).expect(200);
+    const saved = await http().put("/v1/settings/promotion").set(admin).send({ flags: [{ key: "delivery", mode: "chosen", supplierIds: [A.id] }] }).expect(200);
+    const { maxDiscountPercent, updatedAt, updatedBy } = before.body;
+    expect(saved.body).toMatchObject({ maxDiscountPercent, updatedAt, updatedBy });
+    const mode = (key: string) => saved.body.flags.find((f: { key: string }) => f.key === key).mode;
+    expect([mode("delivery"), mode("spots")]).toEqual(["chosen", "all"]);
+  });
 });
 
 describe("campaigns", () => {

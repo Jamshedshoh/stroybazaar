@@ -1,7 +1,7 @@
 "use server";
 
 import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Auth } from "@stroybazaar/api-client";
-import { deliveryErrorText, fromTajikInput, isCity, isLocale, type RefreshCheck } from "@stroybazaar/shared";
+import { deliveryErrorText, fromTajikInput, DRIVER_PHOTOS, isCity, isLocale, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -110,19 +110,18 @@ export async function saveDriver(_prev: ActionState, form: FormData): Promise<Ac
   const { t } = await getI18n();
   const cities = form.getAll("cities").filter(isCity);
   if (cities.length === 0) return { error: t("apply.citiesMissing") };
-  const licencePhotoId = text(form, "licencePhotoId");
-  const vehiclePhotoId = text(form, "vehiclePhotoId");
-  if (!licencePhotoId || !vehiclePhotoId) return { error: t("apply.photoMissing") };
+  const photos = Object.fromEntries(DRIVER_PHOTOS.map(({ field }) => [field, text(form, field)])) as Record<(typeof DRIVER_PHOTOS)[number]["field"], string>;
+  if (Object.values(photos).some((id) => !id)) return { error: t("apply.photoMissing") };
   const viewer = await getViewer();
   const result = await mutate(async () =>
     unwrap(
       (await delivery()).PUT("/driver", {
-        body: { name: text(form, "name"), sizeId: text(form, "sizeId"), capacityKg: Number(text(form, "capacityKg")), plate: text(form, "plate"), cities, licencePhotoId, vehiclePhotoId },
+        body: { name: text(form, "name"), sizeId: text(form, "sizeId"), capacityKg: Number(text(form, "capacityKg")), plate: text(form, "plate"), cities, ...photos },
       }),
     ),
   );
   // A first application, or a corrected one: the board says what happens next.
-  if (result.ok && viewer.signedIn && viewer.driver?.status !== "approved") redirect("/board");
+  if (result.ok && viewer.signedIn && !viewer.driver?.canTakeLoads) redirect("/board");
   return result;
 }
 

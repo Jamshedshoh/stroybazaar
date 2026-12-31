@@ -3479,7 +3479,8 @@ export interface components {
                 mode: components["schemas"]["FeatureMode"];
                 supplierIds: string[];
             }[];
-            maxDiscountPercent: number;
+            /** @description Left out: stays as it is. */
+            maxDiscountPercent?: number;
         };
         Spot: {
             id: string;

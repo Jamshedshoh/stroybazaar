@@ -1,6 +1,7 @@
 import { prisma } from "@stroybazaar/db";
+import { addDays, tajikToday } from "@stroybazaar/shared";
 import { beforeEach, describe, expect, it } from "vitest";
-import { assigned, bearer, driver, failSms, http, market, post, sentSms, step, t, type Market } from "./helpers";
+import { ask, assigned, bearer, candidates, driver, failSms, http, market, post, sentSms, step, t, type Market } from "./helpers";
 
 let m: Market;
 beforeEach(async () => {
@@ -57,6 +58,75 @@ describe("drivers", () => {
     expect((await status(m.a.driverId, { status: "rejected" }).expect(422)).body.code).toBe("REASON_REQUIRED");
     await status(m.a.driverId, { status: "suspended", reason: "  " }).expect(422);
     expect((await status(m.a.driverId, { status: "suspended", reason: "Complaints" }).expect(200)).body).toMatchObject({ status: "suspended", statusReason: "Complaints" });
+  });
+});
+
+describe("vehicle tests", () => {
+  const today = tajikToday();
+  const test = (driverId: string, body: object) => http().post(`/v1/admin/drivers/${driverId}/vehicle`).set(admin()).send(body);
+  const untested = (data: Parameters<typeof driver>[1] = {}) => driver(m.small.id, { ...data, vehicle: { vehicleStatus: "pending", vehicleValidUntil: null, vehicleTestedAt: null, ...data.vehicle } });
+  const board = (token: string) => http().get("/v1/board").set(bearer(token));
+
+  it("a passed vehicle opens the board to an approved driver, with one SMS", async () => {
+    const d = await untested();
+    await board(d.token).expect(403);
+    const res = await test(d.driverId, { result: "passed", validUntil: addDays(today, 30) }).expect(200);
+    expect(res.body).toMatchObject({ canTakeLoads: true, vehicle: { status: "passed", inPerson: false, validUntil: addDays(today, 30) } });
+    expect(sentSms.map((sms) => sms.phone)).toEqual([d.phone]);
+    await board(d.token).expect(200);
+  });
+
+  it("the SMS waits for the second of the two checks", async () => {
+    const d = await untested({ status: "pending" });
+    await test(d.driverId, { result: "passed", validUntil: today }).expect(200);
+    expect(sentSms).toHaveLength(0);
+    await board(d.token).expect(403);
+    await http().post(`/v1/admin/drivers/${d.driverId}/status`).set(admin()).send({ status: "approved" }).expect(200);
+    expect(sentSms).toHaveLength(1);
+    await board(d.token).expect(200);
+  });
+
+  it("needs the certificate's last day, not passed yet, and all the photos", async () => {
+    const d = await untested();
+    expect((await test(d.driverId, { result: "passed" }).expect(422)).body.code).toBe("VALID_UNTIL_REQUIRED");
+    expect((await test(d.driverId, { result: "passed", validUntil: addDays(today, -1) }).expect(422)).body.code).toBe("VALID_UNTIL_REQUIRED");
+    const old = await untested({ vehicle: { certificatePhotoId: null } });
+    expect((await test(old.driverId, { result: "passed", validUntil: today }).expect(422)).body.code).toBe("PHOTOS_MISSING");
+  });
+
+  it("fails and calls in person with a note and an SMS", async () => {
+    const d = await untested();
+    for (const result of ["failed", "in_person"]) expect((await test(d.driverId, { result }).expect(422)).body.code).toBe("REASON_REQUIRED");
+    expect((await test(d.driverId, { result: "in_person", note: "Monday 10:00, gate 3" }).expect(200)).body.vehicle).toMatchObject({ status: "pending", inPerson: true, note: "Monday 10:00, gate 3" });
+    expect((await test(d.driverId, { result: "failed", note: "Bald tyres" }).expect(200)).body.vehicle).toMatchObject({ status: "failed", inPerson: true, note: "Bald tyres" });
+    expect(sentSms).toHaveLength(2);
+    expect((await test(d.driverId, { result: "passed", validUntil: today }).expect(200)).body.vehicle).toMatchObject({ status: "passed", inPerson: true, note: null });
+  });
+
+  it("calling a passed vehicle in closes the board until it passes", async () => {
+    await test(m.a.driverId, { result: "in_person", note: "Gate 3" }).expect(200);
+    await board(m.a.token).expect(403);
+  });
+
+  it("a certificate past its last day closes the board, and the supplier can't choose the driver", async () => {
+    const { loadId } = await post(m);
+    await ask(loadId, m.a.token).expect(200);
+    await prisma.driver.update({ where: { id: m.a.driverId }, data: { vehicleValidUntil: new Date(addDays(today, -1)) } });
+    await board(m.a.token).expect(403);
+    expect(await candidates(loadId, m.yard.staff.token)).toEqual([]);
+    expect((await http().get("/v1/driver").set(bearer(m.a.token))).body.driver).toMatchObject({ canTakeLoads: false, vehicle: { status: "expired" } });
+    const listed = async (status: string) => (await http().get(`/v1/admin/drivers?vehicle=${status}`).set(admin()).expect(200)).body.map((d: { id: string }) => d.id);
+    expect(await listed("expired")).toEqual([m.a.driverId]);
+    expect(await listed("passed")).toEqual([m.b.driverId]);
+  });
+
+  it("refuses a decision on details the driver has changed meanwhile", async () => {
+    const d = await untested();
+    const { updatedAt } = (await http().get(`/v1/admin/drivers/${d.driverId}`).set(admin()).expect(200)).body;
+    await prisma.driver.update({ where: { id: d.driverId }, data: { plate: "9999XX01" } });
+    expect((await test(d.driverId, { result: "passed", validUntil: today, seen: updatedAt }).expect(409)).body.code).toBe("DRIVER_CHANGED");
+    const status = await http().post(`/v1/admin/drivers/${d.driverId}/status`).set(admin()).send({ status: "suspended", reason: "x", seen: updatedAt });
+    expect(status.body.code).toBe("DRIVER_CHANGED");
   });
 });
 

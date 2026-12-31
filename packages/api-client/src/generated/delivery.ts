@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Apply to drive, or change your details
-         * @description An admin approves the application. Changing the vehicle, its capacity, the plate or a photo needs approval again; loads already taken go on. 403 `DRIVER_SUSPENDED` for a suspended driver.
+         * @description An admin checks the driver and tests the vehicle; loads are shown after both. A new licence photo needs a new check, any change to the vehicle a new test; loads already taken go on. 403 `DRIVER_SUSPENDED` for a suspended driver.
          */
         put: {
             parameters: {
@@ -1278,6 +1278,7 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: components["schemas"]["DriverStatus"];
+                    vehicle?: components["schemas"]["VehicleTestStatus"];
                 };
                 header?: never;
                 path?: never;
@@ -1365,7 +1366,7 @@ export interface paths {
         put?: never;
         /**
          * Approve, reject or suspend a driver
-         * @description Rejecting and suspending need a `reason`, which the driver sees (422 `REASON_REQUIRED`). Approved and rejected drivers get an SMS. Loads a suspended driver already has go on.
+         * @description Rejecting and suspending need a `reason`, which the driver sees (422 `REASON_REQUIRED`). A rejected driver gets an SMS, and so does one who can start now: approved, with a tested vehicle. Loads a suspended driver already has go on.
          *
          *     **Roles:** admin
          */
@@ -1397,6 +1398,61 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/drivers/{id}/vehicle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pass or fail a driver's vehicle, or call it in
+         * @description Judged by the inspection certificate and the photos. `in_person` calls the vehicle in for a test by StroyBazaar: no new loads until it has passed. Passing needs the certificate's last day (422 `VALID_UNTIL_REQUIRED`) and all photos (422 `PHOTOS_MISSING`); the others need a `note`, which the driver sees (422 `REASON_REQUIRED`). The driver gets an SMS when it failed, when it is called in, and when they can start. Loads they already have go on.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VehicleTestInput"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDriver"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["ServerError"];
             };
@@ -1584,6 +1640,30 @@ export interface components {
             cities: components["schemas"]["City"][];
             licencePhotoId: string;
             vehiclePhotoId: string;
+            backPhotoId: string | null;
+            sidePhotoId: string | null;
+            cargoPhotoId: string | null;
+            certificatePhotoId: string | null;
+            vehicle: {
+                status: components["schemas"]["VehicleTestStatus"];
+                /** @description An admin wants to see the vehicle in person, or has done so when it is passed. */
+                inPerson: boolean;
+                /** @description Why it failed, or where and when to bring it. */
+                note: string | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-12-30T09:30:00.000Z
+                 */
+                testedAt: string | null;
+                /**
+                 * Format: date
+                 * @description The certificate's last day.
+                 * @example 2027-06-30
+                 */
+                validUntil: string | null;
+            };
+            /** @description Approved, with a vehicle that passed its test: only then the board opens. */
+            canTakeLoads: boolean;
             /**
              * Format: date-time
              * @example 2026-12-30T09:30:00.000Z
@@ -1607,6 +1687,8 @@ export interface components {
          * @enum {string}
          */
         City: "dushanbe" | "khujand" | "kulob" | "bokhtar" | "khorog" | "isfara" | "istaravshan" | "panjakent" | "tursunzade";
+        /** @enum {string} */
+        VehicleTestStatus: "pending" | "passed" | "failed" | "expired";
         DriverInput: {
             name: string;
             sizeId: string;
@@ -1616,7 +1698,14 @@ export interface components {
             cities: components["schemas"]["City"][];
             /** @description From `POST /photos`. */
             licencePhotoId: string;
+            /** @description The front, with the plate. */
             vehiclePhotoId: string;
+            backPhotoId: string;
+            sidePhotoId: string;
+            /** @description Where the goods go. */
+            cargoPhotoId: string;
+            /** @description The vehicle's official inspection certificate. */
+            certificatePhotoId: string;
         };
         PhotoRef: {
             id: string;
@@ -1965,6 +2054,11 @@ export interface components {
         };
         AdminDriver: components["schemas"]["Driver"] & {
             phone: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            updatedAt: string;
             /** @description Average stars, one decimal; null for a new driver. */
             rating: number | null;
             ratingCount: number;
@@ -1978,6 +2072,30 @@ export interface components {
             /** @enum {string} */
             status: "approved" | "rejected" | "suspended";
             reason?: string;
+            /**
+             * Format: date-time
+             * @description The driver's `updatedAt` you decided on: 409 `DRIVER_CHANGED` when the details have changed since.
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            seen?: string;
+        };
+        VehicleTestInput: {
+            /** @enum {string} */
+            result: "passed" | "failed" | "in_person";
+            /**
+             * Format: date
+             * @description Needed to pass: the certificate's last day.
+             * @example 2027-06-30
+             */
+            validUntil?: string;
+            /** @description Needed for the other two: why it failed, or where and when to bring the vehicle. */
+            note?: string;
+            /**
+             * Format: date-time
+             * @description The driver's `updatedAt` you decided on: 409 `DRIVER_CHANGED` when the details have changed since.
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            seen?: string;
         };
         AdminLoad: {
             id: string;

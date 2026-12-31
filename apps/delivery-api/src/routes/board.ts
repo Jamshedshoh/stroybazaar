@@ -4,7 +4,7 @@ import { LOAD_EXPIRES_HOURS } from "@stroybazaar/shared";
 import { driverBusy, fitOf, goodsInclude, isBusy, isStale, loadChanged, pastBefore, staleBefore, withLoad } from "../loads";
 import * as S from "../schemas";
 import { loadBasics, sizeRef } from "../serializers";
-import { approvedDriver } from "./drivers";
+import { readyDriver } from "./drivers";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -30,7 +30,7 @@ export function registerBoardRoutes(api: ApiRouter) {
     response: { status: 200, description: "OK.", schema: S.BoardLoad.array() },
     errors: [403],
     handler: async ({ user }) => {
-      const driver = await approvedDriver(user);
+      const driver = await readyDriver(user);
       // A request whose arrival time has passed no longer counts: the driver can ask again with a new one.
       const waiting = { status: "waiting" as const, arriveAt: { gte: pastBefore() } };
       const loads = await prisma.load.findMany({
@@ -64,7 +64,7 @@ export function registerBoardRoutes(api: ApiRouter) {
     response: { status: 200, description: "Asked.", schema: S.AskInput },
     errors: [403, 404, 409],
     handler: async ({ user, params, body }) => {
-      const driver = await approvedDriver(user);
+      const driver = await readyDriver(user);
       const arriveAt = new Date(body.arriveAt);
       await withLoad(params.loadId, async (tx, load) => {
         if (load.status !== "open" || isStale(load) || !driver.cities.includes(load.city)) throw loadChanged();
@@ -94,7 +94,7 @@ export function registerBoardRoutes(api: ApiRouter) {
     response: { status: 204, description: "Withdrawn." },
     errors: [403, 404, 409],
     handler: async ({ user, params }) => {
-      const driver = await approvedDriver(user);
+      const driver = await readyDriver(user);
       await withLoad(params.loadId, async (tx, load) => {
         if (load.driverId === driver.id) throw loadChanged();
         await tx.loadRequest.updateMany({ where: { loadId: load.id, driverId: driver.id, status: "waiting" }, data: { status: "withdrawn" } });

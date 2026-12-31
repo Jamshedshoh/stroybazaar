@@ -109,13 +109,11 @@ export function registerPromotionRoutes(api: ApiRouter) {
       if (unknown.length) throw unprocessable("UNKNOWN_SUPPLIER", "Some chosen suppliers don't exist.", { supplierIds: unknown });
 
       const flags = await saveFeatureFlags(body.flags, user.id);
-      const settings = await savePromotionSettings(
-        { maxDiscountPercent: body.maxDiscountPercent },
-        user.id,
-      );
+      const { maxDiscountPercent } = body;
+      const settings = maxDiscountPercent === undefined ? await loadPromotionSettings() : await savePromotionSettings({ maxDiscountPercent }, user.id);
       const summary = body.flags.map((flag) => `${flag.key}=${flag.mode}${flag.mode === "chosen" ? `(${flag.supplierIds.length})` : ""}`).join(" ");
       console.info(
-        `[admin] promotion settings ${summary} maxDiscountPercent=${body.maxDiscountPercent} by=${user.id}`,
+        `[admin] promotion settings ${summary} maxDiscountPercent=${settings.maxDiscountPercent} by=${user.id}`,
       );
       return describePromotion(flags, settings);
     },

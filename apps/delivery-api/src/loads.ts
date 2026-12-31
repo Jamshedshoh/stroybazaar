@@ -1,8 +1,8 @@
 // The load board's steps. Each one locks the order, then the load, then (when a driver is chosen) the driver,
 // and reads what it decides on after the lock, so two people acting at once get one clear result.
 import { prisma, type Driver, type DriverRating, type Load, type LoadRequest, type Order, type Prisma, type RaterKind } from "@stroybazaar/db";
-import { conflict, endLoad, lockOrderAndLoad, notFound, unitNameInclude } from "@stroybazaar/server";
-import { ARRIVAL_GAP_HOURS, arrivalsClash, isLate, LOAD_EXPIRES_HOURS, loadFit, RATING_DAYS } from "@stroybazaar/shared";
+import { conflict, dayOf, endLoad, lockOrderAndLoad, notFound, unitNameInclude } from "@stroybazaar/server";
+import { ARRIVAL_GAP_HOURS, arrivalsClash, isLate, LOAD_EXPIRES_HOURS, loadFit, RATING_DAYS, tajikToday } from "@stroybazaar/shared";
 
 export type Tx = Prisma.TransactionClient;
 const HOUR = 60 * 60 * 1000;
@@ -24,9 +24,16 @@ type Weight = { size: { maxKg: number }; weightKg: number };
 export const fitOf = (load: Weight, driver: Vehicle) =>
   loadFit({ sizeMaxKg: load.size.maxKg, weightKg: load.weightKg }, { sizeMaxKg: driver.size.maxKg, capacityKg: driver.capacityKg });
 
+type Checks = Pick<Driver, "status" | "vehicleStatus" | "vehicleValidUntil">;
+/** A passed test runs out after the certificate's last day. */
+export const vehicleStatusOf = (driver: Checks) =>
+  driver.vehicleStatus === "passed" && !(driver.vehicleValidUntil && dayOf(driver.vehicleValidUntil) >= tajikToday()) ? ("expired" as const) : driver.vehicleStatus;
+/** Both checks done, by admins: the driver's and the vehicle's. Only then loads are shown and can be taken. */
+export const canTakeLoads = (driver: Checks) => driver.status === "approved" && vehicleStatusOf(driver) === "passed";
+
 /** Whether a driver who asked for the load can be chosen now: what was true when they asked may not be any more. */
-export const canBeChosen = (load: Weight, request: Pick<LoadRequest, "status" | "arriveAt"> & { driver: Vehicle & Pick<Driver, "status"> }) =>
-  request.status === "waiting" && request.driver.status === "approved" && request.arriveAt >= pastBefore() && fitOf(load, request.driver) === "ok";
+export const canBeChosen = (load: Weight, request: Pick<LoadRequest, "status" | "arriveAt"> & { driver: Vehicle & Checks }) =>
+  request.status === "waiting" && canTakeLoads(request.driver) && request.arriveAt >= pastBefore() && fitOf(load, request.driver) === "ok";
 
 export const goodsInclude = {
   size: true,

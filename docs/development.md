@@ -209,9 +209,10 @@ The schema is in `packages/db/prisma/schema.prisma`.
 |---|---|
 | `pnpm db:migrate` | After editing the schema: creates a migration and applies it (asks for a name) |
 | `pnpm db:generate` | Regenerates the Prisma client (also runs before `dev`, `build`, `test`) |
-| `pnpm db:seed` | Imports the product catalog (as `pnpm db:catalog` does), then adds demo data. Safe to re-run: demo suppliers are only created into an empty database |
+| `pnpm db:seed` | Imports the product catalog (as `pnpm db:catalog` does), then adds the starting vehicle sizes with their prices and demo data. Safe to re-run: demo suppliers are only created into an empty database |
 | `pnpm db:demo` | Adds the demo suppliers and products (`packages/db/src/demo-data.ts`: two in every category, sold in Dushanbe and Khujand) that are missing, on any database. Products whose catalog batch is not imported yet are skipped; run it again after importing them. Running it twice adds nothing |
 | `pnpm db:catalog` | Imports the product catalog from `packages/db/catalog` (see below); add `--all-batches` to import unapproved batches too |
+| `pnpm db:vehicle-sizes` | Adds the vehicle sizes delivery starts with, and their prices (`packages/db/src/vehicle-sizes.ts`), where they are missing; never changes what admins edited. Also runs on every deploy |
 | `pnpm db:reset` | **Deletes all data**, re-applies migrations and re-seeds |
 | `pnpm db:studio` | Opens Prisma Studio to browse and edit data |
 
@@ -276,13 +277,17 @@ it had one). Never use the production bot's token: polling would take its messag
 ### Delivery
 
 Independent drivers carry suppliers' orders at prices admins set. `pnpm --filter @stroybazaar/db db:demo-delivery` adds
-vehicle sizes, prices in Dushanbe and Khujand, and two approved drivers (`+992900000011`, `+992900000012`; set a password with
+the starting vehicle sizes with their prices, and two approved drivers with tested vehicles (`+992900000011`, `+992900000012`; set a password with
 "Forgot password", the code is in message-api's console). Then turn **Delivery** on in admin-app's Settings.
+
+A driver sees loads after two checks on their page under **Delivery → Drivers** in admin-app: an admin approves the driver
+(licence), and passes the vehicle by its inspection certificate and photos until the certificate's last day, or calls it in
+for a test in person. A new licence photo starts the first again, any change to the vehicle the second.
 
 A supplier with an accepted order asks for a driver on the Orders page; drivers ask for it on
 http://localhost:3003/board; the supplier chooses. From then on the order moves with the driver ("I have the goods", "The buyer
 has the goods") and the supplier's own buttons are refused. Drivers never take money for goods. delivery-api takes loads
-nobody was chosen for off the board every minute, and then also texts a driver whose load the buyer's receipt cancelled. Only their driver and admins can open licence and vehicle photos.
+nobody was chosen for off the board every minute, and then also texts a driver whose load the buyer's receipt cancelled. Only their driver and admins can open their photos.
 
 An order and its load change in one transaction, order locked first: the order's side is in `packages/server/src/delivery.ts`,
 the driver's in `apps/delivery-api/src/loads.ts`. supplier-api and api never need delivery-api to be running.

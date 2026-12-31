@@ -13,3 +13,4 @@ export { readCatalog, CatalogFileError, type CatalogRows } from "./catalog-files
 export { mapLegacyProducts, LEGACY_SUBGROUP } from "./catalog-legacy";
 export { renderCatalogDocs } from "./catalog-docs";
 export { addDemoData, DEMO_SUPPLIERS } from "./demo-data";
+export { addVehicleSizes, VEHICLE_SIZES } from "./vehicle-sizes";

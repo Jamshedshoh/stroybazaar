@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "db:catalog": "dotenv -e ../../.env -- tsx prisma/catalog.ts",
     "db:demo": "dotenv -e ../../.env -- tsx prisma/demo.ts",
+    "db:vehicle-sizes": "dotenv -e ../../.env -- tsx prisma/vehicle-sizes.ts",
     "db:demo-delivery": "dotenv -e ../../.env -- tsx prisma/demo-delivery.ts"
   },
   "prisma": {

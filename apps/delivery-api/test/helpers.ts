@@ -1,5 +1,6 @@
-import { prisma, type City, type DriverStatus, type PaymentMethod } from "@stroybazaar/db";
+import { prisma, type City, type DriverStatus, type PaymentMethod, type Prisma } from "@stroybazaar/db";
 import { saveFeatureFlags, signAccessToken } from "@stroybazaar/server";
+import { addDays, tajikToday } from "@stroybazaar/shared";
 import request from "supertest";
 import { createApp } from "../src/app";
 import type { SmsInput } from "../src/notices";
@@ -56,14 +57,16 @@ export async function size(name: string, maxKg: number, prices: Partial<Record<C
   });
 }
 
-/** An account that is a driver (approved unless said otherwise). */
-export async function driver(sizeId: string, data: { name?: string; status?: DriverStatus; capacityKg?: number; cities?: City[] } = {}) {
+/** An account that is a driver, approved and with a tested vehicle unless said otherwise. */
+export async function driver(sizeId: string, data: { name?: string; status?: DriverStatus; capacityKg?: number; cities?: City[]; vehicle?: Partial<Prisma.DriverUncheckedCreateInput> } = {}) {
   const who = await person();
   const photo = await prisma.driverPhoto.create({ data: { userId: who.id, mime: "image/png", bytes: new Uint8Array(PNG) } });
   const row = await prisma.driver.create({
     data: {
       userId: who.id, status: data.status ?? "approved", name: data.name ?? "Driver", sizeId, capacityKg: data.capacityKg ?? 1500, plate: "1234AB01",
       cities: data.cities ?? ["dushanbe"], licencePhotoId: photo.id, vehiclePhotoId: photo.id,
+      backPhotoId: photo.id, sidePhotoId: photo.id, cargoPhotoId: photo.id, certificatePhotoId: photo.id,
+      vehicleStatus: "passed", vehicleTestedAt: new Date(), vehicleValidUntil: new Date(addDays(tajikToday(), 90)), ...data.vehicle,
     },
   });
   return { ...who, driverId: row.id, photoId: photo.id };

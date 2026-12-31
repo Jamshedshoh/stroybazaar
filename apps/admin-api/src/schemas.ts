@@ -288,7 +288,7 @@ export const UpdatePromotionSettings = z
       .array(z.object({ key: FeatureKey, mode: FeatureMode, supplierIds: z.array(z.string().min(1)).max(500) }))
       .refine((flags) => new Set(flags.map((f) => f.key)).size === flags.length, "Each key only once.")
       .openapi({ description: "The keys to change; keys left out keep their setting." }),
-    maxDiscountPercent: z.number().int().min(1).max(90),
+    maxDiscountPercent: z.number().int().min(1).max(90).optional().openapi({ description: "Left out: stays as it is." }),
   })
   .openapi("UpdatePromotionSettings");
 

@@ -7,7 +7,7 @@ describe("letterRow", () => {
   it("follows each language's alphabet and ends with digits", () => {
     expect(labels("en")).toBe("A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z|0–9");
     expect(labels("ru")).toBe("А|Б|В|Г|Д|Е|Ё|Ж|З|И|Й|К|Л|М|Н|О|П|Р|С|Т|У|Ф|Х|Ц|Ч|Ш|Щ|Э|Ю|Я|0–9");
-    expect(labels("tj")).toBe("А|Б|В|Г Ғ|Д|Е|Ё|Ж|З|И Ӣ Й|К|Қ|Л|М|Н|О|П|Р|С|Т|У|Ӯ|Ф|Х Ҳ|Ч Ҷ|Ш|Э|Ю|Я|0–9");
+    expect(labels("tj")).toBe("А|Б|В|Г Ғ|Д|Е|Ё|Ж|З|И Ӣ Й|К Қ|Л|М|Н|О|П|Р|С|Т|У|Ӯ|Ф|Х Ҳ|Ч Ҷ|Ш|Э|Ю|Я|0–9");
   });
 });
 
@@ -19,7 +19,7 @@ describe("letterOf", () => {
 
   it.each([
     ["Ғишт", "г"], ["Гипс", "г"], ["Ghisht", "г"], ["Ҳалқа", "х"], ["Hilti", "х"], ["Хишт", "х"], ["Ҷ", "ч"], ["Jotun", "ч"],
-    ["Чӯб", "ч"], ["Изолятсия", "и"], ["Ӣ", "и"], ["Йод", "и"], ["Қубур", "қ"], ["Цемент", "с"], ["Щит", "ш"], ["Ceresit", "с"],
+    ["Чӯб", "ч"], ["Изолятсия", "и"], ["Ӣ", "и"], ["Йод", "и"], ["Қубур", "к"], ["Кабел", "к"], ["Quvur", "к"], ["Цемент", "с"], ["Щит", "ш"], ["Ceresit", "с"],
   ])("Tajik: %s under %s", (name, letter) => expect(letterOf(name, "tj")).toBe(letter));
 
   it.each([
@@ -49,6 +49,7 @@ describe("letterOf", () => {
 describe("readLetter", () => {
   it("takes any letter of a joined button and ignores what the row doesn't have", () => {
     expect(readLetter("Ғ", "tj")).toBe("г");
+    expect(readLetter("Қ", "tj")).toBe("к");
     expect(readLetter("к", "ru")).toBe("к");
     expect(readLetter("к", "en")).toBeUndefined();
     expect(readLetter("nonsense", "en")).toBeUndefined();

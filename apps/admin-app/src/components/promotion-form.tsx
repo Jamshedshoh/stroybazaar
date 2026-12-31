@@ -9,6 +9,8 @@ import { useI18n } from "./i18n-provider";
 
 type Supplier = { id: string; name: string; status: Admin["SupplierStatus"] };
 const MODES: Admin["FeatureMode"][] = ["off", "chosen", "all"];
+/** Saved with the promotion switches, shown in a card of its own. */
+const isDelivery = (flag: { key: Admin["FeatureKey"] }) => flag.key === "delivery";
 
 /**
  * One row per switch: Off / Chosen suppliers / All verified suppliers. The supplier list stays in the
@@ -45,11 +47,24 @@ function FlagRow({ flag, suppliers }: { flag: Admin["PromotionSettings"]["flags"
   );
 }
 
+/** Which suppliers may ask for StroyBazaar drivers. */
+export function DeliverySwitchForm({ settings, suppliers }: { settings: Admin["PromotionSettings"]; suppliers: Supplier[] }) {
+  const { t } = useI18n();
+  const flag = settings.flags.find(isDelivery);
+  if (!flag) return null;
+  return (
+    <ActionForm action={savePromotionSettings} className="space-y-5">
+      <FlagRow flag={flag} suppliers={suppliers} />
+      <SubmitButton>{t("common.save")}</SubmitButton>
+    </ActionForm>
+  );
+}
+
 export function PromotionForm({ settings, suppliers }: { settings: Admin["PromotionSettings"]; suppliers: Supplier[] }) {
   const { t } = useI18n();
   return (
     <ActionForm action={savePromotionSettings} className="space-y-5">
-      {settings.flags.map((flag) => (
+      {settings.flags.filter((flag) => !isDelivery(flag)).map((flag) => (
         <FlagRow key={flag.key} flag={flag} suppliers={suppliers} />
       ))}
       <div className="space-y-4 border-t border-stone-200 pt-4">

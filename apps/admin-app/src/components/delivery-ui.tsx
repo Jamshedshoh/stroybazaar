@@ -19,6 +19,12 @@ export function DriverStatusBadge({ status, t }: { status: DeliveryApi["DriverSt
   return <Badge tone={DRIVER_TONES[status]}>{t(`delivery.driverStatus.${status}`)}</Badge>;
 }
 
+export const VEHICLE_STATUSES: DeliveryApi["VehicleTestStatus"][] = ["pending", "passed", "failed", "expired"];
+const VEHICLE_TONES = { pending: "warning", passed: "success", failed: "danger", expired: "danger" } as const;
+export function VehicleTestBadge({ vehicle: { status, inPerson }, t }: { vehicle: DeliveryApi["Driver"]["vehicle"]; t: T }) {
+  return <Badge tone={VEHICLE_TONES[status]}>{t(status === "pending" && inPerson ? "delivery.vehicleTest.inPerson" : `delivery.vehicleTest.${status}`)}</Badge>;
+}
+
 export function DriverRecord({ driver, t }: { driver: DeliveryApi["AdminDriver"]; t: T }) {
   return (
     <>

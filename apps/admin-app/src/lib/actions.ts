@@ -316,10 +316,8 @@ export async function savePromotionSettings(_prev: ActionState, form: FormData):
       supplierIds: form.getAll(`suppliers.${key}`).map(String),
     };
   });
-  const body = {
-    flags,
-    maxDiscountPercent: Number(text(form, "maxDiscountPercent")),
-  };
+  // The delivery card has no discount limit: left out, it stays as it is.
+  const body = { flags, ...(form.has("maxDiscountPercent") && { maxDiscountPercent: Number(text(form, "maxDiscountPercent")) }) };
   return mutate(["/admin/settings", "/admin/suppliers", "/admin/campaigns"], async () =>
     unwrap((await admin()).PUT("/settings/promotion", { body })),
   );
@@ -864,7 +862,23 @@ export async function setDriverStatus(_prev: ActionState, form: FormData): Promi
     unwrap(
       (await delivery()).POST("/admin/drivers/{id}/status", {
         params: { path: { id: text(form, "driverId") } },
-        body: { status, reason: text(form, "reason") || undefined },
+        body: { status, reason: text(form, "reason") || undefined, seen: text(form, "seen") || undefined },
+      }),
+    ),
+  );
+}
+
+export async function setVehicleTest(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () =>
+    unwrap(
+      (await delivery()).POST("/admin/drivers/{id}/vehicle", {
+        params: { path: { id: text(form, "driverId") } },
+        body: {
+          result: text(form, "result") as DeliveryApi["VehicleTestInput"]["result"],
+          validUntil: text(form, "validUntil") || undefined,
+          note: text(form, "note") || undefined,
+          seen: text(form, "seen") || undefined,
+        },
       }),
     ),
   );
