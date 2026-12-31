@@ -19,6 +19,12 @@ export function reasonText(reason: string | null, t: T) {
   return own ? t(`pay.reason.${own}`) : reason;
 }
 
+/** What an event says; a refund's is written "<amount> <reason>". */
+export function eventNote(note: string, t: T) {
+  const refund = /^(\d+\.\d\d) (.+)$/s.exec(note);
+  return refund ? `${refund[1]} · ${reasonText(refund[2]!, t)}` : reasonText(note, t);
+}
+
 export const Unreachable = ({ t }: { t: T }) => <Alert tone="warning">{t("payments.off")}</Alert>;
 
 const TABS = [

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { Detail } from "@/components/delivery-ui";
-import { PaymentBadge, reasonText, Unreachable } from "@/components/payment-ui";
+import { eventNote, PaymentBadge, reasonText, Unreachable } from "@/components/payment-ui";
 import { refundPayment } from "@/lib/actions";
 import { payments, unwrap } from "@/lib/api";
 import type { AdminDictionary } from "@/lib/dictionaries";
@@ -77,7 +77,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ paymen
               {payment.events.map((e, i) => (
                 <li key={i}>
                   <span className="text-stone-500">{dateTime(e.createdAt)}</span> {EVENTS.includes(e.kind) ? t(`payments.event.${e.kind}` as keyof AdminDictionary) : e.kind}
-                  {e.note && <span className="text-stone-600"> · {reasonText(e.note, t)}</span>}
+                  {e.note && <span className="text-stone-600"> · {eventNote(e.note, t)}</span>}
                   {e.actor && <span className="text-stone-600"> · {e.actor.name ?? e.actor.phone}</span>}
                 </li>
               ))}
