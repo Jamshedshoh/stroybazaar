@@ -2164,6 +2164,8 @@ export interface components {
             createdAt: string;
             /** @example false */
             hasReview: boolean;
+            /** @description A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details. */
+            hasDelivery: boolean;
         };
         OrderLine: {
             productId: string;

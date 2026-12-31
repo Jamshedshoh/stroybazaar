@@ -107,3 +107,15 @@ describe("POST /orders/:id/confirm-receipt with a load", () => {
     expect(await loadOf(order.id)).toEqual(first);
   });
 });
+
+describe("GET /orders", () => {
+  it("says which orders a StroyBazaar driver brings, or is being looked for", async () => {
+    const plain = await orderWithLoad("confirmed");
+    const open = await orderWithLoad("confirmed", "open");
+    const ended = await orderWithLoad("confirmed", "open");
+    await prisma.load.updateMany({ where: { orderId: ended.id }, data: { status: "expired", activeOrderId: null } });
+    const list = (await http().get("/v1/orders").set(bearer(buyerToken)).expect(200)).body as { id: string; hasDelivery: boolean }[];
+    const has = (id: string) => list.find((o) => o.id === id)!.hasDelivery;
+    expect([has(plain.id), has(open.id), has(ended.id)]).toEqual([false, true, false]);
+  });
+});

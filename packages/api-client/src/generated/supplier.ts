@@ -1906,6 +1906,8 @@ export interface components {
              * @example 2026-11-17T09:30:00.000Z
              */
             receiptConfirmedAt: string | null;
+            /** @description A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details. */
+            hasDelivery: boolean;
         };
         OrderLine: {
             productId: string;

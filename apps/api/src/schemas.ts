@@ -368,6 +368,7 @@ export const Order = z
     deliveryAddress: z.string().openapi({ example: "12 Lenin Street, Khujand" }),
     createdAt: DateTime,
     hasReview: z.boolean().openapi({ example: false }),
+    hasDelivery: z.boolean().openapi({ description: "A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details." }),
   })
   .openapi("Order");
 

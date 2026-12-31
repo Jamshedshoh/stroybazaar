@@ -3,6 +3,7 @@ import { cityName } from "@stroybazaar/shared";
 import { Card, EmptyState, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
+import { DeliveryCard } from "@/components/delivery-card";
 import { FilterTabs, OrderStatusBadge } from "@/components/ui";
 import { advanceOrder } from "@/lib/actions";
 import { requireSupplier, supplierApi, unwrap } from "@/lib/api";
@@ -71,6 +72,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <p className="text-sm text-stone-500">{t("orders.receivedAt", { date: date(order.receiptConfirmedAt) })}</p>
                 )
               )}
+              {(order.hasDelivery || (order.status === "confirmed" && supplier.features.includes("delivery"))) && <DeliveryCard order={order} supplierId={supplier.id} />}
             </Card>
           ))}
         </div>

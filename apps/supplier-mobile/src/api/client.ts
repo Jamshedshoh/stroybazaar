@@ -1,5 +1,5 @@
-import type { AgentApi, Auth, HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
-import { isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
+import type { AgentApi, Auth, DeliveryApi, HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
+import { deliveryErrorText, isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
 import { unregisterDevice } from '@/lib/pushDevice';
@@ -20,6 +20,8 @@ export const MEDIA_API_URL = base(process.env.EXPO_PUBLIC_MEDIA_API_URL, 'http:/
 export const HELP_API_URL = base(process.env.EXPO_PUBLIC_HELP_API_URL, 'http://localhost:4006/v1');
 /** apps/agent-api: the assistant. */
 export const AGENT_API_URL = base(process.env.EXPO_PUBLIC_AGENT_API_URL, 'http://localhost:4007/v1');
+/** apps/delivery-api: StroyBazaar drivers for the supplier's orders. */
+export const DELIVERY_API_URL = base(process.env.EXPO_PUBLIC_DELIVERY_API_URL, 'http://localhost:4009/v1');
 /** apps/message-api, where the phone is recorded for push (lib/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/lib/pushDevice';
 
@@ -144,6 +146,28 @@ export const agent = {
     return { uri: `${AGENT_API_URL}/files/${encodeURIComponent(fileId)}`, headers: { Authorization: `Bearer ${token}`, ...(supplierId && { 'X-Supplier-Id': supplierId }) } };
   },
 };
+
+const loads = client(DELIVERY_API_URL);
+const loadPath = (loadId: string) => `/supplier/loads/${encodeURIComponent(loadId)}`;
+
+/** StroyBazaar drivers for the supplier's orders (delivery-api). */
+export const delivery = {
+  /** What can be ordered for the order, and its newest load. */
+  ofOrder: (orderId: string) => loads.get<DeliveryApi['OrderDelivery']>(`/supplier/orders/${encodeURIComponent(orderId)}/delivery`),
+  request: (orderId: string, input: DeliveryApi['LoadInput']) => loads.post<DeliveryApi['SupplierLoad']>(`/supplier/orders/${encodeURIComponent(orderId)}/loads`, input),
+  candidates: (loadId: string) => loads.get<DeliveryApi['LoadCandidate'][]>(`${loadPath(loadId)}/candidates`),
+  choose: (loadId: string, requestId: string) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/choose`, { requestId }),
+  /** Back on the board: the others who asked are waiting again. */
+  drop: (loadId: string) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/drop`, {}),
+  cancel: (loadId: string) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/cancel`, {}),
+  rate: (loadId: string, input: DeliveryApi['DriverRatingInput']) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/rating`, input),
+};
+
+/** A refusal from delivery-api in the app's language; other errors keep their message. */
+export function deliveryErrorMessage(error: unknown, locale: Locale): string | null {
+  if (!(error instanceof Error)) return null;
+  return (error instanceof ApiError && deliveryErrorText(error.code, locale)) || error.message;
+}
 
 export const media = {
   ...client(MEDIA_API_URL),

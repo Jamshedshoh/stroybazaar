@@ -447,6 +447,7 @@ export const Order = z
       .openapi({ example: "12 Lenin Street, Khujand" }),
     createdAt: DateTime,
     receiptConfirmedAt: DateTime.nullable(),
+    hasDelivery: z.boolean().openapi({ description: "A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details." }),
   })
   .openapi("Order");
 

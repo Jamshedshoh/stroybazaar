@@ -1,8 +1,8 @@
 import "server-only";
-import { createHelpClient, createMediaClient, createSupplierClient, unwrap, type SupplierApi } from "@stroybazaar/api-client";
+import { createDeliveryClient, createHelpClient, createMediaClient, createSupplierClient, unwrap, type SupplierApi } from "@stroybazaar/api-client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { HELP_API_URL, MEDIA_API_URL, SUPPLIER_API_URL } from "./config";
+import { DELIVERY_API_URL, HELP_API_URL, MEDIA_API_URL, SUPPLIER_API_URL } from "./config";
 import { getActiveSupplier, getToken } from "./session";
 
 type Me = SupplierApi["Me"];
@@ -71,6 +71,14 @@ export async function helpApi(formSupplierId?: string) {
   const active = viewer.status === "ok" ? viewer.supplier.id : undefined;
   if (formSupplierId !== undefined && formSupplierId !== active) throw new SupplierSwitchedError();
   return createHelpClient(HELP_API_URL, await getToken(), active);
+}
+
+/** apps/delivery-api client for the supplier's orders with StroyBazaar drivers, with the same supplier check as `supplierApi`. */
+export async function deliveryApi(formSupplierId?: string) {
+  const viewer = await getViewer();
+  const active = viewer.status === "ok" ? viewer.supplier.id : undefined;
+  if (formSupplierId !== undefined && formSupplierId !== active) throw new SupplierSwitchedError();
+  return createDeliveryClient(DELIVERY_API_URL, await getToken(), active);
 }
 
 /** The library and the supplier's uploads, for the product form's image picker. */
