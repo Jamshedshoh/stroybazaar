@@ -2,9 +2,14 @@ import { ApiRouter, authenticate, errorHandler, notFoundHandler, openApiDocs } f
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { readSmsSender, type SmsSender } from "./notices";
+import { createNotify, readSmsSender, type SmsSender } from "./notices";
+import { registerAdminRoutes } from "./routes/admin";
+import { registerBoardRoutes } from "./routes/board";
+import { registerBuyerRoutes } from "./routes/buyer";
 import { registerDriverRoutes } from "./routes/drivers";
+import { registerMyLoadRoutes } from "./routes/my-loads";
 import { registerPhotoRoutes } from "./routes/photos";
+import { registerSupplierRoutes } from "./routes/supplier";
 
 export interface AppOptions {
   /** Public base URL, used as the server in the OpenAPI document. */
@@ -20,10 +25,16 @@ export function resolveOptions(overrides: AppOptions = {}): Required<AppOptions>
   };
 }
 
-export function buildApi(_options: Required<AppOptions>) {
+export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
+  const notify = createNotify(options.sms);
   registerDriverRoutes(api);
   registerPhotoRoutes(api);
+  registerBoardRoutes(api);
+  registerMyLoadRoutes(api);
+  registerSupplierRoutes(api, notify);
+  registerBuyerRoutes(api);
+  registerAdminRoutes(api, notify);
   return api;
 }
 

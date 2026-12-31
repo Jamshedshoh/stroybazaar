@@ -167,6 +167,1344 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vehicle sizes a driver can register */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, smallest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VehicleSizeRef"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Loads you can ask for in your cities
+         * @description Soonest first. Addresses, names and phones are shown only to the chosen driver.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BoardLoad"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/board/{loadId}/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ask for a load, or change when you can arrive
+         * @description 409 `LOAD_CHANGED` when it left the board, 409 `DRIVER_BUSY` with another load within 2 hours, 422 `VEHICLE_TOO_SMALL`, 422 `BAD_ARRIVAL_TIME` for a time past or after the load leaves the board.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AskForLoad"];
+                };
+            };
+            responses: {
+                /** @description Asked. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AskForLoad"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        /**
+         * Stop asking for a load
+         * @description 409 `LOAD_CHANGED` when you were chosen meanwhile: cancel it under My loads instead.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Withdrawn. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Loads you asked for or carried
+         * @description Newest first, at most 100; ones you withdrew are left out.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyLoadItem"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-loads/{loadId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A load you were chosen for: addresses, phones and what to do */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyLoad"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-loads/{loadId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the load back before picking it up
+         * @description It returns to the board, and the supplier sees it in your history. 409 `LOAD_CHANGED` when the load isn't at that step any more.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The load's status now. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyLoadResult"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-loads/{loadId}/picked-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * You have the goods
+         * @description Moves the order to `out_for_delivery`. 409 `LOAD_CHANGED` when the load isn't at that step any more.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The load's status now. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyLoadResult"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-loads/{loadId}/delivered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The buyer has the goods
+         * @description Moves the order to `delivered`. 409 `LOAD_CHANGED` when the load isn't at that step any more.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The load's status now. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyLoadResult"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What suppliers and buyers said about you */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, newest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyRatings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/orders/{orderId}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An order's delivery: what can be ordered, and its load */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrderDelivery"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/orders/{orderId}/loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put an accepted order on the load board
+         * @description The price is the size's price in the order's city now; you pay it to the driver. Refusals: 403 `FEATURE_OFF`; 409 `ORDER_NOT_CONFIRMED`, `LOAD_EXISTS`; 422 `NOT_OFFERED`, `TOO_HEAVY`, `BAD_READY_TIME`, and `PAYMENT_NOT_AGREED` for a cash on delivery order without `goodsPaymentAgreed`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoadInput"];
+                };
+            };
+            responses: {
+                /** @description On the board. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierLoad"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/loads/{loadId}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Drivers asking for your load */
+        get: {
+            parameters: {
+                query?: {
+                    sort?: "soonest" | "rating" | "deliveries";
+                };
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, sorted. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoadCandidate"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/loads/{loadId}/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose the driver
+         * @description They get an SMS and see the address. 409 `LOAD_CHANGED` when someone chose first or the driver stopped asking, 409 `DRIVER_BUSY` when they took another load near that time.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChooseDriver"];
+                };
+            };
+            responses: {
+                /** @description Chosen. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierLoad"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/loads/{loadId}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the load back from the driver before pickup and choose again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Back on the board. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierLoad"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/loads/{loadId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the order off the load board before pickup */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cancelled. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierLoad"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/loads/{loadId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rate the driver after delivery */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DriverRatingInput"];
+                };
+            };
+            responses: {
+                /** @description Rated. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierLoad"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buyer/orders/{orderId}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who brings your order, and where it is */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BuyerDelivery"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buyer/orders/{orderId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rate the driver after delivery */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DriverRatingInput"];
+                };
+            };
+            responses: {
+                /** @description Rated. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BuyerDelivery"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vehicle sizes with their prices
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VehicleSize"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Add a vehicle size
+         * @description **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VehicleSizeInput"];
+                };
+            };
+            responses: {
+                /** @description Added, without prices. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VehicleSize"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sizes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a vehicle size, or switch it off
+         * @description **Roles:** admin
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VehicleSizeUpdate"];
+                };
+            };
+            responses: {
+                /** @description Changed. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VehicleSize"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        trace?: never;
+    };
+    "/admin/sizes/{id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a size's price in each city
+         * @description Loads already posted keep their price.
+         *
+         *     **Roles:** admin
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DeliveryPricesInput"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VehicleSize"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Drivers, newest change first
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["DriverStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDriver"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/drivers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One driver
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDriver"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/drivers/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve, reject or suspend a driver
+         * @description Rejecting and suspending need a `reason`, which the driver sees (422 `REASON_REQUIRED`). Approved and rejected drivers get an SMS. Loads a suspended driver already has go on.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DriverStatusInput"];
+                };
+            };
+            responses: {
+                /** @description Changed. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDriver"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Loads, newest first
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description open: on the board; assigned: a driver was chosen; then picked_up and delivered. cancelled and expired end it without a delivery. */
+                    status?: components["schemas"]["LoadStatus"];
+                    city?: components["schemas"]["City"];
+                    driverId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, at most 200. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminLoad"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/loads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One load with every step
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminLoadDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/loads/{id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a stuck load
+         * @description `delivered` marks the order delivered too. `cancelled` gives the order back to the supplier, also after pickup, and tells the driver by SMS.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CorrectLoad"];
+                };
+            };
+            responses: {
+                /** @description Ended. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminLoadDetail"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -232,6 +1570,417 @@ export interface components {
         };
         PhotoRef: {
             id: string;
+        };
+        BoardLoad: {
+            id: string;
+            status: components["schemas"]["LoadStatus"];
+            city: components["schemas"]["City"];
+            goods: components["schemas"]["LoadGoods"][];
+            weightKg: number;
+            size: components["schemas"]["VehicleSizeRef"];
+            /**
+             * @description TJS
+             * @example 150
+             */
+            price: number;
+            pickupArea: string;
+            dropoffArea: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            readyAt: string;
+            asked: number;
+            /**
+             * @description Whether your vehicle can take it.
+             * @enum {string}
+             */
+            fit: "ok" | "too_small";
+            myRequest: {
+                /**
+                 * Format: date-time
+                 * @example 2026-12-30T09:30:00.000Z
+                 */
+                arriveAt: string;
+            } | null;
+        };
+        /**
+         * @description open: on the board; assigned: a driver was chosen; then picked_up and delivered. cancelled and expired end it without a delivery.
+         * @enum {string}
+         */
+        LoadStatus: "open" | "assigned" | "picked_up" | "delivered" | "cancelled" | "expired";
+        LoadGoods: {
+            name: components["schemas"]["LocalizedText"];
+            quantity: number;
+            unit: components["schemas"]["LocalizedText"];
+        };
+        AskForLoad: {
+            /**
+             * Format: date-time
+             * @description When you can be at the pickup.
+             * @example 2026-12-30T10:15:00.000Z
+             */
+            arriveAt: string;
+        };
+        MyLoadItem: {
+            id: string;
+            status: components["schemas"]["LoadStatus"];
+            city: components["schemas"]["City"];
+            goods: components["schemas"]["LoadGoods"][];
+            weightKg: number;
+            size: components["schemas"]["VehicleSizeRef"];
+            /**
+             * @description TJS
+             * @example 150
+             */
+            price: number;
+            pickupArea: string;
+            dropoffArea: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            readyAt: string;
+            /**
+             * @description waiting for the supplier's choice, chosen, not chosen, or a past load of yours.
+             * @enum {string}
+             */
+            mine: "waiting" | "chosen" | "not_chosen" | "done";
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            arriveAt: string;
+        };
+        MyLoad: {
+            id: string;
+            status: components["schemas"]["LoadStatus"];
+            city: components["schemas"]["City"];
+            goods: components["schemas"]["LoadGoods"][];
+            weightKg: number;
+            size: components["schemas"]["VehicleSizeRef"];
+            /**
+             * @description TJS
+             * @example 150
+             */
+            price: number;
+            pickupArea: string;
+            dropoffArea: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            readyAt: string;
+            /** @description Addresses and phones are hidden a day after the load ended. */
+            pickupAddress: string | null;
+            deliveryAddress: string | null;
+            note: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            arriveAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            pickedUpAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            deliveredAt: string | null;
+            supplier: {
+                name: string;
+                phones: string[];
+            };
+            buyer: {
+                name: string | null;
+                phone: string | null;
+            };
+            /** @description Cash on delivery order: the driver must not collect money for the goods. */
+            dontCollect: boolean;
+        };
+        MyLoadResult: {
+            status: components["schemas"]["LoadStatus"];
+        };
+        MyRatings: {
+            average: number | null;
+            count: number;
+            ratings: {
+                stars: number;
+                comment: string | null;
+                /** @enum {string} */
+                by: "supplier" | "buyer";
+                /**
+                 * Format: date-time
+                 * @example 2026-12-30T09:30:00.000Z
+                 */
+                createdAt: string;
+            }[];
+        };
+        OrderDelivery: {
+            /** @description Whether you can put orders on the load board now. */
+            enabled: boolean;
+            /** @description Sizes with a price in the order's city, smallest first. */
+            offers: {
+                size: components["schemas"]["VehicleSizeRef"];
+                /**
+                 * @description TJS
+                 * @example 150
+                 */
+                price: number;
+            }[];
+            lastPickup: {
+                address: string;
+                area: string;
+            } | null;
+            /** @description The order's newest load. */
+            load: components["schemas"]["SupplierLoad"] | null;
+            /** @description An hour has passed and nobody was chosen. */
+            remindToChoose: boolean;
+        };
+        SupplierLoad: {
+            id: string;
+            status: components["schemas"]["LoadStatus"];
+            city: components["schemas"]["City"];
+            goods: components["schemas"]["LoadGoods"][];
+            weightKg: number;
+            size: components["schemas"]["VehicleSizeRef"];
+            /**
+             * @description TJS
+             * @example 150
+             */
+            price: number;
+            pickupArea: string;
+            dropoffArea: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            readyAt: string;
+            orderId: string;
+            pickupAddress: string;
+            note: string | null;
+            /** @description Drivers waiting for your choice. */
+            asked: number;
+            driver: components["schemas"]["DriverContact"] | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            arriveAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            pickedUpAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            deliveredAt: string | null;
+            canRate: boolean;
+            yourRating: {
+                stars: number;
+                comment: string | null;
+            } | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            createdAt: string;
+        };
+        DriverContact: {
+            name: string;
+            phone: string;
+            plate: string;
+            vehicle: components["schemas"]["LocalizedText"];
+        };
+        LoadInput: {
+            sizeId: string;
+            weightKg: number;
+            pickupAddress: string;
+            /** @description Shown on the board instead of the address. */
+            pickupArea: string;
+            dropoffArea: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            readyAt: string;
+            /** @description For the chosen driver only. */
+            note?: string;
+            /** @description Cash on delivery orders need `true`: the buyer has paid for the goods, or it is agreed how they will. Drivers never collect it. */
+            goodsPaymentAgreed: boolean;
+        };
+        LoadCandidate: {
+            requestId: string;
+            name: string;
+            size: components["schemas"]["VehicleSizeRef"];
+            capacityKg: number;
+            /** @description Average stars, one decimal; null for a new driver. */
+            rating: number | null;
+            ratingCount: number;
+            delivered: number;
+            /** @description Loads they gave back after being chosen. */
+            cancelled: number;
+            /** @description Pickups more than 30 minutes after the promised time. */
+            late: number;
+            deliveredForYou: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            arriveAt: string;
+        };
+        ChooseDriver: {
+            requestId: string;
+        };
+        DriverRatingInput: {
+            stars: number;
+            comment?: string;
+        };
+        /** @description Null when no StroyBazaar driver is involved. */
+        BuyerDelivery: {
+            delivery: {
+                status: components["schemas"]["LoadStatus"];
+                driver: components["schemas"]["DriverContact"] | null;
+                /**
+                 * Format: date-time
+                 * @description When the driver promised to be at the supplier's.
+                 * @example 2026-12-30T09:30:00.000Z
+                 */
+                arriveAt: string | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-12-30T09:30:00.000Z
+                 */
+                pickedUpAt: string | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-12-30T09:30:00.000Z
+                 */
+                deliveredAt: string | null;
+                canRate: boolean;
+                yourRating: {
+                    stars: number;
+                    comment: string | null;
+                } | null;
+            } | null;
+        };
+        VehicleSize: components["schemas"]["VehicleSizeRef"] & {
+            position: number;
+            active: boolean;
+            prices: {
+                city: components["schemas"]["City"];
+                /**
+                 * @description TJS
+                 * @example 150
+                 */
+                amount: number;
+            }[];
+        };
+        VehicleSizeInput: {
+            name: {
+                en: string;
+                ru: string;
+                tj: string;
+            };
+            maxKg: number;
+            position: number;
+            active: boolean;
+        };
+        VehicleSizeUpdate: {
+            name?: {
+                en: string;
+                ru: string;
+                tj: string;
+            };
+            maxKg?: number;
+            position?: number;
+            active?: boolean;
+        };
+        /** @description Every price of the size; a city left out no longer offers it. */
+        DeliveryPricesInput: {
+            prices: {
+                city: components["schemas"]["City"];
+                amount: number;
+            }[];
+        };
+        AdminDriver: components["schemas"]["Driver"] & {
+            phone: string;
+            /** @description Average stars, one decimal; null for a new driver. */
+            rating: number | null;
+            ratingCount: number;
+            delivered: number;
+            /** @description Loads they gave back after being chosen. */
+            cancelled: number;
+            /** @description Pickups more than 30 minutes after the promised time. */
+            late: number;
+        };
+        DriverStatusInput: {
+            /** @enum {string} */
+            status: "approved" | "rejected" | "suspended";
+            reason?: string;
+        };
+        AdminLoad: {
+            id: string;
+            status: components["schemas"]["LoadStatus"];
+            city: components["schemas"]["City"];
+            goods: components["schemas"]["LoadGoods"][];
+            weightKg: number;
+            size: components["schemas"]["VehicleSizeRef"];
+            /**
+             * @description TJS
+             * @example 150
+             */
+            price: number;
+            pickupArea: string;
+            dropoffArea: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            readyAt: string;
+            orderId: string;
+            supplierName: string;
+            driver: (components["schemas"]["DriverContact"] & {
+                id: string;
+            }) | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            createdAt: string;
+        };
+        AdminLoadDetail: components["schemas"]["AdminLoad"] & {
+            pickupAddress: string;
+            deliveryAddress: string;
+            note: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            arriveAt: string | null;
+            events: {
+                /** @enum {string} */
+                kind: "posted" | "chosen" | "driver_cancelled" | "supplier_dropped" | "picked_up" | "delivered" | "cancelled" | "expired" | "admin_changed";
+                driverName: string | null;
+                actorName: string | null;
+                late: boolean;
+                note: string | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-12-30T09:30:00.000Z
+                 */
+                at: string;
+            }[];
+        };
+        CorrectLoad: {
+            /** @enum {string} */
+            status: "delivered" | "cancelled";
+            reason: string;
         };
     };
     responses: {
