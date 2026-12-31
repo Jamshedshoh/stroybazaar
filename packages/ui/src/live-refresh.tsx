@@ -18,6 +18,7 @@ export function LiveRefresh({
   check,
   locale,
   labels,
+  intervalMs = INTERVAL_MS,
 }: {
   /** The stamp of what the page shows. */
   stamp: string;
@@ -26,6 +27,8 @@ export function LiveRefresh({
   locale: Locale;
   /** `updated` and `failed` are dictionary templates holding `{time}`; `outdated` asks to reload after a deploy. */
   labels: { refresh: string; updated: string; failed: string; outdated: string };
+  /** How often to check; 30 seconds when left out. */
+  intervalMs?: number;
 }) {
   const router = useRouter();
   const stampRef = useRef(stamp);
@@ -42,7 +45,7 @@ export function LiveRefresh({
 
   useEffect(() => {
     const loop = createRefreshLoop({
-      intervalMs: INTERVAL_MS,
+      intervalMs,
       check: () => checkRef.current(),
       currentStamp: () => stampRef.current,
       isVisible: () => document.visibilityState === "visible",
@@ -61,7 +64,7 @@ export function LiveRefresh({
       document.removeEventListener("visibilitychange", onVisibility);
       loopRef.current = null;
     };
-  }, [router]);
+  }, [router, intervalMs]);
 
   return (
     <span className="inline-flex items-center gap-2">
