@@ -1,3 +1,4 @@
+import { works } from "./payments";
 import { loadPaymentSettings, passLimitReached, premiumAccess } from "@stroybazaar/server";
 
 /** Every premium feature: its price, and what the supplier has of it. */
@@ -9,6 +10,7 @@ export async function premiumOffers(supplierId: string) {
       return {
         feature,
         price,
+        onSale: access.state !== "open" && (await works(feature)),
         state: access.state,
         hasPass: access.hasPass,
         endsAt: access.endsAt?.toISOString() ?? null,

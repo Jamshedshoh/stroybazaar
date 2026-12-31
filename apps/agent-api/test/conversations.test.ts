@@ -3,6 +3,7 @@ import { prisma } from "@stroybazaar/db";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
+import { addMessage } from "../src/conversations";
 import { app, asked, claudeWill, JPEG, message, reset, says, settled, start, staff, stop, supplier, say, type Staff } from "./helpers";
 
 let farida: Staff;
@@ -94,6 +95,16 @@ describe("conversations", () => {
     expect(both.map((r) => r.status)).toEqual([201, 201]);
     expect((await settled(farida, made.id)).messages).toHaveLength(2);
     expect(asked).toHaveLength(1);
+  });
+
+  it("whose second copy comes in after the answer is done is taken once", async () => {
+    const { body: made } = await farida.post("/conversations");
+    claudeWill(says("ok"));
+    const sent = { ...message("72"), id: "message-0123456789", fileIds: [], page: { screen: "products" as const }, locale: "ru" as const };
+    await farida.post(`/conversations/${made.id}/messages`, sent);
+    await settled(farida, made.id);
+    expect(await addMessage(made.id, { supplierId: yard.id, userId: farida.user.id }, sent)).toBe(false);
+    expect((await farida.get(`/conversations/${made.id}`)).body).toMatchObject({ working: false, messages: [{}, {}] });
   });
 
   it.each([

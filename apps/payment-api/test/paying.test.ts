@@ -3,7 +3,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { checkDue } from "../src/upkeep";
-import { alif, bearer, booking, DAY, gateway, http, ok, person, premiumOn, resetDatabase, spot, supplier } from "./helpers";
+import { alif, bearer, booking, DAY, gateway, http, ok, payment, person, premiumOn, resetDatabase, spot, supplier } from "./helpers";
 
 let yard: Awaited<ReturnType<typeof supplier>>;
 beforeEach(async () => {
@@ -182,4 +182,28 @@ describe("asking Alif without a call", () => {
     await checkDue(gateway);
     expect((await read(id)).status).toBe("waiting");
   });
+});
+
+it("tells the supplier why money comes back, but not an admin's words", async () => {
+  const yard = await supplier();
+  const known = await payment(yard.id, { status: "refund_due", refundAmount: 200, refundReason: "place_gone" });
+  const words = await payment(yard.id, { status: "refund_due", refundAmount: 200, refundReason: "The owner of the yard shouted at me" });
+  const reason = async (id: string) => (await http().get(`/v1/supplier/payments/${id}`).set(bearer(yard.staff.token)).set("X-Supplier-Id", yard.id).expect(200)).body.refundReason;
+  expect([await reason(known.id), await reason(words.id)]).toEqual(["place_gone", "other"]);
+});
+
+it("doesn't sell a pass for an assistant that admins switched off", async () => {
+  const offers = async () => (await http().get("/v1/supplier/premium").set(bearer(yard.staff.token)).expect(200)).body;
+  expect(await offers()).toMatchObject([{ onSale: true }]);
+  await prisma.assistantSettings.create({ data: { id: 1, enabled: false } });
+  expect(await offers()).toMatchObject([{ onSale: false }]);
+  expect((await pay({ kind: "pass", feature: "assistant" }).expect(409)).body.code).toBe("SWITCHED_OFF");
+});
+
+it("says whether there is anything about payments to show", async () => {
+  const options = async () => (await http().get("/v1/supplier/payment-options").set(bearer(yard.staff.token)).expect(200)).body;
+  expect(await options()).toMatchObject({ adsOn: true, premiumOn: true, hasPayments: false });
+  await prisma.paymentSettings.updateMany({ data: { adsOn: false, premiumOn: false } });
+  await payment(yard.id);
+  expect(await options()).toMatchObject({ adsOn: false, premiumOn: false, hasPayments: true });
 });

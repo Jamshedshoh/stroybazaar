@@ -706,6 +706,10 @@ export interface components {
             ready: boolean;
             /** @description Whether booking a sponsored spot has to be paid for. */
             adsOn: boolean;
+            /** @description Whether premium features need a pass after the free days. */
+            premiumOn: boolean;
+            /** @description Whether the supplier ever started a payment. */
+            hasPayments: boolean;
             methods: components["schemas"]["PayMethod"][];
         };
         /** @enum {string} */
@@ -714,6 +718,8 @@ export interface components {
             feature: components["schemas"]["PremiumFeature"];
             /** @description Somoni for 30 days. */
             price: number;
+            /** @description Whether a pass can be bought now. */
+            onSale: boolean;
             /**
              * @description `open`: nothing to pay for. `trial_ready`: the free days start with the first use. `none`: a pass is needed.
              * @enum {string}
@@ -746,6 +752,11 @@ export interface components {
             method: components["schemas"]["PayMethod"];
             status: components["schemas"]["PaymentStatus"];
             refundAmount: number | null;
+            /**
+             * @description `twice`: it was already paid. `place_gone`: the money came after the ad's places were given up. `amount`: Alif took another amount. `cancelled`: the booking was cancelled.
+             * @enum {string|null}
+             */
+            refundReason: "twice" | "place_gone" | "amount" | "cancelled" | "other" | null;
             createdAt: string;
             paidAt: string | null;
             refundedAt: string | null;
@@ -794,6 +805,8 @@ export interface components {
             pageSize: number;
         };
         AdminPayment: components["schemas"]["Payment"] & {
+            /** @description `twice`, `place_gone`, `amount`, `cancelled`, or an admin's words. */
+            refundReason?: string | null;
             /** @description The order number Alif knows it by. */
             orderNo: string;
             /** @description Alif's own number. */
@@ -803,8 +816,6 @@ export interface components {
                 name: string;
             };
             payer: components["schemas"]["PaymentPerson"];
-            /** @description `twice`, `place_gone`, `amount`, `cancelled`, or an admin's words. */
-            refundReason: string | null;
             /** @description Alif can't send this back: an admin does. */
             refundByHand: boolean;
             refundReference: string | null;

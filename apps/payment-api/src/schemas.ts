@@ -15,6 +15,8 @@ export const PaymentOptions = z
   .object({
     ready: z.boolean().openapi({ description: "Whether anything can be paid here now." }),
     adsOn: z.boolean().openapi({ description: "Whether booking a sponsored spot has to be paid for." }),
+    premiumOn: z.boolean().openapi({ description: "Whether premium features need a pass after the free days." }),
+    hasPayments: z.boolean().openapi({ description: "Whether the supplier ever started a payment." }),
     methods: Method.array(),
   })
   .openapi("PaymentOptions");
@@ -37,6 +39,9 @@ export const Payment = z
     method: Method,
     status: PaymentStatus,
     refundAmount: z.number().nullable(),
+    refundReason: z.enum(["twice", "place_gone", "amount", "cancelled", "other"]).nullable().openapi({
+      description: "`twice`: it was already paid. `place_gone`: the money came after the ad's places were given up. `amount`: Alif took another amount. `cancelled`: the booking was cancelled.",
+    }),
     createdAt: z.string(),
     paidAt: z.string().nullable(),
     refundedAt: z.string().nullable(),
@@ -51,6 +56,7 @@ export const PremiumOffer = z
   .object({
     feature: Feature,
     price: z.number().openapi({ description: "Somoni for 30 days." }),
+    onSale: z.boolean().openapi({ description: "Whether a pass can be bought now." }),
     state: z.enum(["open", "trial_ready", "trial", "pass", "none"]).openapi({
       description: "`open`: nothing to pay for. `trial_ready`: the free days start with the first use. `none`: a pass is needed.",
     }),

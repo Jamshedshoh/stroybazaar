@@ -47,6 +47,8 @@ it("doesn't start them with a message it can't answer", async () => {
   await prisma.assistantSettings.update({ where: { id: 1 }, data: { enabled: false } });
   expect((await farida.post(`/conversations/${await chat()}/messages`, message("hello"))).status).toBe(503);
   expect(await prisma.premiumPass.count()).toBe(0);
+  // Switched off for everyone: a pass wouldn't help.
+  expect(await assistant()).toEqual({ available: false, reason: "off" });
 });
 
 it("needs a pass after the free days, and keeps the old chats open", async () => {

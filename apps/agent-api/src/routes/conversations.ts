@@ -22,10 +22,12 @@ export function registerConversationRoutes(api: ApiRouter, options: ChatOptions)
 
   /** Why the assistant can't answer, if so. Without a pass it is `off`, the reason apps from before passes know; `premium` tells the rest. */
   async function availabilityFor({ supplierId, userId }: { supplierId: string; userId: string }) {
-    const premium = await premiumOf(supplierId);
+    const { enabled } = await loadSettings();
+    // While it is off for everyone, a pass wouldn't help: don't speak of one.
+    const premium = enabled ? await premiumOf(supplierId) : undefined;
     const reasonNow = async () => {
       if (!options.ask) return "not_set_up" as const;
-      if (!(await loadSettings()).enabled || premium?.state === "none") return "off" as const;
+      if (!enabled || premium?.state === "none") return "off" as const;
       return (await reachedLimit(supplierId)) ?? ((await isFrozen(userId)) ? ("user_limit" as const) : null);
     };
     return { reason: await reasonNow(), premium };

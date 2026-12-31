@@ -38,11 +38,16 @@ export type NewPayment = { supplierId: string; userId: string; method: PayMethod
   | { kind: "pass"; feature: PremiumFeature }
 );
 
+/** Whether a premium feature is on for anyone at all: nobody may buy what admins have switched off. */
+export async function works(feature: PremiumFeature, db: Tx | typeof prisma = prisma): Promise<boolean> {
+  return feature !== "assistant" || ((await db.assistantSettings.findUnique({ where: { id: 1 }, select: { enabled: true } }))?.enabled ?? true);
+}
+
 /** What it is for and what it costs, both from the database; or why it can't be paid. */
 async function priceOf(tx: Tx, input: NewPayment, settings: Awaited<ReturnType<typeof loadPaymentSettings>>): Promise<{ amount: Prisma.Decimal; info: string }> {
   if (input.kind === "pass") {
     const price = settings.prices.find((p) => p.feature === input.feature);
-    if (!settings.premiumOn || !price?.on || price.price <= 0) throw switchedOff();
+    if (!settings.premiumOn || !price?.on || price.price <= 0 || !(await works(input.feature, tx))) throw switchedOff();
     return { amount: new Prisma.Decimal(price.price), info: `StroyBazaar: ${input.feature}, ${PASS_DAYS} days` };
   }
   const booking = await tx.booking.findFirst({ where: { id: input.bookingId, supplierId: input.supplierId } });

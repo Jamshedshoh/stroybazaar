@@ -17,9 +17,9 @@ export function registerSupplierRoutes(api: ApiRouter, { gateway, publicUrl, sup
     response: { status: 200, description: "OK.", schema: S.PaymentOptions },
     errors: [403, 409],
     handler: async ({ user, headers }) => {
-      supplierIdOf(user, headers);
-      const settings = await loadPaymentSettings();
-      return { ready: !!gateway, adsOn: settings.adsOn, methods: methodsOf(settings) };
+      const supplierId = supplierIdOf(user, headers);
+      const [settings, payment] = await Promise.all([loadPaymentSettings(), prisma.payment.findFirst({ where: { supplierId }, select: { id: true } })]);
+      return { ready: !!gateway, adsOn: settings.adsOn, premiumOn: settings.premiumOn, hasPayments: !!payment, methods: methodsOf(settings) };
     },
   });
 
