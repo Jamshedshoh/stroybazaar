@@ -38,7 +38,7 @@ export interface SignInState {
 
 export interface SignInContext {
   authUrl: string;
-  app: "buyer" | "supplier" | "admin";
+  app: "buyer" | "supplier" | "admin" | "driver";
   /** Buyers sign up; supplier and admin accounts are linked by an admin. */
   allowSignUp: boolean;
   /** The message to show for a refusal (each app translates its own). */

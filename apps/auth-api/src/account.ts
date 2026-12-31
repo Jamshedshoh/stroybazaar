@@ -1,7 +1,7 @@
 import { prisma } from "@stroybazaar/db";
 import { forbidden } from "@stroybazaar/server";
 
-export type LoginApp = "buyer" | "supplier" | "admin";
+export type LoginApp = "buyer" | "supplier" | "admin" | "driver";
 
 export const membershipsInclude = {
   memberships: { select: { supplierId: true }, orderBy: { createdAt: "asc" } },
@@ -17,7 +17,7 @@ type UserRow = {
   memberships: { supplierId: string }[];
 };
 
-/** Supplier logins need a supplier link and admin logins a moderator; buyer logins anyone. */
+/** Supplier logins need a supplier link and admin logins a moderator; buyer and driver logins anyone (anyone can apply to drive; delivery-api checks the rest). */
 export function checkAppAccess(user: UserRow | null, app: LoginApp, who: string) {
   if (app === "supplier" && !user?.memberships.length) {
     console.warn(`[auth] supplier app login refused ${who}`);

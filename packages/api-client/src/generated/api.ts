@@ -1343,7 +1343,7 @@ export interface paths {
         head?: never;
         /**
          * Update order status (supplier staff and moderators)
-         * @description Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead.
+         * @description Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead. 409 `DRIVER_HAS_LOAD` while a driver has the order.
          */
         patch: {
             parameters: {

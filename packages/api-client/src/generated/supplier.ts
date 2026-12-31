@@ -747,7 +747,7 @@ export interface paths {
         head?: never;
         /**
          * Move an order to its next status
-         * @description One step at a time: placed -> confirmed -> out_for_delivery -> delivered. The buyer then confirms receipt in their app.
+         * @description One step at a time: placed -> confirmed -> out_for_delivery -> delivered. The buyer then confirms receipt in their app. 409 `DRIVER_HAS_LOAD` while a driver from the load board has the order; moving an order whose load is still on the board takes it off.
          */
         patch: {
             parameters: {
@@ -1435,7 +1435,7 @@ export interface components {
                  */
                 joinedAt: string;
                 /** @description What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu), the deal kinds it may create (`deal.percent`, `deal.fixedPrice`), and `spots` (booking sponsored spots). */
-                features: ("campaigns" | "deal.percent" | "deal.fixedPrice" | "spots")[];
+                features: ("campaigns" | "deal.percent" | "deal.fixedPrice" | "spots" | "delivery")[];
                 /** @description Whether the supplier has campaigns not over yet. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them. */
                 hasOpenCampaigns: boolean;
                 /** @description Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them. */
@@ -1889,7 +1889,7 @@ export interface components {
             paymentMethod: components["schemas"]["PaymentMethod"];
             status: components["schemas"]["OrderStatus"];
             /**
-             * @description The status you can move this order to next, if any.
+             * @description The status you can move this order to next, if any. None while a driver from the load board has it.
              * @enum {string|null}
              */
             nextStatus: "confirmed" | "out_for_delivery" | "delivered" | null;

@@ -68,7 +68,9 @@ export async function verifyAccessToken(token: string): Promise<{ userId: string
   }
 }
 
-export type SetupApp = "buyer" | "supplier" | "admin";
+const SETUP_APPS = ["buyer", "supplier", "admin", "driver"] as const;
+export type SetupApp = (typeof SETUP_APPS)[number];
+const isSetupApp = (app: unknown): app is SetupApp => SETUP_APPS.includes(app as SetupApp);
 
 /**
  * A 10-minute token that only lets an account without a password set one (after an SMS code).
@@ -90,7 +92,7 @@ export async function verifySetupToken(token: string): Promise<{ userId: string;
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
     const app = payload.app;
-    if (payload.typ !== "setup" || !payload.sub || (app !== "buyer" && app !== "supplier" && app !== "admin")) return null;
+    if (payload.typ !== "setup" || !payload.sub || !isSetupApp(app)) return null;
     return { userId: payload.sub, app };
   } catch {
     return null;
@@ -121,7 +123,7 @@ export async function verifyChallengeToken(token: string): Promise<{ userId: str
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
     const app = payload.app;
     if (payload.typ !== "challenge" || !payload.sub || typeof payload.tv !== "number") return null;
-    if (app !== "buyer" && app !== "supplier" && app !== "admin") return null;
+    if (!isSetupApp(app)) return null;
     return { userId: payload.sub, app, tv: payload.tv };
   } catch {
     return null;
