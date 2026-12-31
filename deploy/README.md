@@ -266,7 +266,9 @@ Independent drivers carry suppliers' orders: `delivery-api`, and `delivery-app`,
 2. In admin-app, **Delivery** → **Vehicles and prices**: check the starting sizes and prices, and change what
    doesn't fit.
 3. Drivers sign up at `delivery.<BASE_DOMAIN>`; approve them under **Delivery** → **Drivers**.
-4. Turn **Delivery** on for suppliers in **Settings**, first for a few chosen ones. Until then suppliers see nothing new.
+4. Turn **Delivery** on for suppliers in **Settings**, first for a few chosen ones. Until then
+   StroyBazaar's drivers can't be asked. The rest works without it: suppliers say on their dashboard whether delivery is
+   covered, offer pickup and send their own drivers. Every supplier starts with "covered", as before.
 
 SMS to drivers ("you were chosen", "the load was cancelled") really go out only once message-api has an SMS provider.
 Until then they are written to message-api's log, and drivers see the news on their website.

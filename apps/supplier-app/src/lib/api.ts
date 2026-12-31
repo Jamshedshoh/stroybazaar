@@ -97,6 +97,20 @@ export async function getDeliveries(orderIds: string[], supplierId?: string) {
   }
 }
 
+/** null when delivery-api can't say: the pages work without it. */
+async function fromDelivery<T>(ask: (client: Awaited<ReturnType<typeof deliveryApi>>) => Promise<T>): Promise<T | null> {
+  try {
+    return await ask(await deliveryApi());
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+/** How the supplier's orders can reach buyers: covered or not, pickup, own choice of driver. */
+export const getDeliverySettings = () => fromDelivery((client) => unwrap(client.GET("/supplier/delivery-settings")));
+export const getOwnDrivers = () => fromDelivery((client) => unwrap(client.GET("/supplier/own-drivers")));
+
 /** The library and the supplier's uploads, for the product form's image picker. */
 export async function getImageChoices() {
   const client = await mediaApi();

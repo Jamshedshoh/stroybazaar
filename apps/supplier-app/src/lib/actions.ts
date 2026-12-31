@@ -10,6 +10,7 @@ import {
   type Auth,
   type MediaApi,
   type SupplierApi,
+  type DeliveryApi,
 } from "@stroybazaar/api-client";
 import { CITY_NAMES, deliveryErrorText, fromTajikInput, isCity, isLocale, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
@@ -378,7 +379,7 @@ async function mutateDelivery(run: () => Promise<unknown>): Promise<ActionState>
     revalidatePath("/orders");
     return { error: known ?? (await errorMessage(error)) };
   }
-  revalidatePath("/orders");
+  for (const path of ["/orders", "/delivery", "/"]) revalidatePath(path);
   return { ok: true };
 }
 
@@ -430,6 +431,79 @@ export async function rateDriver(_prev: ActionState, form: FormData): Promise<Ac
         body: { stars: Number(text(form, "stars")), comment: text(form, "comment") || undefined },
       }),
     ),
+  );
+}
+
+// How orders reach buyers
+
+/** The covered switch alone (dashboard), or the other ways with their pickup addresses (Delivery page). */
+export async function saveDeliverySettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const covered = form.get("covered");
+  const places = form.getAll("city").filter(isCity).map((city) => ({ city, address: text(form, `address.${city}`), area: text(form, `area.${city}`), note: text(form, `note.${city}`) || null }));
+  const body: DeliveryApi["DeliverySettingsInput"] = {
+    ...(covered && { covered: covered === "yes" }),
+    ...(form.get("ways") && {
+      pickup: form.get("pickup") === "on",
+      buyerDriver: form.get("buyerDriver") === "on",
+      // Without an area the address would be all drivers see, so the city stands in for it.
+      pickups: places.filter((place) => place.address).map((place) => ({ ...place, area: place.area || CITY_NAMES[place.city].ru })),
+    }),
+  };
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).PATCH("/supplier/delivery-settings", { body })));
+}
+
+const ownDriverBody = (form: FormData) => ({ name: text(form, "name"), phone: text(form, "phone"), vehicle: text(form, "vehicle"), plate: text(form, "plate") });
+
+export async function addOwnDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/own-drivers", { body: ownDriverBody(form) })));
+}
+
+export async function changeOwnDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () =>
+    unwrap((await deliveryApi(text(form, "supplierId"))).PUT("/supplier/own-drivers/{id}", { params: { path: { id: text(form, "id") } }, body: ownDriverBody(form) })),
+  );
+}
+
+export async function removeOwnDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).DELETE("/supplier/own-drivers/{id}", { params: { path: { id: text(form, "id") } } })));
+}
+
+const orderParams = (form: FormData) => ({ path: { orderId: text(form, "orderId") } });
+
+export async function sendOwnDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () =>
+    unwrap((await deliveryApi(text(form, "supplierId"))).PUT("/supplier/orders/{orderId}/own-driver", { params: orderParams(form), body: { ownDriverId: text(form, "ownDriverId") || null } })),
+  );
+}
+
+/** Weight, address and time for a buyer who chooses the driver. */
+export async function sendHandover(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const readyAt = fromTajikInput(text(form, "readyAt"));
+  if (!readyAt) return { error: deliveryErrorText("BAD_READY_TIME", (await getI18n()).locale)! };
+  return mutateDelivery(async () =>
+    unwrap(
+      (await deliveryApi(text(form, "supplierId"))).PUT("/supplier/orders/{orderId}/handover", {
+        params: orderParams(form),
+        body: {
+          weightKg: Math.ceil(Number(text(form, "weightKg"))),
+          pickupAddress: text(form, "pickupAddress"),
+          pickupArea: text(form, "pickupArea"),
+          readyAt,
+          note: text(form, "note") || undefined,
+          goodsPaymentAgreed: form.get("goodsPaymentAgreed") === "on",
+        },
+      }),
+    ),
+  );
+}
+
+export async function markReady(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/orders/{orderId}/ready", { params: orderParams(form) })));
+}
+
+export async function takeOver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () =>
+    unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/orders/{orderId}/take-over", { params: orderParams(form), body: { deliveryAddress: text(form, "deliveryAddress") || undefined } })),
   );
 }
 

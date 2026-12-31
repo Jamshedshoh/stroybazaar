@@ -48,7 +48,9 @@ export default async function LoadPage({ params }: { params: Promise<{ loadId: s
             {text(load.size.name)} · {t("delivery.kg", { kg: number(load.weightKg) })}
           </Detail>
           <Detail label={t("delivery.readyAt")}>{tajikTime(load.readyAt)}</Detail>
-          <Detail label={t("delivery.price")}>{money(load.price)}</Detail>
+          <Detail label={t("delivery.price")}>
+            {money(load.price)} · {t(`way.payer.${load.arrangedBy}`)}
+          </Detail>
           {load.driver && (
             <Detail label={t("delivery.driver")}>
               <Link href={`/admin/delivery/drivers/${load.driver.id}`} className="text-amber-700 hover:underline">

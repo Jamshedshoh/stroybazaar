@@ -181,6 +181,18 @@ describe("prepare_order_move", () => {
     });
   });
 
+  it("shows where an order is picked up", async () => {
+    const result = await call("prepare_order_move", { orderId: "P1" });
+    expect(result.structuredContent!.card).toMatchObject({ to: "delivered", address: "Market 5", pickup: true });
+  });
+
+  it("says what a buyer who chooses the driver waits for", async () => {
+    const result = await call("prepare_order_move", { orderId: "D1" });
+    expect(result.isError).toBe(true);
+    expect(result.content[0]!.text).toContain("weight");
+    expect(result.content[0]!.text).toContain("Orders page");
+  });
+
   it("has nothing to offer for a delivered or unknown order", async () => {
     const delivered = await call("prepare_order_move", { orderId: "B1" });
     expect(delivered.isError).toBe(true);

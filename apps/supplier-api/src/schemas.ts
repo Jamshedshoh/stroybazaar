@@ -428,6 +428,12 @@ export const OrderStatus = z
       "Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last step is the buyer's.",
   });
 
+export const DeliveryWay = z.enum(["supplier", "buyer_driver", "pickup"]).openapi("DeliveryWay", {
+  description: "Who brings the order: you, a StroyBazaar driver the buyer chooses and pays, or nobody (the buyer picks it up).",
+});
+export const OwnDriver = z.object({ name: z.string(), phone: z.string(), vehicle: z.string(), plate: z.string() }).openapi("OwnDriver");
+export const OrderPickup = z.object({ address: z.string(), note: z.string().nullable(), readyAt: DateTime.nullable() }).openapi("OrderPickup");
+
 export const Order = z
   .object({
     id: Id("A7X2"),
@@ -442,9 +448,14 @@ export const Order = z
         description: "The status you can move this order to next, if any. None while a driver from the load board has it.",
       }),
     city: City,
+    way: DeliveryWay,
     deliveryAddress: z
       .string()
-      .openapi({ example: "12 Lenin Street, Khujand" }),
+      .openapi({ example: "12 Lenin Street, Khujand", description: "Empty when the buyer picks it up." }),
+    pickup: z.union([OrderPickup, z.null()]),
+    ownDriver: z.union([OwnDriver, z.null()]).openapi({ description: "Your own driver bringing it." }),
+    needsHandover: z.boolean().openapi({ description: "The buyer can't ask drivers until you give the weight, the pickup address and when it is ready." }),
+    canTakeOver: z.boolean().openapi({ description: "Whether you can offer to deliver it yourself instead." }),
     createdAt: DateTime,
     receiptConfirmedAt: DateTime.nullable(),
     hasDelivery: z.boolean().openapi({ description: "A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details." }),

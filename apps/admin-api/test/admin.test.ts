@@ -246,6 +246,14 @@ describe("admin-api", () => {
       expect(ids(await get("/v1/users"))[0]).toBe(neverId); // newest registered first by default
     });
 
+    it("shows an order's way, and where it is picked up", async () => {
+      await prisma.order.create({
+        data: { buyerId: neverId, supplierId, total: 5, paymentMethod: "cod", city: "khujand", deliveryAddress: "Home", way: "pickup", pickupAddress: "Market 5" },
+      });
+      const { items } = (await get("/v1/orders")).body;
+      expect(items.map((o: { way: string; deliveryAddress: string }) => [o.way, o.deliveryAddress])).toEqual([["pickup", "Market 5"], ["supplier", "X"]]);
+    });
+
     it("counts buyers by orders and RFQs as well as buyer logins", async () => {
       await prisma.rfq.create({ data: { buyerId: neverId, city: "khujand", deliveryLocation: "X", neededBy: new Date("2027-01-01") } });
       expect(ids(await get("/v1/users?type=buyer")).sort()).toEqual([buyerId, staffId, neverId].sort());

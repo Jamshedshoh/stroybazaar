@@ -77,6 +77,11 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
+        <Text style={styles.section}>{t('nav.delivery')}</Text>
+        <Button label={t('covered.more')} icon="car-outline" variant="outline" onPress={() => navigation.navigate('Delivery')} />
+      </Card>
+
+      <Card>
         <PasswordCard />
       </Card>
 

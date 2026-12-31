@@ -106,6 +106,7 @@ const LoadBasics = z.object({
   weightKg: z.number().int(),
   size: VehicleSizeRef,
   price: Money,
+  arrangedBy: z.enum(["supplier", "buyer"]).openapi("ArrangedBy", { description: "Who posted it: they choose the driver and pay them, the supplier at the pickup, the buyer on delivery." }),
   pickupArea: z.string(),
   dropoffArea: z.string(),
   readyAt: DateTime,
@@ -146,11 +147,17 @@ export const SupplierLoad = LoadBasics.extend({
   createdAt: DateTime,
 }).openapi("SupplierLoad");
 
+const HandoverFields = { weightKg: z.number().int().min(1).max(100_000), pickupAddress: Text(300), pickupArea: Text(100) };
+export const Handover = z
+  .object({ ...HandoverFields, readyAt: DateTime, note: z.string().nullable() })
+  .openapi("Handover", { description: "What a buyer who chooses the driver needs from the supplier." });
+
 export const OrderDelivery = z
   .object({
     enabled: z.boolean().openapi({ description: "Whether you can put orders on the load board now." }),
     offers: z.array(z.object({ size: VehicleSizeRef, price: Money })).openapi({ description: "Sizes with a price in the order's city, smallest first." }),
     lastPickup: z.union([z.object({ address: z.string(), area: z.string() }), z.null()]),
+    handover: z.union([Handover, z.null()]).openapi({ description: "The details you gave a buyer who chooses the driver." }),
     load: z.union([SupplierLoad, z.null()]).openapi({ description: "The order's newest load." }),
     remindToChoose: z.boolean().openapi({ description: "An hour has passed and nobody was chosen." }),
   })
@@ -234,6 +241,66 @@ export const BuyerDelivery = z
     ]),
   })
   .openapi("BuyerDelivery", { description: "Null when no StroyBazaar driver is involved." });
+
+// Who brings the order ---------------------------------------------------------------------------
+
+export const DeliveryWay = z.enum(["supplier", "buyer_driver", "pickup"]).openapi("DeliveryWay");
+const placeFields = { city: City, address: Text(300), area: Text(100) };
+const PickupPlace = z.object({ ...placeFields, note: z.string().nullable() }).openapi("PickupPlace");
+const PickupPlaceInput = z.object({ ...placeFields, note: z.string().trim().max(500).nullish() }).openapi("PickupPlaceInput");
+export const DeliverySettings = z
+  .object({
+    covered: z.boolean().openapi({ description: "You bring orders at your cost. Not covered: buyers pick up, or choose a driver and pay them." }),
+    buyerDriver: z.boolean().openapi({ description: "Buyers may choose a StroyBazaar driver, whom they pay." }),
+    pickup: z.boolean().openapi({ description: "Buyers may pick orders up." }),
+    pickups: z.array(PickupPlace),
+    cities: z.array(City).openapi({ description: "The cities you serve." }),
+    driversOn: z.boolean().openapi({ description: "Whether admins switched StroyBazaar drivers on for you." }),
+    citiesWithoutWay: z.array(City).openapi({ description: "Cities you serve where buyers can't order now: delivery isn't covered and nothing else is set up there." }),
+  })
+  .openapi("DeliverySettings");
+export const DeliverySettingsInput = z
+  .object({ covered: z.boolean(), buyerDriver: z.boolean(), pickup: z.boolean(), pickups: z.array(PickupPlaceInput).max(CITY_COUNT) })
+  .partial()
+  .openapi("DeliverySettingsInput", { description: "What is left out stays as it is; `pickups` replaces them all." });
+
+export const OwnDriverInput = z
+  .object({ name: Text(100), phone: z.string().trim().regex(/^\+?[\d\s()-]{7,24}$/, "Enter a phone number."), vehicle: Text(100), plate: Text(20) })
+  .openapi("OwnDriverInput");
+export const OwnDriver = z.object({ id: z.string(), name: z.string(), phone: z.string(), vehicle: z.string(), plate: z.string() }).openapi("SavedOwnDriver");
+export const SendOwnDriver = z.object({ ownDriverId: Id.nullable().openapi({ description: "Null: nobody named." }) }).openapi("SendOwnDriver");
+export const HandoverInput = z
+  .object({
+    ...HandoverFields,
+    readyAt: z.iso.datetime({ offset: true }),
+    note: z.string().trim().max(500).optional(),
+    goodsPaymentAgreed: z.boolean().openapi({ description: "As in `LoadInput`: cash on delivery orders need `true`." }),
+  })
+  .openapi("HandoverInput");
+const Address = z.string().trim().max(500).optional().openapi({ description: "Needed when the order has none yet." });
+export const TakeOverInput = z.object({ deliveryAddress: Address }).openapi("TakeOverInput");
+export const ChangeWayInput = z.object({ way: DeliveryWay, deliveryAddress: Address }).openapi("ChangeWayInput");
+
+export const ArrangedLoad = LoadBasics.extend({
+  asked: z.number().int(),
+  driver: z.union([DriverContact, z.null()]),
+  arriveAt: DateTime.nullable(),
+  pickedUpAt: DateTime.nullable(),
+  deliveredAt: DateTime.nullable(),
+  canRate: z.boolean(),
+  yourRating: z.union([Rating, z.null()]),
+  createdAt: DateTime,
+}).openapi("ArrangedLoad");
+export const Arrangement = z
+  .object({
+    handover: z.union([Handover, z.null()]).openapi({ description: "Null until the supplier gives the details." }),
+    offers: z.array(z.object({ size: VehicleSizeRef, price: Money, fits: z.boolean().openapi({ description: "Whether it can carry the order's weight." }) })),
+    load: z.union([ArrangedLoad, z.null()]).openapi({ description: "Your newest load for this order." }),
+    candidates: z.array(Candidate).openapi({ description: "Drivers asking, soonest first." }),
+    remindToChoose: z.boolean(),
+  })
+  .openapi("Arrangement");
+export const BuyerLoadInput = z.object({ sizeId: Id, dropoffArea: Text(100).openapi({ description: "Shown on the board instead of your address." }) }).openapi("BuyerLoadInput");
 
 // Admin ------------------------------------------------------------------------------------------
 

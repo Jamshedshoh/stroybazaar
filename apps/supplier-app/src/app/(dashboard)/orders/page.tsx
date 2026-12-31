@@ -1,12 +1,12 @@
 import type { SupplierApi } from "@stroybazaar/api-client";
 import { cityName } from "@stroybazaar/shared";
-import { Card, EmptyState, PageHeader, SubmitButton } from "@stroybazaar/ui";
+import { Badge, Card, EmptyState, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { DeliveryCard } from "@/components/delivery-card";
 import { FilterTabs, OrderStatusBadge } from "@/components/ui";
 import { advanceOrder } from "@/lib/actions";
-import { getDeliveries, requireSupplier, supplierApi, unwrap } from "@/lib/api";
+import { getDeliveries, getOwnDrivers, requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { shortId } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -27,8 +27,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     unwrap((await supplierApi()).GET("/orders", { params: { query: { status } } })),
   ]);
 
-  const hasCard = (order: SupplierApi["Order"]) => order.hasDelivery || (order.status === "confirmed" && supplier.features.includes("delivery"));
-  const deliveries = await getDeliveries(orders.filter(hasCard).map((order) => order.id));
+  const hasCard = (order: SupplierApi["Order"]) => order.hasDelivery || order.status === "confirmed" || (order.status === "out_for_delivery" && order.way === "supplier");
+  const [deliveries, ownDrivers] = await Promise.all([getDeliveries(orders.filter(hasCard).map((order) => order.id)), getOwnDrivers()]);
 
   return (
     <>
@@ -59,14 +59,19 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 ))}
               </ul>
               <p className="text-sm text-stone-600">
-                {t("field.address")}: {order.deliveryAddress}, {cityName(order.city, locale)} · {t(`payment.${order.paymentMethod}`)}
+                {order.way === "pickup" ? `${t("way.pickupAddress")}: ${order.pickup?.address}` : `${t("field.address")}: ${order.deliveryAddress}`}, {cityName(order.city, locale)} · {t(`payment.${order.paymentMethod}`)}
+                {order.way !== "supplier" && (
+                  <span className="ml-2 inline-block">
+                    <Badge tone="info">{t(`way.${order.way}`)}</Badge>
+                  </span>
+                )}
               </p>
               {order.nextStatus ? (
                 <ActionForm action={advanceOrder} className="space-y-2" successMessage={false}>
                   <input type="hidden" name="orderId" value={order.id} />
                   <input type="hidden" name="supplierId" value={supplier.id} />
                   <input type="hidden" name="status" value={order.nextStatus} />
-                  <SubmitButton size="sm">{t(`orders.advance.${order.nextStatus}`)}</SubmitButton>
+                  <SubmitButton size="sm">{order.way === "pickup" && order.nextStatus === "delivered" ? t("orders.handedOver") : t(`orders.advance.${order.nextStatus}`)}</SubmitButton>
                 </ActionForm>
               ) : order.status === "delivered" ? (
                 <p className="text-sm text-stone-500">{t("orders.waitingBuyer")}</p>
@@ -75,7 +80,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <p className="text-sm text-stone-500">{t("orders.receivedAt", { date: date(order.receiptConfirmedAt) })}</p>
                 )
               )}
-              {hasCard(order) && <DeliveryCard order={order} delivery={deliveries?.get(order.id)} supplierId={supplier.id} />}
+              {hasCard(order) && <DeliveryCard order={order} delivery={deliveries?.get(order.id)} ownDrivers={ownDrivers ?? []} supplierId={supplier.id} />}
             </Card>
           ))}
         </div>

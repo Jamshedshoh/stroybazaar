@@ -1,6 +1,7 @@
-import type { DriverRating, Load, Prisma, RaterKind } from "@stroybazaar/db";
+import type { DriverRating, Handover, Load, Prisma, RaterKind } from "@stroybazaar/db";
 import { dayOf, unitNameOf, type z } from "@stroybazaar/server";
-import { canBeChosen, canRate, canTakeLoads, goodsInclude, isStale, vehicleStatusOf } from "./loads";
+import { CHOOSE_REMINDER_MINUTES } from "@stroybazaar/shared";
+import { canBeChosen, canRate, canTakeLoads, goodsInclude, historyOf, isStale, vehicleStatusOf } from "./loads";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -65,6 +66,7 @@ export const loadBasics = (load: LoadRow) => ({
   weightKg: load.weightKg,
   size: sizeRef(load.size),
   price: num(load.price),
+  arrangedBy: load.arrangedBy,
   pickupArea: load.pickupArea,
   dropoffArea: load.dropoffArea,
   readyAt: load.readyAt.toISOString(),
@@ -113,7 +115,38 @@ export const serializeSupplierLoad = (load: Prisma.LoadGetPayload<{ include: typ
   createdAt: load.createdAt.toISOString(),
 });
 
+export const serializeHandover = (handover: Handover): Out<typeof S.Handover> => ({
+  weightKg: handover.weightKg,
+  pickupAddress: handover.pickupAddress,
+  pickupArea: handover.pickupArea,
+  readyAt: handover.readyAt.toISOString(),
+  note: handover.note,
+});
+
+/** An hour on the board and nobody chosen. */
+export const needsReminder = (load: Load) => load.status === "open" && !isStale(load) && Date.now() - load.createdAt.getTime() > CHOOSE_REMINDER_MINUTES * 60_000;
+
+type LoadWithRequests = Prisma.LoadGetPayload<{ include: typeof supplierLoadInclude }>;
+
+/** The drivers who can be chosen for each load, with their history; `forYou` picks the past deliveries counted as yours. */
+export async function candidatesFor(loads: LoadWithRequests[], forYou: Prisma.LoadWhereInput) {
+  const requests = (load: LoadWithRequests) => load.requests.filter((request) => canBeChosen(load, request));
+  const history = await historyOf([...new Set(loads.flatMap(requests).map((request) => request.driverId))], forYou);
+  return (load: LoadWithRequests): Out<typeof S.Candidate>[] =>
+    requests(load).map(({ id, driver, arriveAt }) => ({
+      requestId: id, name: driver.name, size: sizeRef(driver.size), capacityKg: driver.capacityKg, ...history(driver.id), arriveAt: arriveAt.toISOString(),
+    }));
+}
+
 export const buyerLoadInclude = { driver: { include: contactInclude }, ratings: true } satisfies Prisma.LoadInclude;
+
+/** What a load its buyer posted looks like to them. */
+export const serializeArrangedLoad = (load: LoadWithRequests): Out<typeof S.ArrangedLoad> => ({
+  ...loadBasics(load),
+  ...progress(load, "buyer"),
+  asked: load.requests.filter((request) => canBeChosen(load, request)).length,
+  createdAt: load.createdAt.toISOString(),
+});
 
 /** The buyer never sees what the delivery costs the supplier. */
 export const serializeBuyerDelivery = (load: Prisma.LoadGetPayload<{ include: typeof buyerLoadInclude }>) => ({

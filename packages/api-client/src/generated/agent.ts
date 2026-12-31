@@ -582,6 +582,11 @@ export interface components {
             /** @enum {string} */
             city: "dushanbe" | "khujand" | "kulob" | "bokhtar" | "khorog" | "isfara" | "istaravshan" | "panjakent" | "tursunzade";
             address: string;
+            /**
+             * @description The buyer picks it up at `address`.
+             * @enum {boolean}
+             */
+            pickup?: true;
             lines: {
                 name: components["schemas"]["LocalizedText"];
                 quantity: number;

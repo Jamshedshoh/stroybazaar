@@ -47,6 +47,8 @@ export type OrderMoveCard = {
   /** The city's code, named by the screen in its own language. */
   city: City;
   address: string;
+  /** The buyer picks it up at `address`. */
+  pickup?: true;
   lines: { name: Text3; quantity: number; unit: Text3 }[];
 };
 

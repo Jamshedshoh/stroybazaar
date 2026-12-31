@@ -4,8 +4,10 @@ import { addDays, CANDIDATE_SORTS, fromTajikInput, sortCandidates, tajikToday, t
 import React, { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { delivery as deliveryApi, deliveryErrorMessage } from '@/api/client';
-import { useCandidates, useDelivery, useDeliveryStep } from '@/hooks/useDelivery';
+import { useCandidates, useDelivery, useDeliveryStep, useOwnDrivers } from '@/hooks/useDelivery';
+import { useNavigation } from '@react-navigation/native';
 import { useT } from '@/i18n';
+import type { Nav } from '@/navigation/types';
 import { colors, spacing } from '@/theme';
 import { Field, FormError } from './Field';
 import { Badge, Button, Card, Chip } from './ui';
@@ -17,7 +19,7 @@ type Step = ReturnType<typeof useDeliveryStep>;
 const TONES = { open: 'info', assigned: 'info', picked_up: 'primary', delivered: 'success', cancelled: 'neutral', expired: 'neutral' } as const;
 const HOUR = 60 * 60 * 1000;
 
-/** An order's delivery by a StroyBazaar driver, as on the website. The order works without it. */
+/** How an order gets to its buyer, as on the website: who brings it, a driver's progress, or the pickup. The order works without it. */
 export function DeliveryCard({ order }: { order: Order }) {
   const { t, locale } = useT();
   const { data, isPending, isError } = useDelivery(order.id);
@@ -26,7 +28,7 @@ export function DeliveryCard({ order }: { order: Order }) {
   if (isError && !data) return <Text style={styles.muted}>{t('delivery.unavailable')}</Text>;
   const { load } = data;
   const ended = !load || load.status === 'cancelled' || load.status === 'expired';
-  if (ended && !(order.status === 'confirmed' && data.enabled)) return null;
+  const parts = { order, delivery: data, step };
 
   return (
     <Card style={styles.card}>
@@ -34,14 +36,17 @@ export function DeliveryCard({ order }: { order: Order }) {
         <Text style={styles.title}>{t('delivery.title')}</Text>
         {!ended ? <Badge label={t(`delivery.status.${load.status}`)} tone={TONES[load.status]} /> : null}
       </View>
-      {ended ? (
+      {order.way === 'pickup' ? <Pickup {...parts} /> : null}
+      {order.way === 'buyer_driver' && ended && order.status === 'confirmed' ? <HandoverPart key={JSON.stringify(data.handover)} {...parts} /> : null}
+      {!ended ? <Progress load={load} remind={data.remindToChoose} step={step} /> : null}
+      {order.way === 'supplier' && ended ? (
         <>
+          <OwnDriver {...parts} />
           {load?.status === 'expired' ? <Text style={styles.warning}>{t('delivery.expired')}</Text> : null}
-          <RequestForm order={order} delivery={data} step={step} />
+          {order.status === 'confirmed' && data.enabled ? <RequestForm {...parts} /> : null}
         </>
-      ) : (
-        <Progress load={load} remind={data.remindToChoose} step={step} />
-      )}
+      ) : null}
+      {order.canTakeOver ? <TakeOver {...parts} /> : null}
       <FormError message={deliveryErrorMessage(step.error, locale)} />
     </Card>
   );
@@ -53,7 +58,128 @@ function readyChoices() {
   return [now, now + HOUR, now + 3 * HOUR].map((ms) => new Date(ms).toISOString()).concat(fromTajikInput(`${addDays(tajikToday(), 1)}T09:00`)!);
 }
 
-function RequestForm({ order, delivery, step }: { order: Order; delivery: DeliveryApi['OrderDelivery']; step: Step }) {
+type Parts = { order: Order; delivery: DeliveryApi['OrderDelivery']; step: Step };
+
+function OwnDriver({ order, step }: Parts) {
+  const { t } = useT();
+  const navigation = useNavigation<Nav>();
+  const { data: drivers = [] } = useOwnDrivers();
+  const sent = order.ownDriver;
+  // The order keeps a copy; its driver in the list is the one with the same details.
+  const current = drivers.find((d) => sent && d.name === sent.name && d.phone === sent.phone && d.vehicle === sent.vehicle && d.plate === sent.plate)?.id;
+  const send = (id: string | null) => !step.isPending && step.mutate(() => deliveryApi.sendOwnDriver(order.id, id));
+  return (
+    <View>
+      {sent ? (
+        <Text style={styles.text}>
+          {t('ownDrivers.sent')}: {sent.name} · {sent.phone} · {sent.vehicle} · {sent.plate}
+        </Text>
+      ) : null}
+      <Text style={[styles.label, styles.gap]}>{t('ownDrivers.send')}</Text>
+      <View style={styles.chips}>
+        <Chip label={t('ownDrivers.nobody')} selected={!sent} onPress={() => send(null)} />
+        {drivers.map((driver) => (
+          <Chip key={driver.id} label={`${driver.name}, ${driver.vehicle}`} selected={driver.id === current} onPress={() => send(driver.id)} />
+        ))}
+      </View>
+      <Button label={t('ownDrivers.add')} icon="add" variant="outline" small onPress={() => navigation.navigate('Delivery')} />
+    </View>
+  );
+}
+
+function Pickup({ order, step }: Parts) {
+  const { t, dateTime } = useT();
+  if (order.pickup?.readyAt) return <Text style={styles.text}>{t('way.readySince', { time: dateTime(order.pickup.readyAt) })}</Text>;
+  if (order.status !== 'confirmed') return null;
+  return (
+    <>
+      <Button label={t('pickup.ready')} icon="checkmark" disabled={step.isPending} onPress={() => step.mutate(() => deliveryApi.ready(order.id))} />
+      <Text style={styles.hint}>{t('pickup.readyHint')}</Text>
+    </>
+  );
+}
+
+/** Weight, address and time for a buyer who chooses the driver. */
+function HandoverPart({ order, delivery: { handover, lastPickup }, step }: Parts) {
+  const { t, number, dateTime } = useT();
+  const [open, setOpen] = useState(!handover);
+  const [weight, setWeight] = useState(handover ? String(handover.weightKg) : '');
+  const [address, setAddress] = useState(handover?.pickupAddress ?? lastPickup?.address ?? '');
+  const [area, setArea] = useState(handover?.pickupArea ?? lastPickup?.area ?? '');
+  const [note, setNote] = useState(handover?.note ?? '');
+  const [times] = useState(() => (handover && Date.parse(handover.readyAt) > Date.now() ? [handover.readyAt, ...readyChoices()] : readyChoices()));
+  const [readyAt, setReadyAt] = useState(times[0]!);
+  const [agreed, setAgreed] = useState(handover !== null);
+  const weightKg = Math.ceil(Number(weight.replace(',', '.')));
+  const cod = order.paymentMethod === 'cod';
+  const send = () =>
+    step.mutate(() =>
+      deliveryApi.handover(order.id, {
+        weightKg,
+        pickupAddress: address.trim(),
+        pickupArea: area.trim(),
+        readyAt: Date.parse(readyAt) < Date.now() ? new Date().toISOString() : readyAt,
+        ...(note.trim() && { note: note.trim() }),
+        goodsPaymentAgreed: agreed,
+      }),
+    );
+  return (
+    <View>
+      {handover ? (
+        <Text style={styles.muted}>
+          {t('handover.sent')} {t('delivery.kg', { kg: number(handover.weightKg) })} · {handover.pickupAddress} · {t('delivery.readyAt')}: {dateTime(handover.readyAt)}
+        </Text>
+      ) : (
+        <Text style={styles.warning}>{t('handover.hint')}</Text>
+      )}
+      {!open ? (
+        <Button label={t('handover.change')} variant="outline" small onPress={() => setOpen(true)} style={styles.gap} />
+      ) : (
+        <View style={styles.gap}>
+          <Field label={t('delivery.weightKg')} value={weight} onChangeText={setWeight} keyboardType="numeric" maxLength={9} />
+          <Field label={t('delivery.pickupAddress')} value={address} onChangeText={setAddress} maxLength={300} />
+          <Field label={t('delivery.pickupArea')} value={area} onChangeText={setArea} maxLength={100} />
+          <Text style={styles.label}>{t('delivery.readyField')}</Text>
+          <View style={styles.chips}>
+            {times.map((time) => (
+              <Chip key={time} label={dateTime(time)} selected={time === readyAt} onPress={() => setReadyAt(time)} />
+            ))}
+          </View>
+          <Field label={t('delivery.noteField')} value={note} onChangeText={setNote} multiline maxLength={500} />
+          {cod ? <PaymentAgreed agreed={agreed} onChange={setAgreed} /> : null}
+          <Button label={t('handover.save')} disabled={!(weightKg > 0) || !address.trim() || !area.trim() || (cod && !agreed) || step.isPending} onPress={send} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function TakeOver({ order, step }: Parts) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const [address, setAddress] = useState('');
+  if (!open) return <Button label={t('takeOver.open')} variant="outline" small onPress={() => setOpen(true)} />;
+  const needsAddress = !order.deliveryAddress;
+  return (
+    <View>
+      <Text style={styles.hint}>{t('takeOver.hint')}</Text>
+      {needsAddress ? <Field label={t('field.address')} value={address} onChangeText={setAddress} maxLength={500} /> : null}
+      <Button label={t('takeOver.open')} disabled={step.isPending || (needsAddress && !address.trim())} onPress={() => step.mutate(() => deliveryApi.takeOver(order.id, address.trim() || undefined))} />
+    </View>
+  );
+}
+
+function PaymentAgreed({ agreed, onChange }: { agreed: boolean; onChange: (agreed: boolean) => void }) {
+  const { t } = useT();
+  return (
+    <Pressable style={styles.agree} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => onChange(!agreed)}>
+      <Ionicons name={agreed ? 'checkbox' : 'square-outline'} size={22} color={colors.primaryDark} />
+      <Text style={styles.agreeText}>{t('delivery.codAgreed')}</Text>
+    </Pressable>
+  );
+}
+
+function RequestForm({ order, delivery, step }: Parts) {
   const { t, text, money, number, dateTime } = useT();
   const [open, setOpen] = useState(false);
   const [sizeId, setSizeId] = useState(delivery.offers[0]?.size.id ?? '');
@@ -115,12 +241,7 @@ function RequestForm({ order, delivery, step }: { order: Order; delivery: Delive
         ))}
       </View>
       <Field label={t('delivery.noteField')} value={note} onChangeText={setNote} multiline maxLength={500} />
-      {cod ? (
-        <Pressable style={styles.agree} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)}>
-          <Ionicons name={agreed ? 'checkbox' : 'square-outline'} size={22} color={colors.primaryDark} />
-          <Text style={styles.agreeText}>{t('delivery.codAgreed')}</Text>
-        </Pressable>
-      ) : null}
+      {cod ? <PaymentAgreed agreed={agreed} onChange={setAgreed} /> : null}
       <Button label={t('delivery.send')} onPress={send} disabled={!ready || step.isPending} />
     </View>
   );
@@ -129,13 +250,17 @@ function RequestForm({ order, delivery, step }: { order: Order; delivery: Delive
 function Progress({ load, remind, step }: { load: Load; remind: boolean; step: Step }) {
   const { t, text, money, number, dateTime } = useT();
   const { driver } = load;
+  // The buyer's own load is theirs to manage; the supplier only sees who comes.
+  const mine = load.arrangedBy === 'supplier';
   const cancel = <Button label={t('delivery.stop')} variant="outline" small disabled={step.isPending} onPress={() => step.mutate(() => deliveryApi.cancel(load.id))} />;
   return (
     <>
       <Text style={styles.muted}>
         {text(load.size.name)} · {t('delivery.kg', { kg: number(load.weightKg) })} · {load.pickupArea} → {load.dropoffArea} · {t('delivery.readyAt')}: {dateTime(load.readyAt)} · {money(load.price)}
       </Text>
-      {load.status === 'open' ? (
+      {!mine && load.status === 'open' ? <Text style={styles.text}>{t('handover.sent')}</Text> : null}
+      {!mine && driver && load.status !== 'delivered' ? <Text style={styles.text}>{t('handover.driver')}</Text> : null}
+      {load.status === 'open' && mine ? (
         <>
           {remind ? <Text style={styles.warning}>{t('delivery.remind')}</Text> : null}
           <CandidateList loadId={load.id} step={step} />
@@ -158,7 +283,7 @@ function Progress({ load, remind, step }: { load: Load; remind: boolean; step: S
           ) : null}
         </View>
       ) : null}
-      {load.status === 'assigned' ? (
+      {load.status === 'assigned' && mine ? (
         <>
           <Button label={t('delivery.drop')} variant="outline" small disabled={step.isPending} onPress={() => step.mutate(() => deliveryApi.drop(load.id))} />
           <Text style={styles.hint}>{t('delivery.dropHint')}</Text>
@@ -239,6 +364,7 @@ const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   title: { fontSize: 15, fontWeight: '700', color: colors.ink },
+  gap: { marginTop: spacing.sm },
   label: { fontSize: 12, fontWeight: '700', color: colors.ink, marginBottom: 6 },
   hint: { fontSize: 12, color: colors.muted, marginBottom: spacing.md },
   muted: { fontSize: 13, color: colors.muted },

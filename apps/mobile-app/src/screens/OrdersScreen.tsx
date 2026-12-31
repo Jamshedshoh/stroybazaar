@@ -43,6 +43,7 @@ export default function OrdersScreen({ navigation }: TabProps<'Orders'>) {
               key={order.id}
               order={order}
               onConfirm={() => confirm.mutate(order.id)}
+              onDelivery={() => navigation.navigate('OrderDelivery', { orderId: order.id })}
               onReview={() => navigation.navigate('Reviews', { supplierId: order.supplierId, orderId: order.id })}
             />
           ))

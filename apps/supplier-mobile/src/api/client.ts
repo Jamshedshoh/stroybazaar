@@ -148,6 +148,7 @@ export const agent = {
 };
 
 const loads = client(DELIVERY_API_URL);
+const orderPath = (orderId: string) => `/supplier/orders/${encodeURIComponent(orderId)}`;
 const loadPath = (loadId: string) => `/supplier/loads/${encodeURIComponent(loadId)}`;
 
 /** StroyBazaar drivers for the supplier's orders (delivery-api). */
@@ -160,6 +161,18 @@ export const delivery = {
   /** Back on the board: the others who asked are waiting again. */
   drop: (loadId: string) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/drop`, {}),
   cancel: (loadId: string) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/cancel`, {}),
+  /** How orders reach buyers: covered or not, the other ways, pickup addresses. */
+  settings: () => loads.get<DeliveryApi['DeliverySettings']>('/supplier/delivery-settings'),
+  saveSettings: (input: DeliveryApi['DeliverySettingsInput']) => loads.patch<DeliveryApi['DeliverySettings']>('/supplier/delivery-settings', input),
+  ownDrivers: () => loads.get<DeliveryApi['SavedOwnDriver'][]>('/supplier/own-drivers'),
+  addOwnDriver: (input: DeliveryApi['OwnDriverInput']) => loads.post<DeliveryApi['SavedOwnDriver']>('/supplier/own-drivers', input),
+  changeOwnDriver: (id: string, input: DeliveryApi['OwnDriverInput']) => loads.put<DeliveryApi['SavedOwnDriver']>(`/supplier/own-drivers/${encodeURIComponent(id)}`, input),
+  removeOwnDriver: (id: string) => loads.delete<void>(`/supplier/own-drivers/${encodeURIComponent(id)}`),
+  sendOwnDriver: (orderId: string, ownDriverId: string | null) => loads.put<void>(`${orderPath(orderId)}/own-driver`, { ownDriverId }),
+  /** What a buyer who chooses the driver needs. */
+  handover: (orderId: string, input: DeliveryApi['HandoverInput']) => loads.put<DeliveryApi['Handover']>(`${orderPath(orderId)}/handover`, input),
+  ready: (orderId: string) => loads.post<void>(`${orderPath(orderId)}/ready`, {}),
+  takeOver: (orderId: string, deliveryAddress?: string) => loads.post<void>(`${orderPath(orderId)}/take-over`, { deliveryAddress }),
   rate: (loadId: string, input: DeliveryApi['DriverRatingInput']) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/rating`, input),
 };
 

@@ -1,7 +1,8 @@
-import { deliveryTexts, type Locale } from "@stroybazaar/shared";
+import { buyerWayTexts, deliveryTexts, type Locale } from "@stroybazaar/shared";
 
 const en = {
   ...deliveryTexts.en,
+  ...buyerWayTexts.en,
   "brand.tagline": "Construction materials in Tajikistan",
   "nav.catalog": "Catalog",
   "nav.suppliers": "Suppliers",
@@ -312,6 +313,7 @@ export type WebDictionary = Record<keyof typeof en, string>;
 
 const ru: WebDictionary = {
   ...deliveryTexts.ru,
+  ...buyerWayTexts.ru,
   "brand.tagline": "Стройматериалы в Таджикистане",
   "nav.catalog": "Каталог",
   "nav.suppliers": "Поставщики",
@@ -620,6 +622,7 @@ const ru: WebDictionary = {
 
 const tj: WebDictionary = {
   ...deliveryTexts.tj,
+  ...buyerWayTexts.tj,
   "brand.tagline": "Масолеҳи сохтмонӣ дар Тоҷикистон",
   "nav.catalog": "Феҳрист",
   "nav.suppliers": "Таъминкунандагон",

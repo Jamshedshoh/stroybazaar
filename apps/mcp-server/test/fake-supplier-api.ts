@@ -26,10 +26,10 @@ const product = (id: string, name: ReturnType<typeof t>, subgroupId: string) => 
   catalogNotice: null, image: null, media: null, stock: 5, attributes: t(""), wholesaleTiers: [], active: true,
   createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z",
 });
-const order = (id: string, status: string, nextStatus: string | null) => ({
+const order = (id: string, status: string, nextStatus: string | null, more: object = {}) => ({
   id, status, nextStatus, total: 720, city: "khujand", deliveryAddress: "Somoni 1", paymentMethod: "cod",
   lines: [{ productId: "p-1", productName: t("Cement M400", "Цемент М400"), unit: t("bag", "мешок"), quantity: 10, unitPrice: 72 }],
-  createdAt: "2026-12-28T09:00:00.000Z", receiptConfirmedAt: null,
+  createdAt: "2026-12-28T09:00:00.000Z", receiptConfirmedAt: null, way: "supplier", pickup: null, needsHandover: false, ...more,
 });
 
 export type Seen = { method: string; path: string; headers: IncomingHttpHeaders; body: string };
@@ -51,6 +51,8 @@ export async function fakeSupplierApi() {
     "/v1/orders": [order("A7X2", "placed", "confirmed"), order("B1", "delivered", null)],
     "/v1/orders/A7X2": order("A7X2", "placed", "confirmed"),
     "/v1/orders/B1": order("B1", "delivered", null),
+    "/v1/orders/P1": order("P1", "confirmed", "delivered", { way: "pickup", deliveryAddress: "", pickup: { address: "Market 5", note: null, readyAt: null } }),
+    "/v1/orders/D1": order("D1", "confirmed", null, { way: "buyer_driver", needsHandover: true }),
   };
   const server = createServer((req, res) => {
     let body = "";

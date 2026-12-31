@@ -4,19 +4,25 @@ import { useTranslation } from 'react-i18next';
 import { colors, radius, shadow, spacing } from '@/theme';
 import type { Order } from '@/types';
 import { cityLabel, formatDate, formatMoney, localize } from '@/utils/format';
-import DeliveryStatus from './DeliveryStatus';
+import { useDeliveryWords } from '@/hooks/useDeliveryWords';
+import DeliveryStatus, { DriverDetails } from './DeliveryStatus';
 import { Badge, Button } from './ui';
 
 export default function OrderCard({
   order,
   onConfirm,
   onReview,
+  onDelivery,
 }: {
   order: Order;
   onConfirm: () => void;
   onReview: () => void;
+  /** Opens how the order arrives: choosing a driver, the pickup, changing it. */
+  onDelivery: () => void;
 }) {
   const { t } = useTranslation();
+  const words = useDeliveryWords();
+  const received = order.status === 'delivered' || order.status === 'confirmed_receipt';
   const tone = order.status === 'confirmed_receipt' ? 'success' : order.status === 'delivered' ? 'info' : 'primary';
   const paymentLabel = order.paymentMethod === 'cod' ? t('checkout.cod') : t('checkout.bankTransfer');
 
@@ -50,6 +56,16 @@ export default function OrderCard({
         <Text style={styles.payment}>
           {t('orders.payment')}: {paymentLabel}
         </Text>
+      </View>
+
+      <View style={styles.way}>
+        <Text style={styles.wayTitle}>{words.t(`checkout.way.${order.way}`)}</Text>
+        {order.pickup ? <Text style={styles.payment}>{order.pickup.address}</Text> : null}
+        {order.pickup?.readyAt && order.status === 'confirmed' ? <Badge label={words.t('way.ready')} tone="success" /> : null}
+        {order.ownDriver ? <DriverDetails {...order.ownDriver} /> : null}
+        {!received && (order.way !== 'supplier' || order.status === 'placed') ? (
+          <Button label={words.t(order.way === 'buyer_driver' && order.status !== 'placed' ? 'delivery.driver' : 'way.change')} onPress={onDelivery} small variant="outline" icon="car-outline" />
+        ) : null}
       </View>
 
       {order.hasDelivery ? <DeliveryStatus orderId={order.id} orderStatus={order.status} /> : null}
@@ -91,5 +107,7 @@ const styles = StyleSheet.create({
   },
   total: { fontSize: 14, fontWeight: '800', color: colors.primaryDark },
   payment: { fontSize: 12, color: colors.muted },
+  way: { marginTop: spacing.md, gap: 6, alignItems: 'flex-start' },
+  wayTitle: { fontSize: 13, fontWeight: '700', color: colors.ink },
   actions: { flexDirection: 'row', gap: 8, marginTop: spacing.md, flexWrap: 'wrap' },
 });

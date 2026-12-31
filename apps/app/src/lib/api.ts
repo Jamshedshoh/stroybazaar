@@ -39,6 +39,17 @@ export async function deliveryApi() {
   return createDeliveryClient(DELIVERY_API_URL, await getToken());
 }
 
+/** How orders from these suppliers can get to a buyer in the city; null when the API can't say. */
+export async function getDeliveryWays(supplierIds: string[], city: Api["City"]) {
+  if (supplierIds.length === 0) return [];
+  try {
+    return await unwrap((await api()).GET("/delivery-ways", { params: { query: { supplierIds: supplierIds.join(","), city } } }));
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
 /** Supplier id -> name, for labelling quotes and orders. */
 export const getSupplierNames = cache(async () => {
   const suppliers = await unwrap((await api()).GET("/suppliers"));

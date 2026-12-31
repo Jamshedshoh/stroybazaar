@@ -44,6 +44,7 @@ export const OrderMoveCard = z
     total: z.number(),
     city: z.enum(CITIES),
     address: z.string(),
+    pickup: z.literal(true).optional().openapi({ description: "The buyer picks it up at `address`." }),
     lines: z.array(z.object({ name: Text3, quantity: z.number(), unit: Text3 })),
   })
   .openapi("OrderMoveCard");

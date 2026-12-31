@@ -1,7 +1,7 @@
 import { prisma } from "@stroybazaar/db";
-import { conflict, moveOrderByHand, notFound, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
+import { conflict, moveOrderByHand, nextStepOf, notFound, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
-import { NEXT_STATUS, orderInclude, serializeOrder } from "../serializers";
+import { orderInclude, serializeOrder } from "../serializers";
 import { SupplierHeader, type SupplierHeaders, supplierIdOf } from "../supplier";
 
 async function ownOrder(user: AuthUser, orderId: string, headers: SupplierHeaders) {
@@ -53,7 +53,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     tags: ["Orders"],
     summary: "Move an order to its next status",
     description:
-      "One step at a time: placed -> confirmed -> out_for_delivery -> delivered. The buyer then confirms receipt in their app. 409 `DRIVER_HAS_LOAD` while a driver from the load board has the order; moving an order whose load is still on the board takes it off.",
+      "One step at a time: placed -> confirmed -> out_for_delivery -> delivered; an order the buyer picks up goes from confirmed to delivered. The buyer then confirms receipt in their app. 409 `DRIVER_HAS_LOAD` while a driver from the load board has the order; moving an order whose load is still on the board takes it off.",
     access: "authenticated",
     headers: SupplierHeader,
     params: S.OrderParams,
@@ -62,7 +62,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, body }) => {
       const order = await ownOrder(user, params.orderId, headers);
-      const allowed = NEXT_STATUS[order.status] ?? null;
+      const allowed = nextStepOf(order);
       if (allowed !== body.status) {
         throw conflict("INVALID_STATUS_TRANSITION", `Cannot move an order from ${order.status} to ${body.status}.`, {
           from: order.status,

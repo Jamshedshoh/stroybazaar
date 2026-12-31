@@ -1,6 +1,6 @@
-import type { OrderStatus, Prisma } from "@stroybazaar/db";
+import type { Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
-import { rfqItemDisplay, specsOf, unitNameInclude, unitNameOf, WITH_DRIVER, type z } from "@stroybazaar/server";
+import { nextStepOf, ownDriverOf, pickupOf, rfqItemDisplay, specsOf, unitNameInclude, unitNameOf, WITH_DRIVER, type z } from "@stroybazaar/server";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -9,13 +9,6 @@ type Localized = z.input<typeof S.LocalizedText>;
 const text = (value: Prisma.JsonValue) => value as Localized;
 const num = (value: Prisma.Decimal | number) => Number(value);
 const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
-
-/** The one step a supplier may move an order. `confirmed_receipt` belongs to the buyer. */
-export const NEXT_STATUS: Partial<Record<OrderStatus, "confirmed" | "out_for_delivery" | "delivered">> = {
-  placed: "confirmed",
-  confirmed: "out_for_delivery",
-  out_for_delivery: "delivered",
-};
 
 export function serializeSupplier(supplier: Prisma.SupplierGetPayload<object>): Out<typeof S.SupplierProfile> {
   return {
@@ -133,6 +126,7 @@ export const orderInclude = {
   loads: { where: { status: { in: [...WITH_DRIVER] } }, select: { id: true } },
   // Loads that led, or may still lead, to a delivery by a driver.
   _count: { select: { loads: { where: { status: { notIn: ["cancelled", "expired"] } } } } },
+  handover: { select: { orderId: true } },
 } satisfies Prisma.OrderInclude;
 
 export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInclude }>): Out<typeof S.Order> {
@@ -148,9 +142,14 @@ export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof o
     total: num(order.total),
     paymentMethod: order.paymentMethod,
     status: order.status,
-    nextStatus: order.loads.length ? null : (NEXT_STATUS[order.status] ?? null),
+    nextStatus: order.loads.length ? null : nextStepOf(order),
     city: order.city,
-    deliveryAddress: order.deliveryAddress,
+    way: order.way,
+    deliveryAddress: order.way === "pickup" ? "" : order.deliveryAddress,
+    pickup: pickupOf(order),
+    ownDriver: ownDriverOf(order),
+    needsHandover: order.way === "buyer_driver" && order.status === "confirmed" && !order.handover,
+    canTakeOver: order.way !== "supplier" && order.status === "confirmed" && order.loads.length === 0,
     createdAt: order.createdAt.toISOString(),
     receiptConfirmedAt: order.receiptConfirmedAt?.toISOString() ?? null,
     hasDelivery: order._count.loads > 0,
