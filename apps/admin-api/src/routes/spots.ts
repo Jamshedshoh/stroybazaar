@@ -2,6 +2,7 @@ import { prisma } from "@stroybazaar/db";
 import {
   addDays,
   bookingInclude,
+  bookingRefund,
   bookingShows,
   bookingState,
   CATEGORY_PLACEMENTS,
@@ -9,7 +10,9 @@ import {
   dateOf,
   dayOf,
   describeSpots,
+  lockPayments,
   notFound,
+  refundBooking,
   SPOT_PLACEMENTS,
   tajikToday,
   unprocessable,
@@ -32,6 +35,7 @@ function adminBooking(b: BookingWithDetails & { supplier: { id: string; name: st
     endsOn: dayOf(b.endsOn),
     price: b.price.toNumber(),
     state: bookingState(b, today),
+    refundIfCancelled: b.payments[0] ? bookingRefund(b, b.payments[0], today).toNumber() : 0,
     cancelReason: b.cancelReason,
     shows: bookingShows(b),
     createdAt: b.createdAt.toISOString(),
@@ -162,7 +166,7 @@ export function registerSpotRoutes(api: ApiRouter) {
     path: "/bookings/{bookingId}/cancel",
     tags: ["Spots"],
     summary: "Cancel a booking that isn't over, with a reason the supplier sees",
-    description: "Frees its places from today on; days already shown stay on the timeline.",
+    description: "Frees its places from today on; days already shown stay on the timeline. A paid booking's `refundIfCancelled` goes back to the supplier: all of it before the start, by hand for the days after today once it runs.",
     access: ["admin"],
     params: S.BookingParams,
     body: S.CancelBookingRequest,
@@ -173,12 +177,14 @@ export function registerSpotRoutes(api: ApiRouter) {
       if (!booking) throw notFound("Booking");
       const today = tajikToday();
       const saved = await prisma.$transaction(async (tx) => {
+        await lockPayments(tx, booking.supplierId);
         const { count } = await tx.booking.updateMany({
-          where: { id: booking.id, status: "booked", endsOn: { gte: dateOf(today) } },
+          where: { id: booking.id, status: { in: ["booked", "waiting"] }, endsOn: { gte: dateOf(today) } },
           data: { status: "cancelled", cancelReason: body.reason, cancelledById: user.id, cancelledAt: new Date() },
         });
         if (!count) throw conflict("WRONG_STATE", "Only a booking that isn't over can be cancelled.", { state: bookingState(booking, today) });
         await tx.spotPlace.deleteMany({ where: { bookingId: booking.id, day: { gte: dateOf(today) } } });
+        await refundBooking(tx, booking, user.id, today);
         return tx.booking.findUniqueOrThrow({ where: { id: booking.id }, include: adminBookingInclude });
       });
       console.info(`[admin] booking ${booking.id} cancelled by=${user.id}`);

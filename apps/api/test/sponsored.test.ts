@@ -126,6 +126,17 @@ describe("sponsored spots for buyers", () => {
     expect((await home("kulob")).deals).toEqual([]);
   });
 
+  it("never shows or counts a booking that waits for its payment or wasn't paid", async () => {
+    const carousel = await spot("homeCarousel");
+    const booking = await bookingOf(carousel.id, { campaignId: campaign.id });
+    for (const status of ["waiting", "unpaid"] as const) {
+      await prisma.booking.update({ where: { id: booking.id }, data: { status } });
+      expect((await home()).carousel).toEqual([]);
+      await http().post(`/v1/sponsored/${booking.id}/click`).expect(204);
+    }
+    expect(await prisma.bookingStat.count()).toBe(0);
+  });
+
   it("counts views and clicks per booking per day, ignoring bookings not showing", async () => {
     const carousel = await spot("homeCarousel");
     const shown = await bookingOf(carousel.id, { campaignId: campaign.id });

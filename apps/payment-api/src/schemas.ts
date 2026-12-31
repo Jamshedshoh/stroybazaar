@@ -63,3 +63,59 @@ export const PremiumOffer = z
 
 export const AlifCall = z.record(z.string(), z.unknown()).openapi("AlifCall");
 export const Received = z.object({ ok: z.literal(true) }).openapi("AlifCallReceived");
+
+// Admin ---------------------------------------------------------------------------------------------
+
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).openapi({ description: "A day in Tajikistan." });
+const cents = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+const Somoni = z.number().max(1_000_000).refine(cents, "At most two decimals");
+const Person = z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).openapi("PaymentPerson");
+
+export const AdminPaymentQuery = z.object({
+  status: PaymentStatus.optional(),
+  kind: PaymentKind.optional(),
+  supplierId: Id.optional(),
+  from: Day.optional(),
+  to: Day.optional(),
+  todo: z.enum(["refunds"]).optional().openapi({ description: "`refunds`: only those an admin has to send back." }),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(500).default(50),
+});
+
+export const AdminPayment = Payment.extend({
+  orderNo: z.string().openapi({ description: "The order number Alif knows it by." }),
+  transactionId: z.string().nullable().openapi({ description: "Alif's own number." }),
+  supplier: z.object({ id: z.string(), name: z.string() }),
+  payer: Person.nullable(),
+  refundReason: z.string().nullable().openapi({ description: "`twice`, `place_gone`, `amount`, `cancelled`, or an admin's words." }),
+  refundByHand: z.boolean().openapi({ description: "Alif can't send this back: an admin does." }),
+  refundReference: z.string().nullable(),
+}).openapi("AdminPayment");
+
+export const AdminPaymentPage = z.object({ items: AdminPayment.array(), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }).openapi("AdminPaymentPage");
+export const AdminPaymentDetails = AdminPayment.extend({
+  events: z.object({ kind: z.string(), note: z.string().nullable(), actor: Person.nullable(), createdAt: z.string() }).array(),
+}).openapi("AdminPaymentDetails");
+export const PaymentCounts = z.object({ refunds: z.number().int() }).openapi("PaymentCounts");
+
+export const RefundRequest = z.object({ amount: Somoni.positive(), reason: z.string().trim().min(1).max(500) }).openapi("RefundPaymentRequest");
+export const RefundedRequest = z.object({ reference: z.string().trim().min(1).max(100).openapi({ description: "The transfer's number." }) }).openapi("RefundedByHandRequest");
+
+export const UpdatePaymentSettings = z
+  .object({
+    adsOn: z.boolean().openapi({ description: "Booking a sponsored spot has to be paid for." }),
+    premiumOn: z.boolean().openapi({ description: "Premium features need a pass after the free days." }),
+    cardsOn: z.boolean().openapi({ description: "Offer Visa and Mastercard. Alif can't refund them: an admin sends those refunds." }),
+    trialDays: z.number().int().min(0).max(365),
+    passUsd: z.number().min(0.01).max(1000).refine(cents, "At most two decimals").openapi({ description: "US dollars the assistant may use on one pass." }),
+    prices: z.object({ feature: Feature, price: Somoni.min(0).openapi({ description: "Somoni for 30 days." }), on: z.boolean() }).array().max(PREMIUM_FEATURES.length),
+  })
+  .openapi("UpdatePaymentSettings");
+export const PaymentSettings = UpdatePaymentSettings.extend({
+  setUp: z.boolean().openapi({ description: "Whether this server can reach Alif (or plays it, in development)." }),
+  updatedAt: z.string().nullable(),
+  updatedBy: Person.nullable(),
+}).openapi("PaymentSettings");
+
+export const GivePass = z.object({ supplierId: Id, feature: Feature, days: z.number().int().min(1).max(365) }).openapi("GivePass");
+export const SupplierParams = z.object({ supplierId: Id });

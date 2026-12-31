@@ -1,5 +1,5 @@
 // Sponsored spots: places on the buyer website that suppliers book for days, weeks or months.
-// No payment during launch: a booking records its price only.
+// A booking records its price; it is charged only while admins have paying for ads on (payments.ts).
 import { prisma, type BookingStatus, type BookingUnit, type City, type Prisma, type SpotPlacement } from "@stroybazaar/db";
 import { addDays } from "@stroybazaar/shared";
 import { dateOf, dayOf } from "./campaigns";
@@ -37,7 +37,7 @@ export function bookingEndsOn(startsOn: string, unit: BookingUnit, count: number
   return addDays(startsOn, UNIT_DAYS[unit] * count - 1);
 }
 
-/** What a booking costs at the spot's prices: the unit price × count × cities (nothing is charged during launch). */
+/** What a booking costs at the spot's prices: the unit price × count × cities. */
 export function bookingPrice(
   spot: { priceDay: Prisma.Decimal; priceWeek: Prisma.Decimal; priceMonth: Prisma.Decimal },
   unit: BookingUnit,
@@ -72,18 +72,20 @@ export async function placesTaken(
   return new Map(rows.map((r) => [`${r.city}:${dayOf(r.day)}`, r._count._all]));
 }
 
-export type BookingState = "scheduled" | "running" | "ended" | "cancelled";
-export const BOOKING_STATES = ["scheduled", "running", "ended", "cancelled"] as const satisfies readonly BookingState[];
+export type BookingState = "waiting" | "unpaid" | "scheduled" | "running" | "ended" | "cancelled";
+export const BOOKING_STATES = ["waiting", "unpaid", "scheduled", "running", "ended", "cancelled"] as const satisfies readonly BookingState[];
 
-export function bookingState(b: { status: BookingStatus; startsOn: Date; endsOn: Date }, today: string): BookingState {
-  if (b.status === "cancelled") return "cancelled";
+export function bookingState(b: { status: BookingStatus; payBy: Date | null; startsOn: Date; endsOn: Date }, today: string): BookingState {
+  if (b.status === "cancelled" || b.status === "unpaid") return b.status;
+  // Out of time, even when its places aren't freed yet.
+  if (b.status === "waiting") return b.payBy && b.payBy < new Date() ? "unpaid" : "waiting";
   if (dayOf(b.endsOn) < today) return "ended";
   return dayOf(b.startsOn) > today ? "scheduled" : "running";
 }
 
 /** Whether the supplier has a booking that isn't cancelled or over: it can still see and cancel those with `spots` off. */
 export async function hasOpenBookings(supplierId: string, today: string, db: Prisma.TransactionClient = prisma): Promise<boolean> {
-  return (await db.booking.count({ where: { supplierId, status: "booked", endsOn: { gte: dateOf(today) } } })) > 0;
+  return (await db.booking.count({ where: { supplierId, status: { in: ["booked", "waiting"] }, endsOn: { gte: dateOf(today) } } })) > 0;
 }
 
 /** The moment a Tajikistan day starts. */
@@ -104,6 +106,7 @@ export const bookingInclude = {
   cities: { select: { city: true }, orderBy: { city: "asc" } },
   campaign: { select: { id: true, title: true, products: { select: { productId: true } } } },
   product: { select: { id: true, name: true } },
+  payments: { where: { status: "paid" } },
 } satisfies Prisma.BookingInclude;
 export type BookingWithDetails = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
 

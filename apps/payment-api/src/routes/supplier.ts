@@ -1,7 +1,8 @@
 import { prisma } from "@stroybazaar/db";
-import { loadPaymentSettings, notFound, passLimitReached, premiumAccess, SupplierHeader, supplierIdOf, type ApiRouter } from "@stroybazaar/server";
+import { loadPaymentSettings, notFound, SupplierHeader, supplierIdOf, type ApiRouter } from "@stroybazaar/server";
 import type { AppConfig } from "../app";
 import { methodsOf, openPayment } from "../payments";
+import { premiumOffers } from "../premium";
 import * as S from "../schemas";
 import { paymentPayload } from "../serializers";
 
@@ -29,24 +30,7 @@ export function registerSupplierRoutes(api: ApiRouter, { gateway, publicUrl, sup
     summary: "The premium features, and what the supplier has of them",
     response: { status: 200, description: "OK.", schema: S.PremiumOffer.array() },
     errors: [403, 409],
-    handler: async ({ user, headers }) => {
-      const supplierId = supplierIdOf(user, headers);
-      const settings = await loadPaymentSettings();
-      return Promise.all(
-        settings.prices.map(async ({ feature, price }) => {
-          const access = await premiumAccess(supplierId, feature);
-          return {
-            feature,
-            price,
-            state: access.state,
-            hasPass: access.hasPass,
-            endsAt: access.endsAt?.toISOString() ?? null,
-            trialDays: settings.trialDays,
-            limitReached: await passLimitReached(supplierId, access, settings.passUsd),
-          };
-        }),
-      );
-    },
+    handler: ({ user, headers }) => premiumOffers(supplierIdOf(user, headers)),
   });
 
   api.route({

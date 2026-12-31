@@ -12,11 +12,16 @@ import {
   dayOf,
   daysInclusive,
   describeSpots,
+  loadPaymentSettings,
+  lockPayments,
   lockSpot,
   MAX_BOOKING_DAYS,
   MAX_START_AHEAD_DAYS,
   notFound,
+  PAY_MINUTES,
   placesTaken,
+  refundBooking,
+  releaseUnpaid,
   SHOWS_CAMPAIGN,
   tajikDayStart,
   tajikToday,
@@ -102,6 +107,8 @@ async function describeBookings(rows: BookingWithDetails[]) {
       endsOn: dayOf(b.endsOn),
       price: b.price.toNumber(),
       state: bookingState(b, today),
+      payBy: b.payBy?.toISOString() ?? null,
+      paid: b.payments.length > 0,
       cancelReason: b.cancelReason,
       shows: bookingShows(b),
       results: { views: sums.get(b.id)?.views ?? 0, clicks: sums.get(b.id)?.clicks ?? 0, orders: await ordersWhileRan(b, today) },
@@ -217,7 +224,7 @@ export function registerSpotRoutes(api: ApiRouter) {
     tags: ["Spots"],
     summary: "Book a spot",
     description:
-      "Confirmed at once; free during launch (`price` records what it would cost). Every day needs a free place in every city (409 `SPOT_FULL`), and you hold at most one place of a spot per city and day (409 `ALREADY_BOOKED`).",
+      "While ads are paid for (payment-api's `adsOn`) the booking is `waiting` and holds its places until `payBy`: pay for it with payment-api's `POST /supplier/payments`. Otherwise it is free and confirmed at once, and `price` only records what it would cost. Every day needs a free place in every city (409 `SPOT_FULL`), and you hold at most one place of a spot per city and day (409 `ALREADY_BOOKED`).",
     access: "authenticated",
     headers: SupplierHeader,
     body: S.CreateBookingRequest,
@@ -258,6 +265,7 @@ export function registerSpotRoutes(api: ApiRouter) {
           await lockSpot(tx, spot.id);
           const current = await tx.spot.findUnique({ where: { id: spot.id } });
           if (!current?.active) throw notFound("Spot");
+          await releaseUnpaid(tx, spot.id);
           const range = { gte: dateOf(body.startsOn), lte: dateOf(endsOn) };
           const held = await tx.spotPlace.findMany({
             where: { spotId: spot.id, supplierId: supplier.id, city: { in: body.cities }, day: range },
@@ -277,8 +285,12 @@ export function registerSpotRoutes(api: ApiRouter) {
             .slice(0, 10);
           if (full.length) throw conflict("SPOT_FULL", "This spot has no free place on some of these days.", { full });
           const dayList = Array.from({ length: days }, (_, i) => dateOf(addDays(body.startsOn, i)));
+          const price = bookingPrice(current, body.unit, body.count, body.cities.length);
+          const toPay = (await loadPaymentSettings(tx)).adsOn && price.gt(0);
           return tx.booking.create({
             data: {
+              status: toPay ? "waiting" : "booked",
+              payBy: toPay ? new Date(Date.now() + PAY_MINUTES * 60_000) : null,
               spotId: spot.id,
               supplierId: supplier.id,
               campaignId: wantsCampaign ? chosen : null,
@@ -287,7 +299,7 @@ export function registerSpotRoutes(api: ApiRouter) {
               endsOn: dateOf(endsOn),
               unit: body.unit,
               count: body.count,
-              price: bookingPrice(current, body.unit, body.count, body.cities.length),
+              price,
               createdById: user.id,
               cities: { create: body.cities.map((city) => ({ city })) },
               places: { createMany: { data: body.cities.flatMap((city) => dayList.map((day) => ({ spotId: spot.id, city, day, supplierId: supplier.id }))) } },
@@ -342,7 +354,7 @@ export function registerSpotRoutes(api: ApiRouter) {
     path: "/bookings/{bookingId}/cancel",
     tags: ["Spots"],
     summary: "Cancel a booking before it starts",
-    description: "Frees its places. Works without the `spots` feature too; a booking that has started can't be cancelled (409 `WRONG_STATE`).",
+    description: "Frees its places, and sends the money back if it was paid. Works without the `spots` feature too; a booking that has started can't be cancelled (409 `WRONG_STATE`).",
     access: "authenticated",
     headers: SupplierHeader,
     params: S.BookingParams,
@@ -352,12 +364,14 @@ export function registerSpotRoutes(api: ApiRouter) {
       const { supplier, booking } = await ownBooking(user, headers, params.bookingId);
       const today = tajikToday();
       const saved = await prisma.$transaction(async (tx) => {
+        await lockPayments(tx, supplier.id);
         const { count } = await tx.booking.updateMany({
-          where: { id: booking.id, status: "booked", startsOn: { gt: dateOf(today) } },
+          where: { id: booking.id, status: { in: ["booked", "waiting"] }, startsOn: { gt: dateOf(today) } },
           data: { status: "cancelled", cancelledAt: new Date(), cancelledById: user.id },
         });
         if (!count) throw conflict("WRONG_STATE", "Only a booking that hasn't started can be cancelled.", { state: bookingState(booking, today) });
         await tx.spotPlace.deleteMany({ where: { bookingId: booking.id } });
+        await refundBooking(tx, booking, user.id, today);
         return tx.booking.findUniqueOrThrow({ where: { id: booking.id }, include: bookingInclude });
       });
       console.info(`[supplier] booking ${booking.id} cancelled supplier=${supplier.id} by=${user.id}`);

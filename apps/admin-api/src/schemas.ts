@@ -406,8 +406,9 @@ export const AdminBooking = z
     count: z.number().int(),
     startsOn: Day,
     endsOn: Day.openapi({ description: "The last day, included." }),
-    price: Money.openapi({ description: "What it would cost at the prices when booked; free during launch." }),
+    price: Money.openapi({ description: "What it costs at the prices when booked." }),
     state: BookingState,
+    refundIfCancelled: z.number().openapi({ description: "Somoni that go back to the supplier when it is cancelled now; 0 when it was free or is over." }),
     cancelReason: z.string().nullable(),
     shows: z
       .discriminatedUnion("kind", [

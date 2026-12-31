@@ -539,7 +539,7 @@ export const SpotPlacement = z.enum(SPOT_PLACEMENTS).openapi("SpotPlacement", {
 });
 export const BookingUnit = z.enum(["day", "week", "month"]).openapi("BookingUnit", { description: "A day, a week (7 days) or a month (30 days)." });
 export const BookingState = z.enum(BOOKING_STATES).openapi("BookingState", {
-  description: "`scheduled`: starts later; `running`: shows now (when it can); `ended`; `cancelled` (see `cancelReason` when the team cancelled it).",
+  description: "`waiting`: its places are held until `payBy`, for the payment; `unpaid`: not paid in time, its places were given up; `scheduled`: starts later; `running`: shows now (when it can); `ended`; `cancelled` (see `cancelReason` when the team cancelled it).",
 });
 
 const SpotFields = {
@@ -607,8 +607,10 @@ export const SupplierBooking = z
     count: z.number().int(),
     startsOn: Day,
     endsOn: Day.openapi({ description: "The last day, included." }),
-    price: Money.openapi({ description: "What it would cost at the prices when booked. Free during launch: nothing is owed." }),
+    price: Money.openapi({ description: "What it costs at the prices when booked. Nothing is owed when `payBy` is null: it was booked for free." }),
     state: BookingState,
+    payBy: DateTime.nullable().openapi({ description: "Until when its places are held for the payment; null for a free booking." }),
+    paid: z.boolean(),
     cancelReason: z.string().nullable().openapi({ description: "Why the StroyBazaar team cancelled it." }),
     shows: BookingShows,
     results: z

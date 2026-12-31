@@ -2,8 +2,8 @@
 // payment-api (which alone talks to Alif), supplier-api, admin-api and agent-api, so none of them needs payment-api running.
 //
 // Lock order in every transaction: lockPayments (the supplier's), then lockSpot, then rows. Read again after locking.
-import { prisma, type PassSource, type PayMethod, type Payment, type Prisma } from "@stroybazaar/db";
-import { tajikToday } from "@stroybazaar/shared";
+import { Prisma, prisma, type Booking, type PassSource, type PayMethod, type Payment } from "@stroybazaar/db";
+import { addDays, daysInclusive, tajikToday } from "@stroybazaar/shared";
 import { dayOf } from "./campaigns";
 import { lockSpot, placesTaken } from "./spots";
 
@@ -190,6 +190,22 @@ export async function refundPayment(
     data: { status: "refund_due", refundAmount: amount, refundReason: reason, refundByHand, nextCheckAt: refundByHand ? null : new Date() },
   });
   await addPaymentEvent(tx, payment.id, "refund_due", { note: `${amount.toFixed(2)} ${reason}`, actorId });
+}
+
+/** What a supplier gets back when a paid booking ends now: all before it starts, then the share of its days after today. */
+export function bookingRefund(b: Pick<Booking, "startsOn" | "endsOn">, paid: Pick<Payment, "amount">, today: string): Prisma.Decimal {
+  const [from, to] = [dayOf(b.startsOn), dayOf(b.endsOn)];
+  if (from > today) return paid.amount;
+  if (to <= today) return new Prisma.Decimal(0);
+  return paid.amount.mul(daysInclusive(addDays(today, 1), to)).div(daysInclusive(from, to)).toDecimalPlaces(2);
+}
+
+/** Sends back what a cancelled booking's payment is still worth, if it was paid. Hold lockPayments from before the booking was changed. */
+export async function refundBooking(tx: Tx, booking: Pick<Booking, "id" | "startsOn" | "endsOn">, actorId: string, today: string): Promise<void> {
+  const paid = await tx.payment.findFirst({ where: { bookingId: booking.id, status: "paid" } });
+  if (!paid) return;
+  const amount = bookingRefund(booking, paid, today);
+  if (amount.gt(0)) await refundPayment(tx, paid, { amount, reason: "cancelled", actorId });
 }
 
 // The assistant's limit on a pass -------------------------------------------------------------------

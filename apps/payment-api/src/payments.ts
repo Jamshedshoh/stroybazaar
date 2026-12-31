@@ -17,12 +17,14 @@ import {
   type PremiumFeature,
 } from "@stroybazaar/server";
 import { AlifRefused, AlifUnreachable, type AlifStatus, type Gateway } from "./alif";
+import { settleReturned, waitForRefund } from "./refunds";
 
 type Tx = Prisma.TransactionClient;
 const MINUTE = 60_000;
 export const DAY_MS = 24 * 60 * MINUTE;
 
 export const notSetUp = () => new ApiError(503, "PAYMENTS_NOT_SET_UP", "Online payment isn't set up yet.");
+export const alifUnreachable = () => new ApiError(502, "ALIF_UNREACHABLE", "Alif isn't answering right now. Try again in a few minutes.");
 const switchedOff = () => conflict("SWITCHED_OFF", "This isn't paid for online now.");
 
 /** The ways to pay admins allow. */
@@ -99,7 +101,7 @@ export async function openPayment(gateway: Gateway | null, input: NewPayment): P
     console.error(`[payment] ${payment.id} not opened: ${error.message}`);
     // Nobody saw a page, so nobody can pay it.
     await prisma.payment.updateMany({ where: { id: payment.id, status: "waiting" }, data: { status: "failed", failedAt: new Date(), nextCheckAt: null } });
-    throw new ApiError(502, "ALIF_UNREACHABLE", "Alif isn't answering right now. Try again in a few minutes.");
+    throw alifUnreachable();
   }
 }
 
@@ -108,6 +110,8 @@ const paidAlready = async (tx: Tx, payment: Payment) => (await tx.payment.count(
 
 /** Records what Alif says about a payment, and switches on what it paid for, or sends it back. Hold lockPayments and pass a fresh row. */
 export async function settle(tx: Tx, payment: Payment, alif: AlifStatus | null, now = new Date()): Promise<void> {
+  if (alif?.status === "canceled") return settleReturned(tx, payment, now);
+  if (payment.status === "refunding") return waitForRefund(tx, payment, now);
   if (payment.status !== "waiting" && payment.status !== "failed") return;
 
   if (alif?.status === "ok") {

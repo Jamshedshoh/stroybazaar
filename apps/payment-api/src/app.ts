@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { readGateway, type Gateway } from "./alif";
+import { registerAdminRoutes } from "./routes/admin";
 import { registerAlifRoutes } from "./routes/alif";
 import { registerSupplierRoutes } from "./routes/supplier";
 
@@ -29,6 +30,7 @@ export function buildApi(options: AppConfig) {
   const api = new ApiRouter();
   registerSupplierRoutes(api, options);
   registerAlifRoutes(api, options);
+  registerAdminRoutes(api, options);
   return api;
 }
 
