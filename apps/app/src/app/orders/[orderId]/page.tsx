@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmReceiptForm, ReviewForm } from "@/components/order-actions";
+import { DeliveryStatus } from "@/components/delivery-status";
 import { ORDER_STEPS, OrderStatusBadge } from "@/components/status";
 import { Card, cx } from "@stroybazaar/ui";
 import { api, getSupplierNames, requireViewer } from "@/lib/api";
@@ -96,6 +97,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             </div>
           </Card>
 
+          {order.hasDelivery && <DeliveryStatus orderId={order.id} />}
           {CONFIRMABLE.includes(order.status) && <ConfirmReceiptForm orderId={order.id} />}
           {order.status === "confirmed_receipt" && !order.hasReview && (
             <ReviewForm orderId={order.id} supplierId={order.supplierId} supplierName={supplierName} />
