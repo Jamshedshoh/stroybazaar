@@ -8,6 +8,9 @@ declare const process: {
     EXPO_PUBLIC_HELP_API_URL?: string;
     EXPO_PUBLIC_DELIVERY_API_URL?: string;
     EXPO_PUBLIC_AGENT_API_URL?: string;
+    EXPO_PUBLIC_PAYMENT_API_URL?: string;
+    /** `off`: this build hides the assistant while it is paid for (lib/assistantPass.ts). */
+    EXPO_PUBLIC_ASSISTANT_PASS?: string;
     /** The EAS project (`eas init`): Expo push addresses need it. */
     EXPO_PUBLIC_EAS_PROJECT_ID?: string;
   };

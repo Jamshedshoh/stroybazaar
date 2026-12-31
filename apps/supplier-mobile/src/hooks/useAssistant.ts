@@ -117,7 +117,7 @@ export function useAssistant(page: AssistantPage) {
       if (current.current?.id === sent.id) show(sent);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'ASSISTANT_UNAVAILABLE') {
-        setAvailability({ available: false, reason: (error.details?.reason as Availability['reason']) ?? 'off' });
+        setAvailability({ available: false, reason: (error.details?.reason as Availability['reason']) ?? 'off', premium: error.details?.premium as Availability['premium'] });
         return 'notSent';
       }
       // Only the answer may have been lost, or the chat was written to from another device: look.

@@ -1,4 +1,4 @@
-import type { AgentApi, Auth, DeliveryApi, HelpApi, MediaApi, SupplierApi } from '@stroybazaar/api-client';
+import type { AgentApi, Auth, DeliveryApi, HelpApi, MediaApi, PaymentApi, SupplierApi } from '@stroybazaar/api-client';
 import { deliveryErrorText, isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
@@ -22,6 +22,8 @@ export const HELP_API_URL = base(process.env.EXPO_PUBLIC_HELP_API_URL, 'http://l
 export const AGENT_API_URL = base(process.env.EXPO_PUBLIC_AGENT_API_URL, 'http://localhost:4007/v1');
 /** apps/delivery-api: StroyBazaar drivers for the supplier's orders. */
 export const DELIVERY_API_URL = base(process.env.EXPO_PUBLIC_DELIVERY_API_URL, 'http://localhost:4009/v1');
+/** apps/payment-api: what the supplier paid for. Nothing is sold in the app: the stores want their own payment for that. */
+export const PAYMENT_API_URL = base(process.env.EXPO_PUBLIC_PAYMENT_API_URL, 'http://localhost:4010/v1');
 /** apps/message-api, where the phone is recorded for push (lib/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/lib/pushDevice';
 
@@ -174,6 +176,14 @@ export const delivery = {
   ready: (orderId: string) => loads.post<void>(`${orderPath(orderId)}/ready`, {}),
   takeOver: (orderId: string, deliveryAddress?: string) => loads.post<void>(`${orderPath(orderId)}/take-over`, { deliveryAddress }),
   rate: (loadId: string, input: DeliveryApi['DriverRatingInput']) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/rating`, input),
+};
+
+const paid = client(PAYMENT_API_URL);
+
+/** What the supplier paid StroyBazaar, and has of the premium features (payment-api). */
+export const payments = {
+  list: () => paid.get<PaymentApi['Payment'][]>('/supplier/payments'),
+  premium: () => paid.get<PaymentApi['PremiumOffer'][]>('/supplier/premium'),
 };
 
 /** A refusal from delivery-api in the app's language; other errors keep their message. */

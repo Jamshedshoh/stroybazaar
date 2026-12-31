@@ -82,6 +82,11 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
+        <Text style={styles.section}>{t('payments.title')}</Text>
+        <Button label={t('payments.history')} icon="card-outline" variant="outline" onPress={() => navigation.navigate('Payments')} />
+      </Card>
+
+      <Card>
         <PasswordCard />
       </Card>
 
