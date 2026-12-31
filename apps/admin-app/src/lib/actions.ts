@@ -10,15 +10,16 @@ import {
   type Admin,
   type AgentApi,
   type Auth,
+  type DeliveryApi,
   type HelpApi,
   type MessageApi,
 } from "@stroybazaar/api-client";
-import { isCity, isCountryId, isLocale, phoneFromField, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
+import { CITIES, deliveryErrorText, isCity, isCountryId, isLocale, phoneFromField, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { admin, assistant, help, homeFor, media, messages } from "./api";
+import { admin, assistant, delivery, help, homeFor, media, messages } from "./api";
 import { AUTH_API_URL } from "./config";
 import { lines, localized, localizedOrNull, text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -841,4 +842,63 @@ export async function telegramDisconnect(): Promise<TelegramView | { error: stri
   } catch (error) {
     return { error: await errorMessage(error) };
   }
+}
+
+// Delivery by independent drivers (delivery-api)
+
+/** Like `mutate`, with delivery-api's refusals in the page's language. */
+async function mutateDelivery(run: () => Promise<unknown>): Promise<ActionState> {
+  try {
+    await run();
+  } catch (error) {
+    const known = error instanceof ApiRequestError ? deliveryErrorText(error.code, (await getI18n()).locale) : null;
+    return { error: known ?? (await errorMessage(error)) };
+  }
+  revalidatePath("/admin/delivery", "layout");
+  return { ok: true };
+}
+
+export async function setDriverStatus(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const status = text(form, "status") as DeliveryApi["DriverStatusInput"]["status"];
+  return mutateDelivery(async () =>
+    unwrap(
+      (await delivery()).POST("/admin/drivers/{id}/status", {
+        params: { path: { id: text(form, "driverId") } },
+        body: { status, reason: text(form, "reason") || undefined },
+      }),
+    ),
+  );
+}
+
+const sizeFields = (form: FormData) => ({
+  name: localized(form, "name"),
+  maxKg: Number(text(form, "maxKg")),
+  position: Number(text(form, "position")),
+  active: form.get("active") === "on",
+});
+
+export async function createVehicleSize(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () => unwrap((await delivery()).POST("/admin/sizes", { body: sizeFields(form) })));
+}
+
+/** Saves a size and its price in each city; a city left empty no longer offers it. */
+export async function saveVehicleSize(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const params = { path: { id: text(form, "sizeId") } };
+  const prices = CITIES.flatMap((city) => {
+    const amount = text(form, `price.${city}`).replace(",", ".");
+    return amount ? [{ city, amount: Number(amount) }] : [];
+  });
+  if (prices.some((price) => !(price.amount > 0))) return { error: (await getI18n()).t("delivery.badPrice") };
+  return mutateDelivery(async () => {
+    const client = await delivery();
+    await unwrap(client.PUT("/admin/sizes/{id}/prices", { params, body: { prices } }));
+    await unwrap(client.PATCH("/admin/sizes/{id}", { params, body: sizeFields(form) }));
+  });
+}
+
+export async function correctLoad(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const status = text(form, "status") === "delivered" ? ("delivered" as const) : ("cancelled" as const);
+  return mutateDelivery(async () =>
+    unwrap((await delivery()).POST("/admin/loads/{id}/correct", { params: { path: { id: text(form, "loadId") } }, body: { status, reason: text(form, "reason") } })),
+  );
 }

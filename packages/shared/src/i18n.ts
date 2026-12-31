@@ -21,6 +21,7 @@ export function createTranslator<D extends Dictionary>(dictionary: D, locale: Lo
   const date = new Intl.DateTimeFormat(tag, { dateStyle: "medium" });
   const dateTime = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" });
   const time = new Intl.DateTimeFormat(tag, { timeStyle: "short" });
+  const tajikTime = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dushanbe" });
   // A calendar day (YYYY-MM-DD) is the same day everywhere: format it in UTC, not the machine's zone.
   const day = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeZone: "UTC" });
   const month = new Intl.DateTimeFormat(tag, { month: "long", year: "numeric", timeZone: "UTC" });
@@ -43,6 +44,8 @@ export function createTranslator<D extends Dictionary>(dictionary: D, locale: Lo
     number: (value: number) => number.format(value),
     date: (value: string | Date) => date.format(new Date(value)),
     dateTime: (value: string | Date) => dateTime.format(new Date(value)),
+    /** A day and time in Tajikistan, such as "Dec 31, 1:15 AM", wherever the page is made: for appointments. */
+    tajikTime: (value: string | Date) => tajikTime.format(new Date(value)),
     /** The time of day alone, such as "14:33". */
     time: (value: string | Date) => time.format(new Date(value)),
     /** A YYYY-MM-DD day, such as a campaign's first or last day. */

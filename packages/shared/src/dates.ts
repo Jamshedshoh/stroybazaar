@@ -35,3 +35,15 @@ export function calendarMonths(from: string, count: number): { month: string; le
 export function daysInclusive(from: string, to: string): number {
   return Math.round((fromDay(to) - fromDay(from)) / DAY_MS) + 1;
 }
+
+/** A moment as the value of a date-and-time field, in Tajikistan's time: "2026-12-31T01:15". */
+export function tajikInput(moment: string | Date): string {
+  return new Date(new Date(moment).getTime() + TAJIK_OFFSET_MS).toISOString().slice(0, 16);
+}
+
+/** The moment a date-and-time field names, taken as Tajikistan's time; null for anything else. */
+export function fromTajikInput(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const ms = Date.parse(`${value}:00Z`);
+  return Number.isNaN(ms) ? null : new Date(ms - TAJIK_OFFSET_MS).toISOString();
+}

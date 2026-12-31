@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, calendarMonths, daysInclusive, tajikToday } from "./dates";
+import { addDays, calendarMonths, daysInclusive, fromTajikInput, tajikInput, tajikToday } from "./dates";
 
 describe("Tajikistan dates", () => {
   it("tajikToday turns over at 19:00 UTC", () => {
@@ -21,5 +21,15 @@ describe("Tajikistan dates", () => {
     ]);
     expect(months[0]!.days[0]).toBe("2026-12-27");
     expect(months[2]!.days.at(-1)).toBe("2027-02-04");
+  });
+});
+
+describe("tajikInput and fromTajikInput", () => {
+  it("turn a moment into a date-and-time field's value in Tajik time, and back", () => {
+    expect(tajikInput("2026-12-30T20:15:42.000Z")).toBe("2026-12-31T01:15");
+    expect(fromTajikInput("2026-12-31T01:15")).toBe("2026-12-30T20:15:00.000Z");
+  });
+  it("refuse what isn't a date and time", () => {
+    for (const bad of ["", "tomorrow", "2026-12-31", "2026-13-40T10:00", "2026-12-31T10:00Z"]) expect(fromTajikInput(bad)).toBeNull();
   });
 });
