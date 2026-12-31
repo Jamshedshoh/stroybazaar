@@ -1,5 +1,4 @@
 import { prisma } from "@stroybazaar/db";
-import { stroyporter } from "@stroybazaar/delivery-db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ask, assigned, bearer, candidates, choose, http, inHours, market, post, sentSms, step, supplier, type Market } from "./helpers";
 
@@ -8,7 +7,7 @@ beforeEach(async () => {
   m = await market();
 });
 const staff = () => m.yard.staff.token;
-const requestStatus = async (loadId: string, driverId: string) => (await stroyporter.loadRequest.findUniqueOrThrow({ where: { loadId_driverId: { loadId, driverId } } })).status;
+const requestStatus = async (loadId: string, driverId: string) => (await prisma.loadRequest.findUniqueOrThrow({ where: { loadId_driverId: { loadId, driverId } } })).status;
 
 describe("candidates", () => {
   it("show rating, history with this supplier and arrival, and sort", async () => {
@@ -16,7 +15,7 @@ describe("candidates", () => {
     const first = await assigned(m);
     await step(first.loadId, m.a.token, "picked-up").expect(200);
     await step(first.loadId, m.a.token, "delivered").expect(200);
-    await stroyporter.driverRating.createMany({ data: [{ loadId: first.loadId, driverId: m.a.driverId, by: "supplier", stars: 5 }, { loadId: first.loadId, driverId: m.a.driverId, by: "buyer", stars: 4 }] });
+    await prisma.driverRating.createMany({ data: [{ loadId: first.loadId, driverId: m.a.driverId, by: "supplier", stars: 5 }, { loadId: first.loadId, driverId: m.a.driverId, by: "buyer", stars: 4 }] });
 
     const { loadId } = await post(m);
     await ask(loadId, m.a.token, inHours(3)).expect(200);
@@ -65,7 +64,7 @@ describe("choosing", () => {
     const { loadId } = await post(m);
     await ask(loadId, m.a.token).expect(200);
     const [candidate] = await candidates(loadId, staff());
-    await stroyporter.driver.update({ where: { id: m.a.driverId }, data: { status } });
+    await prisma.driver.update({ where: { id: m.a.driverId }, data: { status } });
     expect(await candidates(loadId, staff())).toEqual([]);
     const res = await http().post(`/v1/supplier/loads/${loadId}/choose`).set(bearer(staff())).send({ requestId: candidate!.requestId });
     expect([res.status, res.body.code]).toEqual([409, "LOAD_CHANGED"]);
@@ -73,7 +72,7 @@ describe("choosing", () => {
 
   const pick = (loadId: string, token: string, requestId: string) => http().post(`/v1/supplier/loads/${loadId}/choose`).set(bearer(token)).send({ requestId });
   const idOf = async (loadId: string, token: string, name: string) => (await candidates(loadId, token)).find((c) => c.name === name)!.requestId;
-  const freeDrivers = () => stroyporter.load.updateMany({ data: { status: "cancelled", activeOrderId: null } });
+  const freeDrivers = () => prisma.load.updateMany({ data: { status: "cancelled", activeOrderId: null } });
 
   it("two choices at once: one wins", async () => {
     for (let i = 0; i < 10; i++) {
@@ -84,7 +83,7 @@ describe("choosing", () => {
       const res = await Promise.all([pick(loadId, staff(), a), pick(loadId, staff(), b)]);
       expect(res.map((r) => r.status).sort()).toEqual([200, 409]);
       expect(res.find((r) => r.status === 409)!.body.code).toBe("LOAD_CHANGED");
-      expect(await stroyporter.loadRequest.count({ where: { loadId, status: "chosen" } })).toBe(1);
+      expect(await prisma.loadRequest.count({ where: { loadId, status: "chosen" } })).toBe(1);
       await freeDrivers();
     }
   });

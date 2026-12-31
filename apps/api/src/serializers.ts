@@ -1,7 +1,6 @@
 import type { CatalogNode, Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
 import {
-  hasDelivery,
   activeDeals,
   catalogDisplay,
   rfqItemDisplay,
@@ -193,7 +192,8 @@ export function serializeRfq(rfq: RfqWithRelations, quotes = rfq.quotes): Out<ty
 export const orderInclude = {
   lines: { include: { product: { include: unitNameInclude } } },
   review: { select: { id: true } },
-  delivery: { select: { status: true } },
+  // Loads that led, or may still lead, to a delivery by a driver.
+  _count: { select: { loads: { where: { status: { notIn: ["cancelled", "expired"] } } } } },
 } satisfies Prisma.OrderInclude;
 
 export function serializeOrder(
@@ -218,7 +218,7 @@ export function serializeOrder(
     deliveryAddress: order.deliveryAddress,
     createdAt: order.createdAt.toISOString(),
     hasReview: order.review !== null,
-    hasDelivery: hasDelivery(order.delivery),
+    hasDelivery: order._count.loads > 0,
   };
 }
 

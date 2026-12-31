@@ -7,7 +7,6 @@ coverage
 *.tsbuildinfo
 next-env.d.ts
 .env
-packages/delivery-db/client
 .env.local
 .env*.local
 .DS_Store

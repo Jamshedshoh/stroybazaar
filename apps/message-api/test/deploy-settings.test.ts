@@ -33,9 +33,9 @@ describe("production settings", () => {
 });
 
 describe("production secrets", () => {
-  it.each(["stroybazaar", "stroyporter"])("%s refuses to start without them, instead of starting with empty ones", (application) => {
-    const compose = source(`../../../deploy/${application}/compose.prod.yaml`);
-    const optional = [...compose.matchAll(/\$\{(\w*POSTGRES_PASSWORD|JWT_SECRET)(?!:\?)[^}]*\}/g)].map((m) => m[0]);
+  it("are required: nothing starts with an empty one", () => {
+    const compose = source("../../../deploy/stroybazaar/compose.prod.yaml");
+    const optional = [...compose.matchAll(/\$\{(POSTGRES_PASSWORD|JWT_SECRET)(?!:\?)[^}]*\}/g)].map((m) => m[0]);
     expect(optional).toEqual([]);
   });
 });

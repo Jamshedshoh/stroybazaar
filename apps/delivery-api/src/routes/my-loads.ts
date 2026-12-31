@@ -1,7 +1,6 @@
 import { prisma } from "@stroybazaar/db";
-import { stroyporter } from "@stroybazaar/delivery-db";
 import { forbidden, notFound, type ApiRouter, type AuthUser } from "@stroybazaar/server";
-import { deliver, pickUp, reopenLoad } from "../loads";
+import { deliver, goodsInclude, pickUp, reopenLoad } from "../loads";
 import * as S from "../schemas";
 import { loadBasics } from "../serializers";
 
@@ -9,35 +8,35 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Any driver, whatever their status: one suspended or changing vehicles still finishes the load they have. */
 async function anyDriver(user: AuthUser) {
-  const driver = await stroyporter.driver.findUnique({ where: { userId: user.id } });
+  const driver = await prisma.driver.findUnique({ where: { userId: user.id } });
   if (!driver) throw forbidden("Apply as a driver first.", "NOT_A_DRIVER");
   return driver;
 }
 
 async function myLoad(user: AuthUser, loadId: string) {
   const driver = await anyDriver(user);
-  const load = await stroyporter.load.findFirst({
+  const load = await prisma.load.findFirst({
     where: { id: loadId, driverId: driver.id },
-    include: { size: true },
+    include: {
+      ...goodsInclude,
+      supplier: { select: { name: true, phones: true } },
+      order: { include: { ...goodsInclude.order.include, buyer: { select: { name: true, phone: true } } } },
+    },
   });
   if (!load) throw notFound("Load");
-  const { supplier, buyer } = await prisma.order.findUniqueOrThrow({
-    where: { id: load.orderId },
-    select: { supplier: { select: { name: true, phones: true } }, buyer: { select: { name: true, phone: true } } },
-  });
   // The addresses and phones were for this delivery only.
   const hidden = load.closedAt !== null && Date.now() - load.closedAt.getTime() > DAY_MS;
   return {
     ...loadBasics(load),
     pickupAddress: hidden ? null : load.pickupAddress,
-    deliveryAddress: hidden ? null : load.deliveryAddress,
+    deliveryAddress: hidden ? null : load.order.deliveryAddress,
     note: hidden ? null : load.note,
     arriveAt: load.arriveAt?.toISOString() ?? null,
     pickedUpAt: load.pickedUpAt?.toISOString() ?? null,
     deliveredAt: load.deliveredAt?.toISOString() ?? null,
-    supplier: { name: supplier.name, phones: hidden ? [] : supplier.phones },
-    buyer: { name: buyer.name, phone: hidden ? null : buyer.phone },
-    dontCollect: load.cashOnDelivery,
+    supplier: { name: load.supplier.name, phones: hidden ? [] : load.supplier.phones },
+    buyer: { name: load.order.buyer.name, phone: hidden ? null : load.order.buyer.phone },
+    dontCollect: load.order.paymentMethod === "cod",
   };
 }
 
@@ -54,9 +53,9 @@ export function registerMyLoadRoutes(api: ApiRouter) {
     errors: [403],
     handler: async ({ user }) => {
       const driver = await anyDriver(user);
-      const requests = await stroyporter.loadRequest.findMany({
+      const requests = await prisma.loadRequest.findMany({
         where: { driverId: driver.id, status: { not: "withdrawn" } },
-        include: { load: { include: { size: true } } },
+        include: { load: { include: goodsInclude } },
         orderBy: { updatedAt: "desc" },
         take: 100,
       });
@@ -112,8 +111,8 @@ export function registerMyLoadRoutes(api: ApiRouter) {
     handler: async ({ user }) => {
       const driver = await anyDriver(user);
       const [ratings, sum] = await Promise.all([
-        stroyporter.driverRating.findMany({ where: { driverId: driver.id }, orderBy: { createdAt: "desc" }, take: 100 }),
-        stroyporter.driverRating.aggregate({ where: { driverId: driver.id }, _avg: { stars: true }, _count: true }),
+        prisma.driverRating.findMany({ where: { driverId: driver.id }, orderBy: { createdAt: "desc" }, take: 100 }),
+        prisma.driverRating.aggregate({ where: { driverId: driver.id }, _avg: { stars: true }, _count: true }),
       ]);
       return {
         average: sum._avg.stars === null ? null : Math.round(sum._avg.stars * 10) / 10,

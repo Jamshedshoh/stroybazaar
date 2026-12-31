@@ -9,20 +9,17 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 | `app.<BASE_DOMAIN>` | buyer website |
 | `admin.<BASE_DOMAIN>` | admin website |
 | `supplier.<BASE_DOMAIN>` | supplier website |
-| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.` / `help-api.` / `agent-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`); help-api also serves the Telegram bot's webhook at `/telegram` |
+| `delivery.<BASE_DOMAIN>` | drivers' website |
+| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.` / `help-api.` / `agent-api.` / `delivery-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`); help-api also serves the Telegram bot's webhook at `/telegram` |
 
 `BASE_DOMAIN` is `187-77-6-137.sslip.io` until a real domain is pointed at the server.
-
-Delivery (the load board and the drivers' website) is a Docker application of its own, `stroyporter`: see
-[../stroyporter/README.md](../stroyporter/README.md). Deploy this stack first when an update changes the database.
 
 ## Secrets
 
 `/opt/stroybazaar/deploy/stroybazaar/.env` (mode 600, only on the server) holds `BASE_DOMAIN`, `POSTGRES_PASSWORD`,
 `JWT_SECRET`, `DEMO_ENDPOINTS`, the message settings below (`MESSAGE_API_KEY_AUTH` and each provider's) and the
 help requests' (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MESSAGE_API_KEY_HELP`) and the assistant's
-(`ANTHROPIC_API_KEY`), and `MESSAGE_API_KEY_DELIVERY`, delivery-api's key for message-api (the same value as in
-`deploy/stroyporter/.env`).
+(`ANTHROPIC_API_KEY`), and `MESSAGE_API_KEY_DELIVERY`, delivery-api's key for message-api.
 It is never copied into the image or the repository.
 
 ## Redeploy
@@ -266,3 +263,16 @@ little over.
 
 **Privacy.** Messages, photos and the orders the assistant looks at go to Anthropic, which keeps them for up to 30 days; the
 chat says so before the first message. We delete a chat with its photos 90 days after its last message.
+
+## Delivery
+
+Independent drivers carry suppliers' orders: `delivery-api`, and `delivery-app`, the drivers' website. To start it:
+
+1. Add `MESSAGE_API_KEY_DELIVERY=<key>` to `deploy/stroybazaar/.env`, made with
+   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, then `docker compose -f compose.prod.yaml up -d`.
+2. In admin-app, **Delivery** → **Vehicles and prices**: add the vehicle sizes and their prices in each city.
+3. Drivers sign up at `delivery.<BASE_DOMAIN>`; approve them under **Delivery** → **Drivers**.
+4. Turn **Delivery** on for suppliers in **Settings**, first for a few chosen ones. Until then suppliers see nothing new.
+
+SMS to drivers ("you were chosen", "the load was cancelled") really go out only once message-api has an SMS provider.
+Until then they are written to message-api's log, and drivers see the news on their website.

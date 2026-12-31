@@ -1,39 +1,35 @@
 import { prisma, type Order, type Supplier } from "@stroybazaar/db";
-import { stroyporter } from "@stroybazaar/delivery-db";
 import {
   assertFeature,
   conflict,
+  endLoad,
   featuresOf,
+  lockOrderAndLoad,
   notFound,
   SupplierHeader,
   supplierIdOf,
-  unitNameInclude,
-  unitNameOf,
   unprocessable,
   type ApiRouter,
   type AuthUser,
   type SupplierHeaders,
 } from "@stroybazaar/server";
 import { CHOOSE_REMINDER_MINUTES, sortCandidates } from "@stroybazaar/shared";
-import { canBeChosen, cancelLoad, chooseDriver, endLoad, historyOf, isStale, onLoadOf, pastBefore, rateDriver, reopenLoad } from "../loads";
+import { canBeChosen, cancelLoad, chooseDriver, historyOf, inTransaction, isStale, pastBefore, rateDriver, reopenLoad } from "../loads";
 import type { Notify } from "../notices";
-import { phonesOf } from "../people";
 import * as S from "../schemas";
 import { serializeSupplierLoad, sizeRef, supplierLoadInclude } from "../serializers";
 
 async function ownOrder(user: AuthUser, headers: SupplierHeaders, orderId: string) {
-  const order = await prisma.order.findFirst({ where: { id: orderId, supplierId: supplierIdOf(user, headers) }, include: { supplier: true, lines: { include: { product: { include: unitNameInclude } } } } });
+  const order = await prisma.order.findFirst({ where: { id: orderId, supplierId: supplierIdOf(user, headers) }, include: { supplier: true } });
   if (!order) throw notFound("Order");
   return order;
 }
 
 async function ownLoad(user: AuthUser, headers: SupplierHeaders, loadId: string) {
-  const load = await stroyporter.load.findFirst({ where: { id: loadId, supplierId: supplierIdOf(user, headers) }, include: supplierLoadInclude });
+  const load = await prisma.load.findFirst({ where: { id: loadId, supplierId: supplierIdOf(user, headers) }, include: supplierLoadInclude });
   if (!load) throw notFound("Load");
   return load;
 }
-
-const show = async (load: Awaited<ReturnType<typeof ownLoad>>) => serializeSupplierLoad(load, await phonesOf([load.driver]));
 
 type OwnLoad = Awaited<ReturnType<typeof ownLoad>>;
 
@@ -42,9 +38,9 @@ async function deliveriesOf(supplier: Supplier, orders: Pick<Order, "id" | "city
   const cities = [...new Set(orders.map((order) => order.city))];
   const [features, prices, pickups, loads] = await Promise.all([
     featuresOf(supplier),
-    stroyporter.deliveryPrice.findMany({ where: { city: { in: cities }, size: { active: true } }, include: { size: true }, orderBy: [{ size: { position: "asc" } }, { size: { maxKg: "asc" } }] }),
-    Promise.all(cities.map((city) => stroyporter.load.findFirst({ where: { supplierId: supplier.id, city }, orderBy: { createdAt: "desc" }, select: { city: true, pickupAddress: true, pickupArea: true } }))),
-    stroyporter.load.findMany({ where: { orderId: { in: orders.map((order) => order.id) } }, orderBy: { createdAt: "desc" }, include: supplierLoadInclude }),
+    prisma.deliveryPrice.findMany({ where: { city: { in: cities }, size: { active: true } }, include: { size: true }, orderBy: [{ size: { position: "asc" } }, { size: { maxKg: "asc" } }] }),
+    Promise.all(cities.map((city) => prisma.load.findFirst({ where: { supplierId: supplier.id, city }, orderBy: { createdAt: "desc" }, select: { city: true, pickupAddress: true, pickupArea: true } }))),
+    prisma.load.findMany({ where: { orderId: { in: orders.map((order) => order.id) } }, orderBy: { createdAt: "desc" }, include: supplierLoadInclude }),
   ]);
   return orders.map((order) => {
     const last = pickups.find((pickup) => pickup?.city === order.city);
@@ -72,7 +68,7 @@ async function candidatesFor(loads: OwnLoad[], supplierId: string) {
 
 export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
   const common = { tags: ["Supplier"], access: "authenticated" as const, headers: SupplierHeader };
-  const reload = async (user: AuthUser, headers: SupplierHeaders, loadId: string) => show(await ownLoad(user, headers, loadId));
+  const reload = async (user: AuthUser, headers: SupplierHeaders, loadId: string) => serializeSupplierLoad(await ownLoad(user, headers, loadId));
 
   api.route({
     ...common,
@@ -86,7 +82,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
       const order = await ownOrder(user, headers, params.orderId);
       const [delivery] = await deliveriesOf(order.supplier, [order]);
       const { orderId: _, load, ...rest } = delivery!;
-      return { ...rest, load: load && (await show(load)) };
+      return { ...rest, load: load && serializeSupplierLoad(load) };
     },
   });
 
@@ -106,10 +102,10 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
       if (!own) return [];
       const deliveries = await deliveriesOf(own.supplier, query.orderIds.flatMap((id) => found.find((order) => order.id === id) ?? []));
       const loads = deliveries.flatMap(({ load }) => load ?? []);
-      const [phoneOf, candidatesOf] = await Promise.all([phonesOf(loads.map((load) => load.driver)), candidatesFor(loads, supplierId)]);
+      const candidatesOf = await candidatesFor(loads, supplierId);
       return deliveries.map(({ load, ...delivery }) => ({
         ...delivery,
-        load: load && serializeSupplierLoad(load, phoneOf),
+        load: load && serializeSupplierLoad(load),
         candidates: load?.status === "open" && !isStale(load) ? sortCandidates(candidatesOf(load), "soonest") : [],
       }));
     },
@@ -127,16 +123,16 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     response: { status: 201, description: "On the board.", schema: S.SupplierLoad },
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, body }) => {
-      const { supplier, lines, ...own } = await ownOrder(user, headers, params.orderId);
+      const { supplier, ...own } = await ownOrder(user, headers, params.orderId);
       await assertFeature(supplier, "delivery");
       const readyAt = new Date(body.readyAt);
       if (readyAt < pastBefore()) throw unprocessable("BAD_READY_TIME", "Choose a ready time that hasn't passed.");
-      const price = await stroyporter.deliveryPrice.findFirst({ where: { sizeId: body.sizeId, city: own.city, size: { active: true } }, include: { size: true } });
+      const price = await prisma.deliveryPrice.findFirst({ where: { sizeId: body.sizeId, city: own.city, size: { active: true } }, include: { size: true } });
       if (!price) throw unprocessable("NOT_OFFERED", "This vehicle size isn't offered in the order's city.");
       if (body.weightKg > price.size.maxKg) throw unprocessable("TOO_HEAVY", "This vehicle can't take that much. Choose a bigger one.", { maxKg: price.size.maxKg });
 
-      const id = await onLoadOf(own.id, async (tx, order) => {
-        const load = await tx.load.findUnique({ where: { activeOrderId: own.id } });
+      const id = await inTransaction(async (tx) => {
+        const { order, load } = await lockOrderAndLoad(tx, own.id);
         if (order.status !== "confirmed") throw conflict("ORDER_NOT_CONFIRMED", "Only an accepted order that hasn't left yet can go on the load board.");
         if (load && !isStale(load)) throw conflict("LOAD_EXISTS", "This order is already on the load board.");
         if (order.paymentMethod === "cod" && !body.goodsPaymentAgreed) {
@@ -147,8 +143,6 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
           data: {
             orderId: order.id, activeOrderId: order.id, supplierId: order.supplierId, city: order.city, sizeId: body.sizeId, price: price.amount,
             weightKg: body.weightKg, pickupAddress: body.pickupAddress, pickupArea: body.pickupArea, dropoffArea: body.dropoffArea, readyAt, note: body.note || null,
-            buyerId: order.buyerId, deliveryAddress: order.deliveryAddress, cashOnDelivery: order.paymentMethod === "cod",
-            goods: lines.map((line) => ({ name: line.product.name, quantity: Number(line.quantity), unit: unitNameOf(line.product) })),
             events: { create: { kind: "posted", actorId: user.id } },
           },
         });
@@ -200,7 +194,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     errors: [403, 404, 409],
     handler: async ({ user, headers, params }) => {
       await ownLoad(user, headers, params.loadId);
-      await notify("load_cancelled", await reopenLoad(params.loadId, "supplier_dropped", user.id));
+      await notify("load_cancelled", (await reopenLoad(params.loadId, "supplier_dropped", user.id)).user);
       return reload(user, headers, params.loadId);
     },
   });

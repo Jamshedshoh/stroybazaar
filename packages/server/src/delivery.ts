@@ -1,32 +1,40 @@
-// What an order's delivery by a driver means for the order. The load itself is in the delivery service's own
-// database (packages/delivery-db); the order's OrderDelivery row says whether a driver has it, so supplier-api and
-// api never need that service. Whoever changes either one locks the order first.
-import { Prisma, prisma, type LoadStatus, type OrderStatus } from "@stroybazaar/db";
+// Where an order and its load on the delivery board change together. Used by supplier-api, api and
+// delivery-api, always inside a transaction and in this lock order: order, load, driver.
+import { Prisma, prisma, type Load, type LoadEventKind, type Order, type OrderStatus } from "@stroybazaar/db";
 import { conflict, notFound } from "./errors";
 
 type Tx = Prisma.TransactionClient;
 
 /** Load statuses in which a driver has the order in hand, so nobody else moves it. */
 export const WITH_DRIVER = ["assigned", "picked_up"] as const;
-/** The driver is still being looked for, or has it: the delivery can end now. */
-const ACTIVE: readonly LoadStatus[] = ["open", ...WITH_DRIVER];
 
 export const orderChanged = () => conflict("ORDER_CHANGED", "The order was changed by someone else. Reload it.");
 
-export type LockedOrder = Prisma.OrderGetPayload<{ include: { delivery: true } }>;
-
-/** Locks the order and reads it with its delivery. */
-export async function lockOrder(tx: Tx, orderId: string): Promise<LockedOrder> {
+/** Locks the order, then its active load (open, assigned or picked up) if it has one. */
+export async function lockOrderAndLoad(tx: Tx, orderId: string): Promise<{ order: Order; load: Load | null }> {
   await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
-  const order = await tx.order.findUnique({ where: { id: orderId }, include: { delivery: true } });
+  const order = await tx.order.findUnique({ where: { id: orderId } });
   if (!order) throw notFound("Order");
-  return order;
+  await tx.$queryRaw`SELECT 1 FROM "Load" WHERE "activeOrderId" = ${orderId} FOR UPDATE`;
+  return { order, load: await tx.load.findUnique({ where: { activeOrderId: orderId } }) };
 }
 
-/** Ends an order's running delivery from this side; delivery-api ends the load when it sees `loadBehind`. */
-async function endDelivery(tx: Tx, { id, delivery }: LockedOrder, status: "delivered" | "cancelled", actorId: string) {
-  if (!delivery || !ACTIVE.includes(delivery.status)) return;
-  await tx.orderDelivery.update({ where: { orderId: id }, data: { status, loadBehind: true, endedById: actorId, endedAt: new Date() } });
+/** Ends an active load. Drivers still waiting are told they weren't chosen; the event keeps who did it. */
+export async function endLoad(
+  tx: Tx,
+  load: Pick<Load, "id" | "driverId">,
+  status: "delivered" | "cancelled" | "expired",
+  by: { actorId: string | null; note?: string; kind?: LoadEventKind; at?: Date },
+): Promise<void> {
+  const now = by.at ?? new Date();
+  await tx.load.update({
+    where: { id: load.id },
+    data: { status, activeOrderId: null, closedAt: now, ...(status === "delivered" && { deliveredAt: now }) },
+  });
+  await tx.loadRequest.updateMany({ where: { loadId: load.id, status: "waiting" }, data: { status: "not_chosen" } });
+  await tx.loadEvent.create({
+    data: { loadId: load.id, kind: by.kind ?? status, driverId: load.driverId, actorId: by.actorId, note: by.note ?? null, createdAt: now },
+  });
 }
 
 /**
@@ -36,26 +44,25 @@ async function endDelivery(tx: Tx, { id, delivery }: LockedOrder, status: "deliv
  */
 export async function moveOrderByHand(orderId: string, from: OrderStatus, to: OrderStatus, actorId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    const order = await lockOrder(tx, orderId);
-    if (WITH_DRIVER.some((status) => status === order.delivery?.status)) {
+    const { order, load } = await lockOrderAndLoad(tx, orderId);
+    if (load && load.status !== "open") {
       throw conflict("DRIVER_HAS_LOAD", "A driver has this order. It moves on when the driver picks it up and delivers it.");
     }
     if (order.status !== from) throw orderChanged();
     await tx.order.update({ where: { id: orderId }, data: { status: to } });
-    await endDelivery(tx, order, "cancelled", actorId);
+    if (load) await endLoad(tx, load, "cancelled", { actorId });
   });
 }
 
-/** The buyer has the goods: the order is received, and its delivery ends (delivered if a driver had picked it up). */
+/** The buyer has the goods: the order is received, and its load ends (delivered if a driver had picked it up). */
 export async function receiveOrder(orderId: string, confirmable: readonly OrderStatus[], actorId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    const order = await lockOrder(tx, orderId);
+    const { order, load } = await lockOrderAndLoad(tx, orderId);
     // Confirmed meanwhile: that confirmation keeps its own time.
     if (!confirmable.includes(order.status)) return;
     await tx.order.update({ where: { id: orderId }, data: { status: "confirmed_receipt", receiptConfirmedAt: new Date() } });
-    await endDelivery(tx, order, order.delivery?.status === "picked_up" ? "delivered" : "cancelled", actorId);
+    if (load) await endLoad(tx, load, load.status === "picked_up" ? "delivered" : "cancelled", { actorId });
+    // The driver may be on the way for nothing. Only delivery-api can text them: tellDrivers() there does.
+    if (load?.status === "assigned") await tx.load.update({ where: { id: load.id }, data: { tellDriver: true } });
   });
 }
-
-/** An order with a load that led, or may still lead, to a delivery by a driver. */
-export const hasDelivery = (delivery: { status: LoadStatus } | null) => delivery !== null && delivery.status !== "cancelled" && delivery.status !== "expired";

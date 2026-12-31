@@ -1,5 +1,4 @@
-import { City as CityEnum } from "@stroybazaar/db";
-import { LoadEventKind } from "@stroybazaar/delivery-db";
+import { City as CityEnum, LoadEventKind } from "@stroybazaar/db";
 import { z } from "@stroybazaar/server";
 import { CANDIDATE_SORTS } from "@stroybazaar/shared";
 
@@ -76,7 +75,7 @@ export const IdParams = z.object({ id: z.string() });
 export const LoadStatus = z.enum(["open", "assigned", "picked_up", "delivered", "cancelled", "expired"]).openapi("LoadStatus", {
   description: "open: on the board; assigned: a driver was chosen; then picked_up and delivered. cancelled and expired end it without a delivery.",
 });
-export const Goods = z.object({ name: LocalizedText, quantity: z.number(), unit: LocalizedText }).openapi("LoadGoods");
+const Goods = z.object({ name: LocalizedText, quantity: z.number(), unit: LocalizedText }).openapi("LoadGoods");
 
 /** What a load is, without anything private. */
 const LoadBasics = z.object({

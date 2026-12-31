@@ -1,17 +1,14 @@
 import { createApp } from "./app";
-import { settleAndTell } from "./loads";
 import { createNotify, readSmsSender } from "./notices";
-import { expireLoads } from "./upkeep";
+import { expireLoads, tellDrivers } from "./upkeep";
 
 const port = Number(process.env.PORT ?? 4009);
-const EVERY_MS = 5 * 60 * 1000;
-
+/** A driver whose load was cancelled may be on the way: they hear within this long. */
+const EVERY_MS = 60 * 1000;
 const notify = createNotify(readSmsSender());
 
-const upkeep = () =>
-  settleAndTell(notify)
-    .then(() => expireLoads())
-    .catch((error: unknown) => console.error(`load upkeep failed: ${error instanceof Error ? error.message : "error"}`));
+const failed = (error: unknown) => console.error(`load upkeep failed: ${error instanceof Error ? error.message : "error"}`);
+const upkeep = () => Promise.all([tellDrivers(notify).catch(failed), expireLoads().catch(failed)]);
 
 createApp().listen(port, () => {
   console.log(`delivery-api listening on http://localhost:${port}`);

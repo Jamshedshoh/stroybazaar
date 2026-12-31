@@ -1,5 +1,4 @@
 import { prisma } from "@stroybazaar/db";
-import { stroyporter } from "@stroybazaar/delivery-db";
 import { receiveOrder } from "@stroybazaar/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ask, assigned, bearer, candidates, choose, http, loadBody, market, order, person, post, step, type Market } from "./helpers";
@@ -33,7 +32,7 @@ describe("the driver's steps", () => {
   it("belong to the chosen driver, who may carry on after being suspended", async () => {
     const { loadId } = await assigned(m);
     await step(loadId, m.b.token, "picked-up").expect(404);
-    await stroyporter.driver.update({ where: { id: m.a.driverId }, data: { status: "suspended" } });
+    await prisma.driver.update({ where: { id: m.a.driverId }, data: { status: "suspended" } });
     await step(loadId, m.a.token, "picked-up").expect(200);
   });
 
@@ -47,7 +46,7 @@ describe("the driver's steps", () => {
 
   it("mark a late pickup", async () => {
     const { loadId } = await assigned(m);
-    await stroyporter.load.update({ where: { id: loadId }, data: { arriveAt: new Date(Date.now() - 31 * 60_000) } });
+    await prisma.load.update({ where: { id: loadId }, data: { arriveAt: new Date(Date.now() - 31 * 60_000) } });
     await step(loadId, m.a.token, "picked-up").expect(200);
     await step(loadId, m.a.token, "delivered").expect(200);
     const next = await post(m);
@@ -59,7 +58,7 @@ describe("the driver's steps", () => {
     const { loadId, orderId } = await assigned(m);
     await step(loadId, m.a.token, "cancel").expect(200);
     expect(await orderStatus(orderId)).toBe("confirmed");
-    expect((await stroyporter.load.findUniqueOrThrow({ where: { id: loadId } })).status).toBe("open");
+    expect((await prisma.load.findUniqueOrThrow({ where: { id: loadId } })).status).toBe("open");
     await ask(loadId, m.a.token).expect(200);
     expect((await candidates(loadId, m.yard.staff.token))[0]).toMatchObject({ cancelled: 1 });
   });
@@ -89,7 +88,7 @@ describe("a driver's load", () => {
     await step(loadId, m.a.token, "picked-up");
     await step(loadId, m.a.token, "delivered");
     expect((await mine(loadId)).body.buyer.phone).toBe(m.buyer.phone);
-    await stroyporter.load.update({ where: { id: loadId }, data: { closedAt: new Date(Date.now() - 25 * 3_600_000) } });
+    await prisma.load.update({ where: { id: loadId }, data: { closedAt: new Date(Date.now() - 25 * 3_600_000) } });
     const json = JSON.stringify((await mine(loadId).expect(200)).body);
     for (const secret of [m.buyer.phone, "+992 372", "Lenin", "gate 3"]) expect(json).not.toContain(secret);
   });
@@ -126,20 +125,20 @@ describe("the buyer's view", () => {
 describe("expiry", () => {
   it("ends open loads 24 hours after they were ready, not before", async () => {
     const { loadId, orderId } = await post(m);
-    const { readyAt } = await stroyporter.load.findUniqueOrThrow({ where: { id: loadId } });
+    const { readyAt } = await prisma.load.findUniqueOrThrow({ where: { id: loadId } });
     const at = (ms: number) => new Date(readyAt.getTime() + 24 * 3_600_000 + ms);
     expect(await expireLoads(at(-1000))).toBe(0);
     expect(await expireLoads(at(1000))).toBe(1);
-    expect(await stroyporter.load.findUniqueOrThrow({ where: { id: loadId } })).toMatchObject({ status: "expired", activeOrderId: null });
+    expect(await prisma.load.findUniqueOrThrow({ where: { id: loadId } })).toMatchObject({ status: "expired", activeOrderId: null });
     expect(await orderStatus(orderId)).toBe("confirmed");
   });
 
   it("leaves a load with a driver alone, and posting again replaces a stale one", async () => {
     const { loadId } = await assigned(m);
     expect(await expireLoads(new Date(Date.now() + 100 * 3_600_000))).toBe(0);
-    expect((await stroyporter.load.findUniqueOrThrow({ where: { id: loadId } })).status).toBe("assigned");
+    expect((await prisma.load.findUniqueOrThrow({ where: { id: loadId } })).status).toBe("assigned");
     const stale = await post(m);
-    await stroyporter.load.update({ where: { id: stale.loadId }, data: { readyAt: new Date(Date.now() - 25 * 3_600_000) } });
+    await prisma.load.update({ where: { id: stale.loadId }, data: { readyAt: new Date(Date.now() - 25 * 3_600_000) } });
     await http().post(`/v1/supplier/orders/${stale.orderId}/loads`).set(bearer(m.yard.staff.token)).send(loadBody(m.small.id)).expect(201);
   });
 });

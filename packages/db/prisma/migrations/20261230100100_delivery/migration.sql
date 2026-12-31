@@ -1,9 +1,3 @@
--- CreateSchema
-CREATE SCHEMA IF NOT EXISTS "public";
-
--- CreateEnum
-CREATE TYPE "City" AS ENUM ('dushanbe', 'khujand', 'kulob', 'bokhtar', 'khorog', 'isfara', 'istaravshan', 'panjakent', 'tursunzade');
-
 -- CreateEnum
 CREATE TYPE "DriverStatus" AS ENUM ('pending', 'approved', 'rejected', 'suspended');
 
@@ -76,11 +70,6 @@ CREATE TABLE "Load" (
     "id" TEXT NOT NULL,
     "orderId" TEXT NOT NULL,
     "activeOrderId" TEXT,
-    "orderBehind" TEXT,
-    "buyerId" TEXT NOT NULL,
-    "goods" JSONB NOT NULL,
-    "deliveryAddress" TEXT NOT NULL,
-    "cashOnDelivery" BOOLEAN NOT NULL,
     "supplierId" TEXT NOT NULL,
     "city" "City" NOT NULL,
     "sizeId" TEXT NOT NULL,
@@ -97,6 +86,7 @@ CREATE TABLE "Load" (
     "assignedAt" TIMESTAMP(3),
     "pickedUpAt" TIMESTAMP(3),
     "deliveredAt" TIMESTAMP(3),
+    "tellDriver" BOOLEAN NOT NULL DEFAULT false,
     "closedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -160,9 +150,6 @@ CREATE UNIQUE INDEX "Load_activeOrderId_key" ON "Load"("activeOrderId");
 CREATE INDEX "Load_orderId_createdAt_idx" ON "Load"("orderId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "Load_orderBehind_idx" ON "Load"("orderBehind");
-
--- CreateIndex
 CREATE INDEX "Load_status_city_readyAt_idx" ON "Load"("status", "city", "readyAt");
 
 -- CreateIndex
@@ -170,6 +157,9 @@ CREATE INDEX "Load_supplierId_createdAt_idx" ON "Load"("supplierId", "createdAt"
 
 -- CreateIndex
 CREATE INDEX "Load_driverId_status_idx" ON "Load"("driverId", "status");
+
+-- CreateIndex
+CREATE INDEX "Load_tellDriver_idx" ON "Load"("tellDriver");
 
 -- CreateIndex
 CREATE INDEX "LoadRequest_driverId_status_idx" ON "LoadRequest"("driverId", "status");
@@ -193,6 +183,9 @@ CREATE UNIQUE INDEX "DriverRating_loadId_by_key" ON "DriverRating"("loadId", "by
 ALTER TABLE "DeliveryPrice" ADD CONSTRAINT "DeliveryPrice_sizeId_fkey" FOREIGN KEY ("sizeId") REFERENCES "VehicleSize"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Driver" ADD CONSTRAINT "Driver_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Driver" ADD CONSTRAINT "Driver_sizeId_fkey" FOREIGN KEY ("sizeId") REFERENCES "VehicleSize"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -200,6 +193,15 @@ ALTER TABLE "Driver" ADD CONSTRAINT "Driver_licencePhotoId_fkey" FOREIGN KEY ("l
 
 -- AddForeignKey
 ALTER TABLE "Driver" ADD CONSTRAINT "Driver_vehiclePhotoId_fkey" FOREIGN KEY ("vehiclePhotoId") REFERENCES "DriverPhoto"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DriverPhoto" ADD CONSTRAINT "DriverPhoto_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Load" ADD CONSTRAINT "Load_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Load" ADD CONSTRAINT "Load_supplierId_fkey" FOREIGN KEY ("supplierId") REFERENCES "Supplier"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Load" ADD CONSTRAINT "Load_sizeId_fkey" FOREIGN KEY ("sizeId") REFERENCES "VehicleSize"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -224,4 +226,3 @@ ALTER TABLE "DriverRating" ADD CONSTRAINT "DriverRating_loadId_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "DriverRating" ADD CONSTRAINT "DriverRating_driverId_fkey" FOREIGN KEY ("driverId") REFERENCES "Driver"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-

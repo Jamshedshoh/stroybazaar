@@ -1,6 +1,6 @@
-import type { DriverRating, Load, Prisma, RaterKind } from "@stroybazaar/delivery-db";
-import type { z } from "@stroybazaar/server";
-import { canBeChosen, canRate, isStale } from "./loads";
+import type { DriverRating, Load, Prisma, RaterKind } from "@stroybazaar/db";
+import { unitNameOf, type z } from "@stroybazaar/server";
+import { canBeChosen, canRate, goodsInclude, isStale } from "./loads";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -32,10 +32,8 @@ export const serializeDriver = (driver: Prisma.DriverGetPayload<{ include: { siz
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 const num = (value: Prisma.Decimal) => Number(value);
 
-type LoadRow = Prisma.LoadGetPayload<{ include: { size: true } }>;
-type DriverRow = Prisma.DriverGetPayload<{ include: { size: true } }>;
-/** From phonesOf(). */
-type PhoneOf = (userId: string) => string;
+type LoadRow = Prisma.LoadGetPayload<{ include: typeof goodsInclude }>;
+type DriverRow = Prisma.DriverGetPayload<{ include: { size: true; user: { select: { phone: true } } } }>;
 
 export const serializeSize = (size: Prisma.VehicleSizeGetPayload<{ include: { prices: true } }>): Out<typeof S.VehicleSize> => ({
   ...sizeRef(size),
@@ -50,7 +48,7 @@ export const loadBasics = (load: LoadRow) => ({
   // An open load past its 24 hours reads as expired even before the upkeep ends it.
   status: isStale(load) ? ("expired" as const) : load.status,
   city: load.city,
-  goods: load.goods as Out<typeof S.Goods>[],
+  goods: load.order.lines.map((line) => ({ name: text(line.product.name), quantity: num(line.quantity), unit: text(unitNameOf(line.product)) })),
   weightKg: load.weightKg,
   size: sizeRef(load.size),
   price: num(load.price),
@@ -59,16 +57,18 @@ export const loadBasics = (load: LoadRow) => ({
   readyAt: load.readyAt.toISOString(),
 });
 
-export const driverContact = (driver: DriverRow, phoneOf: PhoneOf): Out<typeof S.DriverContact> => ({
+export const driverContact = (driver: DriverRow): Out<typeof S.DriverContact> => ({
   name: driver.name,
-  phone: phoneOf(driver.userId),
+  phone: driver.user.phone,
   plate: driver.plate,
   vehicle: text(driver.size.name),
 });
 
+export const contactInclude = { size: true, user: { select: { phone: true } } } satisfies Prisma.DriverInclude;
+
 export const supplierLoadInclude = {
-  size: true,
-  driver: { include: { size: true } },
+  ...goodsInclude,
+  driver: { include: contactInclude },
   ratings: true,
   requests: { where: { status: "waiting" }, include: { driver: { include: { size: true } } } },
 } satisfies Prisma.LoadInclude;
@@ -78,10 +78,10 @@ const ratingBy = (ratings: DriverRating[], by: RaterKind) => {
   return mine ? { stars: mine.stars, comment: mine.comment } : null;
 };
 
-const progress = (load: Load & { driver: DriverRow | null; ratings: DriverRating[] }, by: RaterKind, phoneOf: PhoneOf) => {
+const progress = (load: Load & { driver: DriverRow | null; ratings: DriverRating[] }, by: RaterKind) => {
   const yourRating = ratingBy(load.ratings, by);
   return {
-    driver: load.driver && driverContact(load.driver, phoneOf),
+    driver: load.driver && driverContact(load.driver),
     arriveAt: iso(load.arriveAt),
     pickedUpAt: iso(load.pickedUpAt),
     deliveredAt: iso(load.deliveredAt),
@@ -90,9 +90,9 @@ const progress = (load: Load & { driver: DriverRow | null; ratings: DriverRating
   };
 };
 
-export const serializeSupplierLoad = (load: Prisma.LoadGetPayload<{ include: typeof supplierLoadInclude }>, phoneOf: PhoneOf): Out<typeof S.SupplierLoad> => ({
+export const serializeSupplierLoad = (load: Prisma.LoadGetPayload<{ include: typeof supplierLoadInclude }>): Out<typeof S.SupplierLoad> => ({
   ...loadBasics(load),
-  ...progress(load, "supplier", phoneOf),
+  ...progress(load, "supplier"),
   orderId: load.orderId,
   pickupAddress: load.pickupAddress,
   note: load.note,
@@ -100,20 +100,20 @@ export const serializeSupplierLoad = (load: Prisma.LoadGetPayload<{ include: typ
   createdAt: load.createdAt.toISOString(),
 });
 
-export const buyerLoadInclude = { driver: { include: { size: true } }, ratings: true } satisfies Prisma.LoadInclude;
+export const buyerLoadInclude = { driver: { include: contactInclude }, ratings: true } satisfies Prisma.LoadInclude;
 
 /** The buyer never sees what the delivery costs the supplier. */
-export const serializeBuyerDelivery = (load: Prisma.LoadGetPayload<{ include: typeof buyerLoadInclude }>, phoneOf: PhoneOf) => ({
+export const serializeBuyerDelivery = (load: Prisma.LoadGetPayload<{ include: typeof buyerLoadInclude }>) => ({
   status: load.status,
-  ...progress(load, "buyer", phoneOf),
+  ...progress(load, "buyer"),
 });
 
-export const adminLoadInclude = { size: true, driver: { include: { size: true } } } satisfies Prisma.LoadInclude;
+export const adminLoadInclude = { ...goodsInclude, supplier: { select: { name: true } }, driver: { include: contactInclude } } satisfies Prisma.LoadInclude;
 
-export const serializeAdminLoad = (load: Prisma.LoadGetPayload<{ include: typeof adminLoadInclude }>, phoneOf: PhoneOf, supplierName: string): Out<typeof S.AdminLoad> => ({
+export const serializeAdminLoad = (load: Prisma.LoadGetPayload<{ include: typeof adminLoadInclude }>): Out<typeof S.AdminLoad> => ({
   ...loadBasics(load),
   orderId: load.orderId,
-  supplierName,
-  driver: load.driver && { id: load.driver.id, ...driverContact(load.driver, phoneOf) },
+  supplierName: load.supplier.name,
+  driver: load.driver && { id: load.driver.id, ...driverContact(load.driver) },
   createdAt: load.createdAt.toISOString(),
 });

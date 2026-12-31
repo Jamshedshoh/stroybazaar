@@ -1,8 +1,8 @@
 import { prisma } from "@stroybazaar/db";
-import { stroyporter } from "@stroybazaar/delivery-db";
 import { receiveOrder } from "@stroybazaar/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { settle } from "../src/loads";
+import { createNotify } from "../src/notices";
+import { tellDrivers } from "../src/upkeep";
 import { ask, assigned, bearer, candidates, choose, http, inHours, market, order, post, sentSms, step, supplier, type Market } from "./helpers";
 
 let m: Market;
@@ -18,13 +18,13 @@ describe("a request that no longer holds", () => {
     const { loadId } = await post(m);
     await ask(loadId, m.a.token).expect(200);
     const [candidate] = await candidates(loadId, staff());
-    await stroyporter.loadRequest.updateMany({ where: { loadId }, data: { arriveAt: new Date(inHours(-1)) } });
+    await prisma.loadRequest.updateMany({ where: { loadId }, data: { arriveAt: new Date(inHours(-1)) } });
 
     expect(await candidates(loadId, staff())).toEqual([]);
     const res = await pick(loadId, candidate!.requestId);
     expect([res.status, res.body.code]).toEqual([409, "LOAD_CHANGED"]);
     expect(await board(m.a.token)).toMatchObject([{ asked: 0, myRequest: null }]);
-    const page = await http().get(`/v1/supplier/orders/${(await stroyporter.load.findUniqueOrThrow({ where: { id: loadId } })).orderId}/delivery`).set(bearer(staff()));
+    const page = await http().get(`/v1/supplier/orders/${(await prisma.load.findUniqueOrThrow({ where: { id: loadId } })).orderId}/delivery`).set(bearer(staff()));
     expect(page.body.load.asked).toBe(0);
 
     await ask(loadId, m.a.token, inHours(2)).expect(200);
@@ -34,7 +34,7 @@ describe("a request that no longer holds", () => {
   it("still holds a few minutes past the arrival time", async () => {
     const { loadId } = await post(m);
     await ask(loadId, m.a.token).expect(200);
-    await stroyporter.loadRequest.updateMany({ where: { loadId }, data: { arriveAt: new Date(inHours(-0.1)) } });
+    await prisma.loadRequest.updateMany({ where: { loadId }, data: { arriveAt: new Date(inHours(-0.1)) } });
     expect((await choose(loadId, staff(), "Driver A")).status).toBe(200);
   });
 
@@ -42,8 +42,8 @@ describe("a request that no longer holds", () => {
     const { loadId } = await post(m, { weightKg: 1400 });
     await ask(loadId, m.a.token).expect(200);
     const [candidate] = await candidates(loadId, staff());
-    const tiny = await stroyporter.vehicleSize.create({ data: { name: { en: "Car", ru: "Car", tj: "Car" }, maxKg: 400, position: 1 } });
-    await stroyporter.driver.update({ where: { id: m.a.driverId }, data: change ?? { sizeId: tiny.id } });
+    const tiny = await prisma.vehicleSize.create({ data: { name: { en: "Car", ru: "Car", tj: "Car" }, maxKg: 400, position: 1 } });
+    await prisma.driver.update({ where: { id: m.a.driverId }, data: change ?? { sizeId: tiny.id } });
     expect(await candidates(loadId, staff())).toEqual([]);
     const res = await pick(loadId, candidate!.requestId);
     expect([res.status, res.body.code]).toEqual([409, "LOAD_CHANGED"]);
@@ -53,13 +53,14 @@ describe("a request that no longer holds", () => {
 describe("a buyer's receipt that ends a load", () => {
   const receive = (orderId: string) => receiveOrder(orderId, ["confirmed", "out_for_delivery", "delivered"], m.buyer.id);
 
-  it("tells the chosen driver once, whoever looks first", async () => {
+  const tell = () => tellDrivers(createNotify({ send: async (sms) => void sentSms.push(sms) }));
+
+  it("tells the chosen driver once, even from two servers at the same time", async () => {
     const { orderId } = await assigned(m);
     sentSms.length = 0;
     await receive(orderId);
-    await Promise.all(Array.from({ length: 6 }, () => board(m.b.token)));
-    await vi.waitFor(() => expect(sentSms).toHaveLength(1));
-    await board(m.b.token);
+    await Promise.all(Array.from({ length: 6 }, tell));
+    await tell();
     expect(sentSms.map((s) => [s.phone, s.text])).toEqual([[m.a.phone, expect.stringContaining("отменён")]]);
   });
 
@@ -70,8 +71,10 @@ describe("a buyer's receipt that ends a load", () => {
     await step(taken.loadId, m.a.token, "picked-up").expect(200);
     await receive(open.orderId);
     await receive(taken.orderId);
-    expect(await settle()).toEqual([]);
-    expect(await stroyporter.load.count({ where: { activeOrderId: null } })).toBe(2);
+    sentSms.length = 0;
+    await tell();
+    expect(sentSms).toEqual([]);
+    expect(await prisma.load.count({ where: { activeOrderId: null } })).toBe(2);
   });
 });
 
@@ -105,7 +108,7 @@ describe("the deliveries of several orders at once", () => {
     const ids: string[] = [];
     for (let i = 0; i < 30; i++) ids.push((await order(m.yard.id, m.buyer.id)).id);
     const count = async (some: string[]) => {
-      const spies = [vi.spyOn(prisma.order, "findMany"), vi.spyOn(stroyporter.load, "findMany"), vi.spyOn(stroyporter.load, "findFirst"), vi.spyOn(stroyporter.deliveryPrice, "findMany")];
+      const spies = [vi.spyOn(prisma.order, "findMany"), vi.spyOn(prisma.load, "findMany"), vi.spyOn(prisma.load, "findFirst"), vi.spyOn(prisma.deliveryPrice, "findMany")];
       await list(some).expect(200);
       const calls = spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0);
       spies.forEach((spy) => spy.mockRestore());

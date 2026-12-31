@@ -1,18 +1,17 @@
-import { prisma } from "@stroybazaar/db";
-import { stroyporter, type Prisma } from "@stroybazaar/delivery-db";
+import { prisma, type Prisma } from "@stroybazaar/db";
 import { notFound, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import { correctLoad, historyOf } from "../loads";
 import type { Notify } from "../notices";
-import { phonesOf } from "../people";
 import * as S from "../schemas";
 import { adminLoadInclude, serializeAdminLoad, serializeDriver, serializeSize } from "../serializers";
 
 const sizeInclude = { prices: { orderBy: { city: "asc" } } } satisfies Prisma.VehicleSizeInclude;
+const driverInclude = { size: true, user: { select: { phone: true } } } satisfies Prisma.DriverInclude;
 
 async function adminDrivers(where: Prisma.DriverWhereInput) {
-  const drivers = await stroyporter.driver.findMany({ where, include: { size: true }, orderBy: { updatedAt: "desc" }, take: 500 });
-  const [history, phoneOf] = await Promise.all([historyOf(drivers.map((driver) => driver.id)), phonesOf(drivers)]);
-  return drivers.map((driver) => ({ ...serializeDriver(driver), phone: phoneOf(driver.userId), ...history(driver.id) }));
+  const drivers = await prisma.driver.findMany({ where, include: driverInclude, orderBy: { updatedAt: "desc" }, take: 500 });
+  const history = await historyOf(drivers.map((driver) => driver.id));
+  return drivers.map((driver) => ({ ...serializeDriver(driver), phone: driver.user.phone, ...history(driver.id) }));
 }
 
 async function adminDriver(id: string) {
@@ -21,17 +20,8 @@ async function adminDriver(id: string) {
   return driver;
 }
 
-async function showLoads(loads: Prisma.LoadGetPayload<{ include: typeof adminLoadInclude }>[]) {
-  const [phoneOf, suppliers] = await Promise.all([
-    phonesOf(loads.map((load) => load.driver)),
-    prisma.supplier.findMany({ where: { id: { in: [...new Set(loads.map((load) => load.supplierId))] } }, select: { id: true, name: true } }),
-  ]);
-  const names = new Map(suppliers.map((supplier) => [supplier.id, supplier.name]));
-  return loads.map((load) => serializeAdminLoad(load, phoneOf, names.get(load.supplierId) ?? ""));
-}
-
 async function adminLoad(id: string) {
-  const load = await stroyporter.load.findUnique({
+  const load = await prisma.load.findUnique({
     where: { id },
     include: { ...adminLoadInclude, events: { include: { driver: { select: { name: true } } }, orderBy: { createdAt: "asc" } } },
   });
@@ -39,9 +29,9 @@ async function adminLoad(id: string) {
   const actorIds = load.events.map((event) => event.actorId).filter((actor): actor is string => actor !== null);
   const actors = new Map((await prisma.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, name: true, phone: true } })).map((u) => [u.id, u.name ?? u.phone]));
   return {
-    ...(await showLoads([load]))[0]!,
+    ...serializeAdminLoad(load),
     pickupAddress: load.pickupAddress,
-    deliveryAddress: load.deliveryAddress,
+    deliveryAddress: load.order.deliveryAddress,
     note: load.note,
     arriveAt: load.arriveAt?.toISOString() ?? null,
     events: load.events.map((event) => ({
@@ -58,7 +48,7 @@ async function adminLoad(id: string) {
 export function registerAdminRoutes(api: ApiRouter, notify: Notify) {
   const common = { tags: ["Admin"], access: ["admin"] as const };
   const size = async (id: string) => {
-    const row = await stroyporter.vehicleSize.findUnique({ where: { id }, include: sizeInclude });
+    const row = await prisma.vehicleSize.findUnique({ where: { id }, include: sizeInclude });
     if (!row) throw notFound("Vehicle size");
     return serializeSize(row);
   };
@@ -69,7 +59,7 @@ export function registerAdminRoutes(api: ApiRouter, notify: Notify) {
     path: "/admin/sizes",
     summary: "Vehicle sizes with their prices",
     response: { status: 200, description: "OK.", schema: S.VehicleSize.array() },
-    handler: async () => (await stroyporter.vehicleSize.findMany({ include: sizeInclude, orderBy: [{ position: "asc" }, { maxKg: "asc" }] })).map(serializeSize),
+    handler: async () => (await prisma.vehicleSize.findMany({ include: sizeInclude, orderBy: [{ position: "asc" }, { maxKg: "asc" }] })).map(serializeSize),
   });
 
   api.route({
@@ -79,7 +69,7 @@ export function registerAdminRoutes(api: ApiRouter, notify: Notify) {
     summary: "Add a vehicle size",
     body: S.VehicleSizeInput,
     response: { status: 201, description: "Added, without prices.", schema: S.VehicleSize },
-    handler: async ({ body }) => serializeSize(await stroyporter.vehicleSize.create({ data: body, include: sizeInclude })),
+    handler: async ({ body }) => serializeSize(await prisma.vehicleSize.create({ data: body, include: sizeInclude })),
   });
 
   api.route({
@@ -93,7 +83,7 @@ export function registerAdminRoutes(api: ApiRouter, notify: Notify) {
     errors: [404],
     handler: async ({ params, body }) => {
       await size(params.id);
-      await stroyporter.vehicleSize.update({ where: { id: params.id }, data: body });
+      await prisma.vehicleSize.update({ where: { id: params.id }, data: body });
       return size(params.id);
     },
   });
@@ -111,9 +101,9 @@ export function registerAdminRoutes(api: ApiRouter, notify: Notify) {
     handler: async ({ params, body }) => {
       await size(params.id);
       const prices = [...new Map(body.prices.map((price) => [price.city, price])).values()];
-      await stroyporter.$transaction([
-        stroyporter.deliveryPrice.deleteMany({ where: { sizeId: params.id } }),
-        stroyporter.deliveryPrice.createMany({ data: prices.map((price) => ({ ...price, sizeId: params.id })) }),
+      await prisma.$transaction([
+        prisma.deliveryPrice.deleteMany({ where: { sizeId: params.id } }),
+        prisma.deliveryPrice.createMany({ data: prices.map((price) => ({ ...price, sizeId: params.id })) }),
       ]);
       return size(params.id);
     },
@@ -152,10 +142,10 @@ export function registerAdminRoutes(api: ApiRouter, notify: Notify) {
     errors: [404],
     handler: async ({ params, body }) => {
       if (body.status !== "approved" && !body.reason) throw unprocessable("REASON_REQUIRED", "Write the reason; the driver sees it.");
-      const before = await stroyporter.driver.findUnique({ where: { id: params.id } });
+      const before = await prisma.driver.findUnique({ where: { id: params.id }, include: { user: true } });
       if (!before) throw notFound("Driver");
-      await stroyporter.driver.update({ where: { id: params.id }, data: { status: body.status, statusReason: body.status === "approved" ? null : body.reason } });
-      if (body.status !== before.status && body.status !== "suspended") await notify(body.status, before.userId);
+      await prisma.driver.update({ where: { id: params.id }, data: { status: body.status, statusReason: body.status === "approved" ? null : body.reason } });
+      if (body.status !== before.status && body.status !== "suspended") await notify(body.status, before.user);
       return adminDriver(params.id);
     },
   });
@@ -168,7 +158,7 @@ export function registerAdminRoutes(api: ApiRouter, notify: Notify) {
     query: S.AdminLoadsQuery,
     response: { status: 200, description: "OK, at most 200.", schema: S.AdminLoad.array() },
     handler: async ({ query }) =>
-      showLoads(await stroyporter.load.findMany({ where: query, include: adminLoadInclude, orderBy: { createdAt: "desc" }, take: 200 })),
+      (await prisma.load.findMany({ where: query, include: adminLoadInclude, orderBy: { createdAt: "desc" }, take: 200 })).map(serializeAdminLoad),
   });
 
   api.route({

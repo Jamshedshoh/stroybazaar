@@ -29,7 +29,6 @@ x-web-env: &web-env
   MESSAGE_API_URL: http://message-api:4005/v1
   HELP_API_URL: http://help-api:4006/v1
   AGENT_API_URL: http://agent-api:4007/v1
-  # A Docker application of its own (../stroyporter/). While it is down, order pages open without it.
   DELIVERY_API_URL: http://delivery-api:4009/v1
   SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
 
@@ -255,6 +254,27 @@ services:
       PORT: "4008"
       SUPPLIER_API_URL: http://supplier-api:4002/v1
 
+  # Delivery by independent drivers: prices, the load board and every delivery step (see README.md, "Delivery"). Public
+  # for the supplier and buyer phone apps. While it is down, order pages open without it.
+  delivery-api:
+    <<: *app
+    working_dir: /repo/apps/delivery-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4009"
+      PUBLIC_URL: https://delivery-api.${BASE_DOMAIN}
+      # Drivers' SMS ("you were chosen") go out through message-api; without the key they are only logged.
+      MESSAGE_API_URL: http://message-api:4005/v1
+      MESSAGE_API_KEY: ${MESSAGE_API_KEY_DELIVERY:-}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-delivery-api.rule: Host(`delivery-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-delivery-api.entrypoints: web,websecure
+      traefik.http.routers.sb-delivery-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-delivery-api.loadbalancer.server.port: "4009"
+
   app:
     <<: *app
     working_dir: /repo/apps/app
@@ -293,6 +313,20 @@ services:
       traefik.http.routers.sb-supplier.entrypoints: web,websecure
       traefik.http.routers.sb-supplier.tls.certresolver: mytlschallenge
       traefik.http.services.sb-supplier.loadbalancer.server.port: "3002"
+
+  # The drivers' website.
+  delivery-app:
+    <<: *app
+    working_dir: /repo/apps/delivery-app
+    command: ["npx", "next", "start", "--port", "3003"]
+    environment: *web-env
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-delivery.rule: Host(`delivery.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-delivery.entrypoints: web,websecure
+      traefik.http.routers.sb-delivery.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-delivery.loadbalancer.server.port: "3003"
 
 networks:
   internal:

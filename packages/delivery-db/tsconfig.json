@@ -1,4 +1,0 @@
-{
-  "extends": "@stroybazaar/tsconfig/node.json",
-  "include": ["src"]
-}

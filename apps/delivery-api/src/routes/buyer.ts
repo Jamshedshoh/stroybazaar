@@ -1,8 +1,6 @@
 import { prisma } from "@stroybazaar/db";
-import { stroyporter } from "@stroybazaar/delivery-db";
 import { conflict, notFound, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import { rateDriver } from "../loads";
-import { phonesOf } from "../people";
 import * as S from "../schemas";
 import { buyerLoadInclude, serializeBuyerDelivery } from "../serializers";
 
@@ -10,7 +8,7 @@ import { buyerLoadInclude, serializeBuyerDelivery } from "../serializers";
 async function deliveryOf(user: AuthUser, orderId: string) {
   const order = await prisma.order.findFirst({ where: { id: orderId, buyerId: user.id }, select: { id: true } });
   if (!order) throw notFound("Order");
-  return stroyporter.load.findFirst({
+  return prisma.load.findFirst({
     where: { orderId, status: { notIn: ["cancelled", "expired"] } },
     include: buyerLoadInclude,
     orderBy: { createdAt: "desc" },
@@ -21,7 +19,7 @@ export function registerBuyerRoutes(api: ApiRouter) {
   const common = { tags: ["Buyer"], access: "authenticated" as const, params: S.OrderParams };
   const view = async (user: AuthUser, orderId: string) => {
     const load = await deliveryOf(user, orderId);
-    return { delivery: load && serializeBuyerDelivery(load, await phonesOf([load.driver])) };
+    return { delivery: load && serializeBuyerDelivery(load) };
   };
 
   api.route({

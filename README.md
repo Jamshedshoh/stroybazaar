@@ -28,7 +28,6 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 | `apps/mobile-app` | Expo / React Native app (Expo Go, Android, iOS, web) | 8081 (Metro) |
 | `apps/supplier-mobile` | Expo app for suppliers: the supplier website's features on a phone | 8082 (Metro) |
 | `packages/db` | Prisma schema, migrations, seed (PostgreSQL) | |
-| `packages/delivery-db` | The delivery service's own database, `stroyporter`: schema and migrations | |
 | `packages/server` | Shared Express pieces: auth, errors, OpenAPI route helper | |
 | `packages/shared` | Locales, i18n helpers, price estimates | |
 | `packages/ui` | Shared React UI components and Tailwind theme | |
@@ -58,7 +57,6 @@ pnpm install
 cp .env.example .env
 podman compose up -d        # local Postgres on port 5433 and MongoDB on 27018
 pnpm db:migrate             # apply migrations
-pnpm db:deploy:delivery     # the delivery service's own database, stroyporter
 pnpm db:seed                # categories, demo suppliers (Khujand and Dushanbe) and products, admin and supplier users
 pnpm dev                    # run all apps
 ```

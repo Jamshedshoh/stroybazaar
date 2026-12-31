@@ -19,7 +19,6 @@ pnpm install
 cp .env.example .env          # then edit .env, see section 3
 podman compose up -d          # Postgres 17 on localhost:5433, MongoDB 8 on localhost:27018
 pnpm db:migrate               # apply migrations
-pnpm db:deploy:delivery       # create the delivery service's own database, stroyporter, and apply its migrations
 pnpm db:seed                  # the product catalog, demo suppliers and products, admin and supplier users
 pnpm dev                      # start every app
 ```
@@ -88,8 +87,6 @@ All apps read the root `.env`.
 | `ANTHROPIC_API_KEY` | agent-api | none | The key the suppliers' assistant works with, from platform.claude.com. Unset: the assistant says it isn't available. **Every message costs money**, in development too |
 | `MCP_URL` | agent-api | `http://localhost:4008/mcp` | mcp-server, the assistant's tools |
 | `AGENT_API_URL` | supplier-app, admin-app | `http://localhost:4007/v1` | agent-api base URL, called from the Next.js server only |
-| `DELIVERY_DATABASE_URL` | delivery-api | database `stroyporter` on the same Postgres as `DATABASE_URL` | The delivery service's own database. **Required in production** |
-| `TEST_DELIVERY_DATABASE_URL` | delivery-api tests | the default above with `schema=test` | Its database for `pnpm test` |
 | `DELIVERY_API_URL` | app, admin-app, supplier-app, delivery-app | `http://localhost:4009/v1` | delivery-api base URL, called from the Next.js server only. Order pages open without it |
 | `EXPO_PUBLIC_DELIVERY_API_URL` | mobile-app, supplier-mobile | `http://localhost:4009/v1` | delivery-api base URL for the driver on an order; same on a phone |
 | `EXPO_PUBLIC_AGENT_API_URL` | supplier-mobile | `http://localhost:4007/v1` | agent-api base URL for the assistant; same on a phone |
@@ -278,20 +275,17 @@ it had one). Never use the production bot's token: polling would take its messag
 
 ### Delivery
 
-Independent drivers carry suppliers' orders at prices admins set. `pnpm --filter @stroybazaar/delivery-api demo` adds
+Independent drivers carry suppliers' orders at prices admins set. `pnpm --filter @stroybazaar/db db:demo-delivery` adds
 vehicle sizes, prices in Dushanbe and Khujand, and two approved drivers (`+992900000011`, `+992900000012`; set a password with
 "Forgot password", the code is in message-api's console). Then turn **Delivery** on in admin-app's Settings.
 
 A supplier with an accepted order asks for a driver on the Orders page; drivers ask for it on
 http://localhost:3003/board; the supplier chooses. From then on the order moves with the driver ("I have the goods", "The buyer
 has the goods") and the supplier's own buttons are refused. Drivers never take money for goods. delivery-api takes loads
-nobody was chosen for off the board every 5 minutes. Only their driver and admins can open licence and vehicle photos.
+nobody was chosen for off the board every minute, and then also texts a driver whose load the buyer's receipt cancelled. Only their driver and admins can open licence and vehicle photos.
 
-Delivery has its own database, `stroyporter` (`packages/delivery-db`); accounts, suppliers and orders stay in StroyBazaar's. The
-order's `OrderDelivery` row says whether a driver has it, so supplier-api and api never need delivery-api. A step
-changes both databases, order locked first; `settle()` in `apps/delivery-api/src/loads.ts` finishes one that was cut off
-between them. To change the delivery schema, edit it, then write the migration with
-`npx prisma migrate diff --from-migrations … --to-schema-datamodel prisma/schema.prisma --script` in `packages/delivery-db`.
+An order and its load change in one transaction, order locked first: the order's side is in `packages/server/src/delivery.ts`,
+the driver's in `apps/delivery-api/src/loads.ts`. supplier-api and api never need delivery-api to be running.
 
 ### The suppliers' assistant
 
