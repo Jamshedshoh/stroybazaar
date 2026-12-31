@@ -6,7 +6,7 @@ import { ActionForm } from "@/components/action-form";
 import { DeliveryCard } from "@/components/delivery-card";
 import { FilterTabs, OrderStatusBadge } from "@/components/ui";
 import { advanceOrder } from "@/lib/actions";
-import { requireSupplier, supplierApi, unwrap } from "@/lib/api";
+import { getDeliveries, requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { shortId } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -26,6 +26,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     getI18n(),
     unwrap((await supplierApi()).GET("/orders", { params: { query: { status } } })),
   ]);
+
+  const hasCard = (order: SupplierApi["Order"]) => order.hasDelivery || (order.status === "confirmed" && supplier.features.includes("delivery"));
+  const deliveries = await getDeliveries(orders.filter(hasCard).map((order) => order.id));
 
   return (
     <>
@@ -72,7 +75,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <p className="text-sm text-stone-500">{t("orders.receivedAt", { date: date(order.receiptConfirmedAt) })}</p>
                 )
               )}
-              {(order.hasDelivery || (order.status === "confirmed" && supplier.features.includes("delivery"))) && <DeliveryCard order={order} supplierId={supplier.id} />}
+              {hasCard(order) && <DeliveryCard order={order} delivery={deliveries?.get(order.id)} supplierId={supplier.id} />}
             </Card>
           ))}
         </div>

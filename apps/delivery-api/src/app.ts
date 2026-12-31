@@ -2,7 +2,7 @@ import { ApiRouter, authenticate, errorHandler, notFoundHandler, openApiDocs } f
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { settle } from "./loads";
+import { settleAndTell } from "./loads";
 import { createNotify, readSmsSender, type SmsSender } from "./notices";
 import { registerAdminRoutes } from "./routes/admin";
 import { registerBoardRoutes } from "./routes/board";
@@ -67,6 +67,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
 export function createApp(overrides: AppOptions = {}) {
   const config = resolveOptions(overrides);
   const api = buildApi(config);
+  const notify = createNotify(config.sms);
 
   const app = express();
   app.use(helmet());
@@ -79,7 +80,7 @@ export function createApp(overrides: AppOptions = {}) {
   app.use(openApiDocs(() => buildDocument(api, config.publicUrl)));
   app.use("/v1", authenticate, async (req, _res, next) => {
     // Orders may have ended their delivery on StroyBazaar's side since the last request.
-    if (req.user) await settle();
+    if (req.user) await settleAndTell(notify);
     next();
   }, api.router);
   app.use(notFoundHandler);

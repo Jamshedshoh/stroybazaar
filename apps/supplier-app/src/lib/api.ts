@@ -81,6 +81,22 @@ export async function deliveryApi(formSupplierId?: string) {
   return createDeliveryClient(DELIVERY_API_URL, await getToken(), active);
 }
 
+/** Orders of one call to delivery-api, its limit. */
+const DELIVERIES_AT_ONCE = 100;
+
+/** The deliveries of these orders by order id, with the drivers asking. Null when delivery-api can't say. */
+export async function getDeliveries(orderIds: string[], supplierId?: string) {
+  try {
+    const client = await deliveryApi(supplierId);
+    const parts = Array.from({ length: Math.ceil(orderIds.length / DELIVERIES_AT_ONCE) }, (_, i) => orderIds.slice(i * DELIVERIES_AT_ONCE, (i + 1) * DELIVERIES_AT_ONCE));
+    const lists = await Promise.all(parts.map((ids) => unwrap(client.GET("/supplier/deliveries", { params: { query: { orderIds: ids.join(",") } } }))));
+    return new Map(lists.flat().map((delivery) => [delivery.orderId, delivery]));
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
 /** The library and the supplier's uploads, for the product form's image picker. */
 export async function getImageChoices() {
   const client = await mediaApi();

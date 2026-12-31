@@ -1,18 +1,12 @@
 import { stroyporter } from "@stroybazaar/delivery-db";
 import { unprocessable, type ApiRouter } from "@stroybazaar/server";
-import { LOAD_EXPIRES_HOURS, loadFit } from "@stroybazaar/shared";
-import { driverBusy, isBusy, isStale, loadChanged, staleBefore, withLoad } from "../loads";
+import { LOAD_EXPIRES_HOURS } from "@stroybazaar/shared";
+import { driverBusy, fitOf, isBusy, isStale, loadChanged, pastBefore, staleBefore, withLoad } from "../loads";
 import * as S from "../schemas";
 import { loadBasics, sizeRef } from "../serializers";
 import { approvedDriver } from "./drivers";
 
 const HOUR = 60 * 60 * 1000;
-/** A clock a little behind, or a form open for a few minutes, still counts as now. */
-const GRACE_MS = 10 * 60 * 1000;
-
-type Vehicle = { size: { maxKg: number }; capacityKg: number };
-const fitOf = (load: { size: { maxKg: number }; weightKg: number }, driver: Vehicle) =>
-  loadFit({ sizeMaxKg: load.size.maxKg, weightKg: load.weightKg }, { sizeMaxKg: driver.size.maxKg, capacityKg: driver.capacityKg });
 
 export function registerBoardRoutes(api: ApiRouter) {
   api.route({
@@ -37,12 +31,14 @@ export function registerBoardRoutes(api: ApiRouter) {
     errors: [403],
     handler: async ({ user }) => {
       const driver = await approvedDriver(user);
+      // A request whose arrival time has passed no longer counts: the driver can ask again with a new one.
+      const waiting = { status: "waiting" as const, arriveAt: { gte: pastBefore() } };
       const loads = await stroyporter.load.findMany({
         where: { status: "open", city: { in: driver.cities }, readyAt: { gte: staleBefore() } },
         include: {
           size: true,
-          requests: { where: { driverId: driver.id, status: "waiting" } },
-          _count: { select: { requests: { where: { status: "waiting" } } } },
+          requests: { where: { driverId: driver.id, ...waiting } },
+          _count: { select: { requests: { where: waiting } } },
         },
         orderBy: { readyAt: "asc" },
         take: 200,
@@ -74,7 +70,7 @@ export function registerBoardRoutes(api: ApiRouter) {
         if (load.status !== "open" || isStale(load) || !driver.cities.includes(load.city)) throw loadChanged();
         const size = await tx.vehicleSize.findUniqueOrThrow({ where: { id: load.sizeId } });
         if (fitOf({ size, weightKg: load.weightKg }, driver) !== "ok") throw unprocessable("VEHICLE_TOO_SMALL", "Your vehicle is too small for this load.");
-        if (arriveAt.getTime() < Date.now() - GRACE_MS || arriveAt.getTime() > load.readyAt.getTime() + LOAD_EXPIRES_HOURS * HOUR) {
+        if (arriveAt < pastBefore() || arriveAt.getTime() > load.readyAt.getTime() + LOAD_EXPIRES_HOURS * HOUR) {
           throw unprocessable("BAD_ARRIVAL_TIME", "Choose a time from now until a day after the load is ready.");
         }
         if (await isBusy(tx, driver.id, arriveAt, load.id)) throw driverBusy();

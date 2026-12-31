@@ -1,12 +1,15 @@
 import { createApp } from "./app";
-import { settle } from "./loads";
+import { settleAndTell } from "./loads";
+import { createNotify, readSmsSender } from "./notices";
 import { expireLoads } from "./upkeep";
 
 const port = Number(process.env.PORT ?? 4009);
 const EVERY_MS = 5 * 60 * 1000;
 
+const notify = createNotify(readSmsSender());
+
 const upkeep = () =>
-  settle()
+  settleAndTell(notify)
     .then(() => expireLoads())
     .catch((error: unknown) => console.error(`load upkeep failed: ${error instanceof Error ? error.message : "error"}`));
 

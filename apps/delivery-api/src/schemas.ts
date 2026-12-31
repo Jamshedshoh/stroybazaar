@@ -137,6 +137,15 @@ export const OrderDelivery = z
   })
   .openapi("OrderDelivery");
 
+/** Orders of one deliveries call; more need another call. */
+const MAX_ORDERS = 100;
+export const DeliveriesQuery = z.object({
+  orderIds: z
+    .string()
+    .transform((v) => v.split(",").filter(Boolean))
+    .pipe(z.array(z.string()).max(MAX_ORDERS))
+    .openapi({ type: "string", description: `Your orders, separated by commas; ${MAX_ORDERS} at most.` }),
+});
 export const CandidatesQuery = z.object({ sort: z.enum(CANDIDATE_SORTS).default("soonest") });
 const History = {
   rating: z.number().nullable().openapi({ description: "Average stars, one decimal; null for a new driver." }),
@@ -148,6 +157,10 @@ const History = {
 export const Candidate = z
   .object({ requestId: z.string(), name: z.string(), size: VehicleSizeRef, capacityKg: z.number().int(), ...History, deliveredForYou: z.number().int(), arriveAt: DateTime })
   .openapi("LoadCandidate");
+export const OrderDeliveryItem = OrderDelivery.extend({
+  orderId: z.string(),
+  candidates: z.array(Candidate).openapi({ description: "Drivers asking while the load is open, soonest first." }),
+}).openapi("OrderDeliveryItem");
 export const ChooseInput = z.object({ requestId: Id }).openapi("ChooseDriver");
 
 export const BoardLoad = LoadBasics.extend({

@@ -1,4 +1,4 @@
-import { prisma } from "@stroybazaar/db";
+import { prisma, type Order, type Supplier } from "@stroybazaar/db";
 import { stroyporter } from "@stroybazaar/delivery-db";
 import {
   assertFeature,
@@ -15,14 +15,11 @@ import {
   type SupplierHeaders,
 } from "@stroybazaar/server";
 import { CHOOSE_REMINDER_MINUTES, sortCandidates } from "@stroybazaar/shared";
-import { cancelLoad, chooseDriver, endLoad, historyOf, isStale, onLoadOf, rateDriver, reopenLoad } from "../loads";
+import { canBeChosen, cancelLoad, chooseDriver, endLoad, historyOf, isStale, onLoadOf, pastBefore, rateDriver, reopenLoad } from "../loads";
 import type { Notify } from "../notices";
 import { phonesOf } from "../people";
 import * as S from "../schemas";
 import { serializeSupplierLoad, sizeRef, supplierLoadInclude } from "../serializers";
-
-/** A form filled in for a few minutes may carry a ready time just past. */
-const GRACE_MS = 10 * 60 * 1000;
 
 async function ownOrder(user: AuthUser, headers: SupplierHeaders, orderId: string) {
   const order = await prisma.order.findFirst({ where: { id: orderId, supplierId: supplierIdOf(user, headers) }, include: { supplier: true, lines: { include: { product: { include: unitNameInclude } } } } });
@@ -38,6 +35,41 @@ async function ownLoad(user: AuthUser, headers: SupplierHeaders, loadId: string)
 
 const show = async (load: Awaited<ReturnType<typeof ownLoad>>) => serializeSupplierLoad(load, await phonesOf([load.driver]));
 
+type OwnLoad = Awaited<ReturnType<typeof ownLoad>>;
+
+/** What each order's delivery card needs. The number of questions to the databases doesn't grow with the orders. */
+async function deliveriesOf(supplier: Supplier, orders: Pick<Order, "id" | "city">[]) {
+  const cities = [...new Set(orders.map((order) => order.city))];
+  const [features, prices, pickups, loads] = await Promise.all([
+    featuresOf(supplier),
+    stroyporter.deliveryPrice.findMany({ where: { city: { in: cities }, size: { active: true } }, include: { size: true }, orderBy: [{ size: { position: "asc" } }, { size: { maxKg: "asc" } }] }),
+    Promise.all(cities.map((city) => stroyporter.load.findFirst({ where: { supplierId: supplier.id, city }, orderBy: { createdAt: "desc" }, select: { city: true, pickupAddress: true, pickupArea: true } }))),
+    stroyporter.load.findMany({ where: { orderId: { in: orders.map((order) => order.id) } }, orderBy: { createdAt: "desc" }, include: supplierLoadInclude }),
+  ]);
+  return orders.map((order) => {
+    const last = pickups.find((pickup) => pickup?.city === order.city);
+    const load = loads.find((row) => row.orderId === order.id) ?? null;
+    return {
+      orderId: order.id,
+      enabled: features.includes("delivery"),
+      offers: prices.filter((price) => price.city === order.city).map((price) => ({ size: sizeRef(price.size), price: Number(price.amount) })),
+      lastPickup: last ? { address: last.pickupAddress, area: last.pickupArea } : null,
+      load,
+      remindToChoose: load?.status === "open" && !isStale(load) && Date.now() - load.createdAt.getTime() > CHOOSE_REMINDER_MINUTES * 60_000,
+    };
+  });
+}
+
+/** The drivers who can be chosen for each load, with their history. */
+async function candidatesFor(loads: OwnLoad[], supplierId: string) {
+  const requests = (load: OwnLoad) => load.requests.filter((request) => canBeChosen(load, request));
+  const history = await historyOf([...new Set(loads.flatMap(requests).map((request) => request.driverId))], supplierId);
+  return (load: OwnLoad) =>
+    requests(load).map(({ id, driver, arriveAt }) => ({
+      requestId: id, name: driver.name, size: sizeRef(driver.size), capacityKg: driver.capacityKg, ...history(driver.id), arriveAt: arriveAt.toISOString(),
+    }));
+}
+
 export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
   const common = { tags: ["Supplier"], access: "authenticated" as const, headers: SupplierHeader };
   const reload = async (user: AuthUser, headers: SupplierHeaders, loadId: string) => show(await ownLoad(user, headers, loadId));
@@ -52,19 +84,34 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     errors: [403, 404, 409],
     handler: async ({ user, headers, params }) => {
       const order = await ownOrder(user, headers, params.orderId);
-      const [features, prices, last, load] = await Promise.all([
-        featuresOf(order.supplier),
-        stroyporter.deliveryPrice.findMany({ where: { city: order.city, size: { active: true } }, include: { size: true }, orderBy: [{ size: { position: "asc" } }, { size: { maxKg: "asc" } }] }),
-        stroyporter.load.findFirst({ where: { supplierId: order.supplierId, city: order.city }, orderBy: { createdAt: "desc" }, select: { pickupAddress: true, pickupArea: true } }),
-        stroyporter.load.findFirst({ where: { orderId: order.id }, orderBy: { createdAt: "desc" }, include: supplierLoadInclude }),
-      ]);
-      return {
-        enabled: features.includes("delivery"),
-        offers: prices.map((price) => ({ size: sizeRef(price.size), price: Number(price.amount) })),
-        lastPickup: last && { address: last.pickupAddress, area: last.pickupArea },
-        load: load && (await show(load)),
-        remindToChoose: load?.status === "open" && !isStale(load) && Date.now() - load.createdAt.getTime() > CHOOSE_REMINDER_MINUTES * 60_000,
-      };
+      const [delivery] = await deliveriesOf(order.supplier, [order]);
+      const { orderId: _, load, ...rest } = delivery!;
+      return { ...rest, load: load && (await show(load)) };
+    },
+  });
+
+  api.route({
+    ...common,
+    method: "get",
+    path: "/supplier/deliveries",
+    summary: "The deliveries of several orders at once, with the drivers asking",
+    description: "In the order asked. Orders that aren't yours are left out.",
+    query: S.DeliveriesQuery,
+    response: { status: 200, description: "OK.", schema: S.OrderDeliveryItem.array() },
+    errors: [403, 409],
+    handler: async ({ user, headers, query }) => {
+      const supplierId = supplierIdOf(user, headers);
+      const found = await prisma.order.findMany({ where: { id: { in: query.orderIds }, supplierId }, include: { supplier: true } });
+      const [own] = found;
+      if (!own) return [];
+      const deliveries = await deliveriesOf(own.supplier, query.orderIds.flatMap((id) => found.find((order) => order.id === id) ?? []));
+      const loads = deliveries.flatMap(({ load }) => load ?? []);
+      const [phoneOf, candidatesOf] = await Promise.all([phonesOf(loads.map((load) => load.driver)), candidatesFor(loads, supplierId)]);
+      return deliveries.map(({ load, ...delivery }) => ({
+        ...delivery,
+        load: load && serializeSupplierLoad(load, phoneOf),
+        candidates: load?.status === "open" && !isStale(load) ? sortCandidates(candidatesOf(load), "soonest") : [],
+      }));
     },
   });
 
@@ -83,7 +130,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
       const { supplier, lines, ...own } = await ownOrder(user, headers, params.orderId);
       await assertFeature(supplier, "delivery");
       const readyAt = new Date(body.readyAt);
-      if (readyAt.getTime() < Date.now() - GRACE_MS) throw unprocessable("BAD_READY_TIME", "Choose a ready time that hasn't passed.");
+      if (readyAt < pastBefore()) throw unprocessable("BAD_READY_TIME", "Choose a ready time that hasn't passed.");
       const price = await stroyporter.deliveryPrice.findFirst({ where: { sizeId: body.sizeId, city: own.city, size: { active: true } }, include: { size: true } });
       if (!price) throw unprocessable("NOT_OFFERED", "This vehicle size isn't offered in the order's city.");
       if (body.weightKg > price.size.maxKg) throw unprocessable("TOO_HEAVY", "This vehicle can't take that much. Choose a bigger one.", { maxKg: price.size.maxKg });
@@ -122,15 +169,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, query }) => {
       const load = await ownLoad(user, headers, params.loadId);
-      const requests = await stroyporter.loadRequest.findMany({
-        where: { loadId: load.id, status: "waiting", driver: { status: "approved" } },
-        include: { driver: { include: { size: true } } },
-      });
-      const history = await historyOf(requests.map((request) => request.driverId), load.supplierId);
-      const list = requests.map(({ id, driver, arriveAt }) => ({
-        requestId: id, name: driver.name, size: sizeRef(driver.size), capacityKg: driver.capacityKg, ...history(driver.id), arriveAt: arriveAt.toISOString(),
-      }));
-      return sortCandidates(list, query.sort);
+      return sortCandidates((await candidatesFor([load], load.supplierId))(load), query.sort);
     },
   });
 

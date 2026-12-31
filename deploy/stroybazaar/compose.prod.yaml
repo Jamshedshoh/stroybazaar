@@ -14,9 +14,9 @@ x-app: &app
 
 x-api-env: &api-env
   NODE_ENV: production
-  DATABASE_URL: postgresql://stroybazaar:${POSTGRES_PASSWORD}@postgres:5432/stroybazaar?schema=public
+  DATABASE_URL: postgresql://stroybazaar:${POSTGRES_PASSWORD:?}@postgres:5432/stroybazaar?schema=public
   MONGO_URL: mongodb://mongo:27017/stroybazaar
-  JWT_SECRET: ${JWT_SECRET}
+  JWT_SECRET: ${JWT_SECRET:?}
   MEDIA_PUBLIC_URL: https://media-api.${BASE_DOMAIN}
 
 x-web-env: &web-env
@@ -40,7 +40,7 @@ services:
     networks: [internal]
     environment:
       POSTGRES_USER: stroybazaar
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       POSTGRES_DB: stroybazaar
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:

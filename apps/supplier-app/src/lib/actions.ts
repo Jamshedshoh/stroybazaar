@@ -16,7 +16,7 @@ import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { deliveryApi, getViewer, mediaApi, supplierApi, SupplierSwitchedError } from "./api";
+import { deliveryApi, getDeliveries, getViewer, mediaApi, supplierApi, SupplierSwitchedError } from "./api";
 import { AUTH_API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -433,14 +433,10 @@ export async function rateDriver(_prev: ActionState, form: FormData): Promise<Ac
   );
 }
 
-/** Whether other drivers have asked since the page was made. */
-export async function checkCandidates(supplierId: string, loadId: string): Promise<RefreshCheck> {
-  try {
-    const { data } = await (await deliveryApi(supplierId)).GET("/supplier/loads/{loadId}/candidates", { params: { path: { loadId } } });
-    return data ? { stamp: JSON.stringify(data) } : { failed: true };
-  } catch {
-    return { failed: true };
-  }
+/** Whether the order's delivery has changed since the page was made: a driver asked, gave it back, picked it up. */
+export async function checkDelivery(supplierId: string, orderId: string): Promise<RefreshCheck> {
+  const delivery = (await getDeliveries([orderId], supplierId))?.get(orderId);
+  return delivery ? { stamp: JSON.stringify(delivery) } : { failed: true };
 }
 
 /** The connection as the profile's Telegram section shows it, with the date in the site's language. */

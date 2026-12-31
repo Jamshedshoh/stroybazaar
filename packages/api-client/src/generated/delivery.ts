@@ -640,6 +640,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/supplier/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The deliveries of several orders at once, with the drivers asking
+         * @description In the order asked. Orders that aren't yours are left out.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Your orders, separated by commas; 100 at most. */
+                    orderIds: string;
+                };
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrderDeliveryItem"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/supplier/orders/{orderId}/loads": {
         parameters: {
             query?: never;
@@ -1797,22 +1847,10 @@ export interface components {
             plate: string;
             vehicle: components["schemas"]["LocalizedText"];
         };
-        LoadInput: {
-            sizeId: string;
-            weightKg: number;
-            pickupAddress: string;
-            /** @description Shown on the board instead of the address. */
-            pickupArea: string;
-            dropoffArea: string;
-            /**
-             * Format: date-time
-             * @example 2026-12-30T09:30:00.000Z
-             */
-            readyAt: string;
-            /** @description For the chosen driver only. */
-            note?: string;
-            /** @description Cash on delivery orders need `true`: the buyer has paid for the goods, or it is agreed how they will. Drivers never collect it. */
-            goodsPaymentAgreed: boolean;
+        OrderDeliveryItem: components["schemas"]["OrderDelivery"] & {
+            orderId: string;
+            /** @description Drivers asking while the load is open, soonest first. */
+            candidates: components["schemas"]["LoadCandidate"][];
         };
         LoadCandidate: {
             requestId: string;
@@ -1833,6 +1871,23 @@ export interface components {
              * @example 2026-12-30T09:30:00.000Z
              */
             arriveAt: string;
+        };
+        LoadInput: {
+            sizeId: string;
+            weightKg: number;
+            pickupAddress: string;
+            /** @description Shown on the board instead of the address. */
+            pickupArea: string;
+            dropoffArea: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            readyAt: string;
+            /** @description For the chosen driver only. */
+            note?: string;
+            /** @description Cash on delivery orders need `true`: the buyer has paid for the goods, or it is agreed how they will. Drivers never collect it. */
+            goodsPaymentAgreed: boolean;
         };
         ChooseDriver: {
             requestId: string;

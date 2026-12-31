@@ -1,36 +1,20 @@
 import type { DeliveryApi, SupplierApi } from "@stroybazaar/api-client";
 import { tajikInput } from "@stroybazaar/shared";
 import { Alert, Badge, Field, inputClass, LiveRefresh, SubmitButton } from "@stroybazaar/ui";
-import { cancelDriverRequest, checkCandidates, dropDriver, rateDriver, requestDriver } from "@/lib/actions";
-import { deliveryApi, unwrap } from "@/lib/api";
+import { cancelDriverRequest, checkDelivery, dropDriver, rateDriver, requestDriver } from "@/lib/actions";
 import { getI18n } from "@/lib/i18n";
 import { ActionForm } from "./action-form";
 import { Candidates } from "./candidates";
 
 type I18n = Awaited<ReturnType<typeof getI18n>>;
-type Load = DeliveryApi["SupplierLoad"];
+type Delivery = DeliveryApi["OrderDeliveryItem"];
 type Order = SupplierApi["Order"];
 
 const TONES = { open: "info", assigned: "info", picked_up: "warning", delivered: "success", cancelled: "neutral", expired: "neutral" } as const;
 
-async function loadDelivery(orderId: string) {
-  try {
-    const client = await deliveryApi();
-    const delivery = await unwrap(client.GET("/supplier/orders/{orderId}/delivery", { params: { path: { orderId } } }));
-    const candidates =
-      delivery.load?.status === "open"
-        ? await unwrap(client.GET("/supplier/loads/{loadId}/candidates", { params: { path: { loadId: delivery.load.id } } }))
-        : [];
-    return { ...delivery, candidates };
-  } catch (error) {
-    console.error(error);
-    return null;
-  }
-}
-
-/** An order's delivery by a StroyBazaar driver: asking for one, choosing, following and rating. The order works without it. */
-export async function DeliveryCard({ order, supplierId }: { order: Order; supplierId: string }) {
-  const [i18n, delivery] = await Promise.all([getI18n(), loadDelivery(order.id)]);
+/** An order's delivery by a StroyBazaar driver: asking for one, choosing, following and rating. The order works without it: `delivery` is left out when delivery-api can't say. */
+export async function DeliveryCard({ order, delivery, supplierId }: { order: Order; delivery: Delivery | undefined; supplierId: string }) {
+  const i18n = await getI18n();
   const { t } = i18n;
   if (!delivery) return <Alert tone="warning">{t("delivery.unavailable")}</Alert>;
   const { load } = delivery;
@@ -49,13 +33,13 @@ export async function DeliveryCard({ order, supplierId }: { order: Order; suppli
           <RequestForm order={order} supplierId={supplierId} delivery={delivery} i18n={i18n} />
         </>
       ) : (
-        <LoadProgress load={load} candidates={delivery.candidates} remind={delivery.remindToChoose} supplierId={supplierId} i18n={i18n} />
+        <LoadProgress load={load} delivery={delivery} supplierId={supplierId} i18n={i18n} />
       )}
     </section>
   );
 }
 
-function RequestForm({ order, supplierId, delivery, i18n: { t, text, money, number } }: { order: Order; supplierId: string; delivery: DeliveryApi["OrderDelivery"]; i18n: I18n }) {
+function RequestForm({ order, supplierId, delivery, i18n: { t, text, money, number } }: { order: Order; supplierId: string; delivery: Delivery; i18n: I18n }) {
   const [first] = delivery.offers;
   if (!first) return <p className="text-sm text-stone-600">{t("delivery.noOffers")}</p>;
   return (
@@ -110,17 +94,16 @@ function RequestForm({ order, supplierId, delivery, i18n: { t, text, money, numb
 
 function LoadProgress({
   load,
-  candidates,
-  remind,
+  delivery,
   supplierId,
   i18n: { t, text, money, number, tajikTime, locale },
 }: {
-  load: Load;
-  candidates: DeliveryApi["LoadCandidate"][];
-  remind: boolean;
+  load: NonNullable<Delivery["load"]>;
+  delivery: Delivery;
   supplierId: string;
   i18n: I18n;
 }) {
+  const { candidates } = delivery;
   const ids = (
     <>
       <input type="hidden" name="supplierId" value={supplierId} />
@@ -135,7 +118,7 @@ function LoadProgress({
 
       {load.status === "open" && (
         <>
-          {remind && <Alert tone="warning">{t("delivery.remind")}</Alert>}
+          {delivery.remindToChoose && <Alert tone="warning">{t("delivery.remind")}</Alert>}
           {candidates.length === 0 ? (
             <p className="text-sm">{t("delivery.nobodyYet")}</p>
           ) : (
@@ -148,20 +131,12 @@ function LoadProgress({
               supplierId={supplierId}
             />
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <ActionForm action={cancelDriverRequest} successMessage={false}>
-              {ids}
-              <SubmitButton size="sm" variant="ghost">
-                {t("delivery.stop")}
-              </SubmitButton>
-            </ActionForm>
-            <LiveRefresh
-              stamp={JSON.stringify(candidates)}
-              check={checkCandidates.bind(null, supplierId, load.id)}
-              locale={locale}
-              labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
-            />
-          </div>
+          <ActionForm action={cancelDriverRequest} successMessage={false}>
+            {ids}
+            <SubmitButton size="sm" variant="ghost">
+              {t("delivery.stop")}
+            </SubmitButton>
+          </ActionForm>
         </>
       )}
 
@@ -202,6 +177,15 @@ function LoadProgress({
           </div>
           <p className="text-xs text-stone-500">{t("delivery.dropHint")}</p>
         </div>
+      )}
+
+      {(load.status === "open" || load.status === "assigned" || load.status === "picked_up") && (
+        <LiveRefresh
+          stamp={JSON.stringify(delivery)}
+          check={checkDelivery.bind(null, supplierId, load.orderId)}
+          locale={locale}
+          labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
+        />
       )}
 
       {load.yourRating && <p className="text-sm">{t("delivery.yourRating", { stars: load.yourRating.stars })}</p>}

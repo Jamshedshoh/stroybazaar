@@ -4,9 +4,10 @@
 // first and the order right after; settle() finishes a step that was cut off between the two.
 import { randomUUID } from "node:crypto";
 import { prisma, type Prisma } from "@stroybazaar/db";
-import { stroyporter, type DriverRating, type Load, type LoadEventKind, type Prisma as Stroyporter, type RaterKind } from "@stroybazaar/delivery-db";
+import { stroyporter, type Driver, type DriverRating, type Load, type LoadEventKind, type LoadRequest, type Prisma as Stroyporter, type RaterKind } from "@stroybazaar/delivery-db";
 import { conflict, lockOrder, notFound, type LockedOrder } from "@stroybazaar/server";
-import { ARRIVAL_GAP_HOURS, arrivalsClash, isLate, LOAD_EXPIRES_HOURS, RATING_DAYS } from "@stroybazaar/shared";
+import { ARRIVAL_GAP_HOURS, arrivalsClash, isLate, LOAD_EXPIRES_HOURS, loadFit, RATING_DAYS } from "@stroybazaar/shared";
+import type { Notify } from "./notices";
 
 export type Tx = Stroyporter.TransactionClient;
 const HOUR = 60 * 60 * 1000;
@@ -17,6 +18,20 @@ export const driverBusy = () => conflict("DRIVER_BUSY", `The driver has another 
 /** Loads ready before this have left the board. */
 export const staleBefore = (now = new Date()) => new Date(now.getTime() - LOAD_EXPIRES_HOURS * HOUR);
 export const isStale = (load: Pick<Load, "status" | "readyAt">, now = new Date()) => load.status === "open" && load.readyAt < staleBefore(now);
+
+/** A clock a little behind, or a form open for a few minutes, still counts as now. */
+const GRACE_MS = 10 * 60 * 1000;
+/** Times before this have passed. */
+export const pastBefore = (now = new Date()) => new Date(now.getTime() - GRACE_MS);
+
+type Vehicle = { size: { maxKg: number }; capacityKg: number };
+type Weight = { size: { maxKg: number }; weightKg: number };
+export const fitOf = (load: Weight, driver: Vehicle) =>
+  loadFit({ sizeMaxKg: load.size.maxKg, weightKg: load.weightKg }, { sizeMaxKg: driver.size.maxKg, capacityKg: driver.capacityKg });
+
+/** Whether a driver who asked for the load can be chosen now: what was true when they asked may not be any more. */
+export const canBeChosen = (load: Weight, request: Pick<LoadRequest, "status" | "arriveAt"> & { driver: Vehicle & Pick<Driver, "status"> }) =>
+  request.status === "waiting" && request.driver.status === "approved" && request.arriveAt >= pastBefore() && fitOf(load, request.driver) === "ok";
 
 // The two databases --------------------------------------------------------------------------------
 
@@ -120,43 +135,62 @@ export async function endLoad(
   });
 }
 
-/** Brings an order and its latest load together again. Doing it twice, or while a step runs, changes nothing more. */
-async function settleOrder(orderId: string) {
-  const mark = await onOrder(orderId, async (tx, order, shop) => {
+/**
+ * Brings an order and its latest load together again. Doing it twice, or while a step runs, changes nothing more.
+ * Returns the driver's account when this ended a load they hadn't picked up yet.
+ */
+async function settleOrder(orderId: string): Promise<string | null> {
+  const { mark, driver } = await onOrder(orderId, async (tx, order, shop) => {
     const latest = await latestLoad(tx, orderId);
     const load = latest && (await lockLoad(tx, latest.id));
-    if (!load) return null;
+    if (!load) return { mark: null, driver: null };
     const { delivery } = order;
     // The order moved on without the driver: by a step on StroyBazaar's side, or before it had heard of the load.
     const ended = delivery?.loadBehind || (load.orderBehind && load.status === "open" && order.status !== "confirmed");
     if (!ended) {
       if (load.orderBehind) await orderFollows(shop, order, load);
-      return load.orderBehind;
+      return { mark: load.orderBehind, driver: null };
     }
+    let driver: string | null = null;
     if (load.activeOrderId) {
       const status = load.status === "picked_up" && order.status === "confirmed_receipt" ? "delivered" : "cancelled";
       await endLoad(tx, load, status, { actorId: delivery?.endedById ?? null, at: delivery?.endedAt ?? undefined });
+      if (status === "cancelled") driver = await driverToTell(tx, load);
     }
     const { status } = await tx.load.findUniqueOrThrow({ where: { id: load.id } });
     const data = { loadId: load.id, status, loadBehind: false };
     await shop.orderDelivery.upsert({ where: { orderId }, update: data, create: { orderId, ...data } });
-    return load.orderBehind;
+    return { mark: load.orderBehind, driver };
   });
   if (mark) await caughtUp(mark);
+  return driver;
 }
 
 /**
  * Finishes what is half done: orders that ended their delivery themselves, and steps cut off between the two
  * databases. Runs before every request and with the upkeep; there is normally nothing to do.
+ * Returns the accounts of drivers whose load this cancelled: each once, whoever else settles at the same time.
  */
-export async function settle(): Promise<void> {
+export async function settle(): Promise<string[]> {
   const [ended, cutOff] = await Promise.all([
     prisma.orderDelivery.findMany({ where: { loadBehind: true }, select: { orderId: true }, take: 100 }),
     stroyporter.load.findMany({ where: { orderBehind: { not: null } }, select: { orderId: true }, take: 100 }),
   ]);
+  const drivers: string[] = [];
   for (const orderId of new Set([...ended, ...cutOff].map((row) => row.orderId))) {
-    await settleOrder(orderId).catch((error: unknown) => console.error(`order ${orderId} not settled: ${error instanceof Error ? error.message : "error"}`));
+    try {
+      const driver = await settleOrder(orderId);
+      if (driver) drivers.push(driver);
+    } catch (error) {
+      console.error(`order ${orderId} not settled: ${error instanceof Error ? error.message : "error"}`);
+    }
   }
+  return drivers;
+}
+
+/** settle(), and an SMS to each driver whose load it cancelled. Nobody waits for the SMS. */
+export async function settleAndTell(notify: Notify): Promise<void> {
+  for (const driver of await settle()) void notify("load_cancelled", driver);
 }
 
 // Steps --------------------------------------------------------------------------------------------
@@ -180,10 +214,11 @@ export async function chooseDriver(loadId: string, requestId: string, actorId: s
     // touch some of the same ones, and then waits instead of deadlocking.
     await tx.$queryRaw`SELECT 1 FROM "LoadRequest" WHERE "status" = 'waiting' AND ("loadId" = ${loadId} OR "driverId" = ${asked.driverId}) ORDER BY "id" FOR UPDATE`;
 
-    const request = await tx.loadRequest.findUniqueOrThrow({ where: { id: requestId }, include: { driver: true } });
+    const request = await tx.loadRequest.findUniqueOrThrow({ where: { id: requestId }, include: { driver: { include: { size: true } } } });
+    const size = await tx.vehicleSize.findUniqueOrThrow({ where: { id: load.sizeId } });
     // A choice of the same driver elsewhere may have withdrawn this request while we waited for the lock.
     if (await isBusy(tx, request.driverId, request.arriveAt, loadId)) throw driverBusy();
-    if (request.status !== "waiting" || request.driver.status !== "approved") throw loadChanged();
+    if (!canBeChosen({ size, weightKg: load.weightKg }, request)) throw loadChanged();
 
     const now = new Date();
     await tx.load.update({ where: { id: loadId }, data: { status: "assigned", driverId: request.driverId, arriveAt: request.arriveAt, assignedAt: now } });

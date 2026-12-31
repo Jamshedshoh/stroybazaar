@@ -1,6 +1,6 @@
 import type { DriverRating, Load, Prisma, RaterKind } from "@stroybazaar/delivery-db";
 import type { z } from "@stroybazaar/server";
-import { canRate, isStale } from "./loads";
+import { canBeChosen, canRate, isStale } from "./loads";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -70,7 +70,7 @@ export const supplierLoadInclude = {
   size: true,
   driver: { include: { size: true } },
   ratings: true,
-  _count: { select: { requests: { where: { status: "waiting", driver: { status: "approved" } } } } },
+  requests: { where: { status: "waiting" }, include: { driver: { include: { size: true } } } },
 } satisfies Prisma.LoadInclude;
 
 const ratingBy = (ratings: DriverRating[], by: RaterKind) => {
@@ -96,7 +96,7 @@ export const serializeSupplierLoad = (load: Prisma.LoadGetPayload<{ include: typ
   orderId: load.orderId,
   pickupAddress: load.pickupAddress,
   note: load.note,
-  asked: load._count.requests,
+  asked: load.requests.filter((request) => canBeChosen(load, request)).length,
   createdAt: load.createdAt.toISOString(),
 });
 
