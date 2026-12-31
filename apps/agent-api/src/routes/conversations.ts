@@ -1,8 +1,8 @@
 import { prisma } from "@stroybazaar/db";
-import { ApiError, notFound, SupplierHeader, supplierIdOf, type ApiRouter, type AuthUser } from "@stroybazaar/server";
+import { ApiError, notFound, startTrial, SupplierHeader, supplierIdOf, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import type { Ask } from "../claude";
 import { addMessage, alreadySent, conversationInclude, loadConversation, serializeConversation } from "../conversations";
-import { isFrozen, loadSettings, reachedLimit } from "../limits";
+import { isFrozen, loadSettings, premiumOf, reachedLimit } from "../limits";
 import * as S from "../schemas";
 import { runTurn } from "../turn";
 
@@ -20,10 +20,15 @@ export const tokenOf = (req: { header(name: string): string | undefined }) => re
 export function registerConversationRoutes(api: ApiRouter, options: ChatOptions) {
   const common = { tags: ["Chat"], access: "authenticated" as const, headers: SupplierHeader };
 
-  async function unavailableReason({ supplierId, userId }: { supplierId: string; userId: string }) {
-    if (!options.ask) return "not_set_up" as const;
-    if (!(await loadSettings()).enabled) return "off" as const;
-    return (await reachedLimit(supplierId)) ?? ((await isFrozen(userId)) ? ("user_limit" as const) : null);
+  /** Why the assistant can't answer, if so. Without a pass it is `off`, the reason apps from before passes know; `premium` tells the rest. */
+  async function availabilityFor({ supplierId, userId }: { supplierId: string; userId: string }) {
+    const premium = await premiumOf(supplierId);
+    const reasonNow = async () => {
+      if (!options.ask) return "not_set_up" as const;
+      if (!(await loadSettings()).enabled || premium?.state === "none") return "off" as const;
+      return (await reachedLimit(supplierId)) ?? ((await isFrozen(userId)) ? ("user_limit" as const) : null);
+    };
+    return { reason: await reasonNow(), premium };
   }
 
   api.route({
@@ -34,8 +39,8 @@ export function registerConversationRoutes(api: ApiRouter, options: ChatOptions)
     response: { status: 200, description: "OK.", schema: S.Availability },
     errors: [403, 409],
     handler: async ({ user, headers }) => {
-      const reason = await unavailableReason(ownerOf(user, headers));
-      return { available: !reason, reason };
+      const { reason, premium } = await availabilityFor(ownerOf(user, headers));
+      return { available: !reason, reason, premium };
     },
   });
 
@@ -103,13 +108,17 @@ export function registerConversationRoutes(api: ApiRouter, options: ChatOptions)
       const id = params.conversationId;
       if (!(await prisma.assistantConversation.count({ where: { id, ...owner } }))) throw notFound("Conversation");
       if (await alreadySent(id, body.id)) return loadConversation(id);
-      const reason = await unavailableReason(owner);
+      const { reason, premium } = await availabilityFor(owner);
       const { ask } = options;
-      if (reason || !ask) throw new ApiError(503, "ASSISTANT_UNAVAILABLE", "The assistant can't answer right now.", { reason });
+      if (reason || !ask) throw new ApiError(503, "ASSISTANT_UNAVAILABLE", "The assistant can't answer right now.", { reason, premium });
 
       const added = await addMessage(id, owner, body);
       const sent = await loadConversation(id);
-      if (added) void runTurn({ ...options, ask }, id, { token: tokenOf(req), supplierId: owner.supplierId }, user.id);
+      if (added) {
+        // The free days begin when the assistant is first used.
+        if (premium?.state === "trial_ready") await startTrial(owner.supplierId, "assistant");
+        void runTurn({ ...options, ask }, id, { token: tokenOf(req), supplierId: owner.supplierId }, user.id);
+      }
       return sent;
     },
   });

@@ -5,6 +5,7 @@ import type { AssistantCard } from "@stroybazaar/shared";
 import { holdToChat } from "./cards";
 import { describeError, isOldThinking, requestSettings, withoutOldThinking, type Answer, type Ask, type AskParams } from "./claude";
 import { costUsd } from "./cost";
+import { premiumAccess } from "@stroybazaar/server";
 import { loadSettings, reachedLimit, type LimitReason } from "./limits";
 import { connectTools, type Caller } from "./mcp";
 import { SYSTEM_PROMPT } from "./prompt";
@@ -111,6 +112,7 @@ async function converse({ ask, mcpUrl, model: named, limit: limitOf = reachedLim
   const started = Date.now();
   // The same one for the whole answer.
   const model = named ?? (await loadSettings()).model;
+  const { hasPass: onPass } = await premiumAccess(caller.supplierId, "assistant");
   const history = await loadHistory(conversationId);
   const { messages, typed, fileIds } = history;
   let seq = history.nextSeq;
@@ -141,6 +143,7 @@ async function converse({ ask, mcpUrl, model: named, limit: limitOf = reachedLim
           cacheReadTokens: usage.cache_read_input_tokens ?? 0,
           cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
           costUsd: costUsd(answer.model, usage),
+          onPass,
         },
       });
 

@@ -2269,7 +2269,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a booking that isn't over, with a reason the supplier sees
-         * @description Frees its places from today on; days already shown stay on the timeline.
+         * @description Frees its places from today on; days already shown stay on the timeline. A paid booking's `refundIfCancelled` goes back to the supplier: all of it before the start, by hand for the days after today once it runs.
          *
          *     **Roles:** admin
          */
@@ -3601,10 +3601,12 @@ export interface components {
             endsOn: string;
             /**
              * Format: float
-             * @description What it would cost at the prices when booked; free during launch.
+             * @description What it costs at the prices when booked.
              */
             price: number;
             state: components["schemas"]["BookingState"];
+            /** @description Somoni that go back to the supplier when it is cancelled now; 0 when it was free or is over. */
+            refundIfCancelled: number;
             cancelReason: string | null;
             /** @description The campaign or product it shows; null once it's deleted. */
             shows: ({
@@ -3624,7 +3626,7 @@ export interface components {
         /** @enum {string} */
         BookingUnit: "day" | "week" | "month";
         /** @enum {string} */
-        BookingState: "scheduled" | "running" | "ended" | "cancelled";
+        BookingState: "waiting" | "unpaid" | "scheduled" | "running" | "ended" | "cancelled";
         CancelBookingRequest: {
             /**
              * @description Shown to the supplier.

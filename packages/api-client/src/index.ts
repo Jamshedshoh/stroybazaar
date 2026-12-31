@@ -7,6 +7,7 @@ import type { components as DeliveryComponents, paths as DeliveryPaths } from ".
 import type { components as HelpComponents, paths as HelpPaths } from "./generated/help";
 import type { components as MediaComponents, paths as MediaPaths } from "./generated/media";
 import type { components as MessageComponents, paths as MessagePaths } from "./generated/message";
+import type { components as PaymentComponents, paths as PaymentPaths } from "./generated/payment";
 import type { components as SupplierComponents, paths as SupplierPaths } from "./generated/supplier";
 
 export type Api = ApiComponents["schemas"];
@@ -27,6 +28,8 @@ export type AgentApi = AgentComponents["schemas"];
 export type AgentClient = ReturnType<typeof createAgentClient>;
 export type DeliveryApi = DeliveryComponents["schemas"];
 export type DeliveryClient = ReturnType<typeof createDeliveryClient>;
+export type PaymentApi = PaymentComponents["schemas"];
+export type PaymentClient = ReturnType<typeof createPaymentClient>;
 
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
@@ -105,6 +108,17 @@ export function createAgentClient(baseUrl: string, token?: string, supplierId?: 
  */
 export function createDeliveryClient(baseUrl: string, token?: string, supplierId?: string) {
   return createClient<DeliveryPaths>({
+    baseUrl,
+    headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
+  });
+}
+
+/**
+ * Client for apps/payment-api: paying for ads and premium features through Alif, and the admin pages. `baseUrl` includes
+ * `/v1`. `supplierId` is sent as `X-Supplier-Id` on the supplier routes.
+ */
+export function createPaymentClient(baseUrl: string, token?: string, supplierId?: string) {
+  return createClient<PaymentPaths>({
     baseUrl,
     headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
   });

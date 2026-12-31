@@ -18,8 +18,10 @@ async function describeSettings(ask: Ask | null) {
     prisma.supplier.findMany({ where: { id: { in: top.map((t) => t.supplierId) } }, select: { id: true, name: true } }),
     row?.updatedById ? prisma.user.findUnique({ where: { id: row.updatedById }, select: { id: true, name: true, phone: true } }) : null,
   ]);
+  const passes = await prisma.premiumPass.groupBy({ by: ["supplierId"], where: { feature: "assistant", source: { not: "trial" }, endsAt: { gt: new Date() } } });
   return {
     ...settings,
+    suppliersWithPass: passes.length,
     setUp: !!ask,
     monthUsd,
     topSuppliers: top.map((t) => ({ id: t.supplierId, name: suppliers.find((s) => s.id === t.supplierId)?.name ?? null, monthUsd: Number(t._sum.costUsd) })),

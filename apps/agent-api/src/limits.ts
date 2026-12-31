@@ -1,4 +1,5 @@
 import { prisma } from "@stroybazaar/db";
+import { loadPaymentSettings, passLimitReached, premiumAccess } from "@stroybazaar/server";
 import { tajikToday } from "@stroybazaar/shared";
 import { ASSISTANT_MODELS, DEFAULT_MODEL } from "./claude";
 
@@ -18,8 +19,8 @@ const startOf = (day: string) => new Date(`${day}T00:00:00+05:00`);
 export const dayStart = (now = new Date()) => startOf(tajikToday(now));
 export const monthStart = (now = new Date()) => startOf(`${tajikToday(now).slice(0, 7)}-01`);
 
-export async function spent(since: Date, supplierId?: string) {
-  const { _sum } = await prisma.assistantUsage.aggregate({ where: { createdAt: { gte: since }, supplierId }, _sum: { costUsd: true } });
+export async function spent(since: Date, where: { supplierId?: string; onPass?: boolean } = {}) {
+  const { _sum } = await prisma.assistantUsage.aggregate({ where: { createdAt: { gte: since }, ...where }, _sum: { costUsd: true } });
   return Number(_sum.costUsd ?? 0);
 }
 
@@ -40,7 +41,25 @@ export async function isFrozen(userId: string): Promise<boolean> {
 
 /** Which limit is used up, if any. Checked before every request to Claude, so only the last one can pass it. */
 export async function reachedLimit(supplierId: string): Promise<LimitReason | null> {
-  const [settings, today, month] = await Promise.all([loadSettings(), spent(dayStart(), supplierId), spent(monthStart())]);
-  if (month >= settings.monthlyUsd) return "monthly_limit";
+  const [settings, today, access] = await Promise.all([loadSettings(), spent(dayStart(), { supplierId }), premiumAccess(supplierId, "assistant")]);
+  // Who paid has a limit of their own: what others used never stops them.
+  const usedUp = access.hasPass
+    ? await passLimitReached(supplierId, access, (await loadPaymentSettings()).passUsd)
+    : (await spent(monthStart(), access.state === "open" ? {} : { onPass: false })) >= settings.monthlyUsd;
+  if (usedUp) return "monthly_limit";
   return today >= settings.dailyUsd ? "daily_limit" : null;
+}
+
+/** What the supplier has of the assistant; undefined while it is free for everyone. */
+export async function premiumOf(supplierId: string) {
+  const access = await premiumAccess(supplierId, "assistant");
+  if (access.state === "open") return undefined;
+  const { prices, passUsd } = await loadPaymentSettings();
+  return {
+    state: access.state,
+    hasPass: access.hasPass,
+    endsAt: access.endsAt?.toISOString() ?? null,
+    price: prices.find((p) => p.feature === "assistant")!.price,
+    limitReached: await passLimitReached(supplierId, access, passUsd),
+  };
 }
