@@ -1,6 +1,6 @@
 import type { OrderStatus, Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
-import { rfqItemDisplay, specsOf, unitNameInclude, unitNameOf, type z } from "@stroybazaar/server";
+import { rfqItemDisplay, specsOf, unitNameInclude, unitNameOf, WITH_DRIVER, type z } from "@stroybazaar/server";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -129,6 +129,8 @@ export function serializeRfq(
 
 export const orderInclude = {
   lines: { include: { product: { include: unitNameInclude } } },
+  // A driver has the order while it has such a load: only their steps move it then.
+  loads: { where: { status: { in: [...WITH_DRIVER] } }, select: { id: true } },
 } satisfies Prisma.OrderInclude;
 
 export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInclude }>): Out<typeof S.Order> {
@@ -144,7 +146,7 @@ export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof o
     total: num(order.total),
     paymentMethod: order.paymentMethod,
     status: order.status,
-    nextStatus: NEXT_STATUS[order.status] ?? null,
+    nextStatus: order.loads.length ? null : (NEXT_STATUS[order.status] ?? null),
     city: order.city,
     deliveryAddress: order.deliveryAddress,
     createdAt: order.createdAt.toISOString(),

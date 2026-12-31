@@ -439,7 +439,7 @@ export const Order = z
       .enum(["confirmed", "out_for_delivery", "delivered"])
       .nullable()
       .openapi({
-        description: "The status you can move this order to next, if any.",
+        description: "The status you can move this order to next, if any. None while a driver from the load board has it.",
       }),
     city: City,
     deliveryAddress: z

@@ -6,6 +6,7 @@ export * from "./supplier";
 export * from "./auth-settings";
 export * from "./catalog";
 export * from "./features";
+export * from "./delivery";
 export * from "./promotion-settings";
 export * from "./campaigns";
 export * from "./spots";

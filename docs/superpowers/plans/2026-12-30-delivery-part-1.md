@@ -177,8 +177,10 @@
 
 ### Task 11: Whole run, deployment files and docs
 
-**Files:** Modify `deploy/compose.prod.yaml` (both services, `DELIVERY_API_URL`, `MESSAGE_API_KEY_DELIVERY`), `deploy/README.md`, `README.md`, `.env.example`, `docs/{development,api-integration,business-model}.md`, `Dockerfile` (comment: 4 sites), demo data for local development.
+**Files:** Create `deploy/stroybor/{compose.prod.yaml,Dockerfile,.env.example,README.md}` (project `stroybor`, image `stroybor:latest`, services `delivery-api` and `delivery-app`, external network `stroybazaar_internal`). Modify `deploy/compose.prod.yaml` (only `DELIVERY_API_URL` for the websites and `MESSAGE_API_KEY_DELIVERY` for message-api), `deploy/README.md`, `README.md`, `.env.example`, `docs/{development,api-integration,business-model}.md`, `Dockerfile` (leave out the two delivery apps), demo data for local development.
 
+- [ ] Check both compose files with `docker compose config` (or podman's), and build the `stroybor` image locally.
+- [ ] Stop delivery-api and check that the supplier's and buyer's order pages still open.
 - [ ] Do the spec's full run in a browser: apply, approve, post, two drivers ask, choose, pick up, deliver, confirm, both rate.
 - [ ] Run every test suite, typecheck and build. Expected: all pass.
 - [ ] Commit. Deploying is a separate step that needs the owner's go-ahead.

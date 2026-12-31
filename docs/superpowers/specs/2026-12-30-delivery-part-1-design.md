@@ -19,6 +19,7 @@ see where the order is.
 - The supplier decides who goes, by the driver's rating, delivery history and how soon they can arrive.
 - Part 1 is the supplier's side and the connection to orders.
 - Drivers never collect money for goods.
+- On production, delivery runs as its own Docker application, `stroybor`, separate from StroyBazaar's.
 
 ## Goals
 
@@ -147,6 +148,16 @@ within 30 days *(my call)*. The rating is the average of all. Comments are seen 
 A `delivery` supplier switch joins the existing ones in admin settings (off, chosen suppliers, all verified).
 Off by default: nothing changes for anyone until an admin turns it on. Turning it off stops new loads; running
 ones finish.
+
+## Production: the `stroybor` application
+
+- `deploy/stroybor/` holds its own `compose.prod.yaml` (project name `stroybor`), Dockerfile and `.env.example`,
+  with two services: `delivery-api` and `delivery-app`. Its image, `stroybor:latest`, builds only those two.
+- It starts, stops and updates without touching the `stroybazaar` containers.
+- It joins StroyBazaar's private Docker network to reach Postgres, auth-api and message-api. The database stays
+  shared: "Picked up" and "Delivered" change the load and the order in one step, which two databases can't do.
+- StroyBazaar's `migrate` still applies every database change, so when the tables change it is updated first.
+- If `stroybor` is stopped, StroyBazaar keeps working: order pages show that delivery can't be reached.
 
 ## Admin pages
 
