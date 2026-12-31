@@ -4,7 +4,9 @@ import {
   conflict,
   forbidden,
   moveOrderByHand,
+  nextStepOf,
   notFound,
+  offeredWays,
   receiveOrder,
   tajikToday,
   unprocessable,
@@ -16,13 +18,6 @@ import { priceLines, roundMoney } from "../pricing";
 import * as S from "../schemas";
 import { isStaffOf, requireStaff } from "../supplier";
 import { orderInclude, serializeOrder, serializePricedLine } from "../serializers";
-
-/** Supplier/admin-driven transitions. `confirmed_receipt` is only reachable via confirm-receipt. */
-const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
-  placed: "confirmed",
-  confirmed: "out_for_delivery",
-  out_for_delivery: "delivered",
-};
 
 /** States from which the buyer may confirm receipt (the supplier has accepted the order). */
 const CONFIRMABLE: OrderStatus[] = ["confirmed", "out_for_delivery", "delivered"];
@@ -81,7 +76,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     tags: ["Orders"],
     summary: "Place a retail order",
     description:
-      "Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`.",
+      "Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`. `way` says who brings it, one of what `GET /delivery-ways` offers (422 `WAY_NOT_OFFERED`); all but `pickup` need an address (422 `ADDRESS_REQUIRED`).",
     access: "authenticated",
     body: S.CreateOrderRequest,
     response: { status: 201, description: "Created.", schema: S.Order },
@@ -117,6 +112,13 @@ export function registerOrderRoutes(api: ApiRouter) {
         });
       }
 
+      const offered = (await offeredWays([supplier.id], body.city)).get(supplier.id)!;
+      if (!offered.ways.includes(body.way)) {
+        throw unprocessable("WAY_NOT_OFFERED", "This supplier doesn't offer this way of delivery in your city.", { ways: offered.ways });
+      }
+      const pickup = body.way === "pickup" ? offered.pickup : null;
+      if (!pickup && !body.deliveryAddress) throw unprocessable("ADDRESS_REQUIRED", "Enter the delivery address.");
+
       const short = products.filter((p) => quantities.get(p.id)! > p.stock);
       if (short.length) {
         throw conflict("INSUFFICIENT_STOCK", "Not enough stock for some products.", {
@@ -142,7 +144,10 @@ export function registerOrderRoutes(api: ApiRouter) {
           supplierId: products[0]!.supplierId,
           paymentMethod: body.paymentMethod,
           city: body.city,
-          deliveryAddress: body.deliveryAddress,
+          way: body.way,
+          deliveryAddress: pickup ? "" : body.deliveryAddress,
+          pickupAddress: pickup?.address,
+          pickupNote: pickup?.note,
           total,
           lines: { create: lines },
         },
@@ -170,7 +175,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     tags: ["Orders"],
     summary: "Update order status (supplier staff and moderators)",
     description:
-      "Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead. 409 `DRIVER_HAS_LOAD` while a driver has the order.",
+      "Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered; an order the buyer picks up goes from confirmed to delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead. 409 `DRIVER_HAS_LOAD` while a driver has the order.",
     access: "authenticated",
     params: S.OrderParams,
     body: S.UpdateOrderStatusRequest,
@@ -181,11 +186,11 @@ export function registerOrderRoutes(api: ApiRouter) {
       if (body.status === "confirmed_receipt") {
         throw forbidden("Only the buyer can confirm receipt.", "BUYER_CONFIRMATION_REQUIRED");
       }
-      if (NEXT_STATUS[order.status] !== body.status) {
+      if (nextStepOf(order) !== body.status) {
         throw conflict("INVALID_STATUS_TRANSITION", `Cannot move an order from ${order.status} to ${body.status}.`, {
           from: order.status,
           to: body.status,
-          allowed: NEXT_STATUS[order.status] ?? null,
+          allowed: nextStepOf(order),
         });
       }
 

@@ -61,6 +61,14 @@ enum OrderStatus {
   confirmed_receipt
 }
 
+/// How an order gets to its buyer: the supplier brings it (or sends a driver), the buyer chooses and pays a
+/// StroyBazaar driver, or the buyer picks it up.
+enum DeliveryWay {
+  supplier
+  buyer_driver
+  pickup
+}
+
 enum PaymentMethod {
   cod
   bank_transfer
@@ -284,6 +292,8 @@ model Supplier {
   languages   Language[]
   // Cities where the supplier's listings appear; never empty.
   cities      City[]         @default([khujand])
+  /// What buyers can pick at checkout; never empty. The other two also need a pickup address in the city.
+  ways        DeliveryWay[]  @default([supplier])
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -302,7 +312,37 @@ model Supplier {
   // The assistant (apps/agent-api).
   assistantConversations AssistantConversation[]
 
-  loads Load[]
+  loads      Load[]
+  pickups    SupplierPickup[]
+  ownDrivers OwnDriver[]
+}
+
+/// Where buyers and drivers collect a supplier's goods in a city.
+model SupplierPickup {
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  city       City
+  address    String
+  /// Shown on the load board instead of the address.
+  area       String
+  /// Opening hours, how to find it.
+  note       String?
+
+  @@id([supplierId, city])
+}
+
+/// A supplier's own driver: no account, the supplier answers for them. An order keeps a copy.
+model OwnDriver {
+  id         String   @id @default(cuid())
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  name       String
+  phone      String
+  vehicle    String
+  plate      String
+  createdAt  DateTime @default(now())
+
+  @@index([supplierId, name])
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -584,7 +624,15 @@ model Order {
   paymentMethod      PaymentMethod
   status             OrderStatus   @default(placed)
   city               City
+  way                DeliveryWay   @default(supplier)
+  /// Empty when the buyer picks the order up.
   deliveryAddress    String
+  /// Where the buyer picks it up, as it was when they chose to.
+  pickupAddress      String?
+  pickupNote         String?
+  pickupReadyAt      DateTime?
+  /// The supplier's own driver bringing it: { name, phone, vehicle, plate }, a copy.
+  ownDriver          Json?
   receiptConfirmedAt DateTime?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
@@ -593,9 +641,22 @@ model Order {
   review       Review?
   helpRequests HelpRequest[]
   loads        Load[]
+  handover     Handover?
 
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([supplierId, createdAt(sort: Desc)])
+}
+
+/// What the supplier tells a buyer who chooses the driver: how heavy, where and when to collect.
+model Handover {
+  orderId       String   @id
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  weightKg      Int
+  pickupAddress String
+  pickupArea    String
+  readyAt       DateTime
+  note          String?
+  updatedAt     DateTime @updatedAt
 }
 
 model OrderLine {
@@ -1336,7 +1397,9 @@ model Load {
   city          City
   sizeId        String
   size          VehicleSize @relation(fields: [sizeId], references: [id])
-  /// The price when it was posted; the supplier pays it to the driver.
+  /// Who posted it: they choose the driver and pay them.
+  arrangedBy    RaterKind   @default(supplier)
+  /// The price when it was posted.
   price         Decimal     @db.Decimal(12, 2)
   weightKg      Int
   /// Only for the chosen driver; the board shows the areas.
@@ -1399,6 +1462,7 @@ enum LoadEventKind {
   chosen
   driver_cancelled
   supplier_dropped
+  buyer_dropped
   picked_up
   delivered
   cancelled

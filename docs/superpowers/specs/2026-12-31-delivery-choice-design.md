@@ -14,6 +14,7 @@ the goods get to them, and whoever arranges the transport chooses the driver.
 - The supplier can choose a driver when needed, and can send a driver of their own.
 - The buyer can choose a driver when needed, or pick the order up.
 - Whoever chooses the driver pays the driver: the buyer pays when the buyer chooses, the supplier when the supplier does.
+- A supplier sets on their dashboard whether delivery is covered or not covered (owner, while it was being built).
 - From part 1, still true: prices are fixed by StroyBazaar; drivers never collect money for the goods.
 
 ## Goals
@@ -50,11 +51,16 @@ the goods get to them, and whoever arranges the transport chooses the driver.
 | **I'll pick it up** | no address | nobody | nobody |
 
 - Orders of today, and orders from app versions without the question, are "Supplier delivers".
-- **What a supplier offers** is set in their profile. "Supplier delivers" is on for everyone at the start; the other two
-  need a pickup address for the order's city, so they start off *(my call)*. At least one way stays on.
+- **Covered or not covered** is a switch on the supplier's dashboard. Covered: "Supplier delivers" is offered, the supplier pays
+  for it, and checkout says delivery costs the buyer nothing. Not covered: it isn't offered; the buyer picks the order up, or
+  chooses a driver and pays them *(my reading of the owner's wish)*. Everyone starts covered, as today.
+- The other two ways are switched on the supplier's Delivery page. They need a pickup address in the order's city, so they start
+  off *(my call)*. "Not covered" needs one of them, with a pickup address in every city the supplier serves; a city added later
+  without one can't be ordered to until it has one.
 - "I'll choose a driver" also needs the admins' Delivery switch for this supplier and a vehicle price in the city.
   Pickup and own drivers don't need that switch *(my call)*.
 - A cart with several suppliers asks once per supplier, as each gets its own order.
+- Changing the switch affects new orders only.
 - An order from a quote request goes on as today; this doesn't change quote requests.
 
 ## Supplier delivers

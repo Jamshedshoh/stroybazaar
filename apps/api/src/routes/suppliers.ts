@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { notFound, z, type ApiRouter } from "@stroybazaar/server";
+import { notFound, offeredWays, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { reviewInclude, serializeReview, serializeSupplier } from "../serializers";
 
@@ -28,6 +28,32 @@ export function registerSupplierRoutes(api: ApiRouter) {
       const verified = suppliers.filter((s) => s.status === "verified");
       const others = suppliers.filter((s) => s.status !== "verified");
       return [...verified, ...others].map(serializeSupplier);
+    },
+  });
+
+  api.route({
+    method: "get",
+    path: "/delivery-ways",
+    tags: ["Suppliers"],
+    summary: "How orders from these suppliers can get to a buyer in a city",
+    description: "In the order asked; suppliers that don't exist are left out.",
+    access: "public",
+    query: S.DeliveryWaysQuery,
+    response: { status: 200, description: "OK.", schema: S.SupplierWays.array() },
+    handler: async ({ query }) => {
+      const offered = await offeredWays(query.supplierIds, query.city);
+      return query.supplierIds.flatMap((supplierId) => {
+        const own = offered.get(supplierId);
+        if (!own) return [];
+        return [
+          {
+            supplierId,
+            ways: own.ways,
+            pickup: own.pickup && { address: own.pickup.address, note: own.pickup.note },
+            prices: own.prices.map(({ size, amount }) => ({ size: { id: size.id, name: size.name as { en: string; ru: string; tj: string }, maxKg: size.maxKg }, price: Number(amount) })),
+          },
+        ];
+      });
     },
   });
 

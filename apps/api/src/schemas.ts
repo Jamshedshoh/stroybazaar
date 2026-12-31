@@ -356,6 +356,33 @@ export const OrderStatus = z
       "Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last transition is buyer-initiated.",
   });
 
+export const DeliveryWay = z.enum(["supplier", "buyer_driver", "pickup"]).openapi("DeliveryWay", {
+  description: "Who brings the order: the supplier, a StroyBazaar driver the buyer chooses and pays, or nobody (the buyer picks it up).",
+});
+export const OwnDriver = z.object({ name: z.string(), phone: z.string(), vehicle: z.string(), plate: z.string() }).openapi("OwnDriver");
+export const OrderPickup = z.object({ address: z.string(), note: z.string().nullable(), readyAt: DateTime.nullable().openapi({ description: "When the supplier said it is ready." }) }).openapi("OrderPickup");
+
+/** Suppliers of one question; a cart rarely has more than a few. */
+const MAX_SUPPLIERS = 50;
+export const DeliveryWaysQuery = z.object({
+  supplierIds: z
+    .string()
+    .transform((v) => v.split(",").filter(Boolean))
+    .pipe(z.array(z.string()).max(MAX_SUPPLIERS))
+    .openapi({ type: "string", description: `Suppliers, separated by commas; ${MAX_SUPPLIERS} at most.` }),
+  city: City,
+});
+export const SupplierWays = z
+  .object({
+    supplierId: z.string(),
+    ways: z.array(DeliveryWay).openapi({ description: "`supplier` costs the buyer nothing. Empty: nothing can be ordered to this city." }),
+    pickup: z.union([z.object({ address: z.string(), note: z.string().nullable() }), z.null()]),
+    prices: z
+      .array(z.object({ size: z.object({ id: z.string(), name: LocalizedText, maxKg: z.number().int() }), price: Money }))
+      .openapi({ description: "What the buyer would pay a driver they choose, by vehicle, smallest first." }),
+  })
+  .openapi("SupplierWays");
+
 export const Order = z
   .object({
     id: Id("A7X2"),
@@ -365,7 +392,10 @@ export const Order = z
     paymentMethod: PaymentMethod,
     status: OrderStatus,
     city: City,
-    deliveryAddress: z.string().openapi({ example: "12 Lenin Street, Khujand" }),
+    way: DeliveryWay,
+    deliveryAddress: z.string().openapi({ example: "12 Lenin Street, Khujand", description: "Empty when the buyer picks it up." }),
+    pickup: z.union([OrderPickup, z.null()]),
+    ownDriver: z.union([OwnDriver, z.null()]).openapi({ description: "The supplier's own driver bringing it." }),
     createdAt: DateTime,
     hasReview: z.boolean().openapi({ example: false }),
     hasDelivery: z.boolean().openapi({ description: "A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details." }),
@@ -384,7 +414,8 @@ export const CreateOrderRequest = z
       .min(1),
     paymentMethod: PaymentMethod,
     city: City,
-    deliveryAddress: z.string().trim().min(1).openapi({ example: "12 Lenin Street, Khujand" }),
+    way: DeliveryWay.default("supplier"),
+    deliveryAddress: z.string().trim().default("").openapi({ example: "12 Lenin Street, Khujand", description: "Needed unless `way` is `pickup`." }),
     expectedTotal: Money.optional().openapi({
       example: 9180,
       description: "The total the buyer was shown (from `POST /cart/price`). When it no longer matches, the order is refused with 409 `PRICES_CHANGED` and the new prices in `details`.",
