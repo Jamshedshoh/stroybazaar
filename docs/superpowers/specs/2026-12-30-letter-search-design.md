@@ -14,7 +14,7 @@ box; tapping one lists the products whose name starts with it.
 - **Labels follow the buyer's language**, in that alphabet's own order:
   - English: A to Z
   - Russian: А Б В Г Д Е Ё Ж З И Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Э Ю Я
-  - Tajik: А Б В **ГҒ** Д Е Ё Ж З **ИӢЙ** К Қ Л М Н О П Р С Т У Ӯ Ф **ХҲ** **ЧҶ** Ш Э Ю Я. The joined
+  - Tajik: А Б В **ГҒ** Д Е Ё Ж З **ИӢЙ** **КҚ** Л М Н О П Р С Т У Ӯ Ф **ХҲ** **ЧҶ** Ш Э Ю Я. The joined
     letters are one button that finds names starting with any of them.
   - Left out because words don't start with them: Ъ, Ы, Ь (Russian), Ъ (Tajik).
   - Every row ends with 0–9, for names starting with a digit.
@@ -42,10 +42,10 @@ The longest match at the start of the name wins, so "Sh" is tried before "S".
 | c (otherwise) | К | К |
 | h | Х | ХҲ |
 | j | Ж | ЧҶ |
-| q | К | Қ |
+| q | К | КҚ |
 | w | В | В |
 | x | К | К |
-| other single letters | the usual equivalent (b Б, d Д, e Е, k К, y Й) | the same (i, y ИӢЙ; g ГҒ) |
+| other single letters | the usual equivalent (b Б, d Д, e Е, k К, y Й) | the same (i, y ИӢЙ; g ГҒ; k КҚ) |
 
 Cyrillic letters missing from the Tajik row: Ц goes under С, Щ under Ш, Ы under ИӢЙ. Tajik letters in
 the Russian row: Ғ under Г, Қ under К, Ҳ under Х, Ҷ under Ч, Ӯ under У, Ӣ under И.

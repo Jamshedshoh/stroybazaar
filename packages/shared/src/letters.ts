@@ -10,7 +10,7 @@ const DIGITS: Letter = { key: "0", label: "0–9" };
 const ROWS: Record<Locale, string[]> = {
   en: "a b c d e f g h i j k l m n o p q r s t u v w x y z".split(" "),
   ru: "а б в г д е ё ж з и й к л м н о п р с т у ф х ц ч ш щ э ю я".split(" "),
-  tj: "а б в гғ д е ё ж з иӣй к қ л м н о п р с т у ӯ ф хҳ чҷ ш э ю я".split(" "),
+  tj: "а б в гғ д е ё ж з иӣй кқ л м н о п р с т у ӯ ф хҳ чҷ ш э ю я".split(" "),
 };
 
 // Latin starts as Tajik or Russian letters, longest first. `ц`, `щ`, `ҳ`, `ҷ`, `қ` and `ғ` are then
