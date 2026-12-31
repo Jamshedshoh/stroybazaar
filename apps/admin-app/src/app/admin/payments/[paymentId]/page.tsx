@@ -25,7 +25,7 @@ async function load(paymentId: string): Promise<PaymentApi["AdminPaymentDetails"
   }
 }
 
-const EVENTS = ["opened", "paid", "failed", "refund_due", "refunding", "by_hand", "refunded"];
+const EVENTS = ["opened", "paid", "failed", "refund_due", "refunding", "by_hand", "refunded", "told"];
 
 export default async function PaymentPage({ params }: { params: Promise<{ paymentId: string }> }) {
   const [{ t, money, dateTime }, payment] = await Promise.all([getI18n(), load((await params).paymentId)]);

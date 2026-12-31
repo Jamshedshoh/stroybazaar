@@ -10,7 +10,7 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 | `admin.<BASE_DOMAIN>` | admin website |
 | `supplier.<BASE_DOMAIN>` | supplier website |
 | `delivery.<BASE_DOMAIN>` | drivers' website |
-| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.` / `help-api.` / `agent-api.` / `delivery-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`); help-api also serves the Telegram bot's webhook at `/telegram` |
+| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.` / `help-api.` / `agent-api.` / `delivery-api.` / `payment-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`); help-api also serves the Telegram bot's webhook at `/telegram` |
 
 `BASE_DOMAIN` is `187-77-6-137.sslip.io` until a real domain is pointed at the server.
 
@@ -19,7 +19,8 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 `/opt/stroybazaar/deploy/.env` (mode 600, only on the server) holds `BASE_DOMAIN`, `POSTGRES_PASSWORD`,
 `JWT_SECRET`, `DEMO_ENDPOINTS`, the message settings below (`MESSAGE_API_KEY_AUTH` and each provider's) and the
 help requests' (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MESSAGE_API_KEY_HELP`) and the assistant's
-(`ANTHROPIC_API_KEY`), and `MESSAGE_API_KEY_DELIVERY`, delivery-api's key for message-api.
+(`ANTHROPIC_API_KEY`), `MESSAGE_API_KEY_DELIVERY`, delivery-api's key for message-api, and the payments'
+(`ALIF_URL`, `ALIF_TERMINAL_ID`, `ALIF_TERMINAL_PASSWORD`, `MESSAGE_API_KEY_PAYMENT`).
 It is never copied into the image or the repository.
 
 ## Redeploy
@@ -144,7 +145,8 @@ project:
 2. Build each app with `EXPO_PUBLIC_EAS_PROJECT_ID=<its project id>` and
    `EXPO_PUBLIC_MESSAGE_API_URL=https://message-api.<BASE_DOMAIN>/v1` and
    `EXPO_PUBLIC_HELP_API_URL=https://help-api.<BASE_DOMAIN>/v1` (the supplier app also
-   `EXPO_PUBLIC_AGENT_API_URL=https://agent-api.<BASE_DOMAIN>/v1`; both
+   `EXPO_PUBLIC_AGENT_API_URL=https://agent-api.<BASE_DOMAIN>/v1` and
+   `EXPO_PUBLIC_PAYMENT_API_URL=https://payment-api.<BASE_DOMAIN>/v1`; both
    `EXPO_PUBLIC_DELIVERY_API_URL=https://delivery-api.<BASE_DOMAIN>/v1`; in its `eas.json` build profile, or
    `apps/<app>/.env`). Without a project id the app records no device. Android pushes also need the app's
    Firebase (FCM) key, and iOS an APNs key: add them with `npx eas credentials`.
@@ -272,3 +274,34 @@ Independent drivers carry suppliers' orders: `delivery-api`, and `delivery-app`,
 
 SMS to drivers ("you were chosen", "the load was cancelled") really go out only once message-api has an SMS provider.
 Until then they are written to message-api's log, and drivers see the news on their website.
+
+## Payments
+
+Suppliers pay for ads and for the assistant through Alif: `payment-api`. Until it is set up it says "Payments are off" in its log,
+nothing can be switched on, and ads and the assistant stay free.
+
+**Before the first real payment**
+
+1. Get from Alif: a **test terminal** (id and password), the current documentation, the fees, and the names of the ways to pay
+   our terminal allows. Compare them with what is marked "TO CONFIRM WITH ALIF" in `apps/payment-api/src/alif/client.ts`.
+2. On your own computer, put the test terminal in the root `.env`. Alif must reach payment-api for its calls, but doesn't have to:
+   payment-api also asks by itself each minute. Pay each way, decline once, and refund each way.
+3. Settle with an accountant: receipts for ads and passes, tax, and the terms of payment and refund.
+
+**Switching it on**
+
+1. In `deploy/.env`: `ALIF_URL=https://web.alif.tj`, `ALIF_TERMINAL_ID`, `ALIF_TERMINAL_PASSWORD`, and
+   `MESSAGE_API_KEY_PAYMENT=<key>`, made with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Then
+   `docker compose -f compose.prod.yaml up -d`.
+2. `docker compose -f compose.prod.yaml logs --tail 20 payment-api`: no "Payments are off".
+3. If Alif asks for the address it calls: `https://payment-api.<BASE_DOMAIN>/v1/alif/callback`.
+4. In admin-app, **Payments** → **Settings**: set the assistant's price for 30 days, above the limit of one pass and Alif's fee.
+5. **One small real payment and its refund first.** Switch ads on, give a spot a day price of 1 somoni for a moment, book and
+   pay it as a supplier you know, then cancel the booking and see the money come back. Set the price back.
+6. Leave on what should be paid for. Bookings made before stay free; each supplier gets the assistant's free days once.
+
+**Every day:** the number beside **Payments** in the menu is refunds an admin must send. Send the money in Alif's or the bank's app,
+then enter the transfer number there. For the accountant, **All payments** has a CSV.
+
+**Switching it off:** untick it in **Settings**. Payments and refunds already started go on. Don't remove Alif's keys while any
+payment is "Waiting for payment" or "Alif is returning it": payment-api couldn't ask about it any more.

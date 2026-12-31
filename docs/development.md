@@ -37,6 +37,7 @@ Check that everything is up:
 | agent-api | http://localhost:4007/health, docs at http://localhost:4007/docs |
 | mcp-server | http://localhost:4008/health |
 | delivery-api | http://localhost:4009/health, docs at http://localhost:4009/docs |
+| payment-api | http://localhost:4010/health, docs at http://localhost:4010/docs |
 | app | http://localhost:3000 |
 | admin-app | http://localhost:3001 |
 | supplier-app | http://localhost:3002 |
@@ -75,7 +76,7 @@ All apps read the root `.env`.
 | `MEDIA_PUBLIC_URL` | api, supplier-api, media-api | `http://localhost:4003` | Where browsers load images from; image URLs in API responses start with it |
 | `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins and supplier-mobile's web build (8082) | Comma-separated allowed CORS origins |
 | `MESSAGE_API_URL` | auth-api, admin-app | `http://localhost:4005/v1` (admin-app) | message-api base URL. auth-api sends codes through it with `MESSAGE_API_KEY`; set without the key, every code fails with 503. Unset, auth-api prints codes itself |
-| `MESSAGE_API_KEY` | auth-api, help-api, delivery-api | none | The service's key for message-api (one of `MESSAGE_API_KEYS`). In development both read the root `.env`, so they share `dev-auth-api-key`; help-api without `MESSAGE_API_URL` and the key only logs its pushes |
+| `MESSAGE_API_KEY` | auth-api, help-api, delivery-api, payment-api | none | The service's key for message-api (one of `MESSAGE_API_KEYS`). In development both read the root `.env`, so they share `dev-auth-api-key`; help-api without `MESSAGE_API_URL` and the key only logs its pushes |
 | `MESSAGE_API_KEYS` | message-api | none | Services allowed to send, as `name=key,name=key` |
 | `SMS_PROVIDER` | message-api | `console` | `osonsms` sends SMS through OsonSMS (needs `OSONSMS_LOGIN`, `OSONSMS_TOKEN`, `OSONSMS_SENDER`). The backup: `twilio` (needs `TWILIO_ACCOUNT_SID`, `TWILIO_FROM`, and `TWILIO_AUTH_TOKEN` or an API key: `TWILIO_API_KEY` (`SK…`) with `TWILIO_API_SECRET`, used instead of the auth token when either is set). Admins switch between the providers whose settings are complete on the admin site's Messages page, effective with the next SMS; this value is the starting choice and the fallback |
 | `TWILIO_VERIFY_SERVICE_SID` | message-api | — | A Twilio Verify service (`VA…`). With it, codes sent through Twilio go through Twilio Verify: Twilio makes, sends and checks them, in its own wording ("Your <service name> verification code is: …"), so a trial account can send them to its verified numbers. Keep the service's code length at 6. Admin test sends still use Twilio's Messages API |
@@ -89,6 +90,12 @@ All apps read the root `.env`.
 | `AGENT_API_URL` | supplier-app, admin-app | `http://localhost:4007/v1` | agent-api base URL, called from the Next.js server only |
 | `DELIVERY_API_URL` | app, admin-app, supplier-app, delivery-app | `http://localhost:4009/v1` | delivery-api base URL, called from the Next.js server only. Order pages open without it |
 | `EXPO_PUBLIC_DELIVERY_API_URL` | mobile-app, supplier-mobile | `http://localhost:4009/v1` | delivery-api base URL for the driver on an order; same on a phone |
+| `PAYMENT_API_URL` | supplier-app, admin-app | `http://localhost:4010/v1` | payment-api base URL, called from the Next.js server only. The other pages open without it |
+| `EXPO_PUBLIC_PAYMENT_API_URL` | supplier-mobile | `http://localhost:4010/v1` | payment-api base URL for "Payments"; same on a phone |
+| `EXPO_PUBLIC_ASSISTANT_PASS` | supplier-mobile | none | `off`: this build hides the assistant while suppliers pay for it (see "Payments") |
+| `ALIF_TERMINAL_ID`, `ALIF_TERMINAL_PASSWORD` | payment-api | none | The terminal Alif gave us. Unset in development: payment-api plays Alif itself. Unset in production: nothing can be paid |
+| `ALIF_URL` | payment-api | `https://test-web.alif.tj` | Alif's address. Production takes only `https://web.alif.tj` |
+| `SUPPLIER_APP_URL` | payment-api, admin-app | `http://localhost:3002` | The supplier website: where Alif sends people back to |
 | `EXPO_PUBLIC_AGENT_API_URL` | supplier-mobile | `http://localhost:4007/v1` | agent-api base URL for the assistant; same on a phone |
 | `TELEGRAM_BOT_TOKEN` | help-api | none | The help bot's token from @BotFather. Unset: the bot is off, and replies to Telegram requests are marked undelivered |
 | `TELEGRAM_WEBHOOK_SECRET` | help-api | none | Set (production): help-api registers `PUBLIC_URL/telegram` as the bot's webhook and refuses updates without this secret. Unset: the bot polls Telegram, for development |
@@ -298,6 +305,29 @@ until the supplier gives the weight, address and ready time. Buyers hear about t
 
 An order and its load change in one transaction, order locked first: the order's side is in `packages/server/src/delivery.ts`,
 the driver's in `apps/delivery-api/src/loads.ts`. supplier-api and api never need delivery-api to be running.
+
+### Payments
+
+Suppliers pay StroyBazaar through Alif (Korti Milli, the Alif wallet; Visa and Mastercard have a switch) for ads and for 30 days of
+the assistant (a "pass"). All switches are off at first: admin-app → **Payments** → **Settings**. Set a price there, switch something on,
+and pay on http://localhost:3002/spots or /payments. Without a terminal in `.env`, payment-api shows a page of its own
+instead of Alif's, with **Paid** and **Declined**; no money moves. It forgets its payments when payment-api restarts.
+
+- `apps/payment-api/src/alif` is the only code that knows Alif. What isn't confirmed by Alif yet is marked "TO CONFIRM WITH ALIF".
+- **Only Alif's status counts.** Neither coming back from Alif's page nor Alif's call marks a payment as paid: payment-api then asks Alif.
+  It also asks by itself, each minute for 30 minutes, then each 15 minutes for a day.
+- What a payment switches on is in `packages/server/src/payments.ts`, in the transaction that marks it paid. Lock order:
+  `lockPayments(supplier)`, then `lockSpot`, then rows.
+- An unpaid ad holds its places for 30 minutes (`Booking.payBy`). Money that comes later books it again if the places are still free;
+  otherwise it goes back.
+- Refunds of a full Korti Milli or wallet payment go through Alif. All others, and those Alif refuses, wait for an admin under
+  **Refunds to do**. A refund Alif didn't answer isn't asked again: its status decides, and after an hour an admin does.
+- The free days start with a supplier's first message after premium is switched on. With a pass, the limit per pass
+  counts instead of everyone's monthly limit; that one then counts free use only.
+- supplier-api and agent-api read the same tables and never need payment-api to be running.
+- The phone app sells nothing and names no price or website: Google Play and the App Store want their own payment for features used in an app.
+  Whether Apple lets it open what was bought on the website has to be asked before a release; until then build it with
+  `EXPO_PUBLIC_ASSISTANT_PASS=off`.
 
 ### The suppliers' assistant
 

@@ -30,6 +30,7 @@ x-web-env: &web-env
   HELP_API_URL: http://help-api:4006/v1
   AGENT_API_URL: http://agent-api:4007/v1
   DELIVERY_API_URL: http://delivery-api:4009/v1
+  PAYMENT_API_URL: http://payment-api:4010/v1
   SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
 
 services:
@@ -165,7 +166,7 @@ services:
       <<: *api-env
       PORT: "4005"
       PUBLIC_URL: https://message-api.${BASE_DOMAIN}
-      MESSAGE_API_KEYS: auth-api=${MESSAGE_API_KEY_AUTH:-},help-api=${MESSAGE_API_KEY_HELP:-},delivery-api=${MESSAGE_API_KEY_DELIVERY:-}
+      MESSAGE_API_KEYS: auth-api=${MESSAGE_API_KEY_AUTH:-},help-api=${MESSAGE_API_KEY_HELP:-},delivery-api=${MESSAGE_API_KEY_DELIVERY:-},payment-api=${MESSAGE_API_KEY_PAYMENT:-}
       SMS_PROVIDER: ${SMS_PROVIDER:-console}
       OSONSMS_LOGIN: ${OSONSMS_LOGIN:-}
       OSONSMS_TOKEN: ${OSONSMS_TOKEN:-}
@@ -274,6 +275,32 @@ services:
       traefik.http.routers.sb-delivery-api.entrypoints: web,websecure
       traefik.http.routers.sb-delivery-api.tls.certresolver: mytlschallenge
       traefik.http.services.sb-delivery-api.loadbalancer.server.port: "4009"
+
+  # Payments through Alif: ads and passes to the assistant (see README.md, "Payments"). Public, because Alif calls it, and
+  # for the supplier app. Without the three ALIF_ settings nothing can be paid. While it is down, booked ads and passes go on.
+  payment-api:
+    <<: *app
+    working_dir: /repo/apps/payment-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4010"
+      PUBLIC_URL: https://payment-api.${BASE_DOMAIN}
+      # Where people come back to after paying.
+      SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
+      ALIF_URL: ${ALIF_URL:-}
+      ALIF_TERMINAL_ID: ${ALIF_TERMINAL_ID:-}
+      ALIF_TERMINAL_PASSWORD: ${ALIF_TERMINAL_PASSWORD:-}
+      # Pushes ("the assistant is on until …") go out through message-api; without the key they are only logged.
+      MESSAGE_API_URL: http://message-api:4005/v1
+      MESSAGE_API_KEY: ${MESSAGE_API_KEY_PAYMENT:-}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-payment-api.rule: Host(`payment-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-payment-api.entrypoints: web,websecure
+      traefik.http.routers.sb-payment-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-payment-api.loadbalancer.server.port: "4010"
 
   app:
     <<: *app
