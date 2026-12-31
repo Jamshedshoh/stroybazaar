@@ -1,7 +1,7 @@
 // The load board's steps. Each one locks the order, then the load, then (when a driver is chosen) the driver,
 // and reads what it decides on after the lock, so two people acting at once get one clear result.
-import { prisma, type Driver, type DriverRating, type Load, type LoadRequest, type Order, type Prisma, type RaterKind } from "@stroybazaar/db";
-import { conflict, dayOf, endLoad, lockOrderAndLoad, notFound, unitNameInclude } from "@stroybazaar/server";
+import { prisma, type Driver, type DriverRating, type Load, type LoadRequest, type Order, type RaterKind, Prisma } from "@stroybazaar/db";
+import { conflict, dayOf, endLoad, lockOrderAndLoad, notFound, unitNameInclude, unprocessable } from "@stroybazaar/server";
 import { ARRIVAL_GAP_HOURS, arrivalsClash, isLate, LOAD_EXPIRES_HOURS, loadFit, RATING_DAYS, tajikToday } from "@stroybazaar/shared";
 
 export type Tx = Prisma.TransactionClient;
@@ -105,14 +105,14 @@ export async function chooseDriver(loadId: string, requestId: string, actorId: s
   });
 }
 
-/** Puts an assigned load back on the board: the supplier dropped the driver, or the driver cancelled. */
-export async function reopenLoad(loadId: string, by: "supplier_dropped" | "driver_cancelled", actorId: string) {
+/** Puts an assigned load back on the board: whoever chose the driver dropped them, or the driver cancelled. */
+export async function reopenLoad(loadId: string, by: "supplier_dropped" | "buyer_dropped" | "driver_cancelled", actorId: string) {
   return withLoad(loadId, async (tx, load) => {
     if (load.status !== "assigned" || !load.driverId) throw loadChanged();
     const { driverId } = load;
     await tx.load.update({ where: { id: loadId }, data: { status: "open", driverId: null, arriveAt: null, assignedAt: null } });
     await tx.loadRequest.updateMany({ where: { loadId, status: "not_chosen" }, data: { status: "waiting" } });
-    await tx.loadRequest.updateMany({ where: { loadId, driverId }, data: { status: by === "supplier_dropped" ? "not_chosen" : "withdrawn" } });
+    await tx.loadRequest.updateMany({ where: { loadId, driverId }, data: { status: by === "driver_cancelled" ? "withdrawn" : "not_chosen" } });
     await tx.loadEvent.create({ data: { loadId, kind: by, driverId, actorId } });
     return tx.driver.findUniqueOrThrow({ where: { id: driverId }, include: { user: true } });
   });
@@ -141,7 +141,7 @@ export async function deliver(loadId: string, actorId: string) {
 const driverToTell = async (tx: Tx, load: Load) =>
   load.driverId ? (await tx.driver.findUniqueOrThrow({ where: { id: load.driverId }, include: { user: true } })).user : null;
 
-/** The supplier takes a load off the board before it is picked up. */
+/** Whoever posted a load takes it off the board before it is picked up. */
 export async function cancelLoad(loadId: string, actorId: string) {
   return withLoad(loadId, async (tx, load) => {
     if (load.status === "picked_up") throw loadChanged();
@@ -158,6 +158,36 @@ export async function correctLoad(loadId: string, status: "delivered" | "cancell
     else if (load.status === "picked_up") await tx.order.update({ where: { id: order.id }, data: { status: "confirmed" } });
     await endLoad(tx, load, status, { actorId, note: reason, kind: "admin_changed" });
     return status === "cancelled" ? driverToTell(tx, load) : null;
+  });
+}
+
+export const otherWay = () => conflict("OTHER_WAY", "This order reaches the buyer another way.");
+export const notConfirmed = () => conflict("ORDER_NOT_CONFIRMED", "Only an accepted order that hasn't left yet can go on the load board.");
+
+type NewLoad = { sizeId: string; weightKg: number; pickupAddress: string; pickupArea: string; dropoffArea: string; readyAt: Date; note: string | null };
+
+/** Puts an accepted order on the board, for whoever arranges its transport. `check` sees the order after the lock. */
+export async function postLoad(own: Pick<Order, "id" | "city">, by: RaterKind, input: NewLoad | ((tx: Tx) => Promise<NewLoad>), actorId: string, check?: (order: Order) => void) {
+  return inTransaction(async (tx) => {
+    const { order, load } = await lockOrderAndLoad(tx, own.id);
+    if (order.way !== (by === "buyer" ? "buyer_driver" : "supplier")) throw otherWay();
+    if (order.status !== "confirmed") throw notConfirmed();
+    if (load && !isStale(load)) throw conflict("LOAD_EXISTS", "This order is already on the load board.");
+    check?.(order);
+    const { sizeId, ...rest } = typeof input === "function" ? await input(tx) : input;
+    const price = await tx.deliveryPrice.findFirst({ where: { sizeId, city: order.city, size: { active: true } }, include: { size: true } });
+    if (!price) throw unprocessable("NOT_OFFERED", "This vehicle size isn't offered in the order's city.");
+    if (rest.weightKg > price.size.maxKg) throw unprocessable("TOO_HEAVY", "This vehicle can't take that much. Choose a bigger one.", { maxKg: price.size.maxKg });
+    if (load) await endLoad(tx, load, "expired", { actorId: null });
+    // A driver of the supplier's own makes way.
+    if (order.ownDriver) await tx.order.update({ where: { id: order.id }, data: { ownDriver: Prisma.DbNull } });
+    const created = await tx.load.create({
+      data: {
+        ...rest, sizeId, orderId: order.id, activeOrderId: order.id, supplierId: order.supplierId, city: order.city, price: price.amount, arrangedBy: by,
+        events: { create: { kind: "posted", actorId } },
+      },
+    });
+    return created.id;
   });
 }
 
@@ -180,13 +210,13 @@ export async function rateDriver(load: Load & { ratings: DriverRating[] }, by: R
 
 const oneDecimal = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10);
 
-/** Ratings and history of several drivers; `supplierId` also counts past deliveries for that supplier. */
-export async function historyOf(driverIds: string[], supplierId?: string) {
+/** Ratings and history of several drivers; `forYou` also counts past deliveries for that supplier or buyer. */
+export async function historyOf(driverIds: string[], forYou?: Prisma.LoadWhereInput) {
   const where = { driverId: { in: driverIds } };
   const [ratings, delivered, forSupplier, cancelled, late] = await Promise.all([
     prisma.driverRating.groupBy({ by: ["driverId"], where, _avg: { stars: true }, _count: true }),
     prisma.load.groupBy({ by: ["driverId"], where: { ...where, status: "delivered" }, _count: true }),
-    supplierId ? prisma.load.groupBy({ by: ["driverId"], where: { ...where, status: "delivered", supplierId }, _count: true }) : [],
+    forYou ? prisma.load.groupBy({ by: ["driverId"], where: { ...forYou, ...where, status: "delivered" }, _count: true }) : [],
     prisma.loadEvent.groupBy({ by: ["driverId"], where: { ...where, kind: "driver_cancelled" }, _count: true }),
     prisma.loadEvent.groupBy({ by: ["driverId"], where: { ...where, kind: "picked_up", late: true }, _count: true }),
   ]);

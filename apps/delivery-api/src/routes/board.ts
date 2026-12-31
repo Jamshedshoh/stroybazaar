@@ -4,11 +4,12 @@ import { LOAD_EXPIRES_HOURS } from "@stroybazaar/shared";
 import { driverBusy, fitOf, goodsInclude, isBusy, isStale, loadChanged, pastBefore, staleBefore, withLoad } from "../loads";
 import * as S from "../schemas";
 import { loadBasics, sizeRef } from "../serializers";
+import type { TellBuyer } from "../notices";
 import { readyDriver } from "./drivers";
 
 const HOUR = 60 * 60 * 1000;
 
-export function registerBoardRoutes(api: ApiRouter) {
+export function registerBoardRoutes(api: ApiRouter, tellBuyer: TellBuyer) {
   api.route({
     method: "get",
     path: "/sizes",
@@ -66,7 +67,7 @@ export function registerBoardRoutes(api: ApiRouter) {
     handler: async ({ user, params, body }) => {
       const driver = await readyDriver(user);
       const arriveAt = new Date(body.arriveAt);
-      await withLoad(params.loadId, async (tx, load) => {
+      const firstForBuyer = await withLoad(params.loadId, async (tx, load) => {
         if (load.status !== "open" || isStale(load) || !driver.cities.includes(load.city)) throw loadChanged();
         const size = await tx.vehicleSize.findUniqueOrThrow({ where: { id: load.sizeId } });
         if (fitOf({ size, weightKg: load.weightKg }, driver) !== "ok") throw unprocessable("VEHICLE_TOO_SMALL", "Your vehicle is too small for this load.");
@@ -74,12 +75,16 @@ export function registerBoardRoutes(api: ApiRouter) {
           throw unprocessable("BAD_ARRIVAL_TIME", "Choose a time from now until a day after the load is ready.");
         }
         if (await isBusy(tx, driver.id, arriveAt, load.id)) throw driverBusy();
+        // Any earlier request, also a withdrawn one, means the buyer has been told.
+        const first = load.arrangedBy === "buyer" && (await tx.loadRequest.count({ where: { loadId: load.id } })) === 0;
         await tx.loadRequest.upsert({
           where: { loadId_driverId: { loadId: load.id, driverId: driver.id } },
           create: { loadId: load.id, driverId: driver.id, arriveAt },
           update: { arriveAt, status: "waiting" },
         });
+        return first ? load.orderId : null;
       });
+      if (firstForBuyer) await tellBuyer("driver_asked", firstForBuyer);
       return { arriveAt: arriveAt.toISOString() };
     },
   });

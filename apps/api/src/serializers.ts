@@ -218,7 +218,7 @@ export function serializeOrder(
     status: order.status,
     city: order.city,
     way: order.way,
-    deliveryAddress: order.deliveryAddress,
+    deliveryAddress: order.way === "pickup" ? "" : order.deliveryAddress,
     pickup: pickupOf(order),
     ownDriver: ownDriverOf(order),
     createdAt: order.createdAt.toISOString(),

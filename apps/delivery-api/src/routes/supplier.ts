@@ -1,10 +1,7 @@
 import { prisma, type Order, type Supplier } from "@stroybazaar/db";
 import {
   assertFeature,
-  conflict,
-  endLoad,
   featuresOf,
-  lockOrderAndLoad,
   notFound,
   SupplierHeader,
   supplierIdOf,
@@ -13,13 +10,20 @@ import {
   type AuthUser,
   type SupplierHeaders,
 } from "@stroybazaar/server";
-import { CHOOSE_REMINDER_MINUTES, sortCandidates } from "@stroybazaar/shared";
-import { canBeChosen, cancelLoad, chooseDriver, historyOf, inTransaction, isStale, pastBefore, rateDriver, reopenLoad } from "../loads";
+import { sortCandidates } from "@stroybazaar/shared";
+import { cancelLoad, chooseDriver, isStale, pastBefore, postLoad, rateDriver, reopenLoad, otherWay } from "../loads";
 import type { Notify } from "../notices";
 import * as S from "../schemas";
-import { serializeSupplierLoad, sizeRef, supplierLoadInclude } from "../serializers";
+import { candidatesFor, needsReminder, serializeHandover, serializeSupplierLoad, sizeRef, supplierLoadInclude } from "../serializers";
 
-async function ownOrder(user: AuthUser, headers: SupplierHeaders, orderId: string) {
+/** Cash on delivery is paid to the supplier, never to a driver: they say it is settled before a driver is asked. */
+export function assertPaymentAgreed(order: Pick<Order, "paymentMethod">, agreed: boolean) {
+  if (order.paymentMethod === "cod" && !agreed) {
+    throw unprocessable("PAYMENT_NOT_AGREED", "Drivers don't collect money for goods. Agree with the buyer how they pay you first.");
+  }
+}
+
+export async function ownOrder(user: AuthUser, headers: SupplierHeaders, orderId: string) {
   const order = await prisma.order.findFirst({ where: { id: orderId, supplierId: supplierIdOf(user, headers) }, include: { supplier: true } });
   if (!order) throw notFound("Order");
   return order;
@@ -31,39 +35,39 @@ async function ownLoad(user: AuthUser, headers: SupplierHeaders, loadId: string)
   return load;
 }
 
-type OwnLoad = Awaited<ReturnType<typeof ownLoad>>;
+/** A load the supplier posted: the buyer's own is theirs to manage. */
+async function arrangedLoad(user: AuthUser, headers: SupplierHeaders, loadId: string) {
+  const load = await ownLoad(user, headers, loadId);
+  if (load.arrangedBy !== "supplier") throw otherWay();
+  return load;
+}
 
 /** What each order's delivery card needs. The number of questions to the databases doesn't grow with the orders. */
 async function deliveriesOf(supplier: Supplier, orders: Pick<Order, "id" | "city">[]) {
   const cities = [...new Set(orders.map((order) => order.city))];
-  const [features, prices, pickups, loads] = await Promise.all([
+  const [features, prices, pickups, places, handovers, loads] = await Promise.all([
     featuresOf(supplier),
     prisma.deliveryPrice.findMany({ where: { city: { in: cities }, size: { active: true } }, include: { size: true }, orderBy: [{ size: { position: "asc" } }, { size: { maxKg: "asc" } }] }),
     Promise.all(cities.map((city) => prisma.load.findFirst({ where: { supplierId: supplier.id, city }, orderBy: { createdAt: "desc" }, select: { city: true, pickupAddress: true, pickupArea: true } }))),
+    prisma.supplierPickup.findMany({ where: { supplierId: supplier.id, city: { in: cities } } }),
+    prisma.handover.findMany({ where: { orderId: { in: orders.map((order) => order.id) } } }),
     prisma.load.findMany({ where: { orderId: { in: orders.map((order) => order.id) } }, orderBy: { createdAt: "desc" }, include: supplierLoadInclude }),
   ]);
   return orders.map((order) => {
     const last = pickups.find((pickup) => pickup?.city === order.city);
+    const place = places.find((row) => row.city === order.city);
+    const handover = handovers.find((row) => row.orderId === order.id);
     const load = loads.find((row) => row.orderId === order.id) ?? null;
     return {
       orderId: order.id,
       enabled: features.includes("delivery"),
       offers: prices.filter((price) => price.city === order.city).map((price) => ({ size: sizeRef(price.size), price: Number(price.amount) })),
-      lastPickup: last ? { address: last.pickupAddress, area: last.pickupArea } : null,
+      lastPickup: last ? { address: last.pickupAddress, area: last.pickupArea } : place ? { address: place.address, area: place.area } : null,
+      handover: handover ? serializeHandover(handover) : null,
       load,
-      remindToChoose: load?.status === "open" && !isStale(load) && Date.now() - load.createdAt.getTime() > CHOOSE_REMINDER_MINUTES * 60_000,
+      remindToChoose: load?.arrangedBy === "supplier" && needsReminder(load),
     };
   });
-}
-
-/** The drivers who can be chosen for each load, with their history. */
-async function candidatesFor(loads: OwnLoad[], supplierId: string) {
-  const requests = (load: OwnLoad) => load.requests.filter((request) => canBeChosen(load, request));
-  const history = await historyOf([...new Set(loads.flatMap(requests).map((request) => request.driverId))], supplierId);
-  return (load: OwnLoad) =>
-    requests(load).map(({ id, driver, arriveAt }) => ({
-      requestId: id, name: driver.name, size: sizeRef(driver.size), capacityKg: driver.capacityKg, ...history(driver.id), arriveAt: arriveAt.toISOString(),
-    }));
 }
 
 export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
@@ -102,11 +106,11 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
       if (!own) return [];
       const deliveries = await deliveriesOf(own.supplier, query.orderIds.flatMap((id) => found.find((order) => order.id === id) ?? []));
       const loads = deliveries.flatMap(({ load }) => load ?? []);
-      const candidatesOf = await candidatesFor(loads, supplierId);
+      const candidatesOf = await candidatesFor(loads, { supplierId });
       return deliveries.map(({ load, ...delivery }) => ({
         ...delivery,
         load: load && serializeSupplierLoad(load),
-        candidates: load?.status === "open" && !isStale(load) ? sortCandidates(candidatesOf(load), "soonest") : [],
+        candidates: load?.status === "open" && load.arrangedBy === "supplier" && !isStale(load) ? sortCandidates(candidatesOf(load), "soonest") : [],
       }));
     },
   });
@@ -117,7 +121,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     path: "/supplier/orders/{orderId}/loads",
     summary: "Put an accepted order on the load board",
     description:
-      "The price is the size's price in the order's city now; you pay it to the driver. Refusals: 403 `FEATURE_OFF`; 409 `ORDER_NOT_CONFIRMED`, `LOAD_EXISTS`; 422 `NOT_OFFERED`, `TOO_HEAVY`, `BAD_READY_TIME`, and `PAYMENT_NOT_AGREED` for a cash on delivery order without `goodsPaymentAgreed`.",
+      "The price is the size's price in the order's city now; you pay it to the driver. Refusals: 403 `FEATURE_OFF`; 409 `ORDER_NOT_CONFIRMED`, `LOAD_EXISTS`, and `OTHER_WAY` when the buyer picks it up or chooses the driver; 422 `NOT_OFFERED`, `TOO_HEAVY`, `BAD_READY_TIME`, and `PAYMENT_NOT_AGREED` for a cash on delivery order without `goodsPaymentAgreed`.",
     params: S.OrderParams,
     body: S.LoadInput,
     response: { status: 201, description: "On the board.", schema: S.SupplierLoad },
@@ -127,27 +131,8 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
       await assertFeature(supplier, "delivery");
       const readyAt = new Date(body.readyAt);
       if (readyAt < pastBefore()) throw unprocessable("BAD_READY_TIME", "Choose a ready time that hasn't passed.");
-      const price = await prisma.deliveryPrice.findFirst({ where: { sizeId: body.sizeId, city: own.city, size: { active: true } }, include: { size: true } });
-      if (!price) throw unprocessable("NOT_OFFERED", "This vehicle size isn't offered in the order's city.");
-      if (body.weightKg > price.size.maxKg) throw unprocessable("TOO_HEAVY", "This vehicle can't take that much. Choose a bigger one.", { maxKg: price.size.maxKg });
-
-      const id = await inTransaction(async (tx) => {
-        const { order, load } = await lockOrderAndLoad(tx, own.id);
-        if (order.status !== "confirmed") throw conflict("ORDER_NOT_CONFIRMED", "Only an accepted order that hasn't left yet can go on the load board.");
-        if (load && !isStale(load)) throw conflict("LOAD_EXISTS", "This order is already on the load board.");
-        if (order.paymentMethod === "cod" && !body.goodsPaymentAgreed) {
-          throw unprocessable("PAYMENT_NOT_AGREED", "Drivers don't collect money for goods. Agree with the buyer how they pay you first.");
-        }
-        if (load) await endLoad(tx, load, "expired", { actorId: null });
-        const created = await tx.load.create({
-          data: {
-            orderId: order.id, activeOrderId: order.id, supplierId: order.supplierId, city: order.city, sizeId: body.sizeId, price: price.amount,
-            weightKg: body.weightKg, pickupAddress: body.pickupAddress, pickupArea: body.pickupArea, dropoffArea: body.dropoffArea, readyAt, note: body.note || null,
-            events: { create: { kind: "posted", actorId: user.id } },
-          },
-        });
-        return created.id;
-      });
+      const { goodsPaymentAgreed, note, readyAt: _, ...load } = body;
+      const id = await postLoad(own, "supplier", { ...load, readyAt, note: note || null }, user.id, (order) => assertPaymentAgreed(order, goodsPaymentAgreed));
       return reload(user, headers, id);
     },
   });
@@ -162,8 +147,8 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     response: { status: 200, description: "OK, sorted.", schema: S.Candidate.array() },
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, query }) => {
-      const load = await ownLoad(user, headers, params.loadId);
-      return sortCandidates((await candidatesFor([load], load.supplierId))(load), query.sort);
+      const load = await arrangedLoad(user, headers, params.loadId);
+      return sortCandidates((await candidatesFor([load], { supplierId: load.supplierId }))(load), query.sort);
     },
   });
 
@@ -178,7 +163,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     response: { status: 200, description: "Chosen.", schema: S.SupplierLoad },
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, body }) => {
-      await ownLoad(user, headers, params.loadId);
+      await arrangedLoad(user, headers, params.loadId);
       await notify("chosen", await chooseDriver(params.loadId, body.requestId, user.id));
       return reload(user, headers, params.loadId);
     },
@@ -193,7 +178,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     response: { status: 200, description: "Back on the board.", schema: S.SupplierLoad },
     errors: [403, 404, 409],
     handler: async ({ user, headers, params }) => {
-      await ownLoad(user, headers, params.loadId);
+      await arrangedLoad(user, headers, params.loadId);
       await notify("load_cancelled", (await reopenLoad(params.loadId, "supplier_dropped", user.id)).user);
       return reload(user, headers, params.loadId);
     },
@@ -208,7 +193,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     response: { status: 200, description: "Cancelled.", schema: S.SupplierLoad },
     errors: [403, 404, 409],
     handler: async ({ user, headers, params }) => {
-      await ownLoad(user, headers, params.loadId);
+      await arrangedLoad(user, headers, params.loadId);
       const driver = await cancelLoad(params.loadId, user.id);
       if (driver) await notify("load_cancelled", driver);
       return reload(user, headers, params.loadId);

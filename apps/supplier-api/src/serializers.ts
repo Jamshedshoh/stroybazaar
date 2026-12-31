@@ -145,7 +145,7 @@ export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof o
     nextStatus: order.loads.length ? null : nextStepOf(order),
     city: order.city,
     way: order.way,
-    deliveryAddress: order.deliveryAddress,
+    deliveryAddress: order.way === "pickup" ? "" : order.deliveryAddress,
     pickup: pickupOf(order),
     ownDriver: ownDriverOf(order),
     needsHandover: order.way === "buyer_driver" && order.status === "confirmed" && !order.handover,
