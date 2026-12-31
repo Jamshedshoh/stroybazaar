@@ -43,7 +43,7 @@ function defaultSenders(): Senders {
   return { sms: consoleSmsSender, telegram: noTelegramSender };
 }
 
-/** TELEGRAM_BOT_USERNAME, without a leading @; unset or empty keeps connecting off (see deploy/stroybazaar/README.md). */
+/** TELEGRAM_BOT_USERNAME, without a leading @; unset or empty keeps connecting off (see deploy/README.md). */
 function botUsername(): string | null {
   return process.env.TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, "") || null;
 }

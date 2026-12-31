@@ -177,7 +177,7 @@
 
 ### Task 11: Whole run, deployment files and docs
 
-> Changed by the owner afterwards: one deploy (`deploy/stroybazaar/`) and one database. See the spec, "Production".
+> Changed by the owner afterwards: one deploy (`deploy/`) and one database. See the spec, "Production".
 
 **Files:** Create `deploy/stroyporter/{compose.prod.yaml,Dockerfile,.env.example,README.md}` (project `stroyporter`, image `stroyporter:latest`, services `delivery-api` and `delivery-app`, external network `stroybazaar_internal`). Modify `deploy/compose.prod.yaml` (only `DELIVERY_API_URL` for the websites and `MESSAGE_API_KEY_DELIVERY` for message-api), `deploy/README.md`, `README.md`, `.env.example`, `docs/{development,api-integration,business-model}.md`, `Dockerfile` (leave out the two delivery apps), demo data for local development.
 

@@ -1,4 +1,4 @@
-# StroyBazaar: production deploy (Hostinger VPS)
+# Production deploy (Hostinger VPS)
 
 The stack runs on the KVM 2 VPS `srv1349257` (187.77.6.137) in `/opt/stroybazaar`, beside the n8n project.
 n8n's Traefik (`/docker/n8n`) terminates HTTPS with Let's Encrypt and routes by host name to these containers
@@ -16,7 +16,7 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 
 ## Secrets
 
-`/opt/stroybazaar/deploy/stroybazaar/.env` (mode 600, only on the server) holds `BASE_DOMAIN`, `POSTGRES_PASSWORD`,
+`/opt/stroybazaar/deploy/.env` (mode 600, only on the server) holds `BASE_DOMAIN`, `POSTGRES_PASSWORD`,
 `JWT_SECRET`, `DEMO_ENDPOINTS`, the message settings below (`MESSAGE_API_KEY_AUTH` and each provider's) and the
 help requests' (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MESSAGE_API_KEY_HELP`) and the assistant's
 (`ANTHROPIC_API_KEY`), and `MESSAGE_API_KEY_DELIVERY`, delivery-api's key for message-api.
@@ -30,27 +30,17 @@ From the repository root on your machine:
 git ls-files -co --exclude-standard -z | tar --null -T - -czf - | ssh root@187.77.6.137 \
   'cd /opt/stroybazaar && find . -mindepth 1 -maxdepth 1 ! -name deploy -exec rm -rf {} + && tar xzf -'
 ssh root@187.77.6.137 'cd /opt/stroybazaar && docker build -t stroybazaar:latest . \
-  && cd deploy/stroybazaar && docker compose -f compose.prod.yaml up -d'
+  && cd deploy && docker compose -f compose.prod.yaml up -d'
 ```
 
-**Once, with the first deploy after these files moved from `deploy/` to `deploy/stroybazaar/`:** between the upload and the
-build, move the settings and remove the old copies, or compose starts without its passwords:
-
-```sh
-ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && mv -n .env stroybazaar/.env \
-  && rm -f compose.prod.yaml check-sign-in-countries.sql'
-```
-
-The containers and the data stay the same: they belong to the project name `stroybazaar`, not to the folder.
-
-The upload keeps `deploy/stroybazaar/.env`, because the `find` skips the `deploy` folder. The `migrate` service applies
+The upload keeps `deploy/.env`, because the `find` skips the `deploy` folder. The `migrate` service applies
 Prisma migrations and then imports the product catalog, before the apps start. The import is add-only: it
 adds the nodes, labels, values and units of the batches approved in `packages/db/catalog/manifest.yaml` that
 the database lacks, never changes what admins edited, and gives products from before the catalog a type and
 a selling unit. Its result is in the service's log:
 
 ```sh
-ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy/stroybazaar && docker compose -f compose.prod.yaml logs migrate | tail -5'
+ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.prod.yaml logs migrate | tail -5'
 ```
 
 To approve a new content batch, add its number to `manifest.yaml` and redeploy.
@@ -64,14 +54,14 @@ once buyers have posted such items, an older `api` or `supplier-api` fails to sh
 instead, or keep those two on this version.
 
 Removing Telnyx (migration `20261229150000_remove_telnyx`): before deploying, check that `SMS_PROVIDER` in
-`deploy/stroybazaar/.env` isn't `telnyx`, or message-api won't start, and delete the `TELNYX_` lines. The migration drops a
+`deploy/.env` isn't `telnyx`, or message-api won't start, and delete the `TELNYX_` lines. The migration drops a
 price column that an older message-api needs to send anything, so to go back past it, add the column again
 first: `ALTER TABLE "MessageSettings" ADD COLUMN "telnyxSmsPartPrice" DECIMAL(12,4) NOT NULL DEFAULT 0;`
 
 ## Seed (once)
 
 ```sh
-ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy/stroybazaar && docker compose -f compose.prod.yaml run --rm \
+ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.prod.yaml run --rm \
   -e ADMIN_PHONE=+992900000000 -e SUPPLIER_PHONE=+992900000001 migrate npx prisma db seed'
 ```
 
@@ -80,10 +70,10 @@ ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy/stroybazaar && docker compose 
 auth-api sends every code through message-api, which sends it by SMS (OsonSMS), email (SMTP) or push (Expo)
 and keeps a log of each message with its cost and delivery: admin-app's **Messages** page. A channel stays
 `console` until its provider is set: its messages are then only written to message-api's log, and the
-Messages page marks it **log only**. After changing `deploy/stroybazaar/.env`, run `docker compose -f compose.prod.yaml up -d`
-in `/opt/stroybazaar/deploy/stroybazaar`: it recreates the services whose settings changed.
+Messages page marks it **log only**. After changing `deploy/.env`, run `docker compose -f compose.prod.yaml up -d`
+in `/opt/stroybazaar/deploy`: it recreates the services whose settings changed.
 
-**Key for auth-api.** Generate one and add it to `deploy/stroybazaar/.env` as `MESSAGE_API_KEY_AUTH=<key>`:
+**Key for auth-api.** Generate one and add it to `deploy/.env` as `MESSAGE_API_KEY_AUTH=<key>`:
 
 ```sh
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -92,7 +82,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 Compose gives it to both services. Without it no code can be sent: sign-up and every other code request answer
 "We couldn't send the code", and auth-api warns `MESSAGE_API_KEY is not set` at start.
 
-**SMS (OsonSMS).** In `deploy/stroybazaar/.env`: `SMS_PROVIDER=osonsms`, `OSONSMS_LOGIN`, `OSONSMS_TOKEN` (the API token
+**SMS (OsonSMS).** In `deploy/.env`: `SMS_PROVIDER=osonsms`, `OSONSMS_LOGIN`, `OSONSMS_TOKEN` (the API token
 from the OsonSMS account) and `OSONSMS_SENDER` (the sender name OsonSMS registered for us). Add the server's
 IP, 187.77.6.137, to the allow list in the OsonSMS account: without it every SMS fails with error 114 in the
 Messages log. The page also shows the OsonSMS balance. OsonSMS reaches Tajik numbers only: the other
@@ -101,7 +91,7 @@ in" below).
 
 **Backup SMS (Twilio).** When OsonSMS can't send (it is down, the balance is used up, the IP left
 its allow list), an admin switches SMS to Twilio on the Messages page. Nothing switches by itself. Put its
-settings in `deploy/stroybazaar/.env` ahead of time; they do nothing until an admin switches to it.
+settings in `deploy/.env` ahead of time; they do nothing until an admin switches to it.
 
 - **Twilio:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (a Twilio number of the account, or
   a sender name of at most 11 letters and digits). Instead of the auth token, an API key (Twilio Console →
@@ -115,8 +105,8 @@ settings in `deploy/stroybazaar/.env` ahead of time; they do nothing until an ad
   own English wording ("Your StroyBazaar verification code is: 123456") and checks it; auth-api keeps its own
   limits. Asking again within 10 minutes resends the same code. To set it up: in the Twilio Console, Verify →
   Services → Create, friendly name "StroyBazaar", code length 6 (the default; the sites only take 6 digits);
-  put its Service SID (`VA…`) in `deploy/stroybazaar/.env` as `TWILIO_VERIFY_SERVICE_SID` and run
-  `docker compose -f compose.prod.yaml up -d` (a plain restart doesn't read `deploy/stroybazaar/.env` again). A trial
+  put its Service SID (`VA…`) in `deploy/.env` as `TWILIO_VERIFY_SERVICE_SID` and run
+  `docker compose -f compose.prod.yaml up -d` (a plain restart doesn't read `deploy/.env` again). A trial
   account can send Verify codes, but only to its verified numbers (Phone Numbers → Verified Caller IDs). The
   Messages page's test send still uses Twilio's Messages API, which a trial account refuses (error 572006).
 
@@ -131,7 +121,7 @@ also carries the numbers of other countries while it is the main provider. Set t
 on the Messages page before switching, so the log's costs stay right (it is 0 until set).
 
 `SMS_PROVIDER` is the starting choice, before anyone switches, and the fallback when the chosen provider's
-settings are later removed from `deploy/stroybazaar/.env`. It must name a provider whose settings are complete: a missing
+settings are later removed from `deploy/.env`. It must name a provider whose settings are complete: a missing
 setting there stops message-api at start, naming the setting. Check after changing it:
 `docker compose -f compose.prod.yaml ps message-api` and `docker compose -f compose.prod.yaml logs --tail 20 message-api`.
 While message-api is down, no code, email or push goes out.
@@ -139,7 +129,7 @@ While message-api is down, no code, email or push goes out.
 Try each backup once before it is needed: switch to it on the card, send a test SMS to your own phone from the
 Messages page, check that it arrived and that the log shows it sent, then switch back.
 
-**Email (SMTP).** In `deploy/stroybazaar/.env`: `EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT` (465 with
+**Email (SMTP).** In `deploy/.env`: `EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT` (465 with
 `SMTP_SECURE=true`, or 587), `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` (for example
 `StroyBazaar <no-reply@example.tj>`).
 
@@ -155,13 +145,13 @@ project:
    `EXPO_PUBLIC_DELIVERY_API_URL=https://delivery-api.<BASE_DOMAIN>/v1`; in its `eas.json` build profile, or
    `apps/<app>/.env`). Without a project id the app records no device. Android pushes also need the app's
    Firebase (FCM) key, and iOS an APNs key: add them with `npx eas credentials`.
-3. To really send pushes, set `PUSH_PROVIDER=expo` in `deploy/stroybazaar/.env`, plus `EXPO_ACCESS_TOKEN` if the Expo
+3. To really send pushes, set `PUSH_PROVIDER=expo` in `deploy/.env`, plus `EXPO_ACCESS_TOKEN` if the Expo
    project has enhanced push security turned on.
 
 **Reading codes while a channel is console:**
 
 ```sh
-ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy/stroybazaar && docker compose -f compose.prod.yaml logs message-api | grep -E "\[(sms|email)\]"'
+ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.prod.yaml logs message-api | grep -E "\[(sms|email)\]"'
 ```
 
 Until SMS is really sent, admins can also turn the SMS code steps off in admin-app (**Sign-in settings**); the
@@ -184,8 +174,8 @@ Before the first deploy of this feature (migration `20261228150000_sign_in_count
 check of production accounts from the repository root:
 
 ```sh
-ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy/stroybazaar && docker compose -f compose.prod.yaml exec -T postgres \
-  psql -U stroybazaar -d stroybazaar' < deploy/stroybazaar/check-sign-in-countries.sql
+ssh root@187.77.6.137 'cd /opt/stroybazaar/deploy && docker compose -f compose.prod.yaml exec -T postgres \
+  psql -U stroybazaar -d stroybazaar' < deploy/check-sign-in-countries.sql
 ```
 
 It lists the accounts whose number fits no country of `packages/shared` `countries.ts` (a country not in the
@@ -204,7 +194,7 @@ for Telegram requests, and under Help → My requests (plus a push to the app) f
    ending in `bot`. BotFather answers with the bot's token. Create a second bot the same way for development:
    Telegram sends a bot's messages either to a webhook or to polling, never both, so one bot can't serve
    production and a developer's machine.
-2. **Settings** in `deploy/stroybazaar/.env` (never in the repository):
+2. **Settings** in `deploy/.env` (never in the repository):
    - `TELEGRAM_BOT_TOKEN=<the production bot's token>`
    - `TELEGRAM_WEBHOOK_SECRET=<a random string>`: Telegram sends it with every update, and help-api refuses updates
      without it. Generate one with the `node -e` line above (letters, digits, `_` and `-` only).
@@ -231,7 +221,7 @@ send fails, and the code goes by SMS.
 instead", password reset) ends in an SMS, so while SMS only goes to the log a connected person could be locked out.
 Once admins have chosen a real SMS provider on the Messages page:
 
-1. In `deploy/stroybazaar/.env`: `TELEGRAM_BOT_USERNAME=<the production bot's username, without @>` (the bot token is already
+1. In `deploy/.env`: `TELEGRAM_BOT_USERNAME=<the production bot's username, without @>` (the bot token is already
    there for help-api).
 2. `docker compose -f compose.prod.yaml up -d auth-api message-api`.
 
@@ -250,7 +240,7 @@ assistant says it isn't available yet.
    credit under Billing. When the credit runs out every answer fails, and agent-api's log says so.
 2. **A second guard.** In the same workspace set a monthly spend limit a little above the one on admin-app's Settings.
    It also covers a leaked key or a mistake in our own count.
-3. In `deploy/stroybazaar/.env`: `ANTHROPIC_API_KEY=<the key>`. The model is chosen in the admin app (Settings)
+3. In `deploy/.env`: `ANTHROPIC_API_KEY=<the key>`. The model is chosen in the admin app (Settings)
    (`claude-haiku-5-5`, the cheapest, by default). Then `docker compose -f compose.prod.yaml up -d agent-api`.
 4. Check it: `docker compose -f compose.prod.yaml logs --tail 20 agent-api mcp-server`, then send a message as a supplier.
 
@@ -259,7 +249,7 @@ month has cost, and who used the most. Limits are checked before each request to
 little over.
 
 **Switching it off.** Untick it on Settings: it stops with the next message, and suppliers are told. Removing the key from
-`deploy/stroybazaar/.env` (and `up -d agent-api`) does the same without the admin site.
+`deploy/.env` (and `up -d agent-api`) does the same without the admin site.
 
 **Privacy.** Messages, photos and the orders the assistant looks at go to Anthropic, which keeps them for up to 30 days; the
 chat says so before the first message. We delete a chat with its photos 90 days after its last message.
@@ -268,7 +258,7 @@ chat says so before the first message. We delete a chat with its photos 90 days 
 
 Independent drivers carry suppliers' orders: `delivery-api`, and `delivery-app`, the drivers' website. To start it:
 
-1. Add `MESSAGE_API_KEY_DELIVERY=<key>` to `deploy/stroybazaar/.env`, made with
+1. Add `MESSAGE_API_KEY_DELIVERY=<key>` to `deploy/.env`, made with
    `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, then `docker compose -f compose.prod.yaml up -d`.
 2. In admin-app, **Delivery** → **Vehicles and prices**: add the vehicle sizes and their prices in each city.
 3. Drivers sign up at `delivery.<BASE_DOMAIN>`; approve them under **Delivery** → **Drivers**.

@@ -1,5 +1,5 @@
 // Production's compose file lists message-api's settings one by one (no env_file): a setting config.ts reads but the
-// list leaves out never reaches message-api, whatever deploy/stroybazaar/.env says.
+// list leaves out never reaches message-api, whatever deploy/.env says.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -13,9 +13,9 @@ function settingsRead(): string[] {
   return [...new Set(names)];
 }
 
-/** The `environment:` names of message-api in deploy/stroybazaar/compose.prod.yaml. */
+/** The `environment:` names of message-api in deploy/compose.prod.yaml. */
 function productionSettings(): Set<string> {
-  const compose = source("../../../deploy/stroybazaar/compose.prod.yaml");
+  const compose = source("../../../deploy/compose.prod.yaml");
   const start = compose.indexOf("\n  message-api:");
   const end = compose.indexOf("\n  help-api:", start);
   return new Set([...compose.slice(start, end).matchAll(/^\s{6}([A-Z][A-Z0-9_]+):/gm)].map((m) => m[1]!));
@@ -34,7 +34,7 @@ describe("production settings", () => {
 
 describe("production secrets", () => {
   it("are required: nothing starts with an empty one", () => {
-    const compose = source("../../../deploy/stroybazaar/compose.prod.yaml");
+    const compose = source("../../../deploy/compose.prod.yaml");
     const optional = [...compose.matchAll(/\$\{(POSTGRES_PASSWORD|JWT_SECRET)(?!:\?)[^}]*\}/g)].map((m) => m[0]);
     expect(optional).toEqual([]);
   });

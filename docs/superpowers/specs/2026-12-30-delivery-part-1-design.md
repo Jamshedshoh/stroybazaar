@@ -152,7 +152,7 @@ ones finish.
 
 ## Production
 
-- `deploy/stroybazaar/` runs everything. `delivery-api` and `delivery-app` are two more services of the same image.
+- `deploy/` runs everything. `delivery-api` and `delivery-app` are two more services of the same image.
 - Delivery's tables are in StroyBazaar's database. An order and its load change in one transaction.
 - If `delivery-api` is stopped, orders keep working: order pages show that delivery can't be reached.
 - When the buyer's receipt cancels a load a driver was chosen for, the load is marked `tellDriver` and delivery-api texts

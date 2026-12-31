@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "./helpers";
 
 const MIGRATION = resolve(import.meta.dirname, "../../../packages/db/prisma/migrations/20261228150000_sign_in_countries/migration.sql");
-const CHECK = resolve(import.meta.dirname, "../../../deploy/stroybazaar/check-sign-in-countries.sql");
+const CHECK = resolve(import.meta.dirname, "../../../deploy/check-sign-in-countries.sql");
 
 /** The migration's fill: the statements between `-- fill:begin` and `-- fill:end`, run as deploy ran them. */
 async function runFill() {
