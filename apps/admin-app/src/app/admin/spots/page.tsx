@@ -17,7 +17,7 @@ type Query = { tab?: string; city?: string; from?: string; cell?: string };
 type I18n = Awaited<ReturnType<typeof getI18n>>;
 
 const DAYS = 30;
-const STATE_TONES = { scheduled: "info", running: "success", ended: "neutral", cancelled: "neutral" } as const;
+const STATE_TONES = { waiting: "warning", unpaid: "neutral", scheduled: "info", running: "success", ended: "neutral", cancelled: "neutral" } as const;
 const isDay = (value: string | undefined): value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 function spotLabel(spot: Admin["Spot"], { t, text }: I18n) {
@@ -166,7 +166,7 @@ async function Timeline({ query, i18n }: { query: Query; i18n: I18n }) {
                   </div>
                   <Badge tone={STATE_TONES[b.state]}>{t(`bookingState.${b.state}`)}</Badge>
                 </div>
-                {(b.state === "scheduled" || b.state === "running") && (
+                {(b.state === "waiting" || b.state === "scheduled" || b.state === "running") && (
                   <ActionForm action={cancelBooking} className="flex flex-wrap items-start gap-2">
                     <input type="hidden" name="bookingId" value={b.id} />
                     <textarea
@@ -181,6 +181,7 @@ async function Timeline({ query, i18n }: { query: Query; i18n: I18n }) {
                     <SubmitButton size="sm" variant="danger">
                       {t("spots.cancel")}
                     </SubmitButton>
+                    {b.refundIfCancelled > 0 && <p className="w-full text-sm text-amber-800">{t("spots.refundIfCancelled", { amount: money(b.refundIfCancelled) })}</p>}
                   </ActionForm>
                 )}
               </li>

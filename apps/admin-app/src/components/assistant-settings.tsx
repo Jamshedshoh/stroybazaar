@@ -66,6 +66,7 @@ export async function AssistantSettings() {
             <SubmitButton>{t("common.save")}</SubmitButton>
           </ActionForm>
           <p className="mt-5 text-sm">{t("assistant.spent", { spent: usd(settings.monthUsd), limit: usd(settings.monthlyUsd) })}</p>
+          {settings.suppliersWithPass > 0 && <p className="text-sm">{t("assistant.withPass", { n: settings.suppliersWithPass })}</p>}
           {settings.topSuppliers.length > 0 && (
             <>
               <h3 className="mt-4 mb-1 text-sm font-medium text-stone-700">{t("assistant.top")}</h3>
