@@ -2,19 +2,40 @@ import { ApiRouter, authenticate, errorHandler, notFoundHandler, openApiDocs } f
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import { readGateway, type Gateway } from "./alif";
+import { registerAlifRoutes } from "./routes/alif";
+import { registerSupplierRoutes } from "./routes/supplier";
 
 export interface AppOptions {
   /** Public base URL: the server in the OpenAPI document, and where Alif calls. */
   publicUrl?: string;
+  /** The supplier website, where people come back to after paying. */
+  supplierAppUrl?: string;
+  /** From the environment when left out; null when nothing can be paid. */
+  gateway?: Gateway | null;
+}
+export type AppConfig = Required<AppOptions>;
+
+export function resolveOptions(overrides: AppOptions = {}): AppConfig {
+  const publicUrl = overrides.publicUrl ?? process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4010}`;
+  return {
+    publicUrl,
+    supplierAppUrl: overrides.supplierAppUrl ?? process.env.SUPPLIER_APP_URL ?? "http://localhost:3002",
+    gateway: overrides.gateway === undefined ? readGateway(process.env, publicUrl) : overrides.gateway,
+  };
 }
 
-export function resolveOptions(overrides: AppOptions = {}): Required<AppOptions> {
-  return { publicUrl: overrides.publicUrl ?? process.env.PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4010}` };
+export function buildApi(options: AppConfig) {
+  const api = new ApiRouter();
+  registerSupplierRoutes(api, options);
+  registerAlifRoutes(api, options);
+  return api;
 }
 
-export function buildApi(_options: Required<AppOptions>) {
-  return new ApiRouter();
-}
+/** Where people who pay in the phone app come back to: the app itself knows more than this page. */
+const BACK_TO_APP = `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>StroyBazaar</title>
+<body style="font-family:sans-serif;padding:2rem;text-align:center;font-size:1.1rem"><h1>StroyBazaar</h1>
+<p lang="tg">Метавонед ба барнома баргардед.</p><p>Можно вернуться в приложение.</p><p lang="en">You can go back to the app.</p></body></html>`;
 
 export function buildDocument(api: ApiRouter, publicUrl: string) {
   return api.document({
@@ -52,6 +73,10 @@ export function createApp(overrides: AppOptions = {}) {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: "payment-api" });
   });
+  app.get("/paid", (_req, res) => {
+    res.send(BACK_TO_APP);
+  });
+  if (config.gateway?.page) app.use(config.gateway.page);
   app.use(openApiDocs(() => buildDocument(api, config.publicUrl)));
   app.use("/v1", authenticate, api.router);
   app.use(notFoundHandler);

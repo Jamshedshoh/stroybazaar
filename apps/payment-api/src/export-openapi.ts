@@ -5,7 +5,7 @@ import { stringify } from "yaml";
 import { buildApi, buildDocument, resolveOptions } from "./app";
 
 const output = process.argv[2] && resolve(process.argv[2]);
-const options = resolveOptions({ publicUrl: "http://localhost:4010" });
+const options = resolveOptions({ publicUrl: "http://localhost:4010", gateway: null });
 const yaml = stringify(buildDocument(buildApi(options), options.publicUrl));
 
 if (output) {

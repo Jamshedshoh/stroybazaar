@@ -2,9 +2,48 @@ import { prisma, type City, type Prisma } from "@stroybazaar/db";
 import { bookingEndsOn, dateOf, signAccessToken } from "@stroybazaar/server";
 import { addDays, tajikToday } from "@stroybazaar/shared";
 import request from "supertest";
+import { AlifRefused, AlifUnreachable, type AlifStatus, type Gateway, type OpenInput } from "../src/alif";
 import { createApp } from "../src/app";
 
-export const app = createApp({ publicUrl: "http://pay.test" });
+/** Alif as the tests want it: what it was asked, and what it says. A signed callback is one with `signed: true`. */
+export const alif = {
+  opened: [] as OpenInput[],
+  cancelled: [] as { transactionId: string; amount: string }[],
+  says: new Map<string, AlifStatus | null>(),
+  asked: 0,
+  down: false,
+  refuses: false,
+  reset() {
+    Object.assign(this, { opened: [], cancelled: [], says: new Map(), asked: 0, down: false, refuses: false });
+  },
+};
+const answer = () => {
+  if (alif.down) throw new AlifUnreachable("down");
+  if (alif.refuses) throw new AlifRefused("no");
+};
+export const gateway: Gateway = {
+  async open(input) {
+    answer();
+    alif.opened.push(input);
+    return { url: `https://alif.test/${input.orderNo}` };
+  },
+  async status(orderNo) {
+    alif.asked++;
+    if (alif.down) throw new AlifUnreachable("down");
+    return alif.says.get(orderNo) ?? null;
+  },
+  async cancel(input) {
+    alif.cancelled.push(input);
+    answer();
+  },
+  readCallback: (body) => {
+    const { signed, ...about } = body as { signed?: boolean; orderNo?: string; transactionId?: string };
+    return signed ? about : null;
+  },
+};
+export const ok = (amount: string | null = "200.00", transactionId = "77"): AlifStatus => ({ status: "ok", transactionId, amount });
+
+export const app = createApp({ publicUrl: "http://pay.test", supplierAppUrl: "http://shop.test", gateway });
 export const http = () => request(app);
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 export const t = (en: string) => ({ en, ru: `${en} (ru)`, tj: `${en} (tj)` });
@@ -12,6 +51,7 @@ export const DAY = 24 * 60 * 60 * 1000;
 export const inDays = (days: number) => new Date(Date.now() + days * DAY);
 
 export async function resetDatabase() {
+  alif.reset();
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);

@@ -191,3 +191,12 @@ export async function refundPayment(
   });
   await addPaymentEvent(tx, payment.id, "refund_due", { note: `${amount.toFixed(2)} ${reason}`, actorId });
 }
+
+// The assistant's limit on a pass -------------------------------------------------------------------
+
+/** Whether what the supplier used on the pass they are on now reached the admins' limit for one pass. */
+export async function passLimitReached(supplierId: string, access: PremiumAccess, passUsd: number, db: Tx = prisma): Promise<boolean> {
+  if (!access.hasPass || !access.startsAt) return false;
+  const { _sum } = await db.assistantUsage.aggregate({ where: { supplierId, onPass: true, createdAt: { gte: access.startsAt } }, _sum: { costUsd: true } });
+  return Number(_sum.costUsd ?? 0) >= passUsd;
+}
