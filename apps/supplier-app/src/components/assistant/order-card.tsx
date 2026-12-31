@@ -55,7 +55,7 @@ export function OrderCard({ row, card, supplierId, onCard, onStale }: { row: Car
         ))}
       </ul>
       <p className="text-stone-600">
-        {t("field.address")}: {card.address}, {cityName(card.city, locale)}
+        {t(card.pickup ? "way.pickupAddress" : "field.address")}: {card.address}, {cityName(card.city, locale)}
       </p>
       {row.status === "done" ? (
         <>

@@ -3294,6 +3294,8 @@ export interface components {
             paymentMethod: "cod" | "bank_transfer";
             status: components["schemas"]["OrderStatus"];
             city: components["schemas"]["City"];
+            way: components["schemas"]["DeliveryWay"];
+            /** @description For `pickup`: where the buyer picks it up. */
             deliveryAddress: string;
             lineCount: number;
             /** Format: date-time */
@@ -3303,6 +3305,11 @@ export interface components {
         };
         /** @enum {string} */
         OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt";
+        /**
+         * @description Who brings it: the supplier, a driver the buyer chooses and pays, or the buyer picks it up.
+         * @enum {string}
+         */
+        DeliveryWay: "supplier" | "buyer_driver" | "pickup";
         RfqPage: {
             items: components["schemas"]["AdminRfq"][];
             total: number;

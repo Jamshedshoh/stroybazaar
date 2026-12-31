@@ -60,7 +60,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         </Field>
       </FilterBar>
       <Table
-        head={[t("field.order"), t("common.created"), t("field.buyer"), t("field.supplier"), t("field.city"), t("field.total"), t("field.payment"), t("field.status")]}
+        head={[t("field.order"), t("common.created"), t("field.buyer"), t("field.supplier"), t("field.city"), t("way.title"), t("field.total"), t("field.payment"), t("field.status")]}
       >
         {orders.items.length === 0 && <EmptyRow colSpan={8} t={t} />}
         {orders.items.map((order) => (
@@ -70,6 +70,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             <Td className="whitespace-nowrap">{order.buyerPhone}</Td>
             <Td>{order.supplierName}</Td>
             <Td>{cityName(order.city, locale)}</Td>
+            <Td>{t(`way.${order.way}`)}</Td>
             <Td className="font-medium whitespace-nowrap">{money(order.total)}</Td>
             <Td>{t(`payment.${order.paymentMethod}`)}</Td>
             <Td>

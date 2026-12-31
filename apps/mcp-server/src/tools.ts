@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { SupplierApi } from "@stroybazaar/api-client";
 import { rankProducts, type AssistantCard } from "@stroybazaar/shared";
 import { z } from "zod";
-import { prepareOrderMove, prepareProduct } from "./prepare";
+import { addressOf, prepareOrderMove, prepareProduct } from "./prepare";
 import { ToolProblem, type Reader } from "./supplier-api";
 
 const LIST_MAX = 30;
@@ -29,7 +29,10 @@ const orderSummary = (order: SupplierApi["Order"]) => ({
   nextStatus: order.nextStatus,
   total: order.total,
   createdAt: order.createdAt,
-  address: `${order.city}, ${order.deliveryAddress}`,
+  // supplier: the supplier delivers and pays; buyer_driver: the buyer chooses and pays a driver; pickup: the buyer comes for it.
+  way: order.way,
+  address: `${order.city}, ${addressOf(order).address}`,
+  buyerWaitsForDetails: order.needsHandover,
   lines: order.lines.map((line) => ({ name: line.productName.ru, quantity: line.quantity, unit: line.unit.ru, unitPrice: line.unitPrice })),
 });
 

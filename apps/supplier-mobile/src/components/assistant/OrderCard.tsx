@@ -53,7 +53,7 @@ export function OrderCard({ row, card, onCard, onStale }: { row: CardRow; card: 
         </Text>
       ))}
       <Text style={styles.muted}>
-        {t('field.address')}: {card.address}, {cityLabel(card.city, locale)}
+        {t(card.pickup ? 'way.pickupAddress' : 'field.address')}: {card.address}, {cityLabel(card.city, locale)}
       </Text>
       {row.status === 'done' ? <Notice tone="success">{t('assistant.card.moved', { status: t(`orderStatus.${card.to}`) })}</Notice> : null}
       {row.status === 'replaced' ? <Text style={styles.muted}>{t('assistant.card.replaced')}</Text> : null}

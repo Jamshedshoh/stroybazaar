@@ -4,7 +4,7 @@ import { Badge, ButtonLink, Card, LiveRefresh } from "@stroybazaar/ui";
 import type { DriverDictionary } from "@/lib/dictionaries";
 
 type I18n = Translator<DriverDictionary>;
-type Load = Pick<DeliveryApi["BoardLoad"], "city" | "goods" | "weightKg" | "size" | "price" | "pickupArea" | "dropoffArea" | "readyAt">;
+type Load = Pick<DeliveryApi["BoardLoad"], "city" | "goods" | "weightKg" | "size" | "price" | "arrangedBy" | "pickupArea" | "dropoffArea" | "readyAt">;
 
 const TONES = { open: "info", assigned: "warning", picked_up: "warning", delivered: "success", cancelled: "neutral", expired: "neutral" } as const;
 export function LoadStatusBadge({ status, t }: { status: DeliveryApi["LoadStatus"]; t: I18n["t"] }) {
@@ -33,8 +33,9 @@ export function LoadSummary({ load, i18n }: { load: Load; i18n: I18n }) {
           {load.pickupArea} → {load.dropoffArea}
           <span className="block text-sm font-normal text-stone-500">{cityName(load.city, locale)}</span>
         </p>
-        <p className="text-lg font-semibold whitespace-nowrap">{money(load.price)}</p>
+        <p className="text-right text-lg font-semibold whitespace-nowrap">{money(load.price)}</p>
       </div>
+      <p className="text-sm font-medium">{t(`delivery.payer.${load.arrangedBy}`)}</p>
       <Goods goods={load.goods} i18n={i18n} />
       <p className="text-sm text-stone-600">
         {t("delivery.kg", { kg: number(load.weightKg) })} · {text(load.size.name)} · {t("delivery.readyAt")}: {tajikTime(load.readyAt)}

@@ -77,7 +77,9 @@ export default async function LoadPage({ params }: { params: Promise<{ loadId: s
           <p>
             {t("delivery.kg", { kg: number(load.weightKg) })} · {text(load.size.name)}
           </p>
-          <p className="font-medium">{t("load.paidBySupplier", { price: money(load.price) })}</p>
+          <p className="font-medium">
+            {money(load.price)}. {t(`delivery.payer.${load.arrangedBy}`)}
+          </p>
         </section>
       </Card>
 

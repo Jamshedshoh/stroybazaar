@@ -48,9 +48,15 @@ export async function prepareProduct(api: Reader, draft: ProductDraft): Promise<
   };
 }
 
+/** Where an order goes, or where its buyer picks it up. */
+export const addressOf = (order: SupplierApi["Order"]) => (order.pickup ? { address: order.pickup.address, pickup: true as const } : { address: order.deliveryAddress });
+
 export async function prepareOrderMove(api: Reader, orderId: string): Promise<OrderMoveCard> {
   const order = await api.order(orderId);
   if (!order) throw new ToolProblem(`This supplier has no order "${orderId}".`);
+  if (order.needsHandover) {
+    throw new ToolProblem(`Order ${order.id}: the buyer chooses the driver and waits for the supplier to give the weight, the pickup address and when it is ready. The supplier does that on the Orders page.`);
+  }
   if (!order.nextStatus) throw new ToolProblem(`Order ${order.id} is ${order.status}: there is no next step for the supplier.`);
   return {
     kind: "order_move",
@@ -59,7 +65,7 @@ export async function prepareOrderMove(api: Reader, orderId: string): Promise<Or
     to: order.nextStatus,
     total: order.total,
     city: order.city,
-    address: order.deliveryAddress,
+    ...addressOf(order),
     lines: order.lines.map((line) => ({ name: line.productName, quantity: line.quantity, unit: line.unit })),
   };
 }
