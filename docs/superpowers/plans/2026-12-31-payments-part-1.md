@@ -1,7 +1,7 @@
 # Payments part 1 (payment-api, ads, premium) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to
-> implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Suppliers pay through Alif for ad bookings and for a 30-day pass to the assistant; admins see, refund and switch it all.
 
@@ -76,14 +76,14 @@ are part 2 and get their own plan. Nothing here is specific to suppliers in the 
   ended; anything else is `refund`
 - `refundPayment(tx, payment, { amount, reason, actorId? })`: sets `refund_due`; `refundByHand` unless the amount is full and the method in `REFUNDABLE`
 
-- [ ] Write `apps/payment-api/test/{openapi,rules}.test.ts`. In `rules`:
+- [x] Write `apps/payment-api/test/{openapi,rules}.test.ts`. In `rules`:
   - "is open while premium is off", "offers a trial once", "a trial can't start twice at the same moment" (`Promise.all` of two → one row)
   - "a pass bought during the trial starts when it ends": `endsAt` = trial end + 30 days
   - "books a late payment when the place is free, refunds it when taken, and refunds a booking someone cancelled"
   - "sends a part refund and a Visa refund to the by-hand list"
-- [ ] Run `pnpm --filter @stroybazaar/payment-api test`: fails, the module is missing
-- [ ] Add the schema and migration (take out the generated `DROP INDEX "Product_specs_gin"`), the skeleton on port 4010 with `/health` and `/openapi.json`, and the rules
-- [ ] Run again: passes. `pnpm typecheck` for payment-api, server, db: clean. Commit
+- [x] Run `pnpm --filter @stroybazaar/payment-api test`: fails, the module is missing
+- [x] Add the schema and migration (take out the generated `DROP INDEX "Product_specs_gin"`), the skeleton on port 4010 with `/health` and `/openapi.json`, and the rules
+- [x] Run again: passes. `pnpm typecheck` for payment-api, server, db: clean. Commit
 
 ### Task 2: Alif behind one module
 
@@ -105,15 +105,15 @@ function readGateway(env): Gateway | null;
   in production without them, or with any other URL than `https://web.alif.tj` → `null` and one warning
 - **The `gate` names are the unsure part** (`wallet`/`alif_mobi`, `visa`/`vsa`): one map in `client.ts`, marked to confirm with Alif
 
-- [ ] Write `test/alif.test.ts` against a small local HTTP server that records requests:
+- [x] Write `test/alif.test.ts` against a small local HTTP server that records requests:
   - fixed signature examples, worked out with `openssl dgst -sha256 -hmac` and pasted in, not computed by our own code
   - "sends the amount it signed, with two decimals"; "sends gate in the header and the body"
   - "refuses a changed status, a missing signature and one of another length"; "refuses a status answer that isn't signed right"
   - "a 4xx is AlifRefused; a timeout and a 5xx are AlifUnreachable" (15 s timeout, shortened in the test)
   - "production has no stand-in and won't use the test address"
-- [ ] Run: fails. Implement. The stand-in keeps payments in memory, serves `/stand-in/pay/{orderNo}` with **Paid** and **Declined** buttons, then sends
+- [x] Run: fails. Implement. The stand-in keeps payments in memory, serves `/stand-in/pay/{orderNo}` with **Paid** and **Declined** buttons, then sends
   a signed callback and returns the person to `returnUrl`
-- [ ] Run: passes. Commit
+- [x] Run: passes. Commit
 
 ### Task 3: Paying, from the tap to "paid"
 
@@ -134,13 +134,13 @@ Rules the signatures don't show:
   `FOR UPDATE SKIP LOCKED` and move `nextCheckAt` before asking Alif.
 - Return address: web `${SUPPLIER_APP_URL}/payments/{id}`; phone `${PUBLIC_URL}/paid`, a plain page in three languages: "You can go back to the app."
 
-- [ ] Write `test/paying.test.ts` with a fake gateway:
+- [x] Write `test/paying.test.ts` with a fake gateway:
   - "takes the price from the database"; "another supplier's booking or payment is 404"; "coming back doesn't make it paid"
   - "a signed callback is not believed when Alif's status says pending"; "an unsigned callback changes nothing"
   - "the same callback five times at once gives one pass"; "two tabs, both paid: one pass, one refund"; "a second pass bought after the first is paid adds 30 days"
   - "a payment without a callback is found by the timer"; "fails after 24 hours, and still counts if Alif says ok later"; "a different amount goes to the by-hand list"
-- [ ] Run: fails. Implement with `upkeep.ts` (every 15 s, as in delivery-api). Run: passes
-- [ ] Add payment-api to `packages/api-client/scripts/generate.mjs` and `createPaymentClient`; `pnpm api:types`. Commit
+- [x] Run: fails. Implement with `upkeep.ts` (every 15 s, as in delivery-api). Run: passes
+- [x] Add payment-api to `packages/api-client/scripts/generate.mjs` and `createPaymentClient`; `pnpm api:types`. Commit
 
 ### Task 4: Ads wait for their payment
 
@@ -151,12 +151,12 @@ Rules the signatures don't show:
   `refundIfCancelled: number`, so the page can show it beforehand.
 - payment-api's timer calls `releaseUnpaid` for spots with overdue bookings.
 
-- [ ] Write `apps/supplier-api/test/paid-spots.test.ts` and add to `apps/admin-api/test/spots.test.ts`, `apps/api/test/`:
+- [x] Write `apps/supplier-api/test/paid-spots.test.ts` and add to `apps/admin-api/test/spots.test.ts`, `apps/api/test/`:
   - "books for free while ads are off"; "holds the places for 30 minutes, then gives them to the next supplier"
   - "buyers don't see a waiting or unpaid booking, and its views aren't counted"
   - "cancelling a paid booking before it starts refunds all of it"; "a free booking has nothing to refund"
   - "an admin cancelling on day 3 of 10 refunds 7 days by hand" (100.00 → 70.00)
-- [ ] Run each app's new test: fails. Implement. Run the full suites of supplier-api, admin-api, api and payment-api: pass. `pnpm api:types`. Commit
+- [x] Run each app's new test: fails. Implement. Run the full suites of supplier-api, admin-api, api and payment-api: pass. `pnpm api:types`. Commit
 
 ### Task 5: Refunds and the admin side of payment-api
 
@@ -171,9 +171,9 @@ Rules the signatures don't show:
 Refund job: `refund_due` and not by hand → `refunding` **before** calling Alif. Refused → by hand. No answer → stays `refunding`, and only the status decides: `canceled` → `refunded`;
 still `ok` after an hour → by hand. Entering a reference asks Alif first; `canceled` there → 409 `ALREADY_REFUNDED`, and the payment becomes `refunded`.
 
-- [ ] Write `test/{refunds,admin}.test.ts`: each sentence above is one test, plus "two workers send one refund", "a transfer number can't be used twice",
+- [x] Write `test/{refunds,admin}.test.ts`: each sentence above is one test, plus "two workers send one refund", "a transfer number can't be used twice",
   "every route refuses someone who isn't an admin", "switches off leave a started payment and refund running"
-- [ ] Run: fails. Implement. Run: passes. `pnpm api:types`. Commit
+- [x] Run: fails. Implement. Run: passes. `pnpm api:types`. Commit
 
 ### Task 6: The assistant behind the pass
 
@@ -185,11 +185,11 @@ still `ok` after an hour → by hand. Entering a reference asks Alif first; `can
 - `POST …/messages` starts the trial when the state is `trial_ready`, after every other check passed.
 - The assistant's admin settings show how many suppliers have a paid pass, beside the off switch.
 
-- [ ] Write `apps/agent-api/test/premium.test.ts`:
+- [x] Write `apps/agent-api/test/premium.test.ts`:
   - "nothing changes while premium is off"; "the first message starts the trial; opening the chat doesn't"
   - "after the trial: 503, reason off, premium.state none; old chats still open"
   - "a pass works though the shared month is used up"; "a pass stops at its own limit"; "what pass holders use doesn't count for trials"
-- [ ] Run: fails. Implement. Run the full agent-api and mcp-server suites: pass. `pnpm api:types`. Commit
+- [x] Run: fails. Implement. Run the full agent-api and mcp-server suites: pass. `pnpm api:types`. Commit
 
 ### Task 7: Supplier website
 
@@ -201,8 +201,8 @@ still `ok` after an hour → by hand. Entering a reference asks Alif first; `can
 - `/payments` (menu **Payments**): the list, and passes with their end. `/payments/[paymentId]`: "Checking your payment", refreshed with `LiveRefresh` while `waiting`, then the result and a way back.
 - Assistant panel: with `premium.state` `none`, old messages stay and **Get the assistant** (price, 30 days) replaces the message box; trial and pass show their end; a banner 3 days before the end unless the next pass is bought.
 
-- [ ] Read `node_modules/next/dist/docs/` for redirects from server actions before writing them
-- [ ] Implement; typecheck and `next build` of supplier-app: no errors. Commit
+- [x] Read `node_modules/next/dist/docs/` for redirects from server actions before writing them
+- [x] Implement; typecheck and `next build` of supplier-app: no errors. Commit
 
 ### Task 8: Admin website
 
@@ -210,7 +210,7 @@ still `ok` after an hour → by hand. Entering a reference asks Alif first; `can
   **Refunds to do** (amount, reason, payer's phone, transfer number), **Settings** (switches, cards, price, trial days, limit per pass, with the design's note about price against limit).
 - A payment's page with its events and **Refund**. The spots page shows `refundIfCancelled` beside **Cancel**. The supplier's page: **Give a free pass** (days).
 
-- [ ] Implement; put the CSV function in `packages/shared` with a test for the prefix and for commas, quotes and line breaks. Typecheck and `next build` of admin-app: no errors. Commit
+- [x] Implement; put the CSV function in `packages/shared` with a test for the prefix and for commas, quotes and line breaks. Typecheck and `next build` of admin-app: no errors. Commit
 
 ### Task 9: Supplier phone app
 
@@ -222,7 +222,7 @@ still `ok` after an hour → by hand. Entering a reference asks Alif first; `can
   sold to businesses, may fit us instead. Ask Apple's review. Until then `EXPO_PUBLIC_ASSISTANT_PASS=off` hides the assistant in that build for
   everyone while premium is on (`premium` not null), so a release never waits for the answer. The website keeps it.
 
-- [ ] Tests for `api/client.ts` as for delivery; implement; `tsc -p tsconfig.typecheck.json`, the app's tests and `expo export --platform android`: pass. Commit
+- [x] Tests for `api/client.ts` as for delivery; implement; `tsc -p tsconfig.typecheck.json`, the app's tests and `expo export --platform android`: pass. Commit
 
 ### Task 10: Notices, setup, docs, and the whole flow
 
@@ -231,11 +231,11 @@ still `ok` after an hour → by hand. Entering a reference asks Alif first; `can
 - `deploy/compose.prod.yaml`: `payment-api` (4010, `payment-api.${BASE_DOMAIN}`), `PAYMENT_API_URL` for the sites, `ALIF_*`, `MESSAGE_API_KEY_PAYMENT`. `README.md`, `.env.example`, `docs/{development,api-integration,business-model}.md`,
   `deploy/README.md` ("Payments": getting Alif's keys, the first real payment and refund, then the switches).
 
-- [ ] `test/notices.test.ts`: each notice once, none after a renewal, a failing push changes nothing. Fails, implement, passes
-- [ ] Browser run with the stand-in on spare ports and a schema of its own: book and pay an ad; decline; let it run out; pay late; cancel and refund; trial, end, pass; admin refund by hand; settings; three languages;
+- [x] `test/notices.test.ts`: each notice once, none after a renewal, a failing push changes nothing. Fails, implement, passes
+- [x] Browser run with the stand-in on spare ports and a schema of its own: book and pay an ad; decline; let it run out; pay late; cancel and refund; trial, end, pass; admin refund by hand; settings; three languages;
   390 px wide; pages with payment-api stopped
-- [ ] All suites, type checks and the four site builds pass. Fix what the run finds, test first. Commit
-- [ ] Final review of the whole branch by a fresh reviewer, with the Review Focus above
+- [x] All suites, type checks and the four site builds pass. Fix what the run finds, test first. Commit
+- [x] Final review of the whole branch by a fresh reviewer, with the Review Focus above
 
 ## Before going live (not part of the build)
 

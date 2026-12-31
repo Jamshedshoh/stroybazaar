@@ -845,13 +845,16 @@ export async function telegramDisconnect(): Promise<TelegramView | { error: stri
 // Payments through Alif (payment-api)
 
 /** Like `mutate`, with payment-api's refusals in the page's language. */
-async function mutatePayments(run: () => Promise<unknown>): Promise<ActionState> {
+const MONEY_IS_BACK = ["ALREADY_REFUNDED", "REFUNDED_TWICE"];
+async function mutatePayments(run: () => Promise<unknown>, paymentId?: string): Promise<ActionState> {
   try {
     await run();
   } catch (error) {
     const known = error instanceof ApiRequestError ? paymentErrorText(error.code, (await getI18n()).locale) : null;
     // Alif, or another admin, may have changed the payment meanwhile: show how it is now.
     revalidatePath("/admin", "layout");
+    // These take the refund off the list, and the message with it: it is shown on the payment's page.
+    if (paymentId && error instanceof ApiRequestError && MONEY_IS_BACK.includes(error.code)) redirect(`/admin/payments/${encodeURIComponent(paymentId)}?notice=${error.code}`);
     return { error: known ?? (await errorMessage(error)) };
   }
   revalidatePath("/admin", "layout");
@@ -866,9 +869,14 @@ export async function refundPayment(_prev: ActionState, form: FormData): Promise
   );
 }
 
+export async function startRefundByHand(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutatePayments(async () => unwrap((await payments()).POST("/admin/payments/{paymentId}/sending", { params: { path: { paymentId: text(form, "paymentId") } } })), text(form, "paymentId"));
+}
+
 export async function refundedByHand(_prev: ActionState, form: FormData): Promise<ActionState> {
   return mutatePayments(async () =>
     unwrap((await payments()).POST("/admin/payments/{paymentId}/refunded", { params: { path: { paymentId: text(form, "paymentId") } }, body: { reference: text(form, "reference") } })),
+    text(form, "paymentId"),
   );
 }
 

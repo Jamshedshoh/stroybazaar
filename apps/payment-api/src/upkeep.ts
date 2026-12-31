@@ -7,12 +7,15 @@ import { askRefund } from "./refunds";
 /** Payments asked about in one round. */
 const BATCH = 20;
 
-/** Takes the payments whose time has come, moving their next time first: another worker, or a crash, never asks twice at once. */
+/**
+ * Takes the payments whose time has come, moving their next time first: another worker, or a crash, never asks twice at once.
+ * A refund on the by-hand list that Alif was asked for is among them: it may still arrive.
+ */
 async function claimDue(now: Date): Promise<string[]> {
   return prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ id: string; since: Date }[]>`
-      SELECT "id", CASE WHEN "status" = 'refunding' THEN "refundAskedAt" ELSE "createdAt" END AS "since" FROM "Payment"
-      WHERE "status" IN ('waiting', 'refunding') AND "nextCheckAt" <= ${now.toISOString()}::timestamp
+      SELECT "id", CASE WHEN "status" = 'waiting' THEN "createdAt" ELSE "refundAskedAt" END AS "since" FROM "Payment"
+      WHERE ("status" IN ('waiting', 'refunding') OR ("status" = 'refund_due' AND "refundByHand" AND "refundAskedAt" IS NOT NULL)) AND "nextCheckAt" <= ${now.toISOString()}::timestamp
       ORDER BY "nextCheckAt" LIMIT ${BATCH} FOR UPDATE SKIP LOCKED`;
     for (const { id, since } of rows) await tx.payment.update({ where: { id }, data: { nextCheckAt: nextCheck(since, now) } });
     return rows.map((row) => row.id);

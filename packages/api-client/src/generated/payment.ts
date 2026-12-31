@@ -417,7 +417,7 @@ export interface paths {
         put?: never;
         /**
          * Give a payment back, wholly or in part
-         * @description All of a Korti Milli or wallet payment goes back through Alif; anything else goes on the list to send by hand. All of a pass ends it, and later passes move earlier. An ad goes on: cancel its booking to stop it (that refunds it too). 409 `WRONG_STATE` unless it is `paid`; 422 `TOO_MUCH`.
+         * @description All of a Korti Milli or wallet payment goes back through Alif; anything else goes on the list to send by hand. All of a pass ends it, and later passes move earlier. An ad goes on: cancel its booking to stop it (that refunds it too). A part of an ad's payment can go back only when the ad is over: 409 `AD_RUNNING`. 409 `WRONG_STATE` unless it is `paid`; 422 `TOO_MUCH`.
          *
          *     **Roles:** admin
          */
@@ -460,6 +460,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/payments/{paymentId}/sending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that you are about to send a refund by hand
+         * @description Before the money is sent. 409 `ALREADY_REFUNDED` when Alif sent it after all, `ALREADY_SENDING` when an admin has said so already, `WRONG_STATE`; 502 `ALIF_UNREACHABLE` when Alif can't be asked.
+         *
+         *     **Roles:** admin
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The payment. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPaymentDetails"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+                502: components["responses"]["BadGateway"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/payments/{paymentId}/refunded": {
         parameters: {
             query?: never;
@@ -471,7 +521,7 @@ export interface paths {
         put?: never;
         /**
          * Say that you sent a refund by hand
-         * @description 409 `ALREADY_REFUNDED` when Alif sent it after all, `REFERENCE_USED`, `WRONG_STATE`; 502 `ALIF_UNREACHABLE` when Alif can't be asked.
+         * @description After `sending`. 409 `REFUNDED_TWICE` when Alif sent it too (the transfer number is kept in the history), `REFERENCE_USED`, `WRONG_STATE`; 502 `ALIF_UNREACHABLE` when Alif can't be asked.
          *
          *     **Roles:** admin
          */
@@ -819,6 +869,11 @@ export interface components {
             /** @description Alif can't send this back: an admin does. */
             refundByHand: boolean;
             refundReference: string | null;
+            /** @description The admin who said they send this refund by hand. */
+            sending: {
+                at: string;
+                by: components["schemas"]["PaymentPerson"];
+            } | null;
         };
         PaymentPerson: {
             id: string;

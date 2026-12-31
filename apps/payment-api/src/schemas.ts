@@ -96,6 +96,7 @@ export const AdminPayment = Payment.extend({
   refundReason: z.string().nullable().openapi({ description: "`twice`, `place_gone`, `amount`, `cancelled`, or an admin's words." }),
   refundByHand: z.boolean().openapi({ description: "Alif can't send this back: an admin does." }),
   refundReference: z.string().nullable(),
+  sending: z.object({ at: z.string(), by: Person.nullable() }).nullable().openapi({ description: "The admin who said they send this refund by hand." }),
 }).openapi("AdminPayment");
 
 export const AdminPaymentPage = z.object({ items: AdminPayment.array(), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }).openapi("AdminPaymentPage");

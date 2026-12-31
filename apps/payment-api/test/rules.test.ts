@@ -21,6 +21,12 @@ describe("a premium feature", () => {
     expect(await access(id)).toMatchObject({ state: "open" });
   });
 
+  it("remembers a pass while premium is off", async () => {
+    const { id } = await supplier();
+    await give(id, 30);
+    expect(await access(id)).toMatchObject({ state: "open", hasPass: true });
+  });
+
   it("offers a trial once, and a trial can't start twice at the same moment", async () => {
     const { id } = await supplier();
     await premiumOn();
@@ -94,15 +100,15 @@ describe("an ad's booking", () => {
     const b = await booking(s.id, id, late);
     await release(s.id);
     await booking(s.id, other.id, { status: "booked" });
-    expect(await paid(b.id)).toBe("refund");
+    expect(await paid(b.id)).toBe("place_gone");
     expect(await prisma.booking.findUniqueOrThrow({ where: { id: b.id } })).toMatchObject({ status: "unpaid" });
 
     const cancelled = await booking((await spot()).id, id, { status: "cancelled" });
-    expect(await paid(cancelled.id)).toBe("refund");
+    expect(await paid(cancelled.id)).toBe("cancelled");
     const begun = await booking((await spot()).id, id, { status: "unpaid", startsOn: inDays(-1) });
-    expect(await paid(begun.id)).toBe("refund");
+    expect(await paid(begun.id)).toBe("place_gone");
     const booked = await booking((await spot()).id, id, { status: "booked" });
-    expect(await paid(booked.id)).toBe("refund");
+    expect(await paid(booked.id)).toBe("twice");
   });
 });
 

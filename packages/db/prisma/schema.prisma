@@ -1586,6 +1586,9 @@ model Payment {
   /// The transfer number of a refund an admin sent by hand.
   refundReference String?        @unique
   refundedById    String?
+  /// When an admin said they send this refund, and who: from then on nobody else should.
+  sendingAt       DateTime?
+  sendingById     String?
   refundedAt      DateTime?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt

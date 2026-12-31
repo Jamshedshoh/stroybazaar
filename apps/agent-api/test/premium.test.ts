@@ -99,3 +99,31 @@ it("tells admins how many suppliers have a pass", async () => {
   await pass("paid", 29, 59);
   expect((await admin.get("/admin/settings")).body.suppliersWithPass).toBe(1);
 });
+
+it("goes on for who has a pass when premium is switched off, whatever the others used", async () => {
+  await premium();
+  await pass("paid", -1, 29);
+  await used(yard.id, 4, true);
+  await prisma.paymentSettings.update({ where: { id: 1 }, data: { premiumOn: false } });
+  await used(depot.id, 11);
+  expect(await assistant()).toEqual({ available: true, reason: null });
+  await say(farida, await chat(), "hello");
+  expect(await prisma.assistantUsage.findFirst({ where: { supplierId: yard.id }, orderBy: { createdAt: "desc" } })).toMatchObject({ onPass: true });
+  // Their pass is used up: like everyone else, they share the month.
+  await used(yard.id, 2, true);
+  expect(await assistant()).toMatchObject({ available: false, reason: "monthly_limit" });
+  await prisma.assistantUsage.deleteMany({ where: { supplierId: depot.id } });
+  expect(await assistant()).toEqual({ available: true, reason: null });
+  await say(farida, await chat(), "again");
+  expect(await prisma.assistantUsage.findFirst({ where: { supplierId: yard.id }, orderBy: { createdAt: "desc" } })).toMatchObject({ onPass: false });
+});
+
+it("gives a long pass its limit again every 30 days", async () => {
+  await premium();
+  await pass("paid", -31, 300);
+  const old = await used(yard.id, 6, true);
+  await prisma.assistantUsage.update({ where: { id: old.id }, data: { createdAt: new Date(Date.now() - 10 * DAY) } });
+  expect(await assistant()).toMatchObject({ available: true, premium: { limitReached: false } });
+  await used(yard.id, 6, true);
+  expect(await assistant()).toMatchObject({ available: false, premium: { limitReached: true } });
+});

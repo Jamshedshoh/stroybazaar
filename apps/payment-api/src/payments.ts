@@ -126,8 +126,9 @@ export async function settle(tx: Tx, payment: Payment, alif: AlifStatus | null, 
     if (await paidAlready(tx, paid)) return refundPayment(tx, paid, { amount: paid.amount, reason: "twice" });
     if (paid.kind === "pass") {
       await addPass(tx, { supplierId: paid.supplierId, feature: paid.feature as PremiumFeature, source: "paid", days: PASS_DAYS, paymentId: paid.id }, now);
-    } else if (!paid.bookingId || (await bookPaid(tx, paid.bookingId)) === "refund") {
-      await refundPayment(tx, paid, { amount: paid.amount, reason: "place_gone" });
+    } else {
+      const outcome = paid.bookingId ? await bookPaid(tx, paid.bookingId) : "cancelled";
+      if (outcome !== "booked") await refundPayment(tx, paid, { amount: paid.amount, reason: outcome });
     }
     return;
   }

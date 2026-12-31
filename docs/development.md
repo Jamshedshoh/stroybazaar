@@ -321,7 +321,9 @@ instead of Alif's, with **Paid** and **Declined**; no money moves. It forgets it
 - An unpaid ad holds its places for 30 minutes (`Booking.payBy`). Money that comes later books it again if the places are still free;
   otherwise it goes back.
 - Refunds of a full Korti Milli or wallet payment go through Alif. All others, and those Alif refuses, wait for an admin under
-  **Refunds to do**. A refund Alif didn't answer isn't asked again: its status decides, and after an hour an admin does.
+  **Refunds to do**. A refund Alif didn't answer isn't asked again: its status decides, and after an hour an admin
+  does. The admin first presses **I'll send it now**, which asks Alif once more and tells the other admins; Alif goes on being asked meanwhile.
+- One payment goes back once. Part of an ad's payment can go back only when the ad is over; before that, cancelling the booking returns what is left.
 - The free days start with a supplier's first message after premium is switched on. With a pass, the limit per pass
   counts instead of everyone's monthly limit; that one then counts free use only.
 - supplier-api and agent-api read the same tables and never need payment-api to be running.

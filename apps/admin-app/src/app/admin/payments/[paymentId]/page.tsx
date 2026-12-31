@@ -1,5 +1,6 @@
 import { ApiRequestError, type PaymentApi } from "@stroybazaar/api-client";
-import { Card, Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
+import { paymentErrorText } from "@stroybazaar/shared";
+import { Alert, Card, Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,15 +26,17 @@ async function load(paymentId: string): Promise<PaymentApi["AdminPaymentDetails"
   }
 }
 
-const EVENTS = ["opened", "paid", "failed", "refund_due", "refunding", "by_hand", "refunded", "told"];
+const EVENTS = ["opened", "paid", "failed", "refund_due", "refunding", "by_hand", "sending", "refunded", "twice_back", "told"];
 
-export default async function PaymentPage({ params }: { params: Promise<{ paymentId: string }> }) {
-  const [{ t, money, dateTime }, payment] = await Promise.all([getI18n(), load((await params).paymentId)]);
+export default async function PaymentPage({ params, searchParams }: { params: Promise<{ paymentId: string }>; searchParams: Promise<{ notice?: string | string[] }> }) {
+  const [{ t, locale, money, dateTime }, payment, { notice }] = await Promise.all([getI18n(), load((await params).paymentId), searchParams]);
+  const warning = notice === "ALREADY_REFUNDED" || notice === "REFUNDED_TWICE" ? paymentErrorText(notice, locale) : null;
   return (
     <div className="max-w-3xl space-y-6">
       <Link href="/admin/payments" className="text-sm text-stone-600 hover:underline">
         ← {t("payments.tab.all")}
       </Link>
+      {warning && <Alert tone="warning">{warning}</Alert>}
       {!payment ? (
         <Unreachable t={t} />
       ) : (

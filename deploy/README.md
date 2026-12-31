@@ -300,8 +300,12 @@ nothing can be switched on, and ads and the assistant stay free.
    pay it as a supplier you know, then cancel the booking and see the money come back. Set the price back.
 6. Leave on what should be paid for. Bookings made before stay free; each supplier gets the assistant's free days once.
 
-**Every day:** the number beside **Payments** in the menu is refunds an admin must send. Send the money in Alif's or the bank's app,
-then enter the transfer number there. For the accountant, **All payments** has a CSV.
+**Every day:** the number beside **Payments** in the menu is refunds an admin must send. Send the money in Alif's or the bank's app:
+press **I'll send it now** first (it asks Alif once more), send it, then enter the transfer number. For the accountant, **All payments** has a CSV.
 
 **Switching it off:** untick it in **Settings**. Payments and refunds already started go on. Don't remove Alif's keys while any
 payment is "Waiting for payment" or "Alif is returning it": payment-api couldn't ask about it any more.
+
+**Going back to an older version:** once ads are paid for, don't start an image from before payments (`pre-payments` or older): it doesn't know
+the booking states "waiting for payment" and "not paid", and pages with such bookings fail. Switch ads off first, and set those bookings to
+cancelled in the database.

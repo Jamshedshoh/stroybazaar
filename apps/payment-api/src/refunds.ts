@@ -20,8 +20,10 @@ export async function withPayment<T>(paymentId: string, work: (tx: Tx, payment: 
   );
 }
 
+/** On the admins' list. Alif goes on being asked about one it was told to send: it may still arrive. */
 const byHand = async (tx: Tx, payment: Payment, note: string) => {
-  await tx.payment.update({ where: { id: payment.id }, data: { status: "refund_due", refundByHand: true, nextCheckAt: null } });
+  const nextCheckAt = payment.refundAskedAt && nextCheck(payment.refundAskedAt);
+  await tx.payment.update({ where: { id: payment.id }, data: { status: "refund_due", refundByHand: true, nextCheckAt } });
   await addPaymentEvent(tx, payment.id, "by_hand", { note });
 };
 
@@ -39,9 +41,19 @@ async function takeBack(tx: Tx, payment: Payment, now: Date) {
   if (count) await tx.spotPlace.deleteMany({ where: { bookingId: booking.id, day: { gte: dateOf(tajikToday(now)) } } });
 }
 
+/** Notes, once, that both Alif and an admin sent the money: the payer has it twice. False when that was known. */
+async function twiceBack(tx: Tx, paymentId: string, event: { note: string; actorId?: string }): Promise<boolean> {
+  if (await tx.paymentEvent.count({ where: { paymentId, kind: "twice_back" } })) return false;
+  await addPaymentEvent(tx, paymentId, "twice_back", event);
+  return true;
+}
+
 /** Alif sent the money back: because we asked, or by itself. Hold lockPayments. */
 export async function settleReturned(tx: Tx, payment: Payment, now: Date): Promise<void> {
-  if (payment.status === "refunded") return;
+  if (payment.status === "refunded") {
+    if (payment.refundReference) await twiceBack(tx, payment.id, { note: "Alif" });
+    return;
+  }
   if (payment.status === "paid") await takeBack(tx, payment, now);
   await tx.payment.update({ where: { id: payment.id }, data: { status: "refunded", refundAmount: payment.amount, refundByHand: false, refundedAt: now, nextCheckAt: null } });
   await addPaymentEvent(tx, payment.id, "refunded", { note: "Alif" });
@@ -84,32 +96,60 @@ export async function refundByAdmin(paymentId: string, input: { amount: number; 
     if (payment.status !== "paid") throw wrongState();
     const amount = new Prisma.Decimal(input.amount);
     if (amount.gt(payment.amount)) throw unprocessable("TOO_MUCH", "That is more than was paid.");
+    if (payment.bookingId && amount.lt(payment.amount)) {
+      // Cancelling returns what the ad is still worth, and one payment goes back once.
+      const running = await tx.booking.count({ where: { id: payment.bookingId, status: "booked", endsOn: { gte: dateOf(tajikToday()) } } });
+      if (running) throw conflict("AD_RUNNING", "This ad isn't over. Cancel its booking, return everything, or wait until it is over.");
+    }
     if (payment.kind === "pass" && amount.eq(payment.amount)) await takeBack(tx, payment, new Date());
     await refundPayment(tx, payment, { amount, reason: input.reason, actorId });
   });
 }
 
-/** An admin sent a refund themselves. Alif is asked first: a refund it refused, or was slow with, may have arrived after all. */
+const statusAt = async (gateway: Gateway | null, orderNo: string): Promise<AlifStatus | null> => {
+  if (!gateway) return null;
+  return gateway.status(orderNo).catch(() => {
+    throw alifUnreachable();
+  });
+};
+
+/** An admin is about to send a refund: Alif is asked first, as one it refused or was slow with may have arrived after all. */
+export async function startByHand(gateway: Gateway | null, paymentId: string, actorId: string): Promise<void> {
+  const found = await prisma.payment.findUnique({ where: { id: paymentId } });
+  if (!found) throw notFound("Payment");
+  if (found.status !== "refund_due" || !found.refundByHand) throw wrongState();
+  const alif = await statusAt(gateway, found.orderNo);
+  const arrived = await withPayment(paymentId, async (tx, p) => {
+    if (alif?.status === "canceled") return settleReturned(tx, p, new Date()).then(() => true);
+    if (p.status !== "refund_due" || !p.refundByHand) throw wrongState();
+    if (p.sendingAt) throw conflict("ALREADY_SENDING", "Another admin has said they are sending this money.");
+    await tx.payment.update({ where: { id: p.id }, data: { sendingAt: new Date(), sendingById: actorId } });
+    await addPaymentEvent(tx, p.id, "sending", { actorId });
+    return false;
+  });
+  if (arrived) throw conflict("ALREADY_REFUNDED", "Alif has already sent this money back. Don't send it again.");
+}
+
+/** An admin sent a refund themselves. When Alif sent it too, the transfer number is kept in the payment's history. */
 export async function refundedByHand(gateway: Gateway | null, paymentId: string, reference: string, actorId: string): Promise<void> {
-  const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
-  if (!payment) throw notFound("Payment");
-  if (payment.status !== "refund_due" || !payment.refundByHand) throw wrongState();
-  let alif: AlifStatus | null = null;
-  if (gateway) {
-    alif = await gateway.status(payment.orderNo).catch(() => {
-      throw alifUnreachable();
-    });
-  }
-  if (alif?.status === "canceled") {
-    await withPayment(paymentId, (tx, p) => settleReturned(tx, p, new Date()));
-    throw conflict("ALREADY_REFUNDED", "Alif has already sent this money back. Don't send it again.");
-  }
+  const found = await prisma.payment.findUnique({ where: { id: paymentId } });
+  if (!found) throw notFound("Payment");
+  if (!found.sendingAt || found.refundReference) throw wrongState();
+  const alif = found.status === "refunded" ? null : await statusAt(gateway, found.orderNo);
   try {
-    await withPayment(paymentId, async (tx, p) => {
+    const twice = await withPayment(paymentId, async (tx, p) => {
+      if (p.refundReference) throw wrongState();
+      if (alif?.status === "canceled") await settleReturned(tx, p, new Date());
+      if (alif?.status === "canceled" || p.status === "refunded") {
+        if (!(await twiceBack(tx, p.id, { note: reference, actorId }))) throw wrongState();
+        return true;
+      }
       if (p.status !== "refund_due" || !p.refundByHand) throw wrongState();
-      await tx.payment.update({ where: { id: p.id }, data: { status: "refunded", refundReference: reference, refundedById: actorId, refundedAt: new Date() } });
+      await tx.payment.update({ where: { id: p.id }, data: { status: "refunded", refundReference: reference, refundedById: actorId, refundedAt: new Date(), nextCheckAt: null } });
       await addPaymentEvent(tx, p.id, "refunded", { note: reference, actorId });
+      return false;
     });
+    if (twice) throw conflict("REFUNDED_TWICE", "Alif sent this money back too, so the payer has it twice. Ask them to return one. Your transfer number is in the payment's history.");
   } catch (error) {
     if ((error as { code?: string }).code === "P2002") throw conflict("REFERENCE_USED", "This transfer number is already on another refund.");
     throw error;

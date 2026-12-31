@@ -75,17 +75,19 @@ export type PremiumAccess = {
 export async function premiumAccess(supplierId: string, feature: PremiumFeature, db: Tx = prisma, now = new Date()): Promise<PremiumAccess> {
   const nothing = { hasPass: false, startsAt: null, endsAt: null };
   const settings = await loadPaymentSettings(db);
-  if (!settings.premiumOn || !settings.prices.find((p) => p.feature === feature)?.on) return { state: "open", ...nothing };
+  const open = !settings.premiumOn || !settings.prices.find((p) => p.feature === feature)?.on;
 
   const passes = await db.premiumPass.findMany({ where: { supplierId, feature }, orderBy: { startsAt: "asc" } });
   const current = passes.find((p) => p.startsAt <= now && p.endsAt > now);
+  if (!current && open) return { state: "open", ...nothing };
   if (!current) {
     const trialUsed = passes.some((p) => p.source === "trial");
     return { state: !trialUsed && settings.trialDays > 0 ? "trial_ready" : "none", ...nothing };
   }
   const ahead = passes.filter((p) => p.endsAt > now);
   return {
-    state: current.source === "trial" ? "trial" : "pass",
+    // A pass goes on after premium is switched off: it keeps its supplier from sharing everyone's limit.
+    state: open ? "open" : current.source === "trial" ? "trial" : "pass",
     hasPass: ahead.some((p) => p.source !== "trial"),
     startsAt: current.startsAt,
     endsAt: ahead.reduce((end, p) => (p.endsAt > end ? p.endsAt : end), current.endsAt),
@@ -144,18 +146,18 @@ export async function releaseUnpaid(tx: Tx, spotId: string, now = new Date()): P
 
 /**
  * The booking's money arrived. A booking that ran out of time gets its places back if all of them are still free;
- * `refund` when it can't be booked any more. Hold lockPayments.
+ * otherwise why the money goes back. Hold lockPayments.
  */
-export async function bookPaid(tx: Tx, bookingId: string): Promise<"booked" | "refund"> {
+export async function bookPaid(tx: Tx, bookingId: string): Promise<"booked" | "place_gone" | "cancelled" | "twice"> {
   const found = await tx.booking.findUnique({ where: { id: bookingId }, select: { spotId: true } });
-  if (!found) return "refund";
+  if (!found) return "cancelled";
   await lockSpot(tx, found.spotId);
   const booking = await tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: { cities: true, spot: true } });
   const from = dayOf(booking.startsOn);
   const to = dayOf(booking.endsOn);
   if (booking.status === "unpaid") {
     // One that has begun meanwhile would give the supplier fewer days than they paid for.
-    if (from <= tajikToday() || !booking.spot.active) return "refund";
+    if (from <= tajikToday() || !booking.spot.active) return "place_gone";
     const cities = booking.cities.map((c) => c.city);
     const days: Date[] = [];
     for (let day = booking.startsOn; day <= booking.endsOn; day = new Date(day.getTime() + DAY_MS)) days.push(day);
@@ -163,10 +165,10 @@ export async function bookPaid(tx: Tx, bookingId: string): Promise<"booked" | "r
       placesTaken(booking.spotId, cities, from, to, tx),
       tx.spotPlace.count({ where: { spotId: booking.spotId, supplierId: booking.supplierId, city: { in: cities }, day: { gte: booking.startsOn, lte: booking.endsOn } } }),
     ]);
-    if (own || [...taken.values()].some((n) => n >= booking.spot.places)) return "refund";
+    if (own || [...taken.values()].some((n) => n >= booking.spot.places)) return "place_gone";
     await tx.spotPlace.createMany({ data: cities.flatMap((city) => days.map((day) => ({ spotId: booking.spotId, city, day, supplierId: booking.supplierId, bookingId }))) });
   } else if (booking.status !== "waiting") {
-    return "refund";
+    return booking.status === "booked" ? "twice" : "cancelled";
   }
   await tx.booking.update({ where: { id: bookingId }, data: { status: "booked" } });
   return "booked";
@@ -210,9 +212,11 @@ export async function refundBooking(tx: Tx, booking: Pick<Booking, "id" | "start
 
 // The assistant's limit on a pass -------------------------------------------------------------------
 
-/** Whether what the supplier used on the pass they are on now reached the admins' limit for one pass. */
+/** Whether what the supplier used on the pass they are on now reached the admins' limit for one pass: each 30 days of a longer one has its own. */
 export async function passLimitReached(supplierId: string, access: PremiumAccess, passUsd: number, db: Tx = prisma): Promise<boolean> {
   if (!access.hasPass || !access.startsAt) return false;
-  const { _sum } = await db.assistantUsage.aggregate({ where: { supplierId, onPass: true, createdAt: { gte: access.startsAt } }, _sum: { costUsd: true } });
+  const begun = Math.floor((Date.now() - access.startsAt.getTime()) / (PASS_DAYS * DAY_MS));
+  const since = new Date(access.startsAt.getTime() + begun * PASS_DAYS * DAY_MS);
+  const { _sum } = await db.assistantUsage.aggregate({ where: { supplierId, onPass: true, createdAt: { gte: since } }, _sum: { costUsd: true } });
   return Number(_sum.costUsd ?? 0) >= passUsd;
 }

@@ -80,8 +80,62 @@ describe("sending money back through Alif", () => {
 });
 
 describe("sending money back by hand", () => {
+  const byHand = (data: Partial<Prisma.PaymentUncheckedCreateInput> = {}) => due({ refundByHand: true, nextCheckAt: null, ...data });
+  const starting = (id: string) => post(`payments/${id}/sending`, {});
+
+  it("starts by asking Alif, and by one admin only", async () => {
+    const p = await byHand();
+    expect((await post(`payments/${p.id}/refunded`, { reference: "TR-1" }).expect(409)).body.code).toBe("WRONG_STATE");
+    alif.down = true;
+    expect((await starting(p.id).expect(502)).body.code).toBe("ALIF_UNREACHABLE");
+    alif.down = false;
+    alif.says.set(p.orderNo, ok());
+    const answers = await Promise.all([starting(p.id), starting(p.id)]);
+    expect(answers.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(answers.find((r) => r.status === 409)!.body.code).toBe("ALREADY_SENDING");
+    expect(answers.find((r) => r.status === 200)!.body.sending).toMatchObject({ by: { id: admin.id }, at: expect.any(String) });
+  });
+
+  it("isn't started when Alif sent it after all", async () => {
+    const p = await byHand();
+    alif.says.set(p.orderNo, canceled);
+    expect((await starting(p.id).expect(409)).body.code).toBe("ALREADY_REFUNDED");
+    expect(await row(p.id)).toMatchObject({ status: "refunded", refundReference: null, sendingAt: null });
+  });
+
+  it("leaves the list by itself when a slow refund arrives from Alif", async () => {
+    const p = await due({ status: "refunding", refundAskedAt: new Date(Date.now() - 2 * HOUR) });
+    alif.says.set(p.orderNo, ok());
+    await checkDue(gateway);
+    expect(await row(p.id)).toMatchObject({ status: "refund_due", refundByHand: true });
+    alif.says.set(p.orderNo, canceled);
+    await checkDue(gateway, new Date(Date.now() + 20 * 60_000));
+    expect(await row(p.id)).toMatchObject({ status: "refunded", refundByHand: false });
+  });
+
+  it("keeps the transfer number when Alif sent it too, however that is noticed", async () => {
+    const events = (id: string) => prisma.paymentEvent.findMany({ where: { paymentId: id, kind: "twice_back" } });
+    const [asked, noticed, later] = [await byHand(), await byHand({ transactionId: "78" }), await byHand({ transactionId: "79" })];
+    for (const p of [asked, noticed, later]) await starting(p.id).expect(200);
+    for (const p of [asked, noticed]) alif.says.set(p.orderNo, canceled);
+    expect((await post(`payments/${asked.id}/refunded`, { reference: "TR-1" }).expect(409)).body.code).toBe("REFUNDED_TWICE");
+    expect(await events(asked.id)).toMatchObject([{ note: "TR-1", actorId: admin.id }]);
+    expect((await post(`payments/${asked.id}/refunded`, { reference: "TR-1" }).expect(409)).body.code).toBe("WRONG_STATE");
+
+    await http().post("/v1/alif/callback").send({ signed: true, transactionId: "78" }).expect(200);
+    expect((await post(`payments/${noticed.id}/refunded`, { reference: "TR-2" }).expect(409)).body.code).toBe("REFUNDED_TWICE");
+    expect(await events(noticed.id)).toHaveLength(1);
+
+    await post(`payments/${later.id}/refunded`, { reference: "TR-3" }).expect(200);
+    alif.says.set(later.orderNo, { ...canceled, transactionId: "79" });
+    for (let i = 0; i < 2; i++) await http().post("/v1/alif/callback").send({ signed: true, transactionId: "79" }).expect(200);
+    expect(await events(later.id)).toHaveLength(1);
+    expect(await row(later.id)).toMatchObject({ status: "refunded", refundReference: "TR-3" });
+  });
+
   it("needs a transfer number, which can't be used twice", async () => {
-    const [a, b] = [await due({ refundByHand: true, nextCheckAt: null }), await due({ refundByHand: true, nextCheckAt: null, transactionId: "78" })];
+    const [a, b] = [await byHand(), await byHand({ transactionId: "78" })];
+    for (const p of [a, b]) await starting(p.id).expect(200);
     await post(`payments/${a.id}/refunded`, { reference: " " }).expect(422);
     const done = await post(`payments/${a.id}/refunded`, { reference: "TR-1" }).expect(200);
     expect(done.body).toMatchObject({ status: "refunded", refundReference: "TR-1" });
@@ -90,14 +144,12 @@ describe("sending money back by hand", () => {
     expect((await row(a.id)).refundedById).toBe(admin.id);
   });
 
-  it("isn't needed any more when Alif sent it after all, and waits while Alif can't say", async () => {
-    const p = await due({ refundByHand: true, nextCheckAt: null });
+  it("waits with the transfer number while Alif can't say", async () => {
+    const p = await byHand();
+    await starting(p.id).expect(200);
     alif.down = true;
     expect((await post(`payments/${p.id}/refunded`, { reference: "TR-1" }).expect(502)).body.code).toBe("ALIF_UNREACHABLE");
-    alif.down = false;
-    alif.says.set(p.orderNo, canceled);
-    expect((await post(`payments/${p.id}/refunded`, { reference: "TR-1" }).expect(409)).body.code).toBe("ALREADY_REFUNDED");
-    expect(await row(p.id)).toMatchObject({ status: "refunded", refundReference: null });
+    expect(await row(p.id)).toMatchObject({ status: "refund_due" });
   });
 
   it("isn't for a payment Alif is sending back", async () => {
@@ -127,6 +179,15 @@ describe("an admin's refund", () => {
     await post(`payments/${p.id}/refund`, { amount: 50.5, reason: "It was down for a week" }).expect(200);
     expect(await row(p.id)).toMatchObject({ status: "refund_due", refundByHand: true });
     expect((await prisma.premiumPass.findFirstOrThrow()).endsAt.getTime()).toBeGreaterThan(Date.now() + 29 * DAY);
+  });
+
+  it("of a part waits until an ad is over: cancelling it would give nothing more back", async () => {
+    const b = await booking((await spot()).id, yard.id, { status: "booked" });
+    const ad = await payment(yard.id, { kind: "booking", feature: null, bookingId: b.id, amount: 100, status: "paid", transactionId: "5", paidAt: new Date() });
+    expect((await post(`payments/${ad.id}/refund`, { amount: 20, reason: "Sorry" }).expect(409)).body.code).toBe("AD_RUNNING");
+    expect(await row(ad.id)).toMatchObject({ status: "paid" });
+    await prisma.booking.update({ where: { id: b.id }, data: { startsOn: inDays(-9), endsOn: inDays(-3) } });
+    await post(`payments/${ad.id}/refund`, { amount: 20, reason: "Sorry" }).expect(200);
   });
 
   it("can't be more than was paid, or of money that didn't come", async () => {

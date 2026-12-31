@@ -15,7 +15,7 @@ const en = {
   "pay.kind.booking": "Sponsored spot",
   "pay.kind.pass": "Assistant for 30 days",
   "pay.reason.twice": "This was already paid.",
-  "pay.reason.place_gone": "The payment came after the time was over, and the places were taken.",
+  "pay.reason.place_gone": "The payment came too late, and the ad could no longer be booked.",
   "pay.reason.amount": "The amount that came was different.",
   "pay.reason.cancelled": "The booking was cancelled.",
   "pay.reason.other": "StroyBazaar is returning it.",
@@ -42,6 +42,9 @@ const en = {
   "payment.error.TOO_MUCH": "That is more than was paid.",
   "payment.error.REFERENCE_USED": "This transfer number is already on another refund.",
   "payment.error.ALREADY_REFUNDED": "Alif has already sent this money back. Don't send it again.",
+  "payment.error.ALREADY_SENDING": "Another admin has said they are sending this money.",
+  "payment.error.REFUNDED_TWICE": "Alif sent this money back too, so the payer has it twice. Ask them to return one. Your transfer number is in the payment's history.",
+  "payment.error.AD_RUNNING": "This ad isn't over, so only all of it can go back. To stop the ad and return what is left, cancel its booking on Sponsored spots.",
   "payment.error.PRICE_MISSING": "Set a price for every premium feature that is on.",
 };
 export type PaymentTexts = Record<keyof typeof en, string>;
@@ -60,7 +63,7 @@ const ru: PaymentTexts = {
   "pay.kind.booking": "Рекламное место",
   "pay.kind.pass": "Помощник на 30 дней",
   "pay.reason.twice": "Это уже было оплачено.",
-  "pay.reason.place_gone": "Оплата пришла, когда время вышло и места уже заняли.",
+  "pay.reason.place_gone": "Оплата пришла слишком поздно, и рекламу уже нельзя было забронировать.",
   "pay.reason.amount": "Пришла другая сумма.",
   "pay.reason.cancelled": "Бронь отменена.",
   "pay.reason.other": "StroyBazaar возвращает оплату.",
@@ -87,6 +90,9 @@ const ru: PaymentTexts = {
   "payment.error.TOO_MUCH": "Это больше, чем было оплачено.",
   "payment.error.REFERENCE_USED": "Этот номер перевода уже указан у другого возврата.",
   "payment.error.ALREADY_REFUNDED": "Alif уже вернул эти деньги. Не отправляйте их ещё раз.",
+  "payment.error.ALREADY_SENDING": "Другой администратор уже отметил, что отправляет эти деньги.",
+  "payment.error.REFUNDED_TWICE": "Alif тоже вернул эти деньги, поэтому плательщик получил их дважды. Попросите вернуть один перевод. Ваш номер перевода есть в истории оплаты.",
+  "payment.error.AD_RUNNING": "Эта реклама ещё не закончилась, поэтому вернуть можно только всю сумму. Чтобы остановить рекламу и вернуть остаток, отмените бронь в «Рекламных местах».",
   "payment.error.PRICE_MISSING": "Укажите цену каждой включённой платной функции.",
 };
 
@@ -104,7 +110,7 @@ const tj: PaymentTexts = {
   "pay.kind.booking": "Ҷойи реклама",
   "pay.kind.pass": "Ёрдамчӣ барои 30 рӯз",
   "pay.reason.twice": "Ин аллакай пардохт шуда буд.",
-  "pay.reason.place_gone": "Пардохт пас аз гузаштани вақт омад ва ҷойҳо банд шуда буданд.",
+  "pay.reason.place_gone": "Пардохт хеле дер омад ва рекламаро дигар банд кардан мумкин набуд.",
   "pay.reason.amount": "Маблағи дигар омад.",
   "pay.reason.cancelled": "Банд бекор шуд.",
   "pay.reason.other": "StroyBazaar пулро бармегардонад.",
@@ -131,6 +137,9 @@ const tj: PaymentTexts = {
   "payment.error.TOO_MUCH": "Ин аз маблағи пардохтшуда зиёд аст.",
   "payment.error.REFERENCE_USED": "Ин рақами интиқол аллакай дар баргардонидани дигар ҳаст.",
   "payment.error.ALREADY_REFUNDED": "Alif ин пулро аллакай баргардонидааст. Онро боз нафиристед.",
+  "payment.error.ALREADY_SENDING": "Маъмури дигар қайд кардааст, ки ин пулро мефиристад.",
+  "payment.error.REFUNDED_TWICE": "Alif низ ин пулро баргардонид, бинобар ин пардохткунанда онро ду бор гирифт. Хоҳиш кунед, ки якеашро баргардонад. Рақами интиқоли шумо дар таърихи пардохт аст.",
+  "payment.error.AD_RUNNING": "Ин реклама ҳанӯз ба охир нарасидааст, бинобар ин танҳо тамоми маблағро баргардонидан мумкин аст. Барои қатъ кардани реклама ва баргардонидани боқимонда, бандкуниро дар «Ҷойҳои рекламавӣ» бекор кунед.",
   "payment.error.PRICE_MISSING": "Барои ҳар имконияти пулакии фаъол нарх гузоред.",
 };
 

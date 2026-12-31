@@ -39,14 +39,18 @@ export async function isFrozen(userId: string): Promise<boolean> {
   return (_sum.inputTokens ?? 0) + (_sum.outputTokens ?? 0) + (_sum.cacheWriteTokens ?? 0) >= userDailyTokens;
 }
 
+/** Whether the supplier has a pass, and whether what they use now counts on it. */
+export async function usesPass(supplierId: string) {
+  const access = await premiumAccess(supplierId, "assistant");
+  const onPass = access.hasPass && !(await passLimitReached(supplierId, access, (await loadPaymentSettings()).passUsd));
+  return { open: access.state === "open", hasPass: access.hasPass, onPass };
+}
+
 /** Which limit is used up, if any. Checked before every request to Claude, so only the last one can pass it. */
 export async function reachedLimit(supplierId: string): Promise<LimitReason | null> {
-  const [settings, today, access] = await Promise.all([loadSettings(), spent(dayStart(), { supplierId }), premiumAccess(supplierId, "assistant")]);
-  // Who paid has a limit of their own: what others used never stops them.
-  const usedUp = access.hasPass
-    ? await passLimitReached(supplierId, access, (await loadPaymentSettings()).passUsd)
-    : (await spent(monthStart(), access.state === "open" ? {} : { onPass: false })) >= settings.monthlyUsd;
-  if (usedUp) return "monthly_limit";
+  const [settings, today, { open, hasPass, onPass }] = await Promise.all([loadSettings(), spent(dayStart(), { supplierId }), usesPass(supplierId)]);
+  // Who paid has a limit of their own: what others used never stops them. Once it is used up, they share the free use if there is any.
+  if (!onPass && ((hasPass && !open) || (await spent(monthStart(), { onPass: false })) >= settings.monthlyUsd)) return "monthly_limit";
   return today >= settings.dailyUsd ? "daily_limit" : null;
 }
 

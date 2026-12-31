@@ -2,7 +2,7 @@ import { prisma, type Payment, type Prisma } from "@stroybazaar/db";
 import { addDays, addPass, conflict, loadPaymentSettings, lockPayments, notFound, tajikDayStart, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import type { AppConfig } from "../app";
 import { premiumOffers } from "../premium";
-import { refundByAdmin, refundedByHand } from "../refunds";
+import { refundByAdmin, refundedByHand, startByHand } from "../refunds";
 import * as S from "../schemas";
 import { paymentPayload } from "../serializers";
 
@@ -22,13 +22,14 @@ const adminPayload = (p: Payment & { supplier: { id: string; name: string } }, p
   refundReason: p.refundReason,
   refundByHand: p.refundByHand,
   refundReference: p.refundReference,
+  sending: p.sendingAt && { at: p.sendingAt.toISOString(), by: person(p.sendingById) },
 });
 const include = { supplier: { select: { id: true, name: true } } } as const;
 
 async function describePayment(id: string) {
   const payment = await prisma.payment.findUnique({ where: { id }, include: { ...include, events: { orderBy: { createdAt: "asc" } } } });
   if (!payment) throw notFound("Payment");
-  const person = await peopleOf([payment.userId, ...payment.events.map((e) => e.actorId)]);
+  const person = await peopleOf([payment.userId, payment.sendingById, ...payment.events.map((e) => e.actorId)]);
   return {
     ...adminPayload(payment, person),
     events: payment.events.map((e) => ({ kind: e.kind, note: e.note, actor: person(e.actorId), createdAt: e.createdAt.toISOString() })),
@@ -60,7 +61,7 @@ export function registerAdminRoutes(api: ApiRouter, { gateway }: AppConfig) {
         prisma.payment.findMany({ where, include, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * pageSize, take: pageSize }),
         prisma.payment.count({ where }),
       ]);
-      const person = await peopleOf(rows.map((p) => p.userId));
+      const person = await peopleOf(rows.flatMap((p) => [p.userId, p.sendingById]));
       return { items: rows.map((p) => adminPayload(p, person)), total, page, pageSize };
     },
   });
@@ -91,7 +92,7 @@ export function registerAdminRoutes(api: ApiRouter, { gateway }: AppConfig) {
     path: "/admin/payments/{paymentId}/refund",
     summary: "Give a payment back, wholly or in part",
     description:
-      "All of a Korti Milli or wallet payment goes back through Alif; anything else goes on the list to send by hand. All of a pass ends it, and later passes move earlier. An ad goes on: cancel its booking to stop it (that refunds it too). 409 `WRONG_STATE` unless it is `paid`; 422 `TOO_MUCH`.",
+      "All of a Korti Milli or wallet payment goes back through Alif; anything else goes on the list to send by hand. All of a pass ends it, and later passes move earlier. An ad goes on: cancel its booking to stop it (that refunds it too). A part of an ad's payment can go back only when the ad is over: 409 `AD_RUNNING`. 409 `WRONG_STATE` unless it is `paid`; 422 `TOO_MUCH`.",
     params: S.PaymentParams,
     body: S.RefundRequest,
     response: { status: 200, description: "The payment.", schema: S.AdminPaymentDetails },
@@ -106,9 +107,25 @@ export function registerAdminRoutes(api: ApiRouter, { gateway }: AppConfig) {
   api.route({
     ...common,
     method: "post",
+    path: "/admin/payments/{paymentId}/sending",
+    summary: "Say that you are about to send a refund by hand",
+    description: "Before the money is sent. 409 `ALREADY_REFUNDED` when Alif sent it after all, `ALREADY_SENDING` when an admin has said so already, `WRONG_STATE`; 502 `ALIF_UNREACHABLE` when Alif can't be asked.",
+    params: S.PaymentParams,
+    response: { status: 200, description: "The payment.", schema: S.AdminPaymentDetails },
+    errors: [404, 409, 502],
+    handler: async ({ user, params }) => {
+      await startByHand(gateway, params.paymentId, user.id);
+      console.info(`[admin] payment ${params.paymentId} being refunded by hand by=${user.id}`);
+      return describePayment(params.paymentId);
+    },
+  });
+
+  api.route({
+    ...common,
+    method: "post",
     path: "/admin/payments/{paymentId}/refunded",
     summary: "Say that you sent a refund by hand",
-    description: "409 `ALREADY_REFUNDED` when Alif sent it after all, `REFERENCE_USED`, `WRONG_STATE`; 502 `ALIF_UNREACHABLE` when Alif can't be asked.",
+    description: "After `sending`. 409 `REFUNDED_TWICE` when Alif sent it too (the transfer number is kept in the history), `REFERENCE_USED`, `WRONG_STATE`; 502 `ALIF_UNREACHABLE` when Alif can't be asked.",
     params: S.PaymentParams,
     body: S.RefundedRequest,
     response: { status: 200, description: "The payment.", schema: S.AdminPaymentDetails },

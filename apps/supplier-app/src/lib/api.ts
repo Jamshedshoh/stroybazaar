@@ -122,7 +122,10 @@ export async function paymentApi(formSupplierId?: string) {
 /** null when payment-api can't say: the pages work without it. */
 async function fromPayment<T>(ask: (client: Awaited<ReturnType<typeof paymentApi>>) => Promise<T>): Promise<T | null> {
   try {
-    return await ask(await paymentApi());
+    const client = await paymentApi();
+    // Asked on every page: one that hangs must not hold them up.
+    client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(5000) }) });
+    return await ask(client);
   } catch (error) {
     console.error(error);
     return null;

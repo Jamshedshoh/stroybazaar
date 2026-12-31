@@ -25,9 +25,9 @@ const TEXTS = {
     tj: "Имрӯз рӯзи охирини ёрдамчӣ аст.",
   },
   placeGone: {
-    en: "Your payment came late, and the ad's places were taken. {amount} is coming back to you.",
-    ru: "Оплата пришла поздно, и места для рекламы уже заняли. Вам возвращается {amount}.",
-    tj: "Пардохт дер омад ва ҷойҳои реклама банд шуда буданд. {amount} ба шумо баргардонида мешавад.",
+    en: "Your payment came too late, and the ad could no longer be booked. {amount} is coming back to you.",
+    ru: "Оплата пришла слишком поздно, и рекламу уже нельзя было забронировать. Вам возвращается {amount}.",
+    tj: "Пардохт хеле дер омад ва рекламаро дигар банд кардан мумкин набуд. {amount} ба шумо баргардонида мешавад.",
   },
 } satisfies Record<string, Record<Language, string>>;
 

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { PaymentsHeader, reasonText, Unreachable } from "@/components/payment-ui";
-import { refundedByHand } from "@/lib/actions";
+import { refundedByHand, startRefundByHand } from "@/lib/actions";
 import { payments, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
@@ -44,13 +44,21 @@ export default async function RefundsPage() {
                   {t("payments.history")}
                 </Link>
               </div>
-              <ActionForm action={refundedByHand} successMessage={false} keepInput className="flex flex-wrap items-end gap-3">
-                <input type="hidden" name="paymentId" value={p.id} />
-                <Field label={t("payments.reference")}>
-                  <input name="reference" required maxLength={100} autoComplete="off" className={inputClass} />
-                </Field>
-                <SubmitButton>{t("payments.sent")}</SubmitButton>
-              </ActionForm>
+              {p.sending ? (
+                <ActionForm action={refundedByHand} successMessage={false} keepInput className="flex flex-wrap items-end gap-3">
+                  <input type="hidden" name="paymentId" value={p.id} />
+                  <Field label={t("payments.reference")}>
+                    <input name="reference" required maxLength={100} autoComplete="off" className={inputClass} />
+                  </Field>
+                  <SubmitButton>{t("payments.sent")}</SubmitButton>
+                  <p className="w-full text-sm text-stone-600">{t("payments.sendingBy", { name: p.sending.by?.name ?? p.sending.by?.phone ?? "—", time: dateTime(p.sending.at) })}</p>
+                </ActionForm>
+              ) : (
+                <ActionForm action={startRefundByHand} successMessage={false}>
+                  <input type="hidden" name="paymentId" value={p.id} />
+                  <SubmitButton>{t("payments.startSending")}</SubmitButton>
+                </ActionForm>
+              )}
             </Card>
           ))}
         </div>
