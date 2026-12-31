@@ -1,9 +1,10 @@
 import { countryByPrefix, countrySettingRows, type CountryRowNote } from "@stroybazaar/shared";
 import { Alert, Card, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { AssistantSettings } from "@/components/assistant-settings";
-import { PromotionForm } from "@/components/promotion-form";
+import { DeliverySwitchForm, PromotionForm } from "@/components/promotion-form";
 import { TelegramSettings } from "@/components/telegram-settings";
 import { saveAuthSettings, saveCatalogSettings, telegramStatus } from "@/lib/actions";
 import { admin, getViewer, messages, unwrap } from "@/lib/api";
@@ -58,6 +59,7 @@ export default async function SettingsPage() {
   // Every supplier to pick from, plus chosen ones beyond the first page.
   const suppliers = new Map(supplierPage.items.map((s) => [s.id, { id: s.id, name: s.name, status: s.status }]));
   for (const flag of promotion.flags) for (const s of flag.suppliers) if (!suppliers.has(s.id)) suppliers.set(s.id, s);
+  const supplierList = [...suppliers.values()].sort((a, b) => a.name.localeCompare(b.name));
   const changed = (s: { updatedAt: string | null; updatedBy: { name: string | null; phone: string } | null }) =>
     s.updatedAt && s.updatedBy && (
       <p className="mt-4 text-xs text-stone-500">{t("settings.updated", { when: dateTime(s.updatedAt), who: s.updatedBy.name ?? s.updatedBy.phone })}</p>
@@ -143,9 +145,19 @@ export default async function SettingsPage() {
       </Card>
       <AssistantSettings />
       <Card className="p-6">
+        <h2 className="mb-1 text-lg font-semibold">{t("delivery.title")}</h2>
+        <p className="mb-5 text-sm text-stone-600">
+          {t("delivery.intro")}{" "}
+          <Link href="/admin/delivery/prices" className="font-medium text-stone-700 underline underline-offset-2">
+            {t("delivery.tab.prices")}
+          </Link>
+        </p>
+        <DeliverySwitchForm settings={promotion} suppliers={supplierList} />
+      </Card>
+      <Card className="p-6">
         <h2 className="mb-1 text-lg font-semibold">{t("promotion.title")}</h2>
         <p className="mb-5 text-sm text-stone-600">{t("promotion.intro")}</p>
-        <PromotionForm settings={promotion} suppliers={[...suppliers.values()].sort((a, b) => a.name.localeCompare(b.name))} />
+        <PromotionForm settings={promotion} suppliers={supplierList} />
         {changed(promotion)}
       </Card>
     </div>

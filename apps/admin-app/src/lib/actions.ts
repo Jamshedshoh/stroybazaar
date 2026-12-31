@@ -316,10 +316,8 @@ export async function savePromotionSettings(_prev: ActionState, form: FormData):
       supplierIds: form.getAll(`suppliers.${key}`).map(String),
     };
   });
-  const body = {
-    flags,
-    maxDiscountPercent: Number(text(form, "maxDiscountPercent")),
-  };
+  // The delivery card has no discount limit: left out, it stays as it is.
+  const body = { flags, ...(form.has("maxDiscountPercent") && { maxDiscountPercent: Number(text(form, "maxDiscountPercent")) }) };
   return mutate(["/admin/settings", "/admin/suppliers", "/admin/campaigns"], async () =>
     unwrap((await admin()).PUT("/settings/promotion", { body })),
   );
