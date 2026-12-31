@@ -701,7 +701,7 @@ export interface paths {
         put?: never;
         /**
          * Put an accepted order on the load board
-         * @description The price is the size's price in the order's city now; you pay it to the driver. Refusals: 403 `FEATURE_OFF`; 409 `ORDER_NOT_CONFIRMED`, `LOAD_EXISTS`; 422 `NOT_OFFERED`, `TOO_HEAVY`, `BAD_READY_TIME`, and `PAYMENT_NOT_AGREED` for a cash on delivery order without `goodsPaymentAgreed`.
+         * @description The price is the size's price in the order's city now; you pay it to the driver. Refusals: 403 `FEATURE_OFF`; 409 `ORDER_NOT_CONFIRMED`, `LOAD_EXISTS`, and `OTHER_WAY` when the buyer picks it up or chooses the driver; 422 `NOT_OFFERED`, `TOO_HEAVY`, `BAD_READY_TIME`, and `PAYMENT_NOT_AGREED` for a cash on delivery order without `goodsPaymentAgreed`.
          */
         post: {
             parameters: {
@@ -995,6 +995,457 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/supplier/delivery-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How your orders can reach buyers */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliverySettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Say whether delivery is covered, and what else buyers can choose
+         * @description For new orders only. 422 `PICKUP_ADDRESS_REQUIRED` (with `details.cities`) when pickup or the buyer's driver has no address, and 422 `OTHER_WAY_REQUIRED` when delivery isn't covered and buyers would have no other way.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DeliverySettingsInput"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliverySettings"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        trace?: never;
+    };
+    "/supplier/own-drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your own drivers */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, by name. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedOwnDriver"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Add a driver of your own
+         * @description They need no account and no vehicle test: you answer for them.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnDriverInput"];
+                };
+            };
+            responses: {
+                /** @description Added. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedOwnDriver"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/own-drivers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a driver of your own
+         * @description Orders they were already sent with keep the old details.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnDriverInput"];
+                };
+            };
+            responses: {
+                /** @description Changed. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedOwnDriver"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        /** Remove a driver of your own */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/orders/{orderId}/own-driver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say which of your own drivers brings an order
+         * @description The buyer sees them. An open load is taken off the board; 409 `DRIVER_HAS_LOAD` once a StroyBazaar driver was chosen, 409 `OTHER_WAY` when you don't bring this order.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SendOwnDriver"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/orders/{orderId}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a buyer who chooses the driver what they need
+         * @description The weight, where to collect it and when. It can be corrected until drivers are asked (409 `LOAD_EXISTS`). 422 `PAYMENT_NOT_AGREED`, `BAD_READY_TIME`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HandoverInput"];
+                };
+            };
+            responses: {
+                /** @description Saved; the buyer is told the first time. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Handover"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/orders/{orderId}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the buyer their order can be picked up
+         * @description Move the order to `delivered` in supplier-api once it is handed over.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Marked; the buyer is told the first time. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier/orders/{orderId}/take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deliver an accepted order yourself instead
+         * @description At your cost, after agreeing with the buyer. 409 `DRIVER_HAS_LOAD` once the buyer chose a driver; 422 `ADDRESS_REQUIRED` when the order has no address yet.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TakeOverInput"];
+                };
+            };
+            responses: {
+                /** @description You deliver it; the buyer is told. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/buyer/orders/{orderId}/delivery": {
         parameters: {
             query?: never;
@@ -1072,6 +1523,286 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buyer/orders/{orderId}/way": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change how your order gets to you
+         * @description Until the supplier accepts: any way they offer. After that: between choosing a driver and picking it up, until a driver is chosen (409 `WAY_LOCKED`, `DRIVER_HAS_LOAD`). 422 `WAY_NOT_OFFERED`, `ADDRESS_REQUIRED`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeWayInput"];
+                };
+            };
+            responses: {
+                /** @description Changed. A search for a driver ends. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buyer/orders/{orderId}/arrangement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Choosing a driver for your order: vehicles, drivers asking, and the one you chose */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Arrangement"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buyer/orders/{orderId}/loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask drivers to bring your order
+         * @description You pay the driver the vehicle's price on delivery. Refusals: 403 `FEATURE_OFF`; 409 `NO_DETAILS_YET` until the supplier gives the weight and address, `OTHER_WAY`, `ORDER_NOT_CONFIRMED`, `LOAD_EXISTS`; 422 `NOT_OFFERED`, `TOO_HEAVY`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BuyerLoadInput"];
+                };
+            };
+            responses: {
+                /** @description On the board. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Arrangement"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buyer/loads/{loadId}/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose the driver
+         * @description They get an SMS and see the addresses. 409 `LOAD_CHANGED`, `DRIVER_BUSY` as for suppliers.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChooseDriver"];
+                };
+            };
+            responses: {
+                /** @description Chosen. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Arrangement"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buyer/loads/{loadId}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the load back from the driver before pickup and choose again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Back on the board. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Arrangement"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buyer/loads/{loadId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop asking drivers, before pickup */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    loadId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Off the board. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Arrangement"];
+                    };
+                };
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["Conflict"];
@@ -1722,6 +2453,7 @@ export interface components {
              * @example 150
              */
             price: number;
+            arrangedBy: components["schemas"]["ArrangedBy"];
             pickupArea: string;
             dropoffArea: string;
             /**
@@ -1753,6 +2485,11 @@ export interface components {
             quantity: number;
             unit: components["schemas"]["LocalizedText"];
         };
+        /**
+         * @description Who posted it: they choose the driver and pay them, the supplier at the pickup, the buyer on delivery.
+         * @enum {string}
+         */
+        ArrangedBy: "supplier" | "buyer";
         AskForLoad: {
             /**
              * Format: date-time
@@ -1773,6 +2510,7 @@ export interface components {
              * @example 150
              */
             price: number;
+            arrangedBy: components["schemas"]["ArrangedBy"];
             pickupArea: string;
             dropoffArea: string;
             /**
@@ -1803,6 +2541,7 @@ export interface components {
              * @example 150
              */
             price: number;
+            arrangedBy: components["schemas"]["ArrangedBy"];
             pickupArea: string;
             dropoffArea: string;
             /**
@@ -1874,10 +2613,24 @@ export interface components {
                 address: string;
                 area: string;
             } | null;
+            /** @description The details you gave a buyer who chooses the driver. */
+            handover: components["schemas"]["Handover"] | null;
             /** @description The order's newest load. */
             load: components["schemas"]["SupplierLoad"] | null;
             /** @description An hour has passed and nobody was chosen. */
             remindToChoose: boolean;
+        };
+        /** @description What a buyer who chooses the driver needs from the supplier. */
+        Handover: {
+            weightKg: number;
+            pickupAddress: string;
+            pickupArea: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            readyAt: string;
+            note: string | null;
         };
         SupplierLoad: {
             id: string;
@@ -1891,6 +2644,7 @@ export interface components {
              * @example 150
              */
             price: number;
+            arrangedBy: components["schemas"]["ArrangedBy"];
             pickupArea: string;
             dropoffArea: string;
             /**
@@ -1985,6 +2739,71 @@ export interface components {
             stars: number;
             comment?: string;
         };
+        DeliverySettings: {
+            /** @description You bring orders at your cost. Not covered: buyers pick up, or choose a driver and pay them. */
+            covered: boolean;
+            /** @description Buyers may choose a StroyBazaar driver, whom they pay. */
+            buyerDriver: boolean;
+            /** @description Buyers may pick orders up. */
+            pickup: boolean;
+            pickups: components["schemas"]["PickupPlace"][];
+            /** @description The cities you serve. */
+            cities: components["schemas"]["City"][];
+            /** @description Whether admins switched StroyBazaar drivers on for you. */
+            driversOn: boolean;
+            /** @description Cities you serve where buyers can't order now: delivery isn't covered and nothing else is set up there. */
+            citiesWithoutWay: components["schemas"]["City"][];
+        };
+        PickupPlace: {
+            city: components["schemas"]["City"];
+            address: string;
+            area: string;
+            note: string | null;
+        };
+        /** @description What is left out stays as it is; `pickups` replaces them all. */
+        DeliverySettingsInput: {
+            covered?: boolean;
+            buyerDriver?: boolean;
+            pickup?: boolean;
+            pickups?: components["schemas"]["PickupPlaceInput"][];
+        };
+        PickupPlaceInput: {
+            city: components["schemas"]["City"];
+            address: string;
+            area: string;
+            note?: string | null;
+        };
+        SavedOwnDriver: {
+            id: string;
+            name: string;
+            phone: string;
+            vehicle: string;
+            plate: string;
+        };
+        OwnDriverInput: {
+            name: string;
+            phone: string;
+            vehicle: string;
+            plate: string;
+        };
+        SendOwnDriver: {
+            /** @description Null: nobody named. */
+            ownDriverId: string | null;
+        };
+        HandoverInput: {
+            weightKg: number;
+            pickupAddress: string;
+            pickupArea: string;
+            /** Format: date-time */
+            readyAt: string;
+            note?: string;
+            /** @description As in `LoadInput`: cash on delivery orders need `true`. */
+            goodsPaymentAgreed: boolean;
+        };
+        TakeOverInput: {
+            /** @description Needed when the order has none yet. */
+            deliveryAddress?: string;
+        };
         /** @description Null when no StroyBazaar driver is involved. */
         BuyerDelivery: {
             delivery: {
@@ -2012,6 +2831,85 @@ export interface components {
                     comment: string | null;
                 } | null;
             } | null;
+        };
+        ChangeWayInput: {
+            way: components["schemas"]["DeliveryWay"];
+            /** @description Needed when the order has none yet. */
+            deliveryAddress?: string;
+        };
+        /** @enum {string} */
+        DeliveryWay: "supplier" | "buyer_driver" | "pickup";
+        Arrangement: {
+            /** @description Null until the supplier gives the details. */
+            handover: components["schemas"]["Handover"] | null;
+            offers: {
+                size: components["schemas"]["VehicleSizeRef"];
+                /**
+                 * @description TJS
+                 * @example 150
+                 */
+                price: number;
+                /** @description Whether it can carry the order's weight. */
+                fits: boolean;
+            }[];
+            /** @description Your newest load for this order. */
+            load: components["schemas"]["ArrangedLoad"] | null;
+            /** @description Drivers asking, soonest first. */
+            candidates: components["schemas"]["LoadCandidate"][];
+            remindToChoose: boolean;
+        };
+        ArrangedLoad: {
+            id: string;
+            status: components["schemas"]["LoadStatus"];
+            city: components["schemas"]["City"];
+            goods: components["schemas"]["LoadGoods"][];
+            weightKg: number;
+            size: components["schemas"]["VehicleSizeRef"];
+            /**
+             * @description TJS
+             * @example 150
+             */
+            price: number;
+            arrangedBy: components["schemas"]["ArrangedBy"];
+            pickupArea: string;
+            dropoffArea: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            readyAt: string;
+            asked: number;
+            driver: components["schemas"]["DriverContact"] | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            arriveAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            pickedUpAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            deliveredAt: string | null;
+            canRate: boolean;
+            yourRating: {
+                stars: number;
+                comment: string | null;
+            } | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-30T09:30:00.000Z
+             */
+            createdAt: string;
+        };
+        BuyerLoadInput: {
+            sizeId: string;
+            /** @description Shown on the board instead of your address. */
+            dropoffArea: string;
         };
         VehicleSize: components["schemas"]["VehicleSizeRef"] & {
             position: number;
@@ -2109,6 +3007,7 @@ export interface components {
              * @example 150
              */
             price: number;
+            arrangedBy: components["schemas"]["ArrangedBy"];
             pickupArea: string;
             dropoffArea: string;
             /**
@@ -2138,7 +3037,7 @@ export interface components {
             arriveAt: string | null;
             events: {
                 /** @enum {string} */
-                kind: "posted" | "chosen" | "driver_cancelled" | "supplier_dropped" | "picked_up" | "delivered" | "cancelled" | "expired" | "admin_changed";
+                kind: "posted" | "chosen" | "driver_cancelled" | "supplier_dropped" | "buyer_dropped" | "picked_up" | "delivered" | "cancelled" | "expired" | "admin_changed";
                 driverName: string | null;
                 actorName: string | null;
                 late: boolean;

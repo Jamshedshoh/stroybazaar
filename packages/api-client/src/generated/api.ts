@@ -847,6 +847,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/delivery-ways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How orders from these suppliers can get to a buyer in a city
+         * @description In the order asked; suppliers that don't exist are left out.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Suppliers, separated by commas; 50 at most. */
+                    supplierIds: string;
+                    city: components["schemas"]["City"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierWays"][];
+                    };
+                };
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/suppliers/{supplierId}": {
         parameters: {
             query?: never;
@@ -1265,7 +1310,7 @@ export interface paths {
         put?: never;
         /**
          * Place a retail order
-         * @description Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`.
+         * @description Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`. `way` says who brings it, one of what `GET /delivery-ways` offers (422 `WAY_NOT_OFFERED`); all but `pickup` need an address (422 `ADDRESS_REQUIRED`).
          */
         post: {
             parameters: {
@@ -1343,7 +1388,7 @@ export interface paths {
         head?: never;
         /**
          * Update order status (supplier staff and moderators)
-         * @description Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead. 409 `DRIVER_HAS_LOAD` while a driver has the order.
+         * @description Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered; an order the buyer picks up goes from confirmed to delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead. 409 `DRIVER_HAS_LOAD` while a driver has the order.
          */
         patch: {
             parameters: {
@@ -2009,6 +2054,33 @@ export interface components {
              */
             joinedAt: string;
         };
+        SupplierWays: {
+            supplierId: string;
+            /** @description `supplier` costs the buyer nothing. Empty: nothing can be ordered to this city. */
+            ways: components["schemas"]["DeliveryWay"][];
+            pickup: {
+                address: string;
+                note: string | null;
+            } | null;
+            /** @description What the buyer would pay a driver they choose, by vehicle, smallest first. */
+            prices: {
+                size: {
+                    id: string;
+                    name: components["schemas"]["LocalizedText"];
+                    maxKg: number;
+                };
+                /**
+                 * Format: float
+                 * @description Amount in TJS (Somoni).
+                 */
+                price: number;
+            }[];
+        };
+        /**
+         * @description Who brings the order: the supplier, a StroyBazaar driver the buyer chooses and pays, or nobody (the buyer picks it up).
+         * @enum {string}
+         */
+        DeliveryWay: "supplier" | "buyer_driver" | "pickup";
         Review: {
             /** @example rev-1 */
             id: string;
@@ -2155,8 +2227,15 @@ export interface components {
             paymentMethod: components["schemas"]["PaymentMethod"];
             status: components["schemas"]["OrderStatus"];
             city: components["schemas"]["City"];
-            /** @example 12 Lenin Street, Khujand */
+            way: components["schemas"]["DeliveryWay"];
+            /**
+             * @description Empty when the buyer picks it up.
+             * @example 12 Lenin Street, Khujand
+             */
             deliveryAddress: string;
+            pickup: components["schemas"]["OrderPickup"] | null;
+            /** @description The supplier's own driver bringing it. */
+            ownDriver: components["schemas"]["OwnDriver"] | null;
             /**
              * Format: date-time
              * @example 2026-11-17T09:30:00.000Z
@@ -2193,6 +2272,22 @@ export interface components {
          * @enum {string}
          */
         OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt";
+        OrderPickup: {
+            address: string;
+            note: string | null;
+            /**
+             * Format: date-time
+             * @description When the supplier said it is ready.
+             * @example 2026-11-17T09:30:00.000Z
+             */
+            readyAt: string | null;
+        };
+        OwnDriver: {
+            name: string;
+            phone: string;
+            vehicle: string;
+            plate: string;
+        };
         CreateOrderRequest: {
             lines: {
                 /** @example p-7 */
@@ -2205,7 +2300,12 @@ export interface components {
             }[];
             paymentMethod: components["schemas"]["PaymentMethod"];
             city: components["schemas"]["City"];
-            /** @example 12 Lenin Street, Khujand */
+            way?: components["schemas"]["DeliveryWay"];
+            /**
+             * @description Needed unless `way` is `pickup`.
+             * @default
+             * @example 12 Lenin Street, Khujand
+             */
             deliveryAddress: string;
             /**
              * Format: float

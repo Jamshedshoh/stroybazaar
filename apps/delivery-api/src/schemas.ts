@@ -245,7 +245,9 @@ export const BuyerDelivery = z
 // Who brings the order ---------------------------------------------------------------------------
 
 export const DeliveryWay = z.enum(["supplier", "buyer_driver", "pickup"]).openapi("DeliveryWay");
-const PickupPlace = z.object({ city: City, address: Text(300), area: Text(100), note: z.string().trim().max(500).nullable() }).openapi("PickupPlace");
+const placeFields = { city: City, address: Text(300), area: Text(100) };
+const PickupPlace = z.object({ ...placeFields, note: z.string().nullable() }).openapi("PickupPlace");
+const PickupPlaceInput = z.object({ ...placeFields, note: z.string().trim().max(500).nullish() }).openapi("PickupPlaceInput");
 export const DeliverySettings = z
   .object({
     covered: z.boolean().openapi({ description: "You bring orders at your cost. Not covered: buyers pick up, or choose a driver and pay them." }),
@@ -258,7 +260,7 @@ export const DeliverySettings = z
   })
   .openapi("DeliverySettings");
 export const DeliverySettingsInput = z
-  .object({ covered: z.boolean(), buyerDriver: z.boolean(), pickup: z.boolean(), pickups: z.array(PickupPlace.extend({ note: z.string().trim().max(500).nullish() })).max(CITY_COUNT) })
+  .object({ covered: z.boolean(), buyerDriver: z.boolean(), pickup: z.boolean(), pickups: z.array(PickupPlaceInput).max(CITY_COUNT) })
   .partial()
   .openapi("DeliverySettingsInput", { description: "What is left out stays as it is; `pickups` replaces them all." });
 

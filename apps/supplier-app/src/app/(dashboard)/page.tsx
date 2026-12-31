@@ -2,8 +2,9 @@ import { Alert, ButtonLink, Card, PageHeader } from "@stroybazaar/ui";
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CoveredChoice } from "@/components/covered-choice";
 import { OrderStatusBadge, Stat } from "@/components/ui";
-import { requireSupplier, supplierApi, unwrap } from "@/lib/api";
+import { getDeliverySettings, requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { shortId } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -15,12 +16,13 @@ const PREVIEW = 5;
 
 export default async function OverviewPage() {
   const client = await supplierApi();
-  const [{ t, text, money, number, date }, { supplier }, stats, rfqs, orders] = await Promise.all([
+  const [{ t, text, money, number, date }, { supplier }, stats, rfqs, orders, delivery] = await Promise.all([
     getI18n(),
     requireSupplier(),
     unwrap(client.GET("/dashboard")),
     unwrap(client.GET("/rfqs", { params: { query: { filter: "open" } } })),
     unwrap(client.GET("/orders")),
+    getDeliverySettings(),
   ]);
   const toHandle = orders.filter((order) => order.nextStatus !== null);
 
@@ -73,6 +75,18 @@ export default async function OverviewPage() {
           hint={supplier.reviewCount > 0 ? t("dashboard.reviews", { count: supplier.reviewCount }) : t("dashboard.noReviews")}
         />
       </div>
+
+      {delivery && (
+        <Card className="space-y-3 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">{t("covered.title")}</h2>
+            <Link href="/delivery" className="text-sm text-brand-700 hover:underline">
+              {t("covered.more")}
+            </Link>
+          </div>
+          <CoveredChoice settings={delivery} supplierId={supplier.id} />
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title={t("dashboard.newOrders")} href="/orders" more={t("common.viewAll")}>

@@ -13,7 +13,20 @@ async function loadDelivery(orderId: string) {
   }
 }
 
-const TONES = { open: "neutral", assigned: "info", picked_up: "warning", delivered: "success", cancelled: "neutral", expired: "neutral" } as const;
+export const DELIVERY_TONES = { open: "neutral", assigned: "info", picked_up: "warning", delivered: "success", cancelled: "neutral", expired: "neutral" } as const;
+
+/** Who is coming: name, phone to call, vehicle and plate. */
+export const DriverDetails = ({ name, phone, vehicle, plate }: { name: string; phone: string; vehicle: string; plate: string }) => (
+  <div>
+    <p className="font-medium">{name}</p>
+    <a href={`tel:${phone}`} className="text-brand-700 underline">
+      {phone}
+    </a>
+    <p className="text-stone-600">
+      {vehicle} · {plate}
+    </p>
+  </div>
+);
 
 /** The StroyBazaar driver bringing the order: who, in which vehicle, and how far they are; then a rating. */
 export async function DeliveryStatus({ orderId }: { orderId: string }) {
@@ -24,19 +37,9 @@ export async function DeliveryStatus({ orderId }: { orderId: string }) {
     <Card className="space-y-3 p-5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{t("delivery.driver")}</h2>
-        <Badge tone={TONES[delivery.status]}>{t(`delivery.status.${delivery.status}`)}</Badge>
+        <Badge tone={DELIVERY_TONES[delivery.status]}>{t(`delivery.status.${delivery.status}`)}</Badge>
       </div>
-      {driver && (
-        <div>
-          <p className="font-medium">{driver.name}</p>
-          <a href={`tel:${driver.phone}`} className="text-brand-700 underline">
-            {driver.phone}
-          </a>
-          <p className="text-stone-600">
-            {text(driver.vehicle)} · {driver.plate}
-          </p>
-        </div>
-      )}
+      {driver && <DriverDetails {...driver} vehicle={text(driver.vehicle)} />}
       {delivery.status === "assigned" && delivery.arriveAt && (
         <p>
           {t("delivery.arriveAt")}: {tajikTime(delivery.arriveAt)}

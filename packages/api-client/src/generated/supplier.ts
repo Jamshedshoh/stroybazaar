@@ -747,7 +747,7 @@ export interface paths {
         head?: never;
         /**
          * Move an order to its next status
-         * @description One step at a time: placed -> confirmed -> out_for_delivery -> delivered. The buyer then confirms receipt in their app. 409 `DRIVER_HAS_LOAD` while a driver from the load board has the order; moving an order whose load is still on the board takes it off.
+         * @description One step at a time: placed -> confirmed -> out_for_delivery -> delivered; an order the buyer picks up goes from confirmed to delivered. The buyer then confirms receipt in their app. 409 `DRIVER_HAS_LOAD` while a driver from the load board has the order; moving an order whose load is still on the board takes it off.
          */
         patch: {
             parameters: {
@@ -1894,8 +1894,19 @@ export interface components {
              */
             nextStatus: "confirmed" | "out_for_delivery" | "delivered" | null;
             city: components["schemas"]["City"];
-            /** @example 12 Lenin Street, Khujand */
+            way: components["schemas"]["DeliveryWay"];
+            /**
+             * @description Empty when the buyer picks it up.
+             * @example 12 Lenin Street, Khujand
+             */
             deliveryAddress: string;
+            pickup: components["schemas"]["OrderPickup"] | null;
+            /** @description Your own driver bringing it. */
+            ownDriver: components["schemas"]["OwnDriver"] | null;
+            /** @description The buyer can't ask drivers until you give the weight, the pickup address and when it is ready. */
+            needsHandover: boolean;
+            /** @description Whether you can offer to deliver it yourself instead. */
+            canTakeOver: boolean;
             /**
              * Format: date-time
              * @example 2026-11-17T09:30:00.000Z
@@ -1928,6 +1939,26 @@ export interface components {
          * @enum {string}
          */
         OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt";
+        /**
+         * @description Who brings the order: you, a StroyBazaar driver the buyer chooses and pays, or nobody (the buyer picks it up).
+         * @enum {string}
+         */
+        DeliveryWay: "supplier" | "buyer_driver" | "pickup";
+        OrderPickup: {
+            address: string;
+            note: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-11-17T09:30:00.000Z
+             */
+            readyAt: string | null;
+        };
+        OwnDriver: {
+            name: string;
+            phone: string;
+            vehicle: string;
+            plate: string;
+        };
         UpdateOrderStatusRequest: {
             /** @enum {string} */
             status: "confirmed" | "out_for_delivery" | "delivered";

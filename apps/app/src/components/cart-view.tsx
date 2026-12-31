@@ -5,7 +5,7 @@ import { estimateUnitPrice } from "@stroybazaar/shared";
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { placeOrder, priceCart } from "@/lib/actions";
+import { deliveryWays, placeOrder, priceCart } from "@/lib/actions";
 import { QuantityInput } from "./add-to-cart";
 import { useCart, type CartItem } from "./cart";
 import { CityNotice } from "./city-notice";
@@ -14,6 +14,7 @@ import { Alert, ButtonLink, buttonClass, Card, EmptyState, Field, inputClass } f
 
 type Pricing = Api["CartPricing"];
 type GroupPricing = Pricing["suppliers"][number];
+type Ways = Api["SupplierWays"];
 
 const cartKey = (items: CartItem[]) => items.map((item) => `${item.productId}:${item.quantity}`).join(",");
 
@@ -65,6 +66,25 @@ function useCartPricing(items: CartItem[]) {
   return { current, shown: answer?.pricing ?? null, failed, refresh };
 }
 
+/** What each supplier in the cart offers in the buyer's city; undefined while asking, null when it can't be said. */
+function useWays(supplierIds: string[]) {
+  const key = [...new Set(supplierIds)].sort().join(",");
+  const [answer, setAnswer] = useState<{ key: string; ways: Ways[] | null }>();
+  useEffect(() => {
+    if (!key) return;
+    let stale = false;
+    deliveryWays(key.split(","))
+      .catch(() => null)
+      .then((ways) => {
+        if (!stale) setAnswer({ key, ways });
+      });
+    return () => {
+      stale = true;
+    };
+  }, [key]);
+  return answer?.key === key ? answer.ways : undefined;
+}
+
 export function CartView({
   signedIn,
   supplierNames,
@@ -80,6 +100,7 @@ export function CartView({
   const { t } = useI18n();
   const { items, ready } = useCart();
   const { current, shown, failed, refresh } = useCartPricing(items);
+  const ways = useWays(items.map((item) => item.supplierId));
 
   if (!ready) return <p className="text-stone-500">{t("common.loading")}</p>;
   if (items.length === 0) {
@@ -112,6 +133,7 @@ export function CartView({
           signedIn={signedIn}
           servesCity={servingSupplierIds.includes(supplierId)}
           cityLabel={cityLabel}
+          offered={ways && (ways.find((w) => w.supplierId === supplierId) ?? null)}
           shown={shown?.suppliers.find((s) => s.supplierId === supplierId)}
           current={current ? (current.suppliers.find((s) => s.supplierId === supplierId) ?? null) : undefined}
           unavailable={(current ?? shown)?.unavailable ?? []}
@@ -129,6 +151,7 @@ function SupplierOrder({
   signedIn,
   servesCity,
   cityLabel,
+  offered,
   shown,
   current,
   unavailable,
@@ -139,6 +162,8 @@ function SupplierOrder({
   signedIn: boolean;
   servesCity: boolean;
   cityLabel: string;
+  /** What this supplier offers here; undefined while loading, null when it can't be said. */
+  offered: Ways | null | undefined;
   /** The last server prices for this group (maybe for other quantities while new ones load). */
   shown: GroupPricing | undefined;
   /** This group's prices for the cart as it is now; undefined while they load, null if none of its products can be bought. */
@@ -151,22 +176,26 @@ function SupplierOrder({
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  const [picked, setPicked] = useState<Api["DeliveryWay"]>();
+  const [payment, setPayment] = useState<Api["PaymentMethod"]>("cod");
+  const way = picked && offered?.ways.includes(picked) ? picked : offered?.ways[0];
 
   const priced = (productId: string) => shown?.lines.find((line) => line.productId === productId);
   const unitPriceOf = (item: CartItem) => priced(item.productId)?.unitPrice ?? estimateUnitPrice(item, item.quantity);
   const subtotal = current?.total ?? items.reduce((sum, item) => sum + unitPriceOf(item) * item.quantity, 0);
   const saved = (current ?? shown)?.saved ?? 0;
   const gone = items.filter((item) => unavailable.includes(item.productId));
-  const canOrder = !!current && gone.length === 0;
+  const canOrder = !!current && gone.length === 0 && way !== undefined;
 
   const submit = (form: FormData) => {
-    if (!current) return;
+    if (!current || !way) return;
     setError(undefined);
     startTransition(async () => {
       const result = await placeOrder({
         lines: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
-        paymentMethod: form.get("paymentMethod") === "bank_transfer" ? "bank_transfer" : "cod",
-        deliveryAddress: String(form.get("deliveryAddress") ?? ""),
+        paymentMethod: payment,
+        way,
+        deliveryAddress: way === "pickup" ? "" : String(form.get("deliveryAddress") ?? ""),
         expectedTotal: current.total,
       });
       if (result.pricesChanged) {
@@ -239,11 +268,25 @@ function SupplierOrder({
             <Field label={t("city.label")}>
               <p className="py-2 text-sm font-medium">{cityLabel}</p>
             </Field>
-            <Field label={t("cart.address")}>
-              <input name="deliveryAddress" required placeholder={t("cart.addressPlaceholder")} className={inputClass} />
-            </Field>
-            <Field label={t("cart.payment")}>
-              <select name="paymentMethod" className={inputClass} defaultValue="cod">
+            {offered && way ? (
+              <>
+                <WayChoice offered={offered} way={way} onChange={setPicked} />
+                {/* Hidden, not removed: an address typed before trying another way stays. */}
+                <div className={way === "pickup" ? "hidden" : undefined}>
+                  <Field label={t("cart.address")}>
+                    <input name="deliveryAddress" required={way !== "pickup"} placeholder={t("cart.addressPlaceholder")} className={inputClass} />
+                  </Field>
+                </div>
+              </>
+            ) : (
+              offered !== undefined && (
+                <div className="sm:col-span-2">
+                  <Alert tone="warning">{t(offered ? "checkout.way.none" : "checkout.way.unknown")}</Alert>
+                </div>
+              )
+            )}
+            <Field label={t("cart.payment")} hint={payment === "cod" && way && way !== "supplier" ? t(`checkout.cashNote.${way}`) : undefined}>
+              <select name="paymentMethod" className={inputClass} value={payment} onChange={(event) => setPayment(event.target.value === "bank_transfer" ? "bank_transfer" : "cod")}>
                 <option value="cod">{t("cart.payment.cod")}</option>
                 <option value="bank_transfer">{t("cart.payment.bank_transfer")}</option>
               </select>
@@ -269,5 +312,46 @@ function SupplierOrder({
         )}
       </div>
     </Card>
+  );
+}
+
+/** Who brings the order, with what each way costs the buyer. */
+function WayChoice({ offered, way, onChange }: { offered: Ways; way: Api["DeliveryWay"]; onChange: (way: Api["DeliveryWay"]) => void }) {
+  const { t, text, money, number } = useI18n();
+  return (
+    <fieldset className="space-y-3 sm:col-span-2">
+      <legend className="mb-1.5 text-sm font-medium text-stone-700">{t("way.title")}</legend>
+      {offered.ways.map((value) => (
+        <label key={value} className="flex items-start gap-3 text-sm">
+          <input type="radio" name="way" value={value} checked={way === value} onChange={() => onChange(value)} className="mt-1 accent-brand-600" />
+          <span className="min-w-0">
+            <span className="block font-medium">{t(`checkout.way.${value}`)}</span>
+            {value === "pickup" ? (
+              <span className="block text-stone-600">
+                {offered.pickup?.address}
+                {offered.pickup?.note && ` · ${offered.pickup.note}`}
+              </span>
+            ) : (
+              <span className="block text-stone-600">{t(`checkout.way.${value}Hint`)}</span>
+            )}
+          </span>
+        </label>
+      ))}
+      {way === "buyer_driver" && (
+        <div className="rounded-lg bg-stone-50 p-3 text-sm">
+          <p className="font-medium">{t("checkout.way.prices")}</p>
+          <ul>
+            {offered.prices.map(({ size, price }) => (
+              <li key={size.id} className="flex justify-between gap-3">
+                <span>
+                  {text(size.name)}, {t("delivery.upTo", { kg: number(size.maxKg) })}
+                </span>
+                <span className="font-medium whitespace-nowrap">{money(price)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </fieldset>
   );
 }

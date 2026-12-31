@@ -1,12 +1,12 @@
 "use server";
 
 import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Api, type Auth } from "@stroybazaar/api-client";
-import { deliveryErrorText, isCity, isLocale } from "@stroybazaar/shared";
+import { deliveryErrorText, isCity, isLocale, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { api, deliveryApi } from "./api";
+import { api, deliveryApi, getDeliveryWays } from "./api";
 import { CITY_COOKIE, getCity } from "./city";
 import { AUTH_API_URL } from "./config";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -34,6 +34,12 @@ async function errorMessage(error: unknown) {
   }
   console.error(error);
   return (await getI18n()).t("common.error");
+}
+
+/** delivery's refusals in the page's language, anything else as usual. */
+async function deliveryMessage(error: unknown) {
+  const known = error instanceof ApiRequestError ? deliveryErrorText(error.code, (await getI18n()).locale) : null;
+  return known ?? (await errorMessage(error));
 }
 
 /** Only allow same-site relative redirects after login. */
@@ -135,7 +141,7 @@ export async function placeOrder(
     if (error instanceof ApiRequestError && error.code === "PRICES_CHANGED") {
       return { error: (await getI18n()).t("cart.pricesChanged"), pricesChanged: true };
     }
-    return { error: await errorMessage(error) };
+    return { error: await deliveryMessage(error) };
   }
 }
 
@@ -222,11 +228,66 @@ export async function rateDriver(_prev: ActionState, form: FormData): Promise<Ac
       }),
     );
   } catch (error) {
-    const known = error instanceof ApiRequestError ? deliveryErrorText(error.code, (await getI18n()).locale) : null;
-    return { error: known ?? (await errorMessage(error)) };
+    return { error: await deliveryMessage(error) };
   }
   revalidatePath(`/orders/${orderId}`);
   return { ok: true };
+}
+
+/** What the buyer can pick at checkout for each supplier in their cart. */
+export async function deliveryWays(supplierIds: string[]) {
+  return getDeliveryWays(supplierIds.slice(0, 50), await getCity());
+}
+
+/** One step of how an order gets to its buyer; the order's page shows how it is now, also after a refusal. */
+async function arrange(form: FormData, run: (client: Awaited<ReturnType<typeof deliveryApi>>, orderId: string) => Promise<unknown>): Promise<ActionState> {
+  const orderId = String(form.get("orderId"));
+  let error: string | undefined;
+  try {
+    await run(await deliveryApi(), orderId);
+  } catch (caught) {
+    error = await deliveryMessage(caught);
+  }
+  revalidatePath(`/orders/${orderId}`);
+  return error ? { error } : { ok: true };
+}
+
+const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+
+export async function changeWay(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const way = field(form, "way") as Api["DeliveryWay"];
+  return arrange(form, (client, orderId) =>
+    unwrap(client.POST("/buyer/orders/{orderId}/way", { params: { path: { orderId } }, body: { way, deliveryAddress: field(form, "deliveryAddress") || undefined } })),
+  );
+}
+
+export async function askDrivers(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return arrange(form, (client, orderId) =>
+    unwrap(client.POST("/buyer/orders/{orderId}/loads", { params: { path: { orderId } }, body: { sizeId: field(form, "sizeId"), dropoffArea: field(form, "dropoffArea") } })),
+  );
+}
+
+const loadPath = (form: FormData) => ({ path: { loadId: field(form, "loadId") } });
+
+export async function chooseDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return arrange(form, (client) => unwrap(client.POST("/buyer/loads/{loadId}/choose", { params: loadPath(form), body: { requestId: field(form, "requestId") } })));
+}
+
+export async function dropDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return arrange(form, (client) => unwrap(client.POST("/buyer/loads/{loadId}/drop", { params: loadPath(form) })));
+}
+
+export async function stopAsking(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return arrange(form, (client) => unwrap(client.POST("/buyer/loads/{loadId}/cancel", { params: loadPath(form) })));
+}
+
+/** Whether something about the driver has changed since the page was made. */
+export async function checkArrangement(orderId: string): Promise<RefreshCheck> {
+  try {
+    return { stamp: JSON.stringify(await unwrap((await deliveryApi()).GET("/buyer/orders/{orderId}/arrangement", { params: { path: { orderId } } }))) };
+  } catch {
+    return { failed: true };
+  }
 }
 
 /** The connection as the profile's Telegram section shows it, with the date in the site's language. */

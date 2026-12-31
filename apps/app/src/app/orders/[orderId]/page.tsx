@@ -4,7 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmReceiptForm, ReviewForm } from "@/components/order-actions";
 import { DeliveryStatus } from "@/components/delivery-status";
-import { ORDER_STEPS, OrderStatusBadge } from "@/components/status";
+import { OrderWay } from "@/components/order-way";
+import { OrderStatusBadge, stepsOf } from "@/components/status";
 import { Card, cx } from "@stroybazaar/ui";
 import { api, getSupplierNames, requireViewer } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
@@ -26,7 +27,8 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   const [i18n, supplierNames] = await Promise.all([getI18n(), getSupplierNames()]);
   const { t, text, money, number, dateTime } = i18n;
   const supplierName = supplierNames.get(order.supplierId) ?? "";
-  const currentStep = ORDER_STEPS.indexOf(order.status);
+  const steps = stepsOf(order.way);
+  const currentStep = steps.indexOf(order.status);
 
   return (
     <div className="space-y-6">
@@ -44,8 +46,8 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         · {t("orders.placedOn", { date: dateTime(order.createdAt) })}
       </p>
 
-      <ol className="grid gap-2 sm:grid-cols-5">
-        {ORDER_STEPS.map((step, index) => (
+      <ol className="grid gap-2 sm:auto-cols-fr sm:grid-flow-col">
+        {steps.map((step, index) => (
           <li
             key={step}
             className={cx(
@@ -86,9 +88,9 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         <div className="space-y-4">
           <Card className="space-y-3 p-5 text-sm">
             <div>
-              <p className="text-stone-500">{t("orders.address")}</p>
+              <p className="text-stone-500">{t(order.pickup ? "way.pickupAddress" : "orders.address")}</p>
               <p className="font-medium">
-                {order.deliveryAddress}, {cityName(order.city, i18n.locale)}
+                {order.pickup?.address ?? order.deliveryAddress}, {cityName(order.city, i18n.locale)}
               </p>
             </div>
             <div>
@@ -97,7 +99,8 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             </div>
           </Card>
 
-          {order.hasDelivery && <DeliveryStatus orderId={order.id} />}
+          <OrderWay order={order} />
+          {order.hasDelivery && order.way !== "buyer_driver" && <DeliveryStatus orderId={order.id} />}
           {CONFIRMABLE.includes(order.status) && <ConfirmReceiptForm orderId={order.id} />}
           {order.status === "confirmed_receipt" && !order.hasReview && (
             <ReviewForm orderId={order.id} supplierId={order.supplierId} supplierName={supplierName} />

@@ -28,3 +28,6 @@ export const ORDER_STEPS: Api["OrderStatus"][] = [
   "delivered",
   "confirmed_receipt",
 ];
+
+/** An order the buyer picks up is never on its way. */
+export const stepsOf = (way: Api["DeliveryWay"]) => (way === "pickup" ? ORDER_STEPS.filter((step) => step !== "out_for_delivery") : ORDER_STEPS);
