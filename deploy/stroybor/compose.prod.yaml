@@ -1,0 +1,59 @@
+# StroyBor: the delivery service, a Docker application of its own beside StroyBazaar's (../compose.prod.yaml).
+# It starts, stops and updates by itself, and shares StroyBazaar's Postgres, auth-api and message-api over its
+# private network. Run from this folder with a .env beside it (see README.md):
+#   docker build -f Dockerfile -t stroybor:latest ../..  &&  docker compose -f compose.prod.yaml up -d
+name: stroybor
+
+x-app: &app
+  image: stroybor:latest
+  pull_policy: never
+  restart: always
+  networks: [stroybazaar, proxy]
+
+services:
+  # Drivers, prices, the load board and every delivery step. Public for the supplier and buyer phone apps.
+  delivery-api:
+    <<: *app
+    working_dir: /repo/apps/delivery-api
+    command: ["node", "dist/index.js"]
+    environment:
+      NODE_ENV: production
+      PORT: "4009"
+      PUBLIC_URL: https://delivery-api.${BASE_DOMAIN:?}
+      DATABASE_URL: postgresql://stroybazaar:${POSTGRES_PASSWORD:?}@postgres:5432/stroybazaar?schema=public
+      JWT_SECRET: ${JWT_SECRET:?}
+      # Drivers' SMS ("you were chosen") go out through message-api; without the key they are only logged.
+      MESSAGE_API_URL: http://message-api:4005/v1
+      MESSAGE_API_KEY: ${MESSAGE_API_KEY_DELIVERY:-}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sbor-api.rule: Host(`delivery-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sbor-api.entrypoints: web,websecure
+      traefik.http.routers.sbor-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sbor-api.loadbalancer.server.port: "4009"
+
+  # The drivers' website.
+  delivery-app:
+    <<: *app
+    working_dir: /repo/apps/delivery-app
+    command: ["npx", "next", "start", "--port", "3003"]
+    environment:
+      NODE_ENV: production
+      AUTH_API_URL: http://auth-api:4004/v1
+      DELIVERY_API_URL: http://delivery-api:4009/v1
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sbor-app.rule: Host(`delivery.${BASE_DOMAIN}`)
+      traefik.http.routers.sbor-app.entrypoints: web,websecure
+      traefik.http.routers.sbor-app.tls.certresolver: mytlschallenge
+      traefik.http.services.sbor-app.loadbalancer.server.port: "3003"
+
+networks:
+  stroybazaar:
+    name: stroybazaar_internal
+    external: true
+  proxy:
+    name: n8n_default
+    external: true

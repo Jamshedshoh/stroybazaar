@@ -13,12 +13,16 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 
 `BASE_DOMAIN` is `187-77-6-137.sslip.io` until a real domain is pointed at the server.
 
+Delivery (the load board and the drivers' website) is a Docker application of its own, `stroybor`: see
+[stroybor/README.md](stroybor/README.md). Deploy this stack first when an update changes the database.
+
 ## Secrets
 
 `/opt/stroybazaar/deploy/.env` (mode 600, only on the server) holds `BASE_DOMAIN`, `POSTGRES_PASSWORD`,
 `JWT_SECRET`, `DEMO_ENDPOINTS`, the message settings below (`MESSAGE_API_KEY_AUTH` and each provider's) and the
 help requests' (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MESSAGE_API_KEY_HELP`) and the assistant's
-(`ANTHROPIC_API_KEY`).
+(`ANTHROPIC_API_KEY`), and `MESSAGE_API_KEY_DELIVERY`, delivery-api's key for message-api (the same value as in
+`deploy/stroybor/.env`).
 It is never copied into the image or the repository.
 
 ## Redeploy
@@ -140,7 +144,8 @@ project:
 2. Build each app with `EXPO_PUBLIC_EAS_PROJECT_ID=<its project id>` and
    `EXPO_PUBLIC_MESSAGE_API_URL=https://message-api.<BASE_DOMAIN>/v1` and
    `EXPO_PUBLIC_HELP_API_URL=https://help-api.<BASE_DOMAIN>/v1` (the supplier app also
-   `EXPO_PUBLIC_AGENT_API_URL=https://agent-api.<BASE_DOMAIN>/v1`; in its `eas.json` build profile, or
+   `EXPO_PUBLIC_AGENT_API_URL=https://agent-api.<BASE_DOMAIN>/v1`; both
+   `EXPO_PUBLIC_DELIVERY_API_URL=https://delivery-api.<BASE_DOMAIN>/v1`; in its `eas.json` build profile, or
    `apps/<app>/.env`). Without a project id the app records no device. Android pushes also need the app's
    Firebase (FCM) key, and iOS an APNs key: add them with `npx eas credentials`.
 3. To really send pushes, set `PUSH_PROVIDER=expo` in `deploy/.env`, plus `EXPO_ACCESS_TOKEN` if the Expo

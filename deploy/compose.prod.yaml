@@ -29,6 +29,8 @@ x-web-env: &web-env
   MESSAGE_API_URL: http://message-api:4005/v1
   HELP_API_URL: http://help-api:4006/v1
   AGENT_API_URL: http://agent-api:4007/v1
+  # A Docker application of its own (stroybor/). While it is down, order pages open without it.
+  DELIVERY_API_URL: http://delivery-api:4009/v1
   SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
 
 services:
@@ -164,7 +166,7 @@ services:
       <<: *api-env
       PORT: "4005"
       PUBLIC_URL: https://message-api.${BASE_DOMAIN}
-      MESSAGE_API_KEYS: auth-api=${MESSAGE_API_KEY_AUTH:-},help-api=${MESSAGE_API_KEY_HELP:-}
+      MESSAGE_API_KEYS: auth-api=${MESSAGE_API_KEY_AUTH:-},help-api=${MESSAGE_API_KEY_HELP:-},delivery-api=${MESSAGE_API_KEY_DELIVERY:-}
       SMS_PROVIDER: ${SMS_PROVIDER:-console}
       OSONSMS_LOGIN: ${OSONSMS_LOGIN:-}
       OSONSMS_TOKEN: ${OSONSMS_TOKEN:-}

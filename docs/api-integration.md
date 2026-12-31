@@ -14,6 +14,8 @@ The supplier app and admin console use the same tokens. Platform
 management lives in `apps/admin-api` (admin role only), documented at
 http://localhost:4001/openapi.json and http://localhost:4001/docs. Supplier
 staff use `apps/supplier-api`, documented at http://localhost:4002/docs.
+Delivery by StroyBazaar's drivers is on `apps/delivery-api`, documented at http://localhost:4009/docs: ask it about an
+order only when the order's `hasDelivery` is true, and show the order without it when it doesn't answer.
 
 ---
 
@@ -38,7 +40,7 @@ or a tunnel.
 
 Sign-in is **phone + password**, so signing in costs no SMS. Sign-in is on auth-api
 (`http://localhost:4004/v1`, `EXPO_PUBLIC_AUTH_API_URL`); everything else is on api. Every sign-in
-route takes `app` (`"buyer"`, `"supplier"` or `"admin"`); auth-api refuses accounts the app is not
+route takes `app` (`"buyer"`, `"supplier"`, `"admin"` or `"driver"`); auth-api refuses accounts the app is not
 for (403) and records the login in the user's login history.
 
 Passwords need 12+ characters including a special character (`422 WEAK_PASSWORD`,
