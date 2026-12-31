@@ -5,7 +5,6 @@ import { FormError } from '@/components/Field';
 import { DeliveryCard } from '@/components/DeliveryCard';
 import { OrderStatusBadge } from '@/components/Status';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
-import { useMe } from '@/hooks/useMe';
 import { useAdvanceOrder, useOrder } from '@/hooks/useOrders';
 import { useRefresh } from '@/hooks/useRefresh';
 import { useT } from '@/i18n';
@@ -19,7 +18,6 @@ export default function OrderDetailScreen() {
   const { orderId } = useRoute<RouteProp<RootStackParamList, 'OrderDetail'>>().params;
   const order = useOrder(orderId);
   const advance = useAdvanceOrder();
-  const drivers = useMe().data?.supplier?.features.includes('delivery');
   const refresh = useRefresh(order.refetch);
 
   if (order.isPending) return <LoadingState />;
@@ -50,8 +48,10 @@ export default function OrderDetailScreen() {
       </Card>
 
       <Card>
-        <Text style={styles.label}>{t('field.address')}</Text>
-        <Text style={styles.value}>{o.deliveryAddress}</Text>
+        <Text style={styles.label}>{t('way.title')}</Text>
+        <Text style={styles.value}>{t(`way.${o.way}`)}</Text>
+        <Text style={[styles.label, styles.gap]}>{t(o.pickup ? 'way.pickupAddress' : 'field.address')}</Text>
+        <Text style={styles.value}>{o.pickup?.address ?? o.deliveryAddress}</Text>
         <Text style={[styles.label, styles.gap]}>{t('field.city')}</Text>
         <Text style={styles.value}>{cityLabel(o.city, locale)}</Text>
       </Card>
@@ -59,7 +59,7 @@ export default function OrderDetailScreen() {
       {o.nextStatus ? (
         <View>
           <Button
-            label={t(`orders.advance.${o.nextStatus}`)}
+            label={o.way === 'pickup' && o.nextStatus === 'delivered' ? t('orders.handedOver') : t(`orders.advance.${o.nextStatus}`)}
             icon="checkmark-circle-outline"
             disabled={advance.isPending}
             onPress={() => advance.mutate(o)}
@@ -72,7 +72,7 @@ export default function OrderDetailScreen() {
         <Text style={styles.meta}>{t('orders.receivedAt', { date: date(o.receiptConfirmedAt) })}</Text>
       ) : null}
 
-      {o.hasDelivery || (o.status === 'confirmed' && drivers) ? <DeliveryCard order={o} /> : null}
+      {o.hasDelivery || o.status === 'confirmed' || (o.status === 'out_for_delivery' && o.way === 'supplier') ? <DeliveryCard order={o} /> : null}
     </ScrollView>
   );
 }

@@ -3,6 +3,7 @@ import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
 import { unregisterDevice } from '@/utils/pushDevice';
 import type {
+  Arrangement,
   BuyerDelivery,
   CartItem,
   CartPricing,
@@ -10,6 +11,7 @@ import type {
   CatalogNodeCard,
   CatalogNodePage,
   City,
+  DeliveryWay,
   HelpMessage,
   HelpPage,
   HelpTopic,
@@ -23,6 +25,7 @@ import type {
   RFQ,
   Review,
   Supplier,
+  SupplierWays,
   TelegramLink,
   TelegramStatus,
   User,
@@ -361,9 +364,10 @@ export async function priceCart(lines: CartItem[]): Promise<CartPricing> {
 
 export interface CreateOrdersInput {
   /** One per supplier, as `priceCart` grouped them; `expectedTotal` is the total the buyer saw. */
-  groups: { supplierId: string; lines: CartItem[]; expectedTotal: number }[];
+  groups: { supplierId: string; lines: CartItem[]; expectedTotal: number; way: DeliveryWay }[];
   city: City;
   paymentMethod: PaymentMethod;
+  /** Left out of the orders that are picked up. */
   deliveryAddress: string;
   /** Called as each supplier's order is placed, so the cart can drop those lines at once. */
   onPlaced?: (supplierId: string, order: Order) => void;
@@ -381,7 +385,8 @@ export async function createOrders(input: CreateOrdersInput): Promise<Order[]> {
       lines: group.lines,
       city: input.city,
       paymentMethod: input.paymentMethod,
-      deliveryAddress: input.deliveryAddress,
+      way: group.way,
+      deliveryAddress: group.way === 'pickup' ? '' : input.deliveryAddress,
       expectedTotal: group.expectedTotal,
     });
     orders.push(order);
@@ -392,6 +397,41 @@ export async function createOrders(input: CreateOrdersInput): Promise<Order[]> {
 
 export async function confirmReceipt(orderId: string): Promise<Order> {
   return request('POST', `/orders/${encodeURIComponent(orderId)}/confirm-receipt`);
+}
+
+/** How orders from these suppliers can get to a buyer in the city (no sign-in needed). */
+export async function fetchDeliveryWays(supplierIds: string[], city: City): Promise<SupplierWays[]> {
+  return supplierIds.length === 0 ? [] : request('GET', `/delivery-ways${query({ supplierIds: supplierIds.join(','), city })}`);
+}
+
+// How one's own order arrives (delivery-api)
+
+const buyerOrder = (orderId: string) => `/buyer/orders/${encodeURIComponent(orderId)}`;
+const buyerLoad = (loadId: string) => `/buyer/loads/${encodeURIComponent(loadId)}`;
+
+/** Another way to get the order, while that is possible. */
+export async function changeWay(orderId: string, way: DeliveryWay, deliveryAddress?: string): Promise<void> {
+  return request('POST', `${buyerOrder(orderId)}/way`, { way, deliveryAddress }, DELIVERY_API_URL);
+}
+
+export async function fetchArrangement(orderId: string): Promise<Arrangement> {
+  return request('GET', `${buyerOrder(orderId)}/arrangement`, undefined, DELIVERY_API_URL);
+}
+
+export async function askDrivers(orderId: string, input: { sizeId: string; dropoffArea: string }): Promise<Arrangement> {
+  return request('POST', `${buyerOrder(orderId)}/loads`, input, DELIVERY_API_URL);
+}
+
+export async function chooseDriver(loadId: string, requestId: string): Promise<Arrangement> {
+  return request('POST', `${buyerLoad(loadId)}/choose`, { requestId }, DELIVERY_API_URL);
+}
+
+export async function dropDriver(loadId: string): Promise<Arrangement> {
+  return request('POST', `${buyerLoad(loadId)}/drop`, {}, DELIVERY_API_URL);
+}
+
+export async function stopAskingDrivers(loadId: string): Promise<Arrangement> {
+  return request('POST', `${buyerLoad(loadId)}/cancel`, {}, DELIVERY_API_URL);
 }
 
 /** Who brings the order and where it is; null when no StroyBazaar driver is involved. */

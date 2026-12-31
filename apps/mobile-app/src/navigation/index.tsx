@@ -22,6 +22,7 @@ import ReviewsScreen from '@/screens/ReviewsScreen';
 import HelpRequestScreen from '@/screens/HelpRequestScreen';
 import HelpRequestsScreen from '@/screens/HelpRequestsScreen';
 import HelpScreen from '@/screens/HelpScreen';
+import OrderDeliveryScreen from '@/screens/OrderDeliveryScreen';
 import NewHelpRequestScreen from '@/screens/NewHelpRequestScreen';
 
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -89,6 +90,7 @@ export default function AppNavigator() {
       <Stack.Screen name="Suppliers" component={SuppliersScreen} />
       <Stack.Screen name="SupplierDetail" component={SupplierDetailScreen} />
       <Stack.Screen name="Reviews" component={ReviewsScreen} />
+      <Stack.Screen name="OrderDelivery" component={OrderDeliveryScreen} />
       <Stack.Screen name="Help" component={HelpScreen} />
       <Stack.Screen name="HelpRequests" component={HelpRequestsScreen} />
       <Stack.Screen name="NewHelpRequest" component={NewHelpRequestScreen} />

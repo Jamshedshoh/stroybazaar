@@ -23,8 +23,9 @@ export function OrderCard({ order, onPress, compact }: { order: SupplierApi['Ord
       <View style={styles.bottom}>
         <Text style={styles.meta}>
           {dateTime(order.createdAt)} · {cityLabel(order.city, locale)}
+          {order.way !== 'supplier' ? ` · ${t(`way.${order.way}`)}` : ''}
         </Text>
-        {order.nextStatus ? <Text style={styles.next}>{t(`orders.advance.${order.nextStatus}`)}</Text> : null}
+        {order.nextStatus ? <Text style={styles.next}>{order.way === 'pickup' && order.nextStatus === 'delivered' ? t('orders.handedOver') : t(`orders.advance.${order.nextStatus}`)}</Text> : null}
         <Ionicons name="chevron-forward" size={16} color={colors.muted} />
       </View>
     </Pressable>

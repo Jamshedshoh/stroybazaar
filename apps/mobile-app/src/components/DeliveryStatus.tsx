@@ -1,20 +1,34 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { createTranslator, deliveryErrorText, deliveryTexts } from '@stroybazaar/shared';
+import { deliveryErrorText } from '@stroybazaar/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiError, fetchDelivery, rateDriver } from '@/api/client';
-import { useStore } from '@/store/useStore';
+import { useDeliveryWords } from '@/hooks/useDeliveryWords';
 import { colors, radius, spacing } from '@/theme';
 import type { OrderStatus } from '@/types';
 import { Badge, Button } from './ui';
 
 const TONES = { open: 'neutral', assigned: 'info', picked_up: 'primary', delivered: 'success', cancelled: 'neutral', expired: 'neutral' } as const;
 
+/** Who is coming: name, phone to call, vehicle and plate. */
+export function DriverDetails({ name, phone, vehicle, plate }: { name: string; phone: string; vehicle: string; plate: string }) {
+  return (
+    <View>
+      <Text style={styles.name}>{name}</Text>
+      <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(`tel:${phone}`).catch(() => undefined)}>
+        {phone}
+      </Text>
+      <Text style={styles.text}>
+        {vehicle} · {plate}
+      </Text>
+    </View>
+  );
+}
+
 /** The StroyBazaar driver bringing the order, then a rating. Shows nothing when delivery-api can't say. */
 export default function DeliveryStatus({ orderId, orderStatus }: { orderId: string; orderStatus: OrderStatus }) {
-  const language = useStore((state) => state.language);
-  const { t, text, dateTime } = useMemo(() => createTranslator(deliveryTexts[language], language), [language]);
+  const { t, text, dateTime, language } = useDeliveryWords();
   const queryClient = useQueryClient();
   const [stars, setStars] = useState(5);
   const [comment, setComment] = useState('');
@@ -34,17 +48,7 @@ export default function DeliveryStatus({ orderId, orderStatus }: { orderId: stri
         <Text style={styles.title}>{t('delivery.driver')}</Text>
         <Badge label={t(`delivery.status.${delivery.status}`)} tone={TONES[delivery.status]} />
       </View>
-      {driver ? (
-        <>
-          <Text style={styles.name}>{driver.name}</Text>
-          <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(`tel:${driver.phone}`).catch(() => undefined)}>
-            {driver.phone}
-          </Text>
-          <Text style={styles.text}>
-            {text(driver.vehicle)} · {driver.plate}
-          </Text>
-        </>
-      ) : null}
+      {driver ? <DriverDetails {...driver} vehicle={text(driver.vehicle)} /> : null}
       {delivery.status === 'assigned' && delivery.arriveAt ? (
         <Text style={styles.text}>
           {t('delivery.arriveAt')}: {dateTime(delivery.arriveAt)}

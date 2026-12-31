@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import React from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supplier } from '@/api/client';
+import { CoveredChoice } from '@/components/CoveredChoice';
 import { OrderCard } from '@/components/OrderCard';
 import { Notice, Section, StatCard } from '@/components/Stats';
 import { Button, ErrorState, LoadingState } from '@/components/ui';
+import { useDeliverySettings } from '@/hooks/useDelivery';
 import { useMe } from '@/hooks/useMe';
 import { useOrders } from '@/hooks/useOrders';
 import { useRefresh } from '@/hooks/useRefresh';
@@ -24,7 +26,8 @@ export default function OverviewScreen() {
   const stats = useQuery({ queryKey: ['dashboard'], queryFn: () => supplier.get<SupplierApi['Dashboard']>('/dashboard') });
   const rfqs = useQuery({ queryKey: ['rfqs', 'open'], queryFn: () => supplier.get<SupplierApi['RFQ'][]>('/rfqs?filter=open') });
   const orders = useOrders();
-  const refresh = useRefresh(me.refetch, stats.refetch, rfqs.refetch, orders.refetch);
+  const settings = useDeliverySettings();
+  const refresh = useRefresh(me.refetch, stats.refetch, rfqs.refetch, orders.refetch, settings.refetch);
 
   if (stats.isPending || me.isPending) return <LoadingState />;
   if (stats.isError || me.isError) return <ErrorState error={stats.error ?? me.error} onRetry={refresh.onRefresh} />;
@@ -75,6 +78,15 @@ export default function OverviewScreen() {
         />
       </View>
 
+      {/* The rest works without it when delivery-api can't say. */}
+      {settings.data ? (
+        <Section title={t('covered.title')} more={t('nav.delivery')} onMore={() => navigation.navigate('Delivery')}>
+          <View style={styles.covered}>
+            <CoveredChoice settings={settings.data} />
+          </View>
+        </Section>
+      ) : null}
+
       <Section title={t('dashboard.newOrders')} more={t('common.viewAll')} onMore={() => tab('Orders')}>
         {toHandle.length === 0 ? (
           <Text style={styles.empty}>{t('common.empty')}</Text>
@@ -111,6 +123,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   name: { flex: 1, fontSize: 20, fontWeight: '800', color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  covered: { padding: spacing.md },
   empty: { padding: spacing.md, fontSize: 13, color: colors.muted },
   rfq: { paddingHorizontal: spacing.md, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 2 },
   rfqItems: { fontSize: 14, fontWeight: '700', color: colors.ink },

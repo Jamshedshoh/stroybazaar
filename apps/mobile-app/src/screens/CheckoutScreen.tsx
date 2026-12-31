@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { deliveryErrorText } from '@stroybazaar/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ApiError, createOrders } from '@/api/client';
+import { ApiError, createOrders, fetchDeliveryWays } from '@/api/client';
+import { RadioRow } from '@/components/RadioRow';
 import { RequireSession } from '@/components/SignIn';
 import { Button, Card, ErrorState, LoadingState, SectionHeader } from '@/components/ui';
 import { useCartLines } from '@/hooks/useCart';
 import { useCartPricing } from '@/hooks/useCartPricing';
+import { useDeliveryWords } from '@/hooks/useDeliveryWords';
 import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
 import { colors, radius, spacing } from '@/theme';
-import type { PaymentMethod } from '@/types';
+import type { DeliveryWay, PaymentMethod } from '@/types';
 import { cityLabel, formatMoney, localize } from '@/utils/format';
 
 export default function CheckoutScreen(props: RootProps<'Checkout'>) {
@@ -38,6 +41,18 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
   const names = new Map(cartLines.map(({ product }) => [product.id, product.name]));
   const groups = pricing?.suppliers ?? [];
   const lines = groups.flatMap((group) => group.lines);
+  const words = useDeliveryWords();
+  const supplierIds = groups.map((group) => group.supplierId).sort();
+  const ways = useQuery({ queryKey: ['delivery-ways', city, ...supplierIds], queryFn: () => fetchDeliveryWays(supplierIds, city), enabled: supplierIds.length > 0 });
+  const [picked, setPicked] = useState<Record<string, DeliveryWay>>({});
+  /** The way chosen for a supplier's order: the first they offer until the buyer picks. */
+  const offerOf = (supplierId: string) => {
+    const offered = ways.data?.find((row) => row.supplierId === supplierId);
+    const wish = picked[supplierId];
+    return { offered, way: wish && offered?.ways.includes(wish) ? wish : offered?.ways[0] };
+  };
+  const chosen = groups.map((group) => offerOf(group.supplierId).way);
+  const needsAddress = chosen.some((way) => way && way !== 'pickup');
   const total = groups.reduce((sum, group) => sum + group.total, 0);
   const saved = groups.reduce((sum, group) => sum + group.saved, 0);
   const [placedSome, setPlacedSome] = useState(false);
@@ -49,6 +64,7 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
           supplierId: group.supplierId,
           lines: group.lines.map(({ productId, quantity }) => ({ productId, quantity })),
           expectedTotal: group.total,
+          way: offerOf(group.supplierId).way!,
         })),
         city,
         paymentMethod: payment,
@@ -68,6 +84,7 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
     onError: async (failure) => {
       await queryClient.invalidateQueries({ queryKey: ['orders'] });
       if (failure instanceof ApiError && failure.code === 'PRICES_CHANGED') await reprice();
+      if (failure instanceof ApiError && failure.code === 'WAY_NOT_OFFERED') await ways.refetch();
     },
   });
 
@@ -76,28 +93,60 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
   if (isLoading || (cartLines.length > 0 && !pricing)) return <LoadingState />;
   const failure = placeOrder.error;
   const failureText =
-    failure instanceof ApiError && failure.code === 'PRICES_CHANGED' ? t('checkout.pricesChanged') : failure?.message;
+    failure instanceof ApiError && failure.code === 'PRICES_CHANGED' ? t('checkout.pricesChanged') : (failure instanceof ApiError && deliveryErrorText(failure.code, words.language)) || failure?.message;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <SectionHeader title={t('checkout.deliveryAddress')} />
+      <SectionHeader title={words.t('way.title')} />
+      {groups.map(({ supplierId }) => {
+        const { offered, way } = offerOf(supplierId);
+        return (
+          <View key={supplierId} style={styles.ways}>
+            {groups.length > 1 ? <Text style={styles.paymentTitle}>{cartLines.find((line) => line.product.supplierId === supplierId)?.supplier?.name}</Text> : null}
+            {offered?.ways.map((value) => (
+              <RadioRow
+                key={value}
+                selected={value === way}
+                title={words.t(`checkout.way.${value}`)}
+                subtitle={value === 'pickup' ? [offered.pickup?.address, offered.pickup?.note].filter(Boolean).join(' · ') : words.t(`checkout.way.${value}Hint`)}
+                onPress={() => setPicked((before) => ({ ...before, [supplierId]: value }))}
+              />
+            ))}
+            {way === 'buyer_driver'
+              ? offered?.prices.map(({ size, price }) => (
+                  <View key={size.id} style={styles.summaryRow}>
+                    <Text style={styles.summaryName}>
+                      {words.text(size.name)}, {words.t('delivery.upTo', { kg: words.number(size.maxKg) })}
+                    </Text>
+                    <Text style={styles.summaryPrice}>{words.money(price)}</Text>
+                  </View>
+                ))
+              : null}
+            {!way && !ways.isPending ? <Text style={styles.error}>{words.t(offered ? 'checkout.way.none' : 'checkout.way.unknown')}</Text> : null}
+          </View>
+        );
+      })}
+
+      {needsAddress ? <SectionHeader title={t('checkout.deliveryAddress')} /> : null}
       <Text style={styles.city}>
         {t('city.label')}: {cityLabel(city)}
       </Text>
-      <TextInput
-        value={address}
-        onChangeText={setAddress}
-        placeholder={t('checkout.addressPlaceholder')}
-        placeholderTextColor={colors.muted}
-        multiline
-        style={styles.addressInput}
-      />
+      {needsAddress ? (
+        <TextInput
+          value={address}
+          onChangeText={setAddress}
+          placeholder={t('checkout.addressPlaceholder')}
+          placeholderTextColor={colors.muted}
+          multiline
+          style={styles.addressInput}
+        />
+      ) : null}
 
       <SectionHeader title={t('checkout.paymentMethod')} />
       <PressableCard
         selected={payment === 'cod'}
         title={t('checkout.cod')}
-        subtitle={t('checkout.codHint')}
+        subtitle={(['buyer_driver', 'pickup'] as const).filter((way) => chosen.includes(way)).map((way) => words.t(`checkout.cashNote.${way}`)).join(' ') || t('checkout.codHint')}
         icon="cash-outline"
         onPress={() => setPayment('cod')}
       />
@@ -135,9 +184,9 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
       <Button
         label={t('checkout.placeOrder')}
         icon="checkmark-circle-outline"
-        disabled={placeOrder.isPending || !current || lines.length === 0 || blocked}
+        disabled={placeOrder.isPending || !current || lines.length === 0 || blocked || chosen.includes(undefined)}
         onPress={() => {
-          if (!address.trim()) {
+          if (needsAddress && !address.trim()) {
             Alert.alert(t('checkout.addressRequired'));
             return;
           }
@@ -228,6 +277,7 @@ const styles = StyleSheet.create({
   },
   totalLabel: { fontSize: 15, fontWeight: '700', color: colors.ink },
   totalValue: { fontSize: 20, fontWeight: '800', color: colors.primaryDark },
+  ways: { marginBottom: spacing.sm },
   placeButton: { marginTop: spacing.xl },
   city: { fontSize: 13, color: colors.muted, marginBottom: spacing.sm },
   error: { color: colors.danger, fontSize: 13, marginTop: spacing.sm, textAlign: 'center' },
