@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { arrivalsClash, isLate, loadFit, sortCandidates } from "./delivery";
+
+const at = (time: string) => new Date(`2026-12-30T${time}:00Z`);
+
+describe("isLate", () => {
+  it("allows 30 minutes after the promised time", () => {
+    expect(isLate(at("14:00"), at("14:30"))).toBe(false);
+    expect(isLate(at("14:00"), at("14:31"))).toBe(true);
+    expect(isLate(at("14:00"), at("13:00"))).toBe(false);
+  });
+});
+
+describe("arrivalsClash", () => {
+  it("needs 2 hours between two loads, either way round", () => {
+    expect(arrivalsClash(at("14:00"), at("16:00"))).toBe(false);
+    expect(arrivalsClash(at("14:00"), at("15:59"))).toBe(true);
+    expect(arrivalsClash(at("15:59"), at("14:00"))).toBe(true);
+  });
+});
+
+describe("loadFit", () => {
+  const truck = { sizeMaxKg: 1500, capacityKg: 1500 };
+  it("fits a load of the driver's size or smaller", () => {
+    expect(loadFit({ sizeMaxKg: 1500, weightKg: 1500 }, truck)).toBe("ok");
+    expect(loadFit({ sizeMaxKg: 300, weightKg: 200 }, truck)).toBe("ok");
+  });
+  it("is too small for a heavier load or a bigger size", () => {
+    expect(loadFit({ sizeMaxKg: 1500, weightKg: 1000 }, { sizeMaxKg: 1500, capacityKg: 900 })).toBe("too_small");
+    expect(loadFit({ sizeMaxKg: 5000, weightKg: 100 }, truck)).toBe("too_small");
+  });
+});
+
+describe("sortCandidates", () => {
+  const c = (id: string, arrive: string, rating: number | null, delivered: number) => ({ id, arriveAt: at(arrive).toISOString(), rating, delivered });
+  const list = [c("new", "13:50", null, 0), c("best", "14:30", 4.9, 10), c("busy", "14:15", 4.2, 41), c("same", "14:15", 4.8, 5)];
+  const ids = (by: "soonest" | "rating" | "deliveries") => sortCandidates(list, by).map((x) => x.id);
+
+  it("puts the soonest first and settles ties by rating", () => expect(ids("soonest")).toEqual(["new", "same", "busy", "best"]));
+  it("puts drivers without a rating after rated ones", () => expect(ids("rating")).toEqual(["best", "same", "busy", "new"]));
+  it("puts the most deliveries first", () => expect(ids("deliveries")).toEqual(["busy", "best", "same", "new"]));
+  it("leaves the given list as it was", () => {
+    sortCandidates(list, "rating");
+    expect(list[0]!.id).toBe("new");
+  });
+});
