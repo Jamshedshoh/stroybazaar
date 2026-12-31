@@ -1,6 +1,6 @@
 -- Read-only check, before deploying migration 20261228150000_sign_in_countries: the accounts whose phone number fits
 -- no country of packages/shared countries.ts (a country not in the table, or the wrong length, such as a Tajik number
--- without 9 digits). After the deploy they couldn't sign in. No rows: nobody is locked out. Run it as deploy/README.md
+-- without 9 digits). After the deploy they couldn't sign in. No rows: nobody is locked out. Run it as README.md
 -- says. The CASE is the migration's (apps/auth-api/test/countries-migration.test.ts keeps the two the same).
 SELECT "id", "phone", "role", "createdAt"
 FROM "User"

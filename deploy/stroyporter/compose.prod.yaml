@@ -1,4 +1,4 @@
-# StroyPorter: the delivery service, a Docker application of its own beside StroyBazaar's (../compose.prod.yaml).
+# StroyPorter: the delivery service, a Docker application of its own beside StroyBazaar's (../stroybazaar/compose.prod.yaml).
 # It starts, stops and updates by itself and has a database of its own, `stroyporter`. Over StroyBazaar's private
 # network it reaches StroyBazaar's Postgres (accounts, suppliers and orders), auth-api and message-api. Run from this folder with a .env beside it (see README.md):
 #   docker build -f Dockerfile -t stroyporter:latest ../..  &&  docker compose -f compose.prod.yaml up -d

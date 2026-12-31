@@ -17,11 +17,11 @@ server goes down between the two, delivery-api finishes the step when it is back
 
 ## First deploy
 
-1. Deploy StroyBazaar first (`../README.md`): it adds the orders' delivery row and its websites' links to delivery-api.
-   In its `deploy/.env` add a new key: `MESSAGE_API_KEY_DELIVERY=<key>`, made with
+1. Deploy StroyBazaar first (`../stroybazaar/README.md`): it adds the orders' delivery row and its websites' links to delivery-api.
+   In its `deploy/stroybazaar/.env` add a new key: `MESSAGE_API_KEY_DELIVERY=<key>`, made with
    `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, then `up -d`.
 2. In `/opt/stroybazaar/deploy/stroyporter`, copy `.env.example` to `.env`, `chmod 600 .env`, and fill it in.
-   `BASE_DOMAIN`, `POSTGRES_PASSWORD`, `JWT_SECRET` and the message key are the same as in `deploy/.env`.
+   `BASE_DOMAIN`, `POSTGRES_PASSWORD`, `JWT_SECRET` and the message key are the same as in `deploy/stroybazaar/.env`.
    `STROYPORTER_POSTGRES_PASSWORD` is new: make it with the same `node -e` line.
 3. Build and start:
 
@@ -39,7 +39,7 @@ Until then they are written to message-api's log, and drivers see the news on th
 
 ## Later updates
 
-Upload the repository as in `../README.md` (it keeps both `.env` files), then run step 3. When an update changes
+Upload the repository as in `../stroybazaar/README.md` (it keeps both `.env` files), then run step 3. When an update changes
 StroyBazaar's database too, deploy StroyBazaar first.
 
 ## Backups

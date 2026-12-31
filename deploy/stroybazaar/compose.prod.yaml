@@ -1,6 +1,6 @@
 # Production stack for one VPS behind an existing Traefik (the n8n project's, on network n8n_default,
-# cert resolver mytlschallenge). Run from this folder with a .env beside it (see deploy/README.md):
-#   docker build -t stroybazaar:latest ..  &&  docker compose -f compose.prod.yaml up -d
+# cert resolver mytlschallenge). Run from this folder with a .env beside it (see README.md):
+#   docker build -t stroybazaar:latest ../..  &&  docker compose -f compose.prod.yaml up -d
 name: stroybazaar
 
 x-app: &app
@@ -29,7 +29,7 @@ x-web-env: &web-env
   MESSAGE_API_URL: http://message-api:4005/v1
   HELP_API_URL: http://help-api:4006/v1
   AGENT_API_URL: http://agent-api:4007/v1
-  # A Docker application of its own (stroyporter/). While it is down, order pages open without it.
+  # A Docker application of its own (../stroyporter/). While it is down, order pages open without it.
   DELIVERY_API_URL: http://delivery-api:4009/v1
   SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
 
@@ -177,7 +177,7 @@ services:
       TWILIO_API_KEY: ${TWILIO_API_KEY:-}
       TWILIO_API_SECRET: ${TWILIO_API_SECRET:-}
       TWILIO_FROM: ${TWILIO_FROM:-}
-      # Optional: codes through Twilio then go through Twilio Verify (deploy/README.md).
+      # Optional: codes through Twilio then go through Twilio Verify (README.md).
       TWILIO_VERIFY_SERVICE_SID: ${TWILIO_VERIFY_SERVICE_SID:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
       SMTP_HOST: ${SMTP_HOST:-}
