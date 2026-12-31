@@ -17,6 +17,11 @@ staff use `apps/supplier-api`, documented at http://localhost:4002/docs.
 Delivery by StroyBazaar's drivers is on `apps/delivery-api`, documented at http://localhost:4009/docs: ask it about an
 order only when the order's `hasDelivery` is true, and show the order without it when it doesn't answer.
 
+Before ordering, ask api `GET /delivery-ways?supplierIds=&city=` what each supplier offers, and send the buyer's choice as
+`way` in `POST /orders`. Left out, it is `supplier`, which a supplier may have switched off: then the order is refused with
+422 `WAY_NOT_OFFERED`. An order with `way: "pickup"` has an empty `deliveryAddress`; show `pickup.address`. With
+`way: "buyer_driver"` the buyer chooses and pays the driver through delivery-api's `/buyer/orders/{orderId}/arrangement`.
+
 ---
 
 ## 1. Configure the base URL

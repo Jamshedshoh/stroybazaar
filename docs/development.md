@@ -289,6 +289,13 @@ http://localhost:3003/board; the supplier chooses. From then on the order moves 
 has the goods") and the supplier's own buttons are refused. Drivers never take money for goods. delivery-api takes loads
 nobody was chosen for off the board every minute, and then also texts a driver whose load the buyer's receipt cancelled. Only their driver and admins can open their photos.
 
+An order also says who brings it (`way`): the supplier, a driver the buyer chooses, or the buyer picks it up. Whoever chooses
+the driver pays them. Suppliers say on their dashboard whether delivery is covered (they bring it at their cost), and on their
+Delivery page what else buyers can choose, where orders are picked up, and which drivers of their own they have.
+`offeredWays` in `packages/server/src/delivery.ts` works out what a buyer can pick in a city: pickup and the buyer's driver
+need a pickup address there, the buyer's driver also the **Delivery** switch and a price. A buyer who chooses the driver waits
+until the supplier gives the weight, address and ready time. Buyers hear about their order by push, in the phone app only.
+
 An order and its load change in one transaction, order locked first: the order's side is in `packages/server/src/delivery.ts`,
 the driver's in `apps/delivery-api/src/loads.ts`. supplier-api and api never need delivery-api to be running.
 

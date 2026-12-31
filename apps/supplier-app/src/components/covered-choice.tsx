@@ -13,8 +13,8 @@ export async function CoveredChoice({ settings, supplierId }: { settings: Delive
       {settings.citiesWithoutWay.length > 0 && (
         <Alert tone="warning">{t("covered.noWay", { cities: settings.citiesWithoutWay.map((city) => cityName(city, locale)).join(", ") })}</Alert>
       )}
-      {/* key: a refused or saved choice shows what is in force. */}
-      <ActionForm key={`${supplierId}${settings.covered}`} action={saveDeliverySettings} className="space-y-3">
+      {/* React puts the form back to what is in force after a save or a refusal. */}
+      <ActionForm key={supplierId} action={saveDeliverySettings} className="space-y-3">
         <input type="hidden" name="supplierId" value={supplierId} />
         {(["yes", "no"] as const).map((value) => (
           <label key={value} className="flex items-start gap-3 text-sm">

@@ -53,11 +53,11 @@ delivery-api, buyer: `POST /buyer/orders/{id}/way`, `GET /buyer/orders/{id}/arra
 
 ## Tasks
 
-- [ ] 1. Migration, shared rules, `GET /delivery-ways`, `POST /orders`, supplier and moderator steps. Tests: `apps/api/test/delivery-ways.test.ts`, `apps/supplier-api/test/delivery-ways.test.ts`
-- [ ] 2. delivery-api supplier side. Test: `apps/delivery-api/test/supplier-ways.test.ts`
-- [ ] 3. delivery-api buyer side, who pays, buyer pushes. Test: `apps/delivery-api/test/buyer-arranges.test.ts`
-- [ ] 4. API types; supplier website: settings (ways, pickup addresses, own drivers), order card
-- [ ] 5. Buyer website: checkout, order page, choosing
-- [ ] 6. Driver website (who pays), admin order and load pages, assistant
-- [ ] 7. Buyer and supplier phone apps
-- [ ] 8. Docs; every suite, type check and build; browser run of each way in three languages
+- [x] 1. Migration, shared rules, `GET /delivery-ways`, `POST /orders`, supplier and moderator steps. Tests: `apps/api/test/delivery-ways.test.ts`, `apps/supplier-api/test/delivery-ways.test.ts`
+- [x] 2. delivery-api supplier side. Test: `apps/delivery-api/test/supplier-ways.test.ts`
+- [x] 3. delivery-api buyer side, who pays, buyer pushes. Test: `apps/delivery-api/test/buyer-arranges.test.ts`
+- [x] 4. API types; supplier website: settings (ways, pickup addresses, own drivers), order card
+- [x] 5. Buyer website: checkout, order page, choosing
+- [x] 6. Driver website (who pays), admin order and load pages, assistant
+- [x] 7. Buyer and supplier phone apps
+- [x] 8. Docs; every suite, type check and build; browser run of each way in three languages
