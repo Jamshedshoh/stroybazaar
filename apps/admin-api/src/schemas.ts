@@ -76,8 +76,8 @@ export const UpdateSupplierStatusRequest = z
   });
 
 export const LoginApp = z
-  .enum(["buyer", "supplier", "admin"])
-  .openapi("LoginApp", { description: "The app a login came from: buyer site or mobile app, supplier app, or admin app." });
+  .enum(["buyer", "supplier", "admin", "driver"])
+  .openapi("LoginApp", { description: "The app a login came from: buyer site or mobile app, supplier app, admin app, or the drivers' delivery site." });
 
 export const AdminUser = z
   .object({

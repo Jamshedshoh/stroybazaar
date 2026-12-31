@@ -1343,7 +1343,7 @@ export interface paths {
         head?: never;
         /**
          * Update order status (supplier staff and moderators)
-         * @description Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead.
+         * @description Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead. 409 `DRIVER_HAS_LOAD` while a driver has the order.
          */
         patch: {
             parameters: {
@@ -2164,6 +2164,8 @@ export interface components {
             createdAt: string;
             /** @example false */
             hasReview: boolean;
+            /** @description A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details. */
+            hasDelivery: boolean;
         };
         OrderLine: {
             productId: string;

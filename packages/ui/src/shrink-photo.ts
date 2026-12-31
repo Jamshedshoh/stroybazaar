@@ -1,6 +1,6 @@
 const MAX_SIDE = 2000;
 
-/** The photo as the assistant takes it: JPEG, upright, at most 2000 px. Throws when the browser can't open it (HEIC). */
+/** The photo ready to upload: JPEG, upright, at most 2000 px. Throws when the browser can't open it (HEIC). */
 export async function shrinkPhoto(file: File): Promise<Blob> {
   const image = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {

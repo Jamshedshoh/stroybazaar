@@ -31,3 +31,11 @@ describe("production settings", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("production secrets", () => {
+  it("are required: nothing starts with an empty one", () => {
+    const compose = source("../../../deploy/compose.prod.yaml");
+    const optional = [...compose.matchAll(/\$\{(POSTGRES_PASSWORD|JWT_SECRET)(?!:\?)[^}]*\}/g)].map((m) => m[0]);
+    expect(optional).toEqual([]);
+  });
+});

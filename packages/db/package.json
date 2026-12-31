@@ -15,7 +15,8 @@
     "db:studio": "dotenv -e ../../.env -- prisma studio",
     "typecheck": "tsc --noEmit",
     "db:catalog": "dotenv -e ../../.env -- tsx prisma/catalog.ts",
-    "db:demo": "dotenv -e ../../.env -- tsx prisma/demo.ts"
+    "db:demo": "dotenv -e ../../.env -- tsx prisma/demo.ts",
+    "db:demo-delivery": "dotenv -e ../../.env -- tsx prisma/demo-delivery.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

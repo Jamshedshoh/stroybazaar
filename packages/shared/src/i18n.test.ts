@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { createTranslator } from "./i18n";
 
 describe("createTranslator", () => {
+  it("tajikTime is the time in Tajikistan wherever the page is made", () => {
+    const { tajikTime } = createTranslator({}, "en");
+    expect(tajikTime("2026-12-30T20:15:00.000Z")).toMatch(/^Dec 31, 1:15\sAM$/);
+  });
+
   it("formats a time of day alone", () => {
     expect(createTranslator({}, "en").time(new Date(2026, 11, 28, 14, 33))).toMatch(/^2:33\sPM$/); // ICU may use U+202F
     expect(createTranslator({}, "ru").time(new Date(2026, 11, 28, 14, 33))).toBe("14:33");

@@ -1,0 +1,130 @@
+import { prisma, type City, type DriverStatus, type PaymentMethod } from "@stroybazaar/db";
+import { saveFeatureFlags, signAccessToken } from "@stroybazaar/server";
+import request from "supertest";
+import { createApp } from "../src/app";
+import type { SmsInput } from "../src/notices";
+
+export const sentSms: SmsInput[] = [];
+let smsFailure: Error | null = null;
+/** Makes every SMS fail with `error`, as message-api does without a provider; null: they go out again. */
+export const failSms = (error: Error | null) => {
+  smsFailure = error;
+};
+export const app = createApp({
+  sms: {
+    async send(input) {
+      sentSms.push(input);
+      if (smsFailure) throw smsFailure;
+    },
+  },
+});
+export const http = () => request(app);
+export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+export const t = (en: string) => ({ en, ru: `${en} (ru)`, tj: `${en} (tj)` });
+
+export const HOUR = 60 * 60 * 1000;
+export const inHours = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+
+export const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+
+export async function resetDatabase() {
+  sentSms.length = 0;
+  smsFailure = null;
+  const tables = await prisma.$queryRaw<{ tablename: string }[]>`
+    SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
+  await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);
+}
+
+let phone = 0;
+/** An account with its token; `role: "admin"` for a moderator. */
+export async function person(data: { role?: "admin"; name?: string } = {}) {
+  const user = await prisma.user.create({ data: { phone: `+9929${String(++phone).padStart(8, "0")}`, name: data.name ?? null, role: data.role ?? "buyer" } });
+  return { id: user.id, phone: user.phone, token: (await signAccessToken(user.id)).token };
+}
+
+/** A verified supplier with one staff member. */
+export async function supplier(name = "Yard", cities: City[] = ["dushanbe"]) {
+  const row = await prisma.supplier.create({ data: { name, status: "verified", location: t("Korvon"), phones: ["+992 372 1"], languages: ["ru"], cities } });
+  const staff = await person();
+  await prisma.staffMembership.create({ data: { userId: staff.id, supplierId: row.id } });
+  return { id: row.id, staff };
+}
+
+export async function size(name: string, maxKg: number, prices: Partial<Record<City, number>> = {}) {
+  return prisma.vehicleSize.create({
+    data: { name: t(name), maxKg, position: maxKg, prices: { create: Object.entries(prices).map(([city, amount]) => ({ city: city as City, amount })) } },
+  });
+}
+
+/** An account that is a driver (approved unless said otherwise). */
+export async function driver(sizeId: string, data: { name?: string; status?: DriverStatus; capacityKg?: number; cities?: City[] } = {}) {
+  const who = await person();
+  const photo = await prisma.driverPhoto.create({ data: { userId: who.id, mime: "image/png", bytes: new Uint8Array(PNG) } });
+  const row = await prisma.driver.create({
+    data: {
+      userId: who.id, status: data.status ?? "approved", name: data.name ?? "Driver", sizeId, capacityKg: data.capacityKg ?? 1500, plate: "1234AB01",
+      cities: data.cities ?? ["dushanbe"], licencePhotoId: photo.id, vehiclePhotoId: photo.id,
+    },
+  });
+  return { ...who, driverId: row.id, photoId: photo.id };
+}
+
+export async function order(supplierId: string, buyerId: string, data: { city?: City; paymentMethod?: PaymentMethod; status?: "placed" | "confirmed" } = {}) {
+  return prisma.order.create({
+    data: {
+      supplierId, buyerId, total: 3900, paymentMethod: data.paymentMethod ?? "bank_transfer", status: data.status ?? "confirmed", city: data.city ?? "dushanbe",
+      deliveryAddress: "12 Lenin Street, flat 7",
+      lines: {
+        create: {
+          quantity: 50, unitPrice: 78, regularUnitPrice: 78,
+          product: { create: { supplierId, name: t("Cement M400"), attributes: t("50 kg"), price: 78, legacyUnit: t("bag") } },
+        },
+      },
+    },
+  });
+}
+
+export const deliveryOn = async (adminId: string) => {
+  await saveFeatureFlags([{ key: "delivery", mode: "all", supplierIds: [] }], adminId);
+};
+
+export const loadBody = (sizeId: string, more: object = {}) => ({
+  sizeId, weightKg: 1000, pickupAddress: "Korvon market, gate 3", pickupArea: "Korvon", dropoffArea: "Centre", readyAt: inHours(1), goodsPaymentAgreed: false, ...more,
+});
+
+/** Two approved drivers, a supplier with delivery on, a buyer and a small-truck size priced in Dushanbe. */
+export async function market() {
+  await resetDatabase();
+  const admin = await person({ role: "admin" });
+  await deliveryOn(admin.id);
+  const small = await size("Small truck", 1500, { dushanbe: 150 });
+  const large = await size("Large truck", 5000, { dushanbe: 400 });
+  const yard = await supplier();
+  const buyer = await person({ name: "Buyer Name" });
+  return { admin, small, large, yard, buyer, a: await driver(small.id, { name: "Driver A" }), b: await driver(small.id, { name: "Driver B" }) };
+}
+export type Market = Awaited<ReturnType<typeof market>>;
+
+/** Posts a load for a new confirmed order and returns both ids. */
+export async function post(m: Market, more: object = {}, yard = m.yard) {
+  const o = await order(yard.id, m.buyer.id);
+  const res = await http().post(`/v1/supplier/orders/${o.id}/loads`).set(bearer(yard.staff.token)).send(loadBody(m.small.id, more)).expect(201);
+  return { orderId: o.id, loadId: res.body.id as string };
+}
+export const ask = (loadId: string, token: string, arriveAt = inHours(1)) => http().put(`/v1/board/${loadId}/request`).set(bearer(token)).send({ arriveAt });
+export const candidates = async (loadId: string, token: string, sort = "soonest") =>
+  (await http().get(`/v1/supplier/loads/${loadId}/candidates?sort=${sort}`).set(bearer(token)).expect(200)).body as { requestId: string; name: string }[];
+export async function choose(loadId: string, token: string, name: string) {
+  const found = (await candidates(loadId, token)).find((c) => c.name === name);
+  if (!found) throw new Error(`${name} isn't a candidate`);
+  return http().post(`/v1/supplier/loads/${loadId}/choose`).set(bearer(token)).send({ requestId: found.requestId });
+}
+/** A load Driver A was chosen for. */
+export async function assigned(m: Market, more: object = {}) {
+  const ids = await post(m, more);
+  await ask(ids.loadId, m.a.token).expect(200);
+  const res = await choose(ids.loadId, m.yard.staff.token, "Driver A");
+  if (res.status !== 200) throw new Error(JSON.stringify(res.body));
+  return ids;
+}
+export const step = (loadId: string, token: string, name: "cancel" | "picked-up" | "delivered") => http().post(`/v1/my-loads/${loadId}/${name}`).set(bearer(token));

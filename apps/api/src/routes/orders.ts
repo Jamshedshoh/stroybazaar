@@ -3,7 +3,9 @@ import {
   activeDeals,
   conflict,
   forbidden,
+  moveOrderByHand,
   notFound,
+  receiveOrder,
   tajikToday,
   unprocessable,
   z,
@@ -168,7 +170,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     tags: ["Orders"],
     summary: "Update order status (supplier staff and moderators)",
     description:
-      "Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead.",
+      "Moves the order one step: placed -> confirmed -> out_for_delivery -> delivered. Buyers use `/orders/{orderId}/confirm-receipt` instead. 409 `DRIVER_HAS_LOAD` while a driver has the order.",
     access: "authenticated",
     params: S.OrderParams,
     body: S.UpdateOrderStatusRequest,
@@ -187,11 +189,7 @@ export function registerOrderRoutes(api: ApiRouter) {
         });
       }
 
-      const updated = await prisma.order.updateMany({
-        where: { id: order.id, status: order.status },
-        data: { status: body.status },
-      });
-      if (updated.count === 0) throw conflict("ORDER_CHANGED", "The order was changed by someone else. Reload it.");
+      await moveOrderByHand(order.id, order.status, body.status, user.id);
 
       return serializeOrder(await soldOrder(user, order.id));
     },
@@ -215,11 +213,7 @@ export function registerOrderRoutes(api: ApiRouter) {
         throw conflict("ORDER_NOT_ACCEPTED", "The supplier has not accepted this order yet.");
       }
 
-      // Conditional, so a concurrent confirmation keeps its own receiptConfirmedAt.
-      await prisma.order.updateMany({
-        where: { id: order.id, status: { in: CONFIRMABLE } },
-        data: { status: "confirmed_receipt", receiptConfirmedAt: new Date() },
-      });
+      await receiveOrder(order.id, CONFIRMABLE, user.id);
 
       return serializeOrder(await visibleOrder(user, order.id));
     },

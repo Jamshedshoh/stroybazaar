@@ -4,6 +4,7 @@ import "server-only";
 export const API_URL = process.env.API_URL ?? "http://localhost:4000/v1";
 export const AUTH_API_URL = process.env.AUTH_API_URL ?? "http://localhost:4004/v1";
 export const HELP_API_URL = process.env.HELP_API_URL ?? "http://localhost:4006/v1";
+export const DELIVERY_API_URL = process.env.DELIVERY_API_URL ?? "http://localhost:4009/v1";
 
 /** Show the demo "simulate quotes" button (the API only enables that endpoint outside production). */
 export const DEMO_ENABLED = process.env.NODE_ENV !== "production";

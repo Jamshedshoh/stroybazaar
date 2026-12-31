@@ -3,6 +3,7 @@ import type { components as AdminComponents, paths as AdminPaths } from "./gener
 import type { components as AgentComponents, paths as AgentPaths } from "./generated/agent";
 import type { components as ApiComponents, paths as ApiPaths } from "./generated/api";
 import type { components as AuthComponents, paths as AuthPaths } from "./generated/auth";
+import type { components as DeliveryComponents, paths as DeliveryPaths } from "./generated/delivery";
 import type { components as HelpComponents, paths as HelpPaths } from "./generated/help";
 import type { components as MediaComponents, paths as MediaPaths } from "./generated/media";
 import type { components as MessageComponents, paths as MessagePaths } from "./generated/message";
@@ -24,6 +25,8 @@ export type HelpApi = HelpComponents["schemas"];
 export type HelpClient = ReturnType<typeof createHelpClient>;
 export type AgentApi = AgentComponents["schemas"];
 export type AgentClient = ReturnType<typeof createAgentClient>;
+export type DeliveryApi = DeliveryComponents["schemas"];
+export type DeliveryClient = ReturnType<typeof createDeliveryClient>;
 
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
@@ -91,6 +94,17 @@ export function createHelpClient(baseUrl: string, token?: string, supplierId?: s
  */
 export function createAgentClient(baseUrl: string, token?: string, supplierId?: string) {
   return createClient<AgentPaths>({
+    baseUrl,
+    headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
+  });
+}
+
+/**
+ * Client for apps/delivery-api: the load board for drivers, suppliers' loads, the buyer's delivery and the admin
+ * pages. `baseUrl` includes `/v1`. `supplierId` is sent as `X-Supplier-Id` on the supplier routes.
+ */
+export function createDeliveryClient(baseUrl: string, token?: string, supplierId?: string) {
+  return createClient<DeliveryPaths>({
     baseUrl,
     headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
   });

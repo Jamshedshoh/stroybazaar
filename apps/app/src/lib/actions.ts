@@ -1,12 +1,12 @@
 "use server";
 
 import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Api, type Auth } from "@stroybazaar/api-client";
-import { isCity, isLocale } from "@stroybazaar/shared";
+import { deliveryErrorText, isCity, isLocale } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { api } from "./api";
+import { api, deliveryApi } from "./api";
 import { CITY_COOKIE, getCity } from "./city";
 import { AUTH_API_URL } from "./config";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -209,6 +209,24 @@ export async function submitReview(_prev: ActionState, form: FormData): Promise<
   } catch (error) {
     return { error: await errorMessage(error) };
   }
+}
+
+/** The buyer's rating of the StroyBazaar driver who brought the order. */
+export async function rateDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const orderId = String(form.get("orderId"));
+  try {
+    await unwrap(
+      (await deliveryApi()).POST("/buyer/orders/{orderId}/rating", {
+        params: { path: { orderId } },
+        body: { stars: Number(form.get("stars")), comment: String(form.get("comment") ?? "").trim() || undefined },
+      }),
+    );
+  } catch (error) {
+    const known = error instanceof ApiRequestError ? deliveryErrorText(error.code, (await getI18n()).locale) : null;
+    return { error: known ?? (await errorMessage(error)) };
+  }
+  revalidatePath(`/orders/${orderId}`);
+  return { ok: true };
 }
 
 /** The connection as the profile's Telegram section shows it, with the date in the site's language. */

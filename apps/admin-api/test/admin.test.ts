@@ -220,6 +220,13 @@ describe("admin-api", () => {
       });
     });
 
+    it("lists a person whose last login was the drivers' site", async () => {
+      await prisma.login.create({ data: { userId: neverId, app: "driver", createdAt: new Date(Date.UTC(2026, 11, 2)) } });
+      const res = await get("/v1/users");
+      expect(res.status).toBe(200);
+      expect(res.body.items.find((u: { id: string }) => u.id === neverId).lastLoginApp).toBe("driver");
+    });
+
     it("lists users with buyer and staff status and their last login", async () => {
       const byLogin = await get("/v1/users?sort=lastLogin");
       expect(ids(byLogin)).toEqual([staffId, buyerId, adminId, neverId]); // never logged in sorts last

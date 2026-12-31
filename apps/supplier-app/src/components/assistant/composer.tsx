@@ -1,9 +1,8 @@
 "use client";
 
-import { Alert, buttonClass, cx, inputClass } from "@stroybazaar/ui";
+import { Alert, buttonClass, cx, inputClass, shrinkPhoto } from "@stroybazaar/ui";
 import { ImagePlus, SendHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { shrinkPhoto } from "@/lib/shrink-photo";
 import { useI18n } from "../i18n-provider";
 import { ask, AssistantError } from "./client";
 

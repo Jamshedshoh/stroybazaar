@@ -1,8 +1,8 @@
 import "server-only";
-import { createHelpClient, createMediaClient, createSupplierClient, unwrap, type SupplierApi } from "@stroybazaar/api-client";
+import { createDeliveryClient, createHelpClient, createMediaClient, createSupplierClient, unwrap, type SupplierApi } from "@stroybazaar/api-client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { HELP_API_URL, MEDIA_API_URL, SUPPLIER_API_URL } from "./config";
+import { DELIVERY_API_URL, HELP_API_URL, MEDIA_API_URL, SUPPLIER_API_URL } from "./config";
 import { getActiveSupplier, getToken } from "./session";
 
 type Me = SupplierApi["Me"];
@@ -71,6 +71,30 @@ export async function helpApi(formSupplierId?: string) {
   const active = viewer.status === "ok" ? viewer.supplier.id : undefined;
   if (formSupplierId !== undefined && formSupplierId !== active) throw new SupplierSwitchedError();
   return createHelpClient(HELP_API_URL, await getToken(), active);
+}
+
+/** apps/delivery-api client for the supplier's orders with StroyBazaar drivers, with the same supplier check as `supplierApi`. */
+export async function deliveryApi(formSupplierId?: string) {
+  const viewer = await getViewer();
+  const active = viewer.status === "ok" ? viewer.supplier.id : undefined;
+  if (formSupplierId !== undefined && formSupplierId !== active) throw new SupplierSwitchedError();
+  return createDeliveryClient(DELIVERY_API_URL, await getToken(), active);
+}
+
+/** Orders of one call to delivery-api, its limit. */
+const DELIVERIES_AT_ONCE = 100;
+
+/** The deliveries of these orders by order id, with the drivers asking. Null when delivery-api can't say. */
+export async function getDeliveries(orderIds: string[], supplierId?: string) {
+  try {
+    const client = await deliveryApi(supplierId);
+    const parts = Array.from({ length: Math.ceil(orderIds.length / DELIVERIES_AT_ONCE) }, (_, i) => orderIds.slice(i * DELIVERIES_AT_ONCE, (i + 1) * DELIVERIES_AT_ONCE));
+    const lists = await Promise.all(parts.map((ids) => unwrap(client.GET("/supplier/deliveries", { params: { query: { orderIds: ids.join(",") } } }))));
+    return new Map(lists.flat().map((delivery) => [delivery.orderId, delivery]));
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
 }
 
 /** The library and the supplier's uploads, for the product form's image picker. */

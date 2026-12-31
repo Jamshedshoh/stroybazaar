@@ -592,7 +592,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Finish a buyer sign-up with a password (and the SMS code, if the sign-up code is on)
+         * Finish a buyer or driver sign-up with a password (and the SMS code, if the sign-up code is on)
          * @description The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). While the sign-up code is on, `code` is required (409 `CODE_REQUIRED` without one: request a code again) and the account is created with a verified phone; while it is off, `code` is ignored and the phone stays unverified. Creates the buyer account and signs in. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).
          */
         post: {
@@ -835,10 +835,10 @@ export interface components {
              */
             phone: string;
             /**
-             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @description The app signing in. `buyer` (web or mobile) and `driver` (the delivery website) are open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
              * @enum {string}
              */
-            app: "buyer" | "supplier" | "admin";
+            app: "buyer" | "supplier" | "admin" | "driver";
         };
         SetupTokenResult: {
             /** @description Good only for `POST /auth/password/setup`, for 10 minutes. */
@@ -858,11 +858,11 @@ export interface components {
             /** @example 123456 */
             code: string;
             /**
-             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @description The app signing in. `buyer` (web or mobile) and `driver` (the delivery website) are open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
              * @default buyer
              * @enum {string}
              */
-            app: "buyer" | "supplier" | "admin";
+            app: "buyer" | "supplier" | "admin" | "driver";
         };
         /** @description Signed in (`AuthToken`), or a code step comes next (`CodeRequired`). */
         PasswordLoginResult: components["schemas"]["AuthToken"] | components["schemas"]["CodeRequired"];
@@ -928,11 +928,11 @@ export interface components {
             /** Format: password */
             password: string;
             /**
-             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @description The app signing in. `buyer` (web or mobile) and `driver` (the delivery website) are open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
              * @default buyer
              * @enum {string}
              */
-            app: "buyer" | "supplier" | "admin";
+            app: "buyer" | "supplier" | "admin" | "driver";
         };
         LoginCodeVerify: {
             /** @description From `CodeRequired`; good for 10 minutes. */
@@ -997,11 +997,11 @@ export interface components {
              */
             phone: string;
             /**
-             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @description The app signing in. `buyer` (web or mobile) and `driver` (the delivery website) are open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
              * @default buyer
              * @enum {string}
              */
-            app: "buyer" | "supplier" | "admin";
+            app: "buyer" | "supplier" | "admin" | "driver";
         };
         PasswordResetConfirm: {
             /**
@@ -1014,11 +1014,11 @@ export interface components {
             /** Format: password */
             password: string;
             /**
-             * @description The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
+             * @description The app signing in. `buyer` (web or mobile) and `driver` (the delivery website) are open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.
              * @default buyer
              * @enum {string}
              */
-            app: "buyer" | "supplier" | "admin";
+            app: "buyer" | "supplier" | "admin" | "driver";
         };
         PasswordChange: {
             /** Format: password */
@@ -1056,6 +1056,11 @@ export interface components {
             /** Format: password */
             password: string;
             name?: string;
+            /**
+             * @description Where they signed up; the buyer site or app when left out.
+             * @enum {string}
+             */
+            app?: "buyer" | "driver";
         };
         SignInCountries: {
             /**

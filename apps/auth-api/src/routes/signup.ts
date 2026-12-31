@@ -43,7 +43,7 @@ export function registerSignUpRoutes(api: ApiRouter, sms: SmsSender) {
     method: "post",
     path: "/auth/signup/confirm",
     tags: ["Auth"],
-    summary: "Finish a buyer sign-up with a password (and the SMS code, if the sign-up code is on)",
+    summary: "Finish a buyer or driver sign-up with a password (and the SMS code, if the sign-up code is on)",
     description:
       "The password needs at least 12 characters, one of them a special character (422 `WEAK_PASSWORD`, checked before the code is used). While the sign-up code is on, `code` is required (409 `CODE_REQUIRED` without one: request a code again) and the account is created with a verified phone; while it is off, `code` is ignored and the phone stays unverified. Creates the buyer account and signs in. 503 `CODE_NOT_CHECKED` when an SMS code Twilio Verify sent couldn't be checked (try again).",
     access: "public",
@@ -68,7 +68,7 @@ export function registerSignUpRoutes(api: ApiRouter, sms: SmsSender) {
         },
         include: membershipsInclude,
       });
-      return startSession(user, "buyer", `phone=${body.phone} sign-up ip=${req.ip}`);
+      return startSession(user, body.app ?? "buyer", `phone=${body.phone} sign-up ip=${req.ip}`);
     },
   });
 }

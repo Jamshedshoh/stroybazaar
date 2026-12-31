@@ -1,8 +1,8 @@
 import "server-only";
-import { createAdminClient, createAgentClient, createApiClient, createHelpClient, createMediaClient, createMessageClient, unwrap, type Api } from "@stroybazaar/api-client";
+import { createAdminClient, createAgentClient, createApiClient, createDeliveryClient, createHelpClient, createMediaClient, createMessageClient, unwrap, type Api } from "@stroybazaar/api-client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { ADMIN_API_URL, AGENT_API_URL, API_URL, HELP_API_URL, MEDIA_API_URL, MESSAGE_API_URL } from "./config";
+import { ADMIN_API_URL, AGENT_API_URL, API_URL, DELIVERY_API_URL, HELP_API_URL, MEDIA_API_URL, MESSAGE_API_URL } from "./config";
 import { getToken } from "./session";
 
 /** apps/admin-api client as the signed-in user (admin console). */
@@ -28,6 +28,11 @@ export async function help() {
 /** apps/agent-api client as the signed-in user (the suppliers' assistant: its limits and cost). */
 export async function assistant() {
   return createAgentClient(AGENT_API_URL, await getToken());
+}
+
+/** apps/delivery-api client as the signed-in user (drivers, vehicle sizes, prices and loads). */
+export async function delivery() {
+  return createDeliveryClient(DELIVERY_API_URL, await getToken());
 }
 
 export const getViewer = cache(async (): Promise<Api["User"] | null> => {

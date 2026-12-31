@@ -2,8 +2,10 @@ import { useRoute, type RouteProp } from '@react-navigation/native';
 import React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FormError } from '@/components/Field';
+import { DeliveryCard } from '@/components/DeliveryCard';
 import { OrderStatusBadge } from '@/components/Status';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { useMe } from '@/hooks/useMe';
 import { useAdvanceOrder, useOrder } from '@/hooks/useOrders';
 import { useRefresh } from '@/hooks/useRefresh';
 import { useT } from '@/i18n';
@@ -17,6 +19,7 @@ export default function OrderDetailScreen() {
   const { orderId } = useRoute<RouteProp<RootStackParamList, 'OrderDetail'>>().params;
   const order = useOrder(orderId);
   const advance = useAdvanceOrder();
+  const drivers = useMe().data?.supplier?.features.includes('delivery');
   const refresh = useRefresh(order.refetch);
 
   if (order.isPending) return <LoadingState />;
@@ -68,6 +71,8 @@ export default function OrderDetailScreen() {
       ) : o.receiptConfirmedAt ? (
         <Text style={styles.meta}>{t('orders.receivedAt', { date: date(o.receiptConfirmedAt) })}</Text>
       ) : null}
+
+      {o.hasDelivery || (o.status === 'confirmed' && drivers) ? <DeliveryCard order={o} /> : null}
     </ScrollView>
   );
 }

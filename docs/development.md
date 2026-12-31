@@ -36,9 +36,11 @@ Check that everything is up:
 | help-api | http://localhost:4006/health, docs at http://localhost:4006/docs |
 | agent-api | http://localhost:4007/health, docs at http://localhost:4007/docs |
 | mcp-server | http://localhost:4008/health |
+| delivery-api | http://localhost:4009/health, docs at http://localhost:4009/docs |
 | app | http://localhost:3000 |
 | admin-app | http://localhost:3001 |
 | supplier-app | http://localhost:3002 |
+| delivery-app | http://localhost:3003 |
 | mobile-app | Expo/Metro at http://localhost:8081 (Expo Go on a device uses 19000) |
 | supplier-mobile | Expo/Metro at http://localhost:8082 |
 
@@ -73,7 +75,7 @@ All apps read the root `.env`.
 | `MEDIA_PUBLIC_URL` | api, supplier-api, media-api | `http://localhost:4003` | Where browsers load images from; image URLs in API responses start with it |
 | `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins and supplier-mobile's web build (8082) | Comma-separated allowed CORS origins |
 | `MESSAGE_API_URL` | auth-api, admin-app | `http://localhost:4005/v1` (admin-app) | message-api base URL. auth-api sends codes through it with `MESSAGE_API_KEY`; set without the key, every code fails with 503. Unset, auth-api prints codes itself |
-| `MESSAGE_API_KEY` | auth-api, help-api | none | The service's key for message-api (one of `MESSAGE_API_KEYS`). In development both read the root `.env`, so they share `dev-auth-api-key`; help-api without `MESSAGE_API_URL` and the key only logs its pushes |
+| `MESSAGE_API_KEY` | auth-api, help-api, delivery-api | none | The service's key for message-api (one of `MESSAGE_API_KEYS`). In development both read the root `.env`, so they share `dev-auth-api-key`; help-api without `MESSAGE_API_URL` and the key only logs its pushes |
 | `MESSAGE_API_KEYS` | message-api | none | Services allowed to send, as `name=key,name=key` |
 | `SMS_PROVIDER` | message-api | `console` | `osonsms` sends SMS through OsonSMS (needs `OSONSMS_LOGIN`, `OSONSMS_TOKEN`, `OSONSMS_SENDER`). The backup: `twilio` (needs `TWILIO_ACCOUNT_SID`, `TWILIO_FROM`, and `TWILIO_AUTH_TOKEN` or an API key: `TWILIO_API_KEY` (`SK…`) with `TWILIO_API_SECRET`, used instead of the auth token when either is set). Admins switch between the providers whose settings are complete on the admin site's Messages page, effective with the next SMS; this value is the starting choice and the fallback |
 | `TWILIO_VERIFY_SERVICE_SID` | message-api | — | A Twilio Verify service (`VA…`). With it, codes sent through Twilio go through Twilio Verify: Twilio makes, sends and checks them, in its own wording ("Your <service name> verification code is: …"), so a trial account can send them to its verified numbers. Keep the service's code length at 6. Admin test sends still use Twilio's Messages API |
@@ -85,12 +87,14 @@ All apps read the root `.env`.
 | `ANTHROPIC_API_KEY` | agent-api | none | The key the suppliers' assistant works with, from platform.claude.com. Unset: the assistant says it isn't available. **Every message costs money**, in development too |
 | `MCP_URL` | agent-api | `http://localhost:4008/mcp` | mcp-server, the assistant's tools |
 | `AGENT_API_URL` | supplier-app, admin-app | `http://localhost:4007/v1` | agent-api base URL, called from the Next.js server only |
+| `DELIVERY_API_URL` | app, admin-app, supplier-app, delivery-app | `http://localhost:4009/v1` | delivery-api base URL, called from the Next.js server only. Order pages open without it |
+| `EXPO_PUBLIC_DELIVERY_API_URL` | mobile-app, supplier-mobile | `http://localhost:4009/v1` | delivery-api base URL for the driver on an order; same on a phone |
 | `EXPO_PUBLIC_AGENT_API_URL` | supplier-mobile | `http://localhost:4007/v1` | agent-api base URL for the assistant; same on a phone |
 | `TELEGRAM_BOT_TOKEN` | help-api | none | The help bot's token from @BotFather. Unset: the bot is off, and replies to Telegram requests are marked undelivered |
 | `TELEGRAM_WEBHOOK_SECRET` | help-api | none | Set (production): help-api registers `PUBLIC_URL/telegram` as the bot's webhook and refuses updates without this secret. Unset: the bot polls Telegram, for development |
 | `EXPO_PUBLIC_EAS_PROJECT_ID` | mobile-app, supplier-mobile | none | The app's EAS project (`npx eas init`). Read by `app.config.ts` from `apps/<app>/.env` or the EAS build. Push addresses need it: without it the app records no device |
 
-The three web apps read their own `apps/<app>/.env.local` if present (see each app's `.env.example`).
+The four web apps read their own `apps/<app>/.env.local` if present (see each app's `.env.example`).
 The defaults work for local development.
 
 Generate a secret with:
@@ -268,6 +272,20 @@ with a push.
 To try the bot locally, create a bot of your own with @BotFather and put its token in the root `.env` as
 `TELEGRAM_BOT_TOKEN`, without `TELEGRAM_WEBHOOK_SECRET`: help-api then polls Telegram (and drops the bot's webhook if
 it had one). Never use the production bot's token: polling would take its messages away from production.
+
+### Delivery
+
+Independent drivers carry suppliers' orders at prices admins set. `pnpm --filter @stroybazaar/db db:demo-delivery` adds
+vehicle sizes, prices in Dushanbe and Khujand, and two approved drivers (`+992900000011`, `+992900000012`; set a password with
+"Forgot password", the code is in message-api's console). Then turn **Delivery** on in admin-app's Settings.
+
+A supplier with an accepted order asks for a driver on the Orders page; drivers ask for it on
+http://localhost:3003/board; the supplier chooses. From then on the order moves with the driver ("I have the goods", "The buyer
+has the goods") and the supplier's own buttons are refused. Drivers never take money for goods. delivery-api takes loads
+nobody was chosen for off the board every minute, and then also texts a driver whose load the buyer's receipt cancelled. Only their driver and admins can open licence and vehicle photos.
+
+An order and its load change in one transaction, order locked first: the order's side is in `packages/server/src/delivery.ts`,
+the driver's in `apps/delivery-api/src/loads.ts`. supplier-api and api never need delivery-api to be running.
 
 ### The suppliers' assistant
 

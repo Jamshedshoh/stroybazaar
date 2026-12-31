@@ -11,12 +11,12 @@ import {
   type MediaApi,
   type SupplierApi,
 } from "@stroybazaar/api-client";
-import { CITY_NAMES, isCity, isLocale } from "@stroybazaar/shared";
+import { CITY_NAMES, deliveryErrorText, fromTajikInput, isCity, isLocale, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getViewer, mediaApi, supplierApi, SupplierSwitchedError } from "./api";
+import { deliveryApi, getDeliveries, getViewer, mediaApi, supplierApi, SupplierSwitchedError } from "./api";
 import { AUTH_API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -364,6 +364,79 @@ export async function advanceOrder(_prev: ActionState, form: FormData): Promise<
   return mutate(["/orders", "/"], async () =>
     unwrap((await supplierApi(text(form, "supplierId"))).PATCH("/orders/{orderId}", { params: { path: { orderId } }, body: { status } })),
   );
+}
+
+// Delivery by StroyBazaar drivers (delivery-api)
+
+/** Like `mutate`, with delivery-api's refusals in the page's language. */
+async function mutateDelivery(run: () => Promise<unknown>): Promise<ActionState> {
+  try {
+    await run();
+  } catch (error) {
+    const known = error instanceof ApiRequestError ? deliveryErrorText(error.code, (await getI18n()).locale) : null;
+    // Someone may have changed the delivery meanwhile: show how it is now.
+    revalidatePath("/orders");
+    return { error: known ?? (await errorMessage(error)) };
+  }
+  revalidatePath("/orders");
+  return { ok: true };
+}
+
+/** Puts an accepted order on the load board. */
+export async function requestDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const readyAt = fromTajikInput(text(form, "readyAt"));
+  if (!readyAt) return { error: deliveryErrorText("BAD_READY_TIME", (await getI18n()).locale)! };
+  return mutateDelivery(async () =>
+    unwrap(
+      (await deliveryApi(text(form, "supplierId"))).POST("/supplier/orders/{orderId}/loads", {
+        params: { path: { orderId: text(form, "orderId") } },
+        body: {
+          sizeId: text(form, "sizeId"),
+          weightKg: Math.ceil(Number(text(form, "weightKg"))),
+          pickupAddress: text(form, "pickupAddress"),
+          pickupArea: text(form, "pickupArea"),
+          dropoffArea: text(form, "dropoffArea"),
+          readyAt,
+          note: text(form, "note") || undefined,
+          goodsPaymentAgreed: form.get("goodsPaymentAgreed") === "on",
+        },
+      }),
+    ),
+  );
+}
+
+const loadParams = (form: FormData) => ({ path: { loadId: text(form, "loadId") } });
+
+export async function chooseDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () =>
+    unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/loads/{loadId}/choose", { params: loadParams(form), body: { requestId: text(form, "requestId") } })),
+  );
+}
+
+/** Takes the load back from the driver; the others who asked are waiting again. */
+export async function dropDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/loads/{loadId}/drop", { params: loadParams(form) })));
+}
+
+export async function cancelDriverRequest(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/loads/{loadId}/cancel", { params: loadParams(form) })));
+}
+
+export async function rateDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () =>
+    unwrap(
+      (await deliveryApi(text(form, "supplierId"))).POST("/supplier/loads/{loadId}/rating", {
+        params: loadParams(form),
+        body: { stars: Number(text(form, "stars")), comment: text(form, "comment") || undefined },
+      }),
+    ),
+  );
+}
+
+/** Whether the order's delivery has changed since the page was made: a driver asked, gave it back, picked it up. */
+export async function checkDelivery(supplierId: string, orderId: string): Promise<RefreshCheck> {
+  const delivery = (await getDeliveries([orderId], supplierId))?.get(orderId);
+  return delivery ? { stamp: JSON.stringify(delivery) } : { failed: true };
 }
 
 /** The connection as the profile's Telegram section shows it, with the date in the site's language. */

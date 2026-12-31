@@ -15,8 +15,8 @@ const Language = z.enum(["en", "ru", "tj"]).openapi("Language");
 const Code = z.string().regex(/^\d{6}$/).openapi({ example: "123456" });
 
 const APP_DESCRIPTION =
-  "The app signing in. `buyer` (web or mobile) is open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.";
-const AppName = z.enum(["buyer", "supplier", "admin"]);
+  "The app signing in. `buyer` (web or mobile) and `driver` (the delivery website) are open to every account. `supplier` needs a supplier link and `admin` needs a moderator; otherwise 403.";
+const AppName = z.enum(["buyer", "supplier", "admin", "driver"]);
 const App = AppName.default("buyer").openapi({ description: APP_DESCRIPTION });
 
 export const User = z
@@ -169,6 +169,7 @@ export const SignUpConfirm = z
     code: Code.optional().openapi({ description: "Required while the sign-up code is on; ignored while it is off." }),
     password: Password,
     name: z.string().trim().min(1).max(100).optional(),
+    app: z.enum(["buyer", "driver"]).optional().openapi({ description: "Where they signed up; the buyer site or app when left out." }),
   })
   .openapi("SignUpConfirm");
 

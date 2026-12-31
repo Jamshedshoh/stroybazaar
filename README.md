@@ -20,9 +20,11 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 | `apps/help-api` | Help requests: the Telegram bot, the websites' and apps' "Write to us", the admin site's Requests page; replies go back the way each request came | 4006 |
 | `apps/agent-api` | The suppliers' assistant: a chat with Claude that prepares products and order steps as cards; the supplier's tap saves them | 4007 |
 | `apps/mcp-server` | The assistant's tools over MCP: reads through supplier-api as the signed-in supplier, prepares cards, saves nothing. Private, for agent-api only | 4008 |
+| `apps/delivery-api` | Delivery by independent drivers: drivers and their approval, fixed prices, the load board, choosing a driver, delivery steps, ratings | 4009 |
 | `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews, Help (FAQs, Telegram links, write to us) | 3000 |
 | `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, quote requests (to watch), the Help pages' FAQs and Telegram links, help requests | 3001 |
 | `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders, Help | 3002 |
+| `apps/delivery-app` | Next.js website for drivers: apply, load board, my loads, ratings | 3003 |
 | `apps/mobile-app` | Expo / React Native app (Expo Go, Android, iOS, web) | 8081 (Metro) |
 | `apps/supplier-mobile` | Expo app for suppliers: the supplier website's features on a phone | 8082 (Metro) |
 | `packages/db` | Prisma schema, migrations, seed (PostgreSQL) | |
@@ -43,6 +45,7 @@ Every API generates its OpenAPI document from its route definitions:
 - auth-api: http://localhost:4004/docs, http://localhost:4004/openapi.json
 - help-api: http://localhost:4006/docs, http://localhost:4006/openapi.json
 - agent-api: http://localhost:4007/docs, http://localhost:4007/openapi.json
+- delivery-api: http://localhost:4009/docs, http://localhost:4009/openapi.json
 
 Routes are declared with `api.route({ ... })` from `@stroybazaar/server`, which validates requests
 and responses with the same Zod schemas it documents.

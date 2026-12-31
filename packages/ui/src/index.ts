@@ -7,3 +7,4 @@ export * from "./help-requests";
 export * from "./help-request-forms";
 export * from "./live-refresh";
 export * from "./telegram-section";
+export * from "./shrink-photo";

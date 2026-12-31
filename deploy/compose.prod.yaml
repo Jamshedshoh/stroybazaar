@@ -14,9 +14,9 @@ x-app: &app
 
 x-api-env: &api-env
   NODE_ENV: production
-  DATABASE_URL: postgresql://stroybazaar:${POSTGRES_PASSWORD}@postgres:5432/stroybazaar?schema=public
+  DATABASE_URL: postgresql://stroybazaar:${POSTGRES_PASSWORD:?}@postgres:5432/stroybazaar?schema=public
   MONGO_URL: mongodb://mongo:27017/stroybazaar
-  JWT_SECRET: ${JWT_SECRET}
+  JWT_SECRET: ${JWT_SECRET:?}
   MEDIA_PUBLIC_URL: https://media-api.${BASE_DOMAIN}
 
 x-web-env: &web-env
@@ -29,6 +29,7 @@ x-web-env: &web-env
   MESSAGE_API_URL: http://message-api:4005/v1
   HELP_API_URL: http://help-api:4006/v1
   AGENT_API_URL: http://agent-api:4007/v1
+  DELIVERY_API_URL: http://delivery-api:4009/v1
   SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
 
 services:
@@ -38,7 +39,7 @@ services:
     networks: [internal]
     environment:
       POSTGRES_USER: stroybazaar
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       POSTGRES_DB: stroybazaar
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
@@ -164,7 +165,7 @@ services:
       <<: *api-env
       PORT: "4005"
       PUBLIC_URL: https://message-api.${BASE_DOMAIN}
-      MESSAGE_API_KEYS: auth-api=${MESSAGE_API_KEY_AUTH:-},help-api=${MESSAGE_API_KEY_HELP:-}
+      MESSAGE_API_KEYS: auth-api=${MESSAGE_API_KEY_AUTH:-},help-api=${MESSAGE_API_KEY_HELP:-},delivery-api=${MESSAGE_API_KEY_DELIVERY:-}
       SMS_PROVIDER: ${SMS_PROVIDER:-console}
       OSONSMS_LOGIN: ${OSONSMS_LOGIN:-}
       OSONSMS_TOKEN: ${OSONSMS_TOKEN:-}
@@ -253,6 +254,27 @@ services:
       PORT: "4008"
       SUPPLIER_API_URL: http://supplier-api:4002/v1
 
+  # Delivery by independent drivers: prices, the load board and every delivery step (see README.md, "Delivery"). Public
+  # for the supplier and buyer phone apps. While it is down, order pages open without it.
+  delivery-api:
+    <<: *app
+    working_dir: /repo/apps/delivery-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4009"
+      PUBLIC_URL: https://delivery-api.${BASE_DOMAIN}
+      # Drivers' SMS ("you were chosen") go out through message-api; without the key they are only logged.
+      MESSAGE_API_URL: http://message-api:4005/v1
+      MESSAGE_API_KEY: ${MESSAGE_API_KEY_DELIVERY:-}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-delivery-api.rule: Host(`delivery-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-delivery-api.entrypoints: web,websecure
+      traefik.http.routers.sb-delivery-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-delivery-api.loadbalancer.server.port: "4009"
+
   app:
     <<: *app
     working_dir: /repo/apps/app
@@ -291,6 +313,20 @@ services:
       traefik.http.routers.sb-supplier.entrypoints: web,websecure
       traefik.http.routers.sb-supplier.tls.certresolver: mytlschallenge
       traefik.http.services.sb-supplier.loadbalancer.server.port: "3002"
+
+  # The drivers' website.
+  delivery-app:
+    <<: *app
+    working_dir: /repo/apps/delivery-app
+    command: ["npx", "next", "start", "--port", "3003"]
+    environment: *web-env
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-delivery.rule: Host(`delivery.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-delivery.entrypoints: web,websecure
+      traefik.http.routers.sb-delivery.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-delivery.loadbalancer.server.port: "3003"
 
 networks:
   internal:

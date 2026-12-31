@@ -38,8 +38,8 @@ export interface SignInState {
 
 export interface SignInContext {
   authUrl: string;
-  app: "buyer" | "supplier" | "admin";
-  /** Buyers sign up; supplier and admin accounts are linked by an admin. */
+  app: "buyer" | "supplier" | "admin" | "driver";
+  /** Buyers and drivers sign up; supplier and admin accounts are linked by an admin. */
   allowSignUp: boolean;
   /** The message to show for a refusal (each app translates its own). */
   describe: (error: unknown) => Promise<string>;
@@ -224,7 +224,7 @@ export async function signInStep(
     }
     case "signupRequest":
     case "signupConfirm": {
-      if (!ctx.allowSignUp) throw new Error("Sign-up is only for buyers.");
+      if (!ctx.allowSignUp) throw new Error("Sign-up is only for buyers and drivers.");
       if (intent === "signupRequest") {
         const r = await attempt({ step: "signup", phone }, () => unwrap(auth.POST("/auth/signup/request", { body: { phone: phone! } })));
         if (!r.ok) return { state: r.state };
@@ -235,7 +235,7 @@ export async function signInStep(
       const r = await attempt({ step: "signupCode", phone, ...(withoutCode && { signupWithoutCode: true }) }, () =>
         unwrap(
           auth.POST("/auth/signup/confirm", {
-            body: { phone: phone!, password, ...(!withoutCode && { code }), ...(name && { name }) },
+            body: { phone: phone!, password, ...(!withoutCode && { code }), ...(name && { name }), ...(app === "driver" && { app }) },
           }),
         ),
       );

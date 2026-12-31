@@ -592,7 +592,7 @@ export interface components {
          * @description What the message is for; the log groups costs by it.
          * @enum {string}
          */
-        MessagePurpose: "signup_code" | "password_setup_code" | "login_code" | "password_reset_code" | "test" | "help_reply" | "telegram_notice";
+        MessagePurpose: "signup_code" | "password_setup_code" | "login_code" | "password_reset_code" | "test" | "help_reply" | "telegram_notice" | "delivery_notice";
         EmailMessageRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript

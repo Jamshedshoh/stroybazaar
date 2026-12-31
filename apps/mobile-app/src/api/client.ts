@@ -3,6 +3,7 @@ import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
 import { unregisterDevice } from '@/utils/pushDevice';
 import type {
+  BuyerDelivery,
   CartItem,
   CartPricing,
   CatalogFacets,
@@ -36,6 +37,8 @@ export const API_URL = onHost((process.env.EXPO_PUBLIC_API_URL ?? 'http://localh
 export const AUTH_API_URL = onHost((process.env.EXPO_PUBLIC_AUTH_API_URL ?? 'http://localhost:4004/v1').replace(/\/$/, ''), devHost);
 /** apps/help-api: the buyer's requests to StroyBazaar (Help → My requests). */
 export const HELP_API_URL = onHost((process.env.EXPO_PUBLIC_HELP_API_URL ?? 'http://localhost:4006/v1').replace(/\/$/, ''), devHost);
+/** apps/delivery-api: the StroyBazaar driver bringing an order. */
+export const DELIVERY_API_URL = onHost((process.env.EXPO_PUBLIC_DELIVERY_API_URL ?? 'http://localhost:4009/v1').replace(/\/$/, ''), devHost);
 /** apps/message-api, where the phone is recorded for push (utils/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/utils/pushDevice';
 
@@ -389,6 +392,16 @@ export async function createOrders(input: CreateOrdersInput): Promise<Order[]> {
 
 export async function confirmReceipt(orderId: string): Promise<Order> {
   return request('POST', `/orders/${encodeURIComponent(orderId)}/confirm-receipt`);
+}
+
+/** Who brings the order and where it is; null when no StroyBazaar driver is involved. */
+export async function fetchDelivery(orderId: string): Promise<BuyerDelivery | null> {
+  return (await request<{ delivery: BuyerDelivery | null }>('GET', `/buyer/orders/${encodeURIComponent(orderId)}/delivery`, undefined, DELIVERY_API_URL)).delivery;
+}
+
+export async function rateDriver(orderId: string, stars: number, comment: string): Promise<BuyerDelivery | null> {
+  const body = { stars, ...(comment.trim() && { comment: comment.trim() }) };
+  return (await request<{ delivery: BuyerDelivery | null }>('POST', `/buyer/orders/${encodeURIComponent(orderId)}/rating`, body, DELIVERY_API_URL)).delivery;
 }
 
 export interface SubmitReviewInput {

@@ -2891,7 +2891,7 @@ export interface components {
              * @description The app of the most recent login.
              * @enum {string|null}
              */
-            lastLoginApp: "buyer" | "supplier" | "admin" | null;
+            lastLoginApp: "buyer" | "supplier" | "admin" | "driver" | null;
         };
         /**
          * @description `admin` is a moderator. Supplier staff are users with supplier memberships.
@@ -3265,10 +3265,10 @@ export interface components {
             }[];
         };
         /**
-         * @description The app a login came from: buyer site or mobile app, supplier app, or admin app.
+         * @description The app a login came from: buyer site or mobile app, supplier app, admin app, or the drivers' delivery site.
          * @enum {string}
          */
-        LoginApp: "buyer" | "supplier" | "admin";
+        LoginApp: "buyer" | "supplier" | "admin" | "driver";
         UpdateUserRequest: {
             name?: string | null;
             role?: components["schemas"]["UserRole"];
@@ -3466,7 +3466,7 @@ export interface components {
          * @description A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`, `spots` (the Spots menu: booking sponsored places).
          * @enum {string}
          */
-        FeatureKey: "campaigns" | "deal.percent" | "deal.fixedPrice" | "spots";
+        FeatureKey: "campaigns" | "deal.percent" | "deal.fixedPrice" | "spots" | "delivery";
         /**
          * @description `off`; `chosen`: the suppliers listed, unless suspended; `all`: every verified supplier.
          * @enum {string}

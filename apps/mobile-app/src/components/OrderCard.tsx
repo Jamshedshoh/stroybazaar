@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { colors, radius, shadow, spacing } from '@/theme';
 import type { Order } from '@/types';
 import { cityLabel, formatDate, formatMoney, localize } from '@/utils/format';
+import DeliveryStatus from './DeliveryStatus';
 import { Badge, Button } from './ui';
 
 export default function OrderCard({
@@ -50,6 +51,8 @@ export default function OrderCard({
           {t('orders.payment')}: {paymentLabel}
         </Text>
       </View>
+
+      {order.hasDelivery ? <DeliveryStatus orderId={order.id} orderStatus={order.status} /> : null}
 
       <View style={styles.actions}>
         {order.status === 'delivered' ? (

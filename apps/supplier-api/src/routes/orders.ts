@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { conflict, notFound, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
+import { conflict, moveOrderByHand, notFound, z, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { NEXT_STATUS, orderInclude, serializeOrder } from "../serializers";
 import { SupplierHeader, type SupplierHeaders, supplierIdOf } from "../supplier";
@@ -53,7 +53,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     tags: ["Orders"],
     summary: "Move an order to its next status",
     description:
-      "One step at a time: placed -> confirmed -> out_for_delivery -> delivered. The buyer then confirms receipt in their app.",
+      "One step at a time: placed -> confirmed -> out_for_delivery -> delivered. The buyer then confirms receipt in their app. 409 `DRIVER_HAS_LOAD` while a driver from the load board has the order; moving an order whose load is still on the board takes it off.",
     access: "authenticated",
     headers: SupplierHeader,
     params: S.OrderParams,
@@ -71,11 +71,7 @@ export function registerOrderRoutes(api: ApiRouter) {
         });
       }
 
-      const updated = await prisma.order.updateMany({
-        where: { id: order.id, status: order.status },
-        data: { status: body.status },
-      });
-      if (updated.count === 0) throw conflict("ORDER_CHANGED", "The order was changed by someone else. Reload it.");
+      await moveOrderByHand(order.id, order.status, body.status, user.id);
 
       return serializeOrder(await ownOrder(user, order.id, headers));
     },

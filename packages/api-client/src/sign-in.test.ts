@@ -275,6 +275,16 @@ describe("signInStep", () => {
     expect((await sentBody(fetch)).body).toEqual({ phone: "+992925557777", password: "Strong-pass-123" });
   });
 
+  it("a driver's sign-up says it is one; a buyer's stays as it was", async () => {
+    const confirm = form({ intent: "signupConfirm", phone: "+992925557777", code: "123456", password: "Strong-pass-123" });
+    const fetch = respond(200, session);
+    await signInStep(confirm, { ...ctx, app: "driver", allowSignUp: true });
+    expect((await sentBody(fetch)).body).toMatchObject({ app: "driver" });
+    const buyerFetch = respond(200, session);
+    await signInStep(confirm, { ...ctx, app: "buyer", allowSignUp: true });
+    expect((await sentBody(buyerFetch)).body).not.toHaveProperty("app");
+  });
+
   it("signupRequest with codeSent true asks for the code", async () => {
     respond(200, { codeSent: true, expiresIn: 300 });
     const requested = await signInStep(form({ intent: "signupRequest", phone: "+992925557777" }), buyer);
