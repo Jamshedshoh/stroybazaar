@@ -13,7 +13,7 @@ the goods get to them, and whoever arranges the transport chooses the driver.
 
 - The supplier can choose a driver when needed, and can send a driver of their own.
 - The buyer can choose a driver when needed, or pick the order up.
-- When the buyer chooses the driver, the buyer pays the driver.
+- Whoever chooses the driver pays the driver: the buyer pays when the buyer chooses, the supplier when the supplier does.
 - From part 1, still true: prices are fixed by StroyBazaar; drivers never collect money for the goods.
 
 ## Goals
