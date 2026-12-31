@@ -13,8 +13,8 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 
 `BASE_DOMAIN` is `187-77-6-137.sslip.io` until a real domain is pointed at the server.
 
-Delivery (the load board and the drivers' website) is a Docker application of its own, `stroybor`: see
-[stroybor/README.md](stroybor/README.md). Deploy this stack first when an update changes the database.
+Delivery (the load board and the drivers' website) is a Docker application of its own, `stroyporter`: see
+[stroyporter/README.md](stroyporter/README.md). Deploy this stack first when an update changes the database.
 
 ## Secrets
 
@@ -22,7 +22,7 @@ Delivery (the load board and the drivers' website) is a Docker application of it
 `JWT_SECRET`, `DEMO_ENDPOINTS`, the message settings below (`MESSAGE_API_KEY_AUTH` and each provider's) and the
 help requests' (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MESSAGE_API_KEY_HELP`) and the assistant's
 (`ANTHROPIC_API_KEY`), and `MESSAGE_API_KEY_DELIVERY`, delivery-api's key for message-api (the same value as in
-`deploy/stroybor/.env`).
+`deploy/stroyporter/.env`).
 It is never copied into the image or the repository.
 
 ## Redeploy

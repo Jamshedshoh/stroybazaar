@@ -1,4 +1,5 @@
-import { prisma, type City, type DriverStatus, type PaymentMethod } from "@stroybazaar/db";
+import { prisma, type City, type PaymentMethod } from "@stroybazaar/db";
+import { stroyporter, type DriverStatus } from "@stroybazaar/delivery-db";
 import { saveFeatureFlags, signAccessToken } from "@stroybazaar/server";
 import request from "supertest";
 import { createApp } from "../src/app";
@@ -30,9 +31,11 @@ export const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA
 export async function resetDatabase() {
   sentSms.length = 0;
   smsFailure = null;
-  const tables = await prisma.$queryRaw<{ tablename: string }[]>`
-    SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
-  await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);
+  for (const db of [prisma, stroyporter]) {
+    const tables = await db.$queryRaw<{ tablename: string }[]>`
+      SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
+    await db.$executeRawUnsafe(`TRUNCATE ${tables.map((x) => `"${x.tablename}"`).join(", ")} CASCADE`);
+  }
 }
 
 let phone = 0;
@@ -51,7 +54,7 @@ export async function supplier(name = "Yard", cities: City[] = ["dushanbe"]) {
 }
 
 export async function size(name: string, maxKg: number, prices: Partial<Record<City, number>> = {}) {
-  return prisma.vehicleSize.create({
+  return stroyporter.vehicleSize.create({
     data: { name: t(name), maxKg, position: maxKg, prices: { create: Object.entries(prices).map(([city, amount]) => ({ city: city as City, amount })) } },
   });
 }
@@ -59,8 +62,8 @@ export async function size(name: string, maxKg: number, prices: Partial<Record<C
 /** An account that is a driver (approved unless said otherwise). */
 export async function driver(sizeId: string, data: { name?: string; status?: DriverStatus; capacityKg?: number; cities?: City[] } = {}) {
   const who = await person();
-  const photo = await prisma.driverPhoto.create({ data: { userId: who.id, mime: "image/png", bytes: new Uint8Array(PNG) } });
-  const row = await prisma.driver.create({
+  const photo = await stroyporter.driverPhoto.create({ data: { userId: who.id, mime: "image/png", bytes: new Uint8Array(PNG) } });
+  const row = await stroyporter.driver.create({
     data: {
       userId: who.id, status: data.status ?? "approved", name: data.name ?? "Driver", sizeId, capacityKg: data.capacityKg ?? 1500, plate: "1234AB01",
       cities: data.cities ?? ["dushanbe"], licencePhotoId: photo.id, vehiclePhotoId: photo.id,

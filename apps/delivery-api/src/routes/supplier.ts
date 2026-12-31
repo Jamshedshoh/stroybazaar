@@ -1,21 +1,23 @@
 import { prisma } from "@stroybazaar/db";
+import { stroyporter } from "@stroybazaar/delivery-db";
 import {
   assertFeature,
   conflict,
-  endLoad,
   featuresOf,
-  lockOrderAndLoad,
   notFound,
   SupplierHeader,
   supplierIdOf,
+  unitNameInclude,
+  unitNameOf,
   unprocessable,
   type ApiRouter,
   type AuthUser,
   type SupplierHeaders,
 } from "@stroybazaar/server";
 import { CHOOSE_REMINDER_MINUTES, sortCandidates } from "@stroybazaar/shared";
-import { cancelLoad, chooseDriver, historyOf, inTransaction, isStale, rateDriver, reopenLoad } from "../loads";
+import { cancelLoad, chooseDriver, endLoad, historyOf, isStale, onLoadOf, rateDriver, reopenLoad } from "../loads";
 import type { Notify } from "../notices";
+import { phonesOf } from "../people";
 import * as S from "../schemas";
 import { serializeSupplierLoad, sizeRef, supplierLoadInclude } from "../serializers";
 
@@ -23,20 +25,22 @@ import { serializeSupplierLoad, sizeRef, supplierLoadInclude } from "../serializ
 const GRACE_MS = 10 * 60 * 1000;
 
 async function ownOrder(user: AuthUser, headers: SupplierHeaders, orderId: string) {
-  const order = await prisma.order.findFirst({ where: { id: orderId, supplierId: supplierIdOf(user, headers) }, include: { supplier: true } });
+  const order = await prisma.order.findFirst({ where: { id: orderId, supplierId: supplierIdOf(user, headers) }, include: { supplier: true, lines: { include: { product: { include: unitNameInclude } } } } });
   if (!order) throw notFound("Order");
   return order;
 }
 
 async function ownLoad(user: AuthUser, headers: SupplierHeaders, loadId: string) {
-  const load = await prisma.load.findFirst({ where: { id: loadId, supplierId: supplierIdOf(user, headers) }, include: supplierLoadInclude });
+  const load = await stroyporter.load.findFirst({ where: { id: loadId, supplierId: supplierIdOf(user, headers) }, include: supplierLoadInclude });
   if (!load) throw notFound("Load");
   return load;
 }
 
+const show = async (load: Awaited<ReturnType<typeof ownLoad>>) => serializeSupplierLoad(load, await phonesOf([load.driver]));
+
 export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
   const common = { tags: ["Supplier"], access: "authenticated" as const, headers: SupplierHeader };
-  const reload = async (user: AuthUser, headers: SupplierHeaders, loadId: string) => serializeSupplierLoad(await ownLoad(user, headers, loadId));
+  const reload = async (user: AuthUser, headers: SupplierHeaders, loadId: string) => show(await ownLoad(user, headers, loadId));
 
   api.route({
     ...common,
@@ -50,15 +54,15 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
       const order = await ownOrder(user, headers, params.orderId);
       const [features, prices, last, load] = await Promise.all([
         featuresOf(order.supplier),
-        prisma.deliveryPrice.findMany({ where: { city: order.city, size: { active: true } }, include: { size: true }, orderBy: [{ size: { position: "asc" } }, { size: { maxKg: "asc" } }] }),
-        prisma.load.findFirst({ where: { supplierId: order.supplierId, city: order.city }, orderBy: { createdAt: "desc" }, select: { pickupAddress: true, pickupArea: true } }),
-        prisma.load.findFirst({ where: { orderId: order.id }, orderBy: { createdAt: "desc" }, include: supplierLoadInclude }),
+        stroyporter.deliveryPrice.findMany({ where: { city: order.city, size: { active: true } }, include: { size: true }, orderBy: [{ size: { position: "asc" } }, { size: { maxKg: "asc" } }] }),
+        stroyporter.load.findFirst({ where: { supplierId: order.supplierId, city: order.city }, orderBy: { createdAt: "desc" }, select: { pickupAddress: true, pickupArea: true } }),
+        stroyporter.load.findFirst({ where: { orderId: order.id }, orderBy: { createdAt: "desc" }, include: supplierLoadInclude }),
       ]);
       return {
         enabled: features.includes("delivery"),
         offers: prices.map((price) => ({ size: sizeRef(price.size), price: Number(price.amount) })),
         lastPickup: last && { address: last.pickupAddress, area: last.pickupArea },
-        load: load && serializeSupplierLoad(load),
+        load: load && (await show(load)),
         remindToChoose: load?.status === "open" && !isStale(load) && Date.now() - load.createdAt.getTime() > CHOOSE_REMINDER_MINUTES * 60_000,
       };
     },
@@ -76,16 +80,16 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     response: { status: 201, description: "On the board.", schema: S.SupplierLoad },
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, body }) => {
-      const { supplier, ...own } = await ownOrder(user, headers, params.orderId);
+      const { supplier, lines, ...own } = await ownOrder(user, headers, params.orderId);
       await assertFeature(supplier, "delivery");
       const readyAt = new Date(body.readyAt);
       if (readyAt.getTime() < Date.now() - GRACE_MS) throw unprocessable("BAD_READY_TIME", "Choose a ready time that hasn't passed.");
-      const price = await prisma.deliveryPrice.findFirst({ where: { sizeId: body.sizeId, city: own.city, size: { active: true } }, include: { size: true } });
+      const price = await stroyporter.deliveryPrice.findFirst({ where: { sizeId: body.sizeId, city: own.city, size: { active: true } }, include: { size: true } });
       if (!price) throw unprocessable("NOT_OFFERED", "This vehicle size isn't offered in the order's city.");
       if (body.weightKg > price.size.maxKg) throw unprocessable("TOO_HEAVY", "This vehicle can't take that much. Choose a bigger one.", { maxKg: price.size.maxKg });
 
-      const id = await inTransaction(async (tx) => {
-        const { order, load } = await lockOrderAndLoad(tx, own.id);
+      const id = await onLoadOf(own.id, async (tx, order) => {
+        const load = await tx.load.findUnique({ where: { activeOrderId: own.id } });
         if (order.status !== "confirmed") throw conflict("ORDER_NOT_CONFIRMED", "Only an accepted order that hasn't left yet can go on the load board.");
         if (load && !isStale(load)) throw conflict("LOAD_EXISTS", "This order is already on the load board.");
         if (order.paymentMethod === "cod" && !body.goodsPaymentAgreed) {
@@ -96,6 +100,8 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
           data: {
             orderId: order.id, activeOrderId: order.id, supplierId: order.supplierId, city: order.city, sizeId: body.sizeId, price: price.amount,
             weightKg: body.weightKg, pickupAddress: body.pickupAddress, pickupArea: body.pickupArea, dropoffArea: body.dropoffArea, readyAt, note: body.note || null,
+            buyerId: order.buyerId, deliveryAddress: order.deliveryAddress, cashOnDelivery: order.paymentMethod === "cod",
+            goods: lines.map((line) => ({ name: line.product.name, quantity: Number(line.quantity), unit: unitNameOf(line.product) })),
             events: { create: { kind: "posted", actorId: user.id } },
           },
         });
@@ -116,7 +122,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, query }) => {
       const load = await ownLoad(user, headers, params.loadId);
-      const requests = await prisma.loadRequest.findMany({
+      const requests = await stroyporter.loadRequest.findMany({
         where: { loadId: load.id, status: "waiting", driver: { status: "approved" } },
         include: { driver: { include: { size: true } } },
       });
@@ -155,7 +161,7 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     errors: [403, 404, 409],
     handler: async ({ user, headers, params }) => {
       await ownLoad(user, headers, params.loadId);
-      await notify("load_cancelled", (await reopenLoad(params.loadId, "supplier_dropped", user.id)).user);
+      await notify("load_cancelled", await reopenLoad(params.loadId, "supplier_dropped", user.id));
       return reload(user, headers, params.loadId);
     },
   });

@@ -1,4 +1,5 @@
 import { prisma } from "@stroybazaar/db";
+import { stroyporter } from "@stroybazaar/delivery-db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { assigned, bearer, driver, failSms, http, market, post, sentSms, step, t, type Market } from "./helpers";
 
@@ -50,7 +51,7 @@ describe("drivers", () => {
     await status(waiting.driverId, { status: "approved" }).expect(200);
     expect(sentSms).toHaveLength(1);
     expect(sentSms[0]!.phone).toBe(waiting.phone);
-    expect((await prisma.driver.findUniqueOrThrow({ where: { id: waiting.driverId } })).status).toBe("approved");
+    expect((await stroyporter.driver.findUniqueOrThrow({ where: { id: waiting.driverId } })).status).toBe("approved");
   });
 
   it("needs a reason to reject or suspend", async () => {

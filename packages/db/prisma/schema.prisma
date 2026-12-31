@@ -110,10 +110,6 @@ model User {
 
   // The assistant (apps/agent-api).
   assistantConversations AssistantConversation[]
-
-  // Delivery (apps/delivery-api): set once the person applies to be a driver.
-  driver       Driver?
-  driverPhotos DriverPhoto[]
 }
 
 /// A user working as staff of a supplier. One user can be staff of several suppliers.
@@ -301,8 +297,6 @@ model Supplier {
 
   // The assistant (apps/agent-api).
   assistantConversations AssistantConversation[]
-
-  loads Load[]
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -543,9 +537,9 @@ model Rfq {
 }
 
 model RfqItem {
-  id          String   @id @default(cuid())
-  rfqId       String
-  rfq         Rfq      @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  id        String  @id @default(cuid())
+  rfqId     String
+  rfq       Rfq     @relation(fields: [rfqId], references: [id], onDelete: Cascade)
   // Null for something not in the catalog: customName and customUnit hold what the buyer typed
   // (a check constraint keeps it to one or the other).
   productId   String?
@@ -590,23 +584,23 @@ model Order {
   updatedAt          DateTime      @updatedAt
 
   lines        OrderLine[]
+  delivery         OrderDelivery?
   review       Review?
   helpRequests HelpRequest[]
-  loads        Load[]
 
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([supplierId, createdAt(sort: Desc)])
 }
 
 model OrderLine {
-  id               String    @id @default(cuid())
-  orderId          String
-  order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId        String
-  product          Product   @relation(fields: [productId], references: [id])
-  quantity         Decimal   @db.Decimal(12, 3)
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Decimal @db.Decimal(12, 3)
   // Server-calculated at order creation.
-  unitPrice        Decimal   @db.Decimal(12, 2)
+  unitPrice Decimal @db.Decimal(12, 2)
   /// The unit price before any campaign (the retail price or wholesale tier the quantity reached).
   regularUnitPrice Decimal   @db.Decimal(12, 2)
   /// The campaign that lowered unitPrice; null without one (or once the campaign is gone).
@@ -647,24 +641,24 @@ enum CampaignStatus {
 
 /// A supplier's discount on some of its products for a run of days (Tajikistan dates, both ends included).
 model Campaign {
-  id         String            @id @default(cuid())
-  supplierId String
-  supplier   Supplier          @relation(fields: [supplierId], references: [id])
+  id           String            @id @default(cuid())
+  supplierId   String
+  supplier     Supplier          @relation(fields: [supplierId], references: [id])
   /// { en, ru, tj }
-  title      Json
-  kind       CampaignKind
+  title        Json
+  kind         CampaignKind
   /// For kind percent: the percent off (1 to the admins' limit).
-  percent    Int?
-  startsOn   DateTime          @db.Date
-  endsOn     DateTime          @db.Date
-  status     CampaignStatus
+  percent      Int?
+  startsOn     DateTime          @db.Date
+  endsOn       DateTime          @db.Date
+  status       CampaignStatus
   /// When the supplier ended it early.
-  endedAt    DateTime?
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
-  products   CampaignProduct[]
-  orderLines OrderLine[]
-  bookings   Booking[]
+  endedAt      DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  products     CampaignProduct[]
+  orderLines   OrderLine[]
+  bookings     Booking[]
 
   @@index([supplierId, endsOn])
   @@index([status, endsOn])
@@ -1079,20 +1073,20 @@ model TelegramUpdate {
 
 /// Limits and the off switch, set by admins. One row (id 1); no row means the defaults.
 model AssistantSettings {
-  id              Int      @id @default(1)
-  enabled         Boolean  @default(true)
+  id          Int      @id @default(1)
+  enabled     Boolean  @default(true)
   /// The Claude model that answers: one of ASSISTANT_MODELS in packages/shared.
-  model           String   @default("claude-haiku-5-5")
+  model       String   @default("claude-haiku-5-5")
   /// US dollars one supplier may use a day (Tajikistan's day).
-  dailyUsd        Decimal  @default(1) @db.Decimal(8, 2)
+  dailyUsd    Decimal  @default(1) @db.Decimal(8, 2)
   /// US dollars all suppliers together may use a calendar month.
-  monthlyUsd      Decimal  @default(50) @db.Decimal(8, 2)
+  monthlyUsd  Decimal  @default(50) @db.Decimal(8, 2)
   /// New tokens one person may use a day, at all their suppliers together. What Claude reads from its cache isn't counted.
-  userDailyTokens Int      @default(100000)
+  userDailyTokens Int  @default(100000)
   /// Whether a person who used them up waits until the next day.
-  userFreeze      Boolean  @default(true)
-  updatedAt       DateTime @updatedAt
-  updatedById     String?
+  userFreeze  Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+  updatedById String?
 }
 
 /// One staff member's chat for one supplier. Deleted with everything in it 90 days after its last message.
@@ -1201,86 +1195,10 @@ model AssistantUsage {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Delivery (apps/delivery-api): independent drivers ask for suppliers' loads on a board and the
-// supplier chooses one. Rules that also move the order are in packages/server/src/delivery.ts.
+// Delivery by StroyBazaar's drivers has a database of its own (packages/delivery-db). StroyBazaar keeps only
+// what its orders need: rules in packages/server/src/delivery.ts.
 
-/// A size of vehicle a load needs, kept by admins.
-model VehicleSize {
-  id        String   @id @default(cuid())
-  /// LocalizedText { en, ru, tj }
-  name      Json
-  maxKg     Int
-  position  Int      @default(0)
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  prices  DeliveryPrice[]
-  drivers Driver[]
-  loads   Load[]
-}
-
-/// What a delivery inside one city costs, by size. Without a row the size isn't offered there.
-model DeliveryPrice {
-  sizeId String
-  size   VehicleSize @relation(fields: [sizeId], references: [id], onDelete: Cascade)
-  city   City
-  amount Decimal     @db.Decimal(12, 2)
-
-  @@id([sizeId, city])
-}
-
-enum DriverStatus {
-  pending
-  approved
-  rejected
-  suspended
-}
-
-/// A person who drives their own vehicle for suppliers. Any account can apply; admins approve.
-model Driver {
-  id             String       @id @default(cuid())
-  userId         String       @unique
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  status         DriverStatus @default(pending)
-  name           String
-  sizeId         String
-  size           VehicleSize  @relation(fields: [sizeId], references: [id])
-  capacityKg     Int
-  plate          String
-  cities         City[]
-  licencePhotoId String
-  licencePhoto   DriverPhoto  @relation("LicencePhoto", fields: [licencePhotoId], references: [id])
-  vehiclePhotoId String
-  vehiclePhoto   DriverPhoto  @relation("VehiclePhoto", fields: [vehiclePhotoId], references: [id])
-  /// Why an admin rejected or suspended the driver; the driver sees it.
-  statusReason   String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  loads    Load[]
-  requests LoadRequest[]
-  events   LoadEvent[]
-  ratings  DriverRating[]
-
-  @@index([status, createdAt])
-}
-
-/// A driver's licence or vehicle photo. Private: only the driver and admins can open it, so it isn't in media-api.
-model DriverPhoto {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  mime      String
-  bytes     Bytes
-  createdAt DateTime @default(now())
-
-  licenceOf Driver[] @relation("LicencePhoto")
-  vehicleOf Driver[] @relation("VehiclePhoto")
-
-  @@index([userId, createdAt])
-}
-
+/// The same values as LoadStatus in packages/delivery-db.
 enum LoadStatus {
   open
   assigned
@@ -1290,123 +1208,19 @@ enum LoadStatus {
   expired
 }
 
-/// An order a supplier put on the load board.
-model Load {
-  id            String      @id @default(cuid())
-  orderId       String
-  order         Order       @relation(fields: [orderId], references: [id])
-  /// The order while the load is open, assigned or picked up, then null: an order has one such load at most.
-  activeOrderId String?     @unique
-  supplierId    String
-  supplier      Supplier    @relation(fields: [supplierId], references: [id])
-  city          City
-  sizeId        String
-  size          VehicleSize @relation(fields: [sizeId], references: [id])
-  /// The price when it was posted; the supplier pays it to the driver.
-  price         Decimal     @db.Decimal(12, 2)
-  weightKg      Int
-  /// Only for the chosen driver; the board shows the areas.
-  pickupAddress String
-  pickupArea    String
-  dropoffArea   String
-  readyAt       DateTime
-  note          String?
-  status        LoadStatus  @default(open)
-  driverId      String?
-  driver        Driver?     @relation(fields: [driverId], references: [id])
-  /// When the chosen driver promised to be at the pickup.
-  arriveAt      DateTime?
-  assignedAt    DateTime?
-  pickedUpAt    DateTime?
-  deliveredAt   DateTime?
-  /// When it was delivered, cancelled or expired.
-  closedAt      DateTime?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+/// The latest load of an order that a supplier put on the load board.
+model OrderDelivery {
+  orderId    String     @id
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Load.id in delivery's database.
+  loadId     String
+  status     LoadStatus
+  /// Set when a step on StroyBazaar's side ended the delivery (the supplier moved the order, or the buyer
+  /// has the goods) until delivery-api has ended the load too; by whom and when is for the load's history.
+  loadBehind Boolean    @default(false)
+  endedById  String?
+  endedAt    DateTime?
+  updatedAt  DateTime   @updatedAt
 
-  requests LoadRequest[]
-  events   LoadEvent[]
-  ratings  DriverRating[]
-
-  @@index([orderId, createdAt])
-  @@index([status, city, readyAt])
-  @@index([supplierId, createdAt])
-  @@index([driverId, status])
-}
-
-enum LoadRequestStatus {
-  waiting
-  withdrawn
-  chosen
-  not_chosen
-}
-
-/// A driver asking for a load, with the time they can be at the pickup.
-model LoadRequest {
-  id        String            @id @default(cuid())
-  loadId    String
-  load      Load              @relation(fields: [loadId], references: [id], onDelete: Cascade)
-  driverId  String
-  driver    Driver            @relation(fields: [driverId], references: [id], onDelete: Cascade)
-  arriveAt  DateTime
-  status    LoadRequestStatus @default(waiting)
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
-
-  @@unique([loadId, driverId])
-  @@index([driverId, status])
-}
-
-enum LoadEventKind {
-  posted
-  chosen
-  driver_cancelled
-  supplier_dropped
-  picked_up
-  delivered
-  cancelled
-  expired
-  admin_changed
-}
-
-/// Every step of a load and who did it. Drivers' history (cancelled, late) is counted from these.
-model LoadEvent {
-  id        String        @id @default(cuid())
-  loadId    String
-  load      Load          @relation(fields: [loadId], references: [id], onDelete: Cascade)
-  kind      LoadEventKind
-  /// The driver it concerns, if any.
-  driverId  String?
-  driver    Driver?       @relation(fields: [driverId], references: [id], onDelete: SetNull)
-  /// The account that did it; null when it happened by itself (expired).
-  actorId   String?
-  /// Picked up later than promised.
-  late      Boolean       @default(false)
-  /// An admin's reason.
-  note      String?
-  createdAt DateTime      @default(now())
-
-  @@index([loadId, createdAt])
-  @@index([driverId, kind])
-}
-
-enum RaterKind {
-  supplier
-  buyer
-}
-
-/// One rating of the driver by each side after a delivery. Only the driver and admins see comments.
-model DriverRating {
-  id        String    @id @default(cuid())
-  loadId    String
-  load      Load      @relation(fields: [loadId], references: [id], onDelete: Cascade)
-  driverId  String
-  driver    Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
-  by        RaterKind
-  stars     Int
-  comment   String?
-  createdAt DateTime  @default(now())
-
-  @@unique([loadId, by])
-  @@index([driverId, createdAt])
+  @@index([loadBehind])
 }

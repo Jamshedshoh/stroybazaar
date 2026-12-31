@@ -1,4 +1,4 @@
-import { prisma } from "@stroybazaar/db";
+import { stroyporter } from "@stroybazaar/delivery-db";
 import { ApiError, notFound, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 
@@ -31,9 +31,9 @@ export function registerPhotoRoutes(api: ApiRouter) {
       if (!file) throw unprocessable("FILE_REQUIRED", "Attach the photo as the `file` form field.");
       const mime = imageType(file.buffer);
       if (!mime) throw unprocessable("UNSUPPORTED_IMAGE", "Only JPEG, PNG and WebP images are accepted.");
-      const today = await prisma.driverPhoto.count({ where: { userId: user.id, createdAt: { gte: new Date(Date.now() - DAY_MS) } } });
+      const today = await stroyporter.driverPhoto.count({ where: { userId: user.id, createdAt: { gte: new Date(Date.now() - DAY_MS) } } });
       if (today >= MAX_PER_DAY) throw new ApiError(429, "TOO_MANY_PHOTOS", "That is enough photos for today.");
-      return prisma.driverPhoto.create({ data: { userId: user.id, mime, bytes: new Uint8Array(file.buffer) }, select: { id: true } });
+      return stroyporter.driverPhoto.create({ data: { userId: user.id, mime, bytes: new Uint8Array(file.buffer) }, select: { id: true } });
     },
   });
 
@@ -47,7 +47,7 @@ export function registerPhotoRoutes(api: ApiRouter) {
     response: { status: 200, description: "The image." },
     errors: [404],
     handler: async ({ res, user, params }) => {
-      const photo = await prisma.driverPhoto.findFirst({ where: { id: params.photoId, ...(user.role !== "admin" && { userId: user.id }) } });
+      const photo = await stroyporter.driverPhoto.findFirst({ where: { id: params.photoId, ...(user.role !== "admin" && { userId: user.id }) } });
       if (!photo) throw notFound("Photo");
       res.set({ "Content-Type": photo.mime, "Content-Length": String(photo.bytes.length), "Cache-Control": "private, no-store" });
       res.write(photo.bytes);

@@ -1,4 +1,5 @@
 import { prisma } from "@stroybazaar/db";
+import { stroyporter } from "@stroybazaar/delivery-db";
 import { saveFeatureFlags } from "@stroybazaar/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { assigned, bearer, http, inHours, loadBody, market, order, person, post, sentSms, supplier, type Market } from "./helpers";
@@ -37,7 +38,7 @@ describe("what the supplier can order", () => {
 describe("posting", () => {
   it("keeps the price it was posted at", async () => {
     const { orderId, loadId } = await post(m);
-    await prisma.deliveryPrice.updateMany({ where: { sizeId: m.small.id }, data: { amount: 999 } });
+    await stroyporter.deliveryPrice.updateMany({ where: { sizeId: m.small.id }, data: { amount: 999 } });
     expect((await delivery(orderId)).body.load).toMatchObject({ id: loadId, status: "open", price: 150 });
   });
 
@@ -91,7 +92,7 @@ describe("waiting and cancelling", () => {
   it("reminds an hour after posting while nobody is chosen", async () => {
     const { orderId, loadId } = await post(m);
     expect((await delivery(orderId)).body.remindToChoose).toBe(false);
-    await prisma.load.update({ where: { id: loadId }, data: { createdAt: new Date(Date.now() - 61 * 60_000) } });
+    await stroyporter.load.update({ where: { id: loadId }, data: { createdAt: new Date(Date.now() - 61 * 60_000) } });
     expect((await delivery(orderId)).body.remindToChoose).toBe(true);
   });
 

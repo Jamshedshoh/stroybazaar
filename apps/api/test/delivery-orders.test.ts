@@ -13,8 +13,6 @@ let supplierId: string;
 let buyerId: string;
 let staffToken: string;
 let buyerToken: string;
-let sizeId: string;
-let driverId: string;
 
 beforeEach(async () => {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
@@ -23,17 +21,9 @@ beforeEach(async () => {
   supplierId = (await prisma.supplier.create({ data: { name: "Yard", status: "verified", location: t("Khujand"), phones: [], languages: ["ru"] } })).id;
   const staff = await prisma.user.create({ data: { phone: "+992900000001", memberships: { create: { supplierId } } } });
   const buyer = await prisma.user.create({ data: { phone: "+992900000002" } });
-  const person = await prisma.user.create({ data: { phone: "+992900000003" } });
   buyerId = buyer.id;
   staffToken = (await signAccessToken(staff.id)).token;
   buyerToken = (await signAccessToken(buyer.id)).token;
-  sizeId = (await prisma.vehicleSize.create({ data: { name: t("Small truck"), maxKg: 1500 } })).id;
-  const photo = await prisma.driverPhoto.create({ data: { userId: person.id, mime: "image/png", bytes: new Uint8Array([1]) } });
-  driverId = (
-    await prisma.driver.create({
-      data: { userId: person.id, status: "approved", name: "Driver", sizeId, capacityKg: 1500, plate: "1234AB01", cities: ["khujand"], licencePhotoId: photo.id, vehiclePhotoId: photo.id },
-    })
-  ).id;
 });
 
 async function orderWithLoad(orderStatus: "confirmed" | "out_for_delivery", loadStatus?: "open" | "assigned" | "picked_up") {
@@ -41,18 +31,11 @@ async function orderWithLoad(orderStatus: "confirmed" | "out_for_delivery", load
     data: { buyerId, supplierId, total: 100, paymentMethod: "bank_transfer", status: orderStatus, city: "khujand", deliveryAddress: "12 Lenin Street" },
   });
   if (loadStatus) {
-    await prisma.load.create({
-      data: {
-        orderId: order.id, activeOrderId: order.id, supplierId, city: "khujand", sizeId, price: 150, weightKg: 500,
-        pickupAddress: "Yard 1", pickupArea: "Bazaar", dropoffArea: "Centre", readyAt: new Date(), status: loadStatus,
-        driverId: loadStatus === "open" ? null : driverId,
-        requests: { create: { driverId, arriveAt: new Date(), status: loadStatus === "open" ? "waiting" : "chosen" } },
-      },
-    });
+    await prisma.orderDelivery.create({ data: { orderId: order.id, loadId: "load", status: loadStatus } });
   }
   return order;
 }
-const loadOf = (orderId: string) => prisma.load.findFirstOrThrow({ where: { orderId }, include: { requests: true, events: true } });
+const deliveryOf = (orderId: string) => prisma.orderDelivery.findUniqueOrThrow({ where: { orderId } });
 const move = (orderId: string, status: string) => http().patch(`/v1/orders/${orderId}`).set(bearer(staffToken)).send({ status });
 
 describe("PATCH /orders/:id with a load", () => {
@@ -65,11 +48,11 @@ describe("PATCH /orders/:id with a load", () => {
   it("cancels a load still on the board: the supplier delivers it themselves", async () => {
     const order = await orderWithLoad("confirmed", "open");
     await move(order.id, "out_for_delivery").expect(200);
-    const load = await loadOf(order.id);
-    expect(load).toMatchObject({ status: "cancelled", activeOrderId: null });
-    expect(load.closedAt).not.toBeNull();
-    expect(load.requests[0]!.status).toBe("not_chosen");
-    expect(load.events.map((e) => e.kind)).toEqual(["cancelled"]);
+    const delivery = await deliveryOf(order.id);
+    // loadBehind: delivery-api ends the load itself.
+    expect(delivery).toMatchObject({ status: "cancelled", loadBehind: true });
+    expect(delivery.endedAt).not.toBeNull();
+    expect(delivery.endedById).not.toBeNull();
   });
 
   it.each([["confirmed", "assigned", "out_for_delivery"], ["out_for_delivery", "picked_up", "delivered"]] as const)(
@@ -79,7 +62,7 @@ describe("PATCH /orders/:id with a load", () => {
       const res = await move(order.id, next).expect(409);
       expect(res.body.code).toBe("DRIVER_HAS_LOAD");
       expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe(orderStatus);
-      expect((await loadOf(order.id)).status).toBe(loadStatus);
+      expect(await deliveryOf(order.id)).toMatchObject({ status: loadStatus, loadBehind: false });
     },
   );
 });
@@ -92,19 +75,25 @@ describe("POST /orders/:id/confirm-receipt with a load", () => {
     async (orderStatus, loadStatus, ended) => {
       const order = await orderWithLoad(orderStatus, loadStatus);
       await receive(order.id);
-      const load = await loadOf(order.id);
-      expect(load).toMatchObject({ status: ended, activeOrderId: null });
-      expect(load.deliveredAt !== null).toBe(ended === "delivered");
-      expect(load.events.map((e) => e.kind)).toEqual([ended]);
+      expect(await deliveryOf(order.id)).toMatchObject({ status: ended, loadBehind: true, endedById: buyerId });
     },
   );
 
   it("changes nothing the second time", async () => {
     const order = await orderWithLoad("out_for_delivery", "picked_up");
     await receive(order.id);
-    const first = await loadOf(order.id);
+    const first = await deliveryOf(order.id);
     await receive(order.id);
-    expect(await loadOf(order.id)).toEqual(first);
+    expect(await deliveryOf(order.id)).toEqual(first);
+  });
+});
+
+describe("an order whose delivery ended before", () => {
+  it("moves by hand without touching the old delivery", async () => {
+    const order = await orderWithLoad("confirmed", "open");
+    await prisma.orderDelivery.update({ where: { orderId: order.id }, data: { status: "expired" } });
+    await move(order.id, "out_for_delivery").expect(200);
+    expect(await deliveryOf(order.id)).toMatchObject({ status: "expired", loadBehind: false });
   });
 });
 
@@ -113,7 +102,7 @@ describe("GET /orders", () => {
     const plain = await orderWithLoad("confirmed");
     const open = await orderWithLoad("confirmed", "open");
     const ended = await orderWithLoad("confirmed", "open");
-    await prisma.load.updateMany({ where: { orderId: ended.id }, data: { status: "expired", activeOrderId: null } });
+    await prisma.orderDelivery.update({ where: { orderId: ended.id }, data: { status: "expired" } });
     const list = (await http().get("/v1/orders").set(bearer(buyerToken)).expect(200)).body as { id: string; hasDelivery: boolean }[];
     const has = (id: string) => list.find((o) => o.id === id)!.hasDelivery;
     expect([has(plain.id), has(open.id), has(ended.id)]).toEqual([false, true, false]);

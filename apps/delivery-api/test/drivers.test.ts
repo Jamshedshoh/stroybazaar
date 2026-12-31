@@ -1,4 +1,4 @@
-import { prisma } from "@stroybazaar/db";
+import { stroyporter } from "@stroybazaar/delivery-db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { bearer, driver, http, person, PNG, resetDatabase, size } from "./helpers";
 
@@ -49,7 +49,7 @@ describe("changing an approved driver", () => {
   const approved = async () => {
     const body = await application(me.token);
     await put(me.token, body).expect(200);
-    await prisma.driver.update({ where: { userId: me.id }, data: { status: "approved" } });
+    await stroyporter.driver.update({ where: { userId: me.id }, data: { status: "approved" } });
     return body;
   };
 
@@ -68,7 +68,7 @@ describe("changing an approved driver", () => {
 
   it("lets a rejected driver apply again and clears the reason", async () => {
     const body = await approved();
-    await prisma.driver.update({ where: { userId: me.id }, data: { status: "rejected", statusReason: "Blurry photo" } });
+    await stroyporter.driver.update({ where: { userId: me.id }, data: { status: "rejected", statusReason: "Blurry photo" } });
     expect((await http().get("/v1/driver").set(bearer(me.token))).body.driver).toMatchObject({ status: "rejected", statusReason: "Blurry photo" });
     const res = await put(me.token, body).expect(200);
     expect(res.body.driver).toMatchObject({ status: "pending", statusReason: null });
@@ -76,7 +76,7 @@ describe("changing an approved driver", () => {
 
   it("keeps a suspended driver out", async () => {
     const body = await approved();
-    await prisma.driver.update({ where: { userId: me.id }, data: { status: "suspended" } });
+    await stroyporter.driver.update({ where: { userId: me.id }, data: { status: "suspended" } });
     expect((await put(me.token, body).expect(403)).body.code).toBe("DRIVER_SUSPENDED");
   });
 });
@@ -90,7 +90,7 @@ describe("photos", () => {
   });
 
   it("stops at 20 a day", async () => {
-    await prisma.driverPhoto.createMany({ data: Array.from({ length: 20 }, () => ({ userId: me.id, mime: "image/png", bytes: new Uint8Array(PNG) })) });
+    await stroyporter.driverPhoto.createMany({ data: Array.from({ length: 20 }, () => ({ userId: me.id, mime: "image/png", bytes: new Uint8Array(PNG) })) });
     expect((await upload(me.token)).status).toBe(429);
   });
 

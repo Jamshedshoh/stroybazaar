@@ -1,7 +1,7 @@
-import { prisma } from "@stroybazaar/db";
+import { stroyporter } from "@stroybazaar/delivery-db";
 import { unprocessable, type ApiRouter } from "@stroybazaar/server";
 import { LOAD_EXPIRES_HOURS, loadFit } from "@stroybazaar/shared";
-import { driverBusy, goodsInclude, isBusy, isStale, loadChanged, staleBefore, withLoad } from "../loads";
+import { driverBusy, isBusy, isStale, loadChanged, staleBefore, withLoad } from "../loads";
 import * as S from "../schemas";
 import { loadBasics, sizeRef } from "../serializers";
 import { approvedDriver } from "./drivers";
@@ -22,7 +22,7 @@ export function registerBoardRoutes(api: ApiRouter) {
     summary: "Vehicle sizes a driver can register",
     access: "authenticated",
     response: { status: 200, description: "OK, smallest first.", schema: S.VehicleSizeRef.array() },
-    handler: async () => (await prisma.vehicleSize.findMany({ where: { active: true }, orderBy: [{ position: "asc" }, { maxKg: "asc" }] })).map(sizeRef),
+    handler: async () => (await stroyporter.vehicleSize.findMany({ where: { active: true }, orderBy: [{ position: "asc" }, { maxKg: "asc" }] })).map(sizeRef),
   });
 
   const common = { tags: ["Load board"], access: "authenticated" as const };
@@ -37,10 +37,10 @@ export function registerBoardRoutes(api: ApiRouter) {
     errors: [403],
     handler: async ({ user }) => {
       const driver = await approvedDriver(user);
-      const loads = await prisma.load.findMany({
+      const loads = await stroyporter.load.findMany({
         where: { status: "open", city: { in: driver.cities }, readyAt: { gte: staleBefore() } },
         include: {
-          ...goodsInclude,
+          size: true,
           requests: { where: { driverId: driver.id, status: "waiting" } },
           _count: { select: { requests: { where: { status: "waiting" } } } },
         },

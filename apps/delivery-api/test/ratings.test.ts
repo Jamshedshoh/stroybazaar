@@ -1,4 +1,4 @@
-import { prisma } from "@stroybazaar/db";
+import { stroyporter } from "@stroybazaar/delivery-db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { assigned, bearer, http, market, person, step, type Market } from "./helpers";
 
@@ -29,7 +29,7 @@ describe("rating the driver", () => {
   it("isn't open before delivery or after 30 days", async () => {
     expect((await supplierRates().expect(409)).body.code).toBe("NOT_RATEABLE");
     await finish();
-    await prisma.load.update({ where: { id: ids.loadId }, data: { deliveredAt: new Date(Date.now() - 30 * 86_400_000 - 1000) } });
+    await stroyporter.load.update({ where: { id: ids.loadId }, data: { deliveredAt: new Date(Date.now() - 30 * 86_400_000 - 1000) } });
     expect((await buyerRates().expect(409)).body.code).toBe("NOT_RATEABLE");
   });
 

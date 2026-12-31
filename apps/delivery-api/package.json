@@ -9,12 +9,14 @@
     "start": "node --env-file-if-exists=../../.env dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "demo": "tsx --env-file-if-exists=../../.env src/demo.ts",
     "openapi:export": "tsx src/export-openapi.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@prisma/client": "^6.18.0",
     "@stroybazaar/db": "workspace:*",
+    "@stroybazaar/delivery-db": "workspace:*",
     "@stroybazaar/server": "workspace:*",
     "@stroybazaar/shared": "workspace:*",
     "cors": "^2.8.5",

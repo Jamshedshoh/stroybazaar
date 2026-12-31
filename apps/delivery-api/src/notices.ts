@@ -1,6 +1,6 @@
 // SMS to drivers, through apps/message-api with delivery-api's own key. Each costs money, so only what a driver
 // must know at once is sent; a notice that fails is logged and never fails what caused it.
-import type { Language } from "@stroybazaar/db";
+import { prisma, type Language } from "@stroybazaar/db";
 
 export type SmsInput = { phone: string; text: string; userId: string };
 export interface SmsSender {
@@ -32,19 +32,21 @@ const TEXTS: Record<NoticeKind, Record<Language, string>> = {
   },
 };
 
-export type Notify = (kind: NoticeKind, user: { id: string; phone: string; language: Language }) => Promise<void>;
+/** Tells the driver with this account. */
+export type Notify = (kind: NoticeKind, userId: string) => Promise<void>;
 
 export const createNotify =
   (sms: SmsSender | null): Notify =>
-  async (kind, user) => {
+  async (kind, userId) => {
     if (!sms) {
-      console.log(`[notice] ${kind} user=${user.id} (no message-api: not sent)`);
+      console.log(`[notice] ${kind} user=${userId} (no message-api: not sent)`);
       return;
     }
     try {
-      await sms.send({ phone: user.phone, text: TEXTS[kind][user.language], userId: user.id });
+      const { phone, language } = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+      await sms.send({ phone, text: TEXTS[kind][language], userId });
     } catch (error) {
-      console.error(`[notice] ${kind} user=${user.id} failed: ${error instanceof Error ? error.message : "error"}`);
+      console.error(`[notice] ${kind} user=${userId} failed: ${error instanceof Error ? error.message : "error"}`);
     }
   };
 

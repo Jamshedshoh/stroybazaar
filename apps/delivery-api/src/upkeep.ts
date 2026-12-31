@@ -1,10 +1,10 @@
-import { prisma } from "@stroybazaar/db";
-import { ApiError, endLoad } from "@stroybazaar/server";
-import { isStale, staleBefore, withLoad } from "./loads";
+import { stroyporter } from "@stroybazaar/delivery-db";
+import { ApiError } from "@stroybazaar/server";
+import { endLoad, isStale, staleBefore, withLoad } from "./loads";
 
 /** Takes loads off the board 24 hours after they were ready. Returns how many. */
 export async function expireLoads(now = new Date()): Promise<number> {
-  const stale = await prisma.load.findMany({ where: { status: "open", readyAt: { lt: staleBefore(now) } }, select: { id: true } });
+  const stale = await stroyporter.load.findMany({ where: { status: "open", readyAt: { lt: staleBefore(now) } }, select: { id: true } });
   let expired = 0;
   for (const { id } of stale) {
     try {

@@ -1,4 +1,4 @@
-import { prisma } from "@stroybazaar/db";
+import { stroyporter } from "@stroybazaar/delivery-db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ask, bearer, driver, http, inHours, market, post, t, type Market } from "./helpers";
 
@@ -32,7 +32,7 @@ describe("the board", () => {
     const { loadId } = await post(m);
     const elsewhere = await driver(m.small.id, { cities: ["khujand"] });
     expect(await board(elsewhere.token)).toEqual([]);
-    await prisma.load.update({ where: { id: loadId }, data: { readyAt: new Date(Date.now() - 24 * 3_600_000 - 1000) } });
+    await stroyporter.load.update({ where: { id: loadId }, data: { readyAt: new Date(Date.now() - 24 * 3_600_000 - 1000) } });
     expect(await board(m.a.token)).toEqual([]);
     expect((await ask(loadId, m.a.token)).status).toBe(409);
   });

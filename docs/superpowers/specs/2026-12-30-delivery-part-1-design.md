@@ -19,7 +19,7 @@ see where the order is.
 - The supplier decides who goes, by the driver's rating, delivery history and how soon they can arrive.
 - Part 1 is the supplier's side and the connection to orders.
 - Drivers never collect money for goods.
-- On production, delivery runs as its own Docker application, `stroybor`, separate from StroyBazaar's.
+- On production, delivery runs as its own Docker application, `stroyporter`, separate from StroyBazaar's.
 
 ## Goals
 
@@ -149,15 +149,29 @@ A `delivery` supplier switch joins the existing ones in admin settings (off, cho
 Off by default: nothing changes for anyone until an admin turns it on. Turning it off stops new loads; running
 ones finish.
 
-## Production: the `stroybor` application
+## Production: the `stroyporter` application
 
-- `deploy/stroybor/` holds its own `compose.prod.yaml` (project name `stroybor`), Dockerfile and `.env.example`,
-  with two services: `delivery-api` and `delivery-app`. Its image, `stroybor:latest`, builds only those two.
+- `deploy/stroyporter/` holds its own `compose.prod.yaml` (project name `stroyporter`), Dockerfile and `.env.example`,
+  with two services: `delivery-api` and `delivery-app`. Its image, `stroyporter:latest`, builds only those two.
 - It starts, stops and updates without touching the `stroybazaar` containers.
-- It joins StroyBazaar's private Docker network to reach Postgres, auth-api and message-api. The database stays
-  shared: "Picked up" and "Delivered" change the load and the order in one step, which two databases can't do.
-- StroyBazaar's `migrate` still applies every database change, so when the tables change it is updated first.
-- If `stroybor` is stopped, StroyBazaar keeps working: order pages show that delivery can't be reached.
+- It joins StroyBazaar's private Docker network to reach its Postgres, auth-api and message-api.
+- Delivery has a database of its own, `stroyporter`, in its own Postgres container (see below), with its own migrations.
+- If `stroyporter` is stopped, StroyBazaar keeps working: order pages show that delivery can't be reached.
+
+## Two databases (owner's change, 2026-12-30)
+
+The first design kept one shared database. The owner asked for a separate one, first called `stroybor`, then `stroyporter`.
+
+- **`stroyporter`** holds vehicle sizes, prices, drivers, their photos, loads, requests, history and ratings. A load keeps a
+  copy of what the order was when it was posted: the goods, the delivery address and whether it is cash on delivery.
+- **StroyBazaar** keeps accounts, suppliers and orders, plus one row per order with a load (`OrderDelivery`): which load,
+  and its status. supplier-api and api decide from that row alone, so orders work while `stroyporter` is down.
+- **delivery-api** connects to both. A step locks the order in StroyBazaar, then the load in `stroyporter`, changes both,
+  saves the load, then the order. Everything refused is refused before either is saved.
+- **If it dies between the two saves,** the load is marked `orderBehind` and the order follows on the next request, or
+  with the upkeep every 5 minutes.
+- **The other way,** when the supplier moves an order themselves or the buyer confirms receipt, StroyBazaar saves the
+  order and marks the row `loadBehind`; delivery-api ends the load before it answers its next request.
 
 ## Admin pages
 

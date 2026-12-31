@@ -1,0 +1,29 @@
+{
+  "name": "@stroybazaar/delivery-db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": {
+      "types": "./client/index.d.ts",
+      "default": "./client/index.js"
+    }
+  },
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:deploy": "tsx src/run-prisma.ts migrate deploy",
+    "db:studio": "tsx src/run-prisma.ts studio",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.18.0"
+  },
+  "devDependencies": {
+    "@stroybazaar/tsconfig": "workspace:*",
+    "@types/node": "^22.18.0",
+    "prisma": "^6.18.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

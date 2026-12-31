@@ -12,3 +12,11 @@ export function testDatabaseUrl() {
   url.searchParams.set("schema", "test");
   return url.toString();
 }
+
+/** The same schema of the delivery service's own database, `stroyporter`, on the same Postgres. */
+export function testDeliveryDatabaseUrl() {
+  if (process.env.TEST_DELIVERY_DATABASE_URL) return process.env.TEST_DELIVERY_DATABASE_URL;
+  const url = new URL(testDatabaseUrl());
+  url.pathname = "/stroyporter";
+  return url.toString();
+}

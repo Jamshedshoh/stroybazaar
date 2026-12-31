@@ -1,0 +1,98 @@
+# StroyPorter: the delivery service, a Docker application of its own beside StroyBazaar's (../compose.prod.yaml).
+# It starts, stops and updates by itself and has a database of its own, `stroyporter`. Over StroyBazaar's private
+# network it reaches StroyBazaar's Postgres (accounts, suppliers and orders), auth-api and message-api. Run from this folder with a .env beside it (see README.md):
+#   docker build -f Dockerfile -t stroyporter:latest ../..  &&  docker compose -f compose.prod.yaml up -d
+name: stroyporter
+
+x-app: &app
+  image: stroyporter:latest
+  pull_policy: never
+  restart: always
+  networks: [internal, stroybazaar, proxy]
+
+x-database-url: &database-url postgresql://stroyporter:${STROYPORTER_POSTGRES_PASSWORD:?}@stroyporter-postgres:5432/stroyporter?schema=public
+
+services:
+  # Drivers, prices, loads and ratings. Only this application reaches it. The name isn't `postgres`: that is
+  # StroyBazaar's on the shared network.
+  stroyporter-postgres:
+    image: postgres:17
+    restart: always
+    networks: [internal]
+    environment:
+      POSTGRES_USER: stroyporter
+      POSTGRES_PASSWORD: ${STROYPORTER_POSTGRES_PASSWORD:?}
+      POSTGRES_DB: stroyporter
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stroyporter -d stroyporter"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    image: stroyporter:latest
+    pull_policy: never
+    networks: [internal]
+    working_dir: /repo/packages/delivery-db
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DELIVERY_DATABASE_URL: *database-url
+    depends_on:
+      stroyporter-postgres:
+        condition: service_healthy
+
+  # Drivers, prices, the load board and every delivery step. Public for the supplier and buyer phone apps.
+  delivery-api:
+    <<: *app
+    working_dir: /repo/apps/delivery-api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["node", "dist/index.js"]
+    environment:
+      NODE_ENV: production
+      PORT: "4009"
+      PUBLIC_URL: https://delivery-api.${BASE_DOMAIN:?}
+      DELIVERY_DATABASE_URL: *database-url
+      # StroyBazaar's: accounts, suppliers and orders.
+      DATABASE_URL: postgresql://stroybazaar:${POSTGRES_PASSWORD:?}@postgres:5432/stroybazaar?schema=public
+      JWT_SECRET: ${JWT_SECRET:?}
+      # Drivers' SMS ("you were chosen") go out through message-api; without the key they are only logged.
+      MESSAGE_API_URL: http://message-api:4005/v1
+      MESSAGE_API_KEY: ${MESSAGE_API_KEY_DELIVERY:-}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sporter-api.rule: Host(`delivery-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sporter-api.entrypoints: web,websecure
+      traefik.http.routers.sporter-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sporter-api.loadbalancer.server.port: "4009"
+
+  # The drivers' website.
+  delivery-app:
+    <<: *app
+    working_dir: /repo/apps/delivery-app
+    command: ["npx", "next", "start", "--port", "3003"]
+    environment:
+      NODE_ENV: production
+      AUTH_API_URL: http://auth-api:4004/v1
+      DELIVERY_API_URL: http://delivery-api:4009/v1
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sporter-app.rule: Host(`delivery.${BASE_DOMAIN}`)
+      traefik.http.routers.sporter-app.entrypoints: web,websecure
+      traefik.http.routers.sporter-app.tls.certresolver: mytlschallenge
+      traefik.http.services.sporter-app.loadbalancer.server.port: "3003"
+
+networks:
+  internal:
+  stroybazaar:
+    name: stroybazaar_internal
+    external: true
+  proxy:
+    name: n8n_default
+    external: true
+
+volumes:
+  pgdata:
