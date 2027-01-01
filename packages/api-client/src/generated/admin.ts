@@ -3287,9 +3287,18 @@ export interface components {
             supplierName: string;
             /**
              * Format: float
-             * @description Amount in TJS (Somoni).
+             * @description The products.
              */
             total: number;
+            /**
+             * @description What the buyer pays the supplier: `total` and the delivery price, if there is one.
+             * @example 4150
+             */
+            finalTotal: number;
+            /** @description Null when delivery costs the buyer nothing or they pick it up. */
+            delivery: components["schemas"]["DeliveryTerms"] | null;
+            canCancel: boolean;
+            cancelled: components["schemas"]["OrderCancelled"] | null;
             /** @enum {string} */
             paymentMethod: "cod" | "bank_transfer";
             status: components["schemas"]["OrderStatus"];
@@ -3303,13 +3312,32 @@ export interface components {
             /** Format: date-time */
             receiptConfirmedAt: string | null;
         };
+        /** @description What the buyer pays for delivery when the supplier doesn't cover it. */
+        DeliveryTerms: {
+            /**
+             * @description needs_price and declined wait for the supplier, waiting_buyer for the buyer.
+             * @enum {string}
+             */
+            state: "needs_price" | "waiting_buyer" | "declined" | "accepted";
+            price: number | null;
+            declineNote: string | null;
+            /** @description It has waited for more than a day. */
+            overdue: boolean;
+        };
+        OrderCancelled: {
+            /** @enum {string} */
+            by: "supplier" | "buyer";
+            reason: string | null;
+            /** Format: date-time */
+            at: string;
+        };
         /** @enum {string} */
-        OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt";
+        OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt" | "cancelled";
         /**
-         * @description Who brings it: the supplier, a driver the buyer chooses and pays, or the buyer picks it up.
+         * @description Who brings the order: the supplier at their cost, the supplier for a price the buyer accepts first (`supplier_priced`), or nobody (the buyer picks it up). `buyer_driver` is on old orders only.
          * @enum {string}
          */
-        DeliveryWay: "supplier" | "buyer_driver" | "pickup";
+        DeliveryWay: "supplier" | "supplier_priced" | "pickup" | "buyer_driver";
         RfqPage: {
             items: components["schemas"]["AdminRfq"][];
             total: number;
@@ -3473,7 +3501,7 @@ export interface components {
          * @description A supplier capability: `campaigns` (the Campaigns menu; every deal kind needs it), `deal.percent`, `deal.fixedPrice`, `spots` (the Spots menu: booking sponsored places).
          * @enum {string}
          */
-        FeatureKey: "campaigns" | "deal.percent" | "deal.fixedPrice" | "spots" | "delivery";
+        FeatureKey: "campaigns" | "deal.percent" | "deal.fixedPrice" | "spots";
         /**
          * @description `off`; `chosen`: the suppliers listed, unless suspended; `all`: every verified supplier.
          * @enum {string}

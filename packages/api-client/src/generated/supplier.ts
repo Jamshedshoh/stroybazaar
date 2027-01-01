@@ -665,7 +665,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last step is the buyer's. */
+                    /** @description Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last step is the buyer's. cancelled: ended before the buyer accepted a delivery price. */
                     status?: components["schemas"]["OrderStatus"];
                 };
                 header?: {
@@ -1435,7 +1435,7 @@ export interface components {
                  */
                 joinedAt: string;
                 /** @description What the StroyBazaar team switched on for this supplier: `campaigns` (the Campaigns menu), the deal kinds it may create (`deal.percent`, `deal.fixedPrice`), and `spots` (booking sponsored spots). */
-                features: ("campaigns" | "deal.percent" | "deal.fixedPrice" | "spots" | "delivery")[];
+                features: ("campaigns" | "deal.percent" | "deal.fixedPrice" | "spots")[];
                 /** @description Whether the supplier has campaigns not over yet. They lock their products' prices even when campaigns are switched off, so show the Campaigns menu while this is true: the supplier can still cancel or end them. */
                 hasOpenCampaigns: boolean;
                 /** @description Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them. */
@@ -1882,10 +1882,19 @@ export interface components {
             lines: components["schemas"]["OrderLine"][];
             /**
              * Format: float
-             * @description Amount in TJS (Somoni).
+             * @description The products.
              * @example 750
              */
             total: number;
+            /**
+             * @description What the buyer pays the supplier: `total` and the delivery price, if there is one.
+             * @example 4150
+             */
+            finalTotal: number;
+            /** @description Null when delivery costs the buyer nothing or they pick it up. */
+            delivery: components["schemas"]["DeliveryTerms"] | null;
+            canCancel: boolean;
+            cancelled: components["schemas"]["OrderCancelled"] | null;
             paymentMethod: components["schemas"]["PaymentMethod"];
             status: components["schemas"]["OrderStatus"];
             /**
@@ -1903,8 +1912,15 @@ export interface components {
             pickup: components["schemas"]["OrderPickup"] | null;
             /** @description Your own driver bringing it. */
             ownDriver: components["schemas"]["OwnDriver"] | null;
-            /** @description The buyer can't ask drivers until you give the weight, the pickup address and when it is ready. */
-            needsHandover: boolean;
+            /** @description That driver in your list, while they are in it. */
+            ownDriverId: string | null;
+            /** @description Where your driver collects it. */
+            driverPickup: {
+                address: string;
+                note: string | null;
+            } | null;
+            /** @description Accepted, with any delivery price accepted, and not collected yet. */
+            canNameDriver: boolean;
             /** @description Whether you can offer to deliver it yourself instead. */
             canTakeOver: boolean;
             /**
@@ -1917,7 +1933,7 @@ export interface components {
              * @example 2026-11-17T09:30:00.000Z
              */
             receiptConfirmedAt: string | null;
-            /** @description A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details. */
+            /** @description A driver from the old load board brings it: delivery-api has the details. */
             hasDelivery: boolean;
         };
         OrderLine: {
@@ -1932,18 +1948,37 @@ export interface components {
              */
             unitPrice: number;
         };
+        /** @description What the buyer pays for delivery when the supplier doesn't cover it. */
+        DeliveryTerms: {
+            /**
+             * @description needs_price and declined wait for the supplier, waiting_buyer for the buyer.
+             * @enum {string}
+             */
+            state: "needs_price" | "waiting_buyer" | "declined" | "accepted";
+            price: number | null;
+            declineNote: string | null;
+            /** @description It has waited for more than a day. */
+            overdue: boolean;
+        };
+        OrderCancelled: {
+            /** @enum {string} */
+            by: "supplier" | "buyer";
+            reason: string | null;
+            /** Format: date-time */
+            at: string;
+        };
         /** @enum {string} */
         PaymentMethod: "cod" | "bank_transfer";
         /**
-         * @description Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last step is the buyer's.
+         * @description Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last step is the buyer's. cancelled: ended before the buyer accepted a delivery price.
          * @enum {string}
          */
-        OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt";
+        OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt" | "cancelled";
         /**
-         * @description Who brings the order: you, a StroyBazaar driver the buyer chooses and pays, or nobody (the buyer picks it up).
+         * @description Who brings the order: you at your cost, you for a price the buyer accepts first (`supplier_priced`), or nobody (the buyer picks it up). `buyer_driver` is on old orders only.
          * @enum {string}
          */
-        DeliveryWay: "supplier" | "buyer_driver" | "pickup";
+        DeliveryWay: "supplier" | "supplier_priced" | "pickup" | "buyer_driver";
         OrderPickup: {
             address: string;
             note: string | null;

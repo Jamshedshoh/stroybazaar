@@ -29,7 +29,7 @@ const product = (id: string, name: ReturnType<typeof t>, subgroupId: string) => 
 const order = (id: string, status: string, nextStatus: string | null, more: object = {}) => ({
   id, status, nextStatus, total: 720, city: "khujand", deliveryAddress: "Somoni 1", paymentMethod: "cod",
   lines: [{ productId: "p-1", productName: t("Cement M400", "Цемент М400"), unit: t("bag", "мешок"), quantity: 10, unitPrice: 72 }],
-  createdAt: "2026-12-28T09:00:00.000Z", receiptConfirmedAt: null, way: "supplier", pickup: null, needsHandover: false, ...more,
+  createdAt: "2026-12-28T09:00:00.000Z", receiptConfirmedAt: null, way: "supplier", pickup: null, finalTotal: 720, delivery: null, canCancel: false, cancelled: null, ...more,
 });
 
 export type Seen = { method: string; path: string; headers: IncomingHttpHeaders; body: string };
@@ -52,7 +52,7 @@ export async function fakeSupplierApi() {
     "/v1/orders/A7X2": order("A7X2", "placed", "confirmed"),
     "/v1/orders/B1": order("B1", "delivered", null),
     "/v1/orders/P1": order("P1", "confirmed", "delivered", { way: "pickup", deliveryAddress: "", pickup: { address: "Market 5", note: null, readyAt: null } }),
-    "/v1/orders/D1": order("D1", "confirmed", null, { way: "buyer_driver", needsHandover: true }),
+    "/v1/orders/D1": order("D1", "confirmed", null, { way: "supplier_priced", finalTotal: 970, delivery: { state: "waiting_buyer", price: 250, declineNote: null, overdue: false } }),
   };
   const server = createServer((req, res) => {
     let body = "";

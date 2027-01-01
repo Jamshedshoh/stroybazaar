@@ -27,8 +27,9 @@ it("offers the step that fits the way", async () => {
   const next = async (way: DeliveryWay, status: OrderStatus) => (await call("get", (await order(way, status)).id).expect(200)).body.nextStatus;
   expect(await next("pickup", "placed")).toBe("confirmed");
   expect(await next("pickup", "confirmed")).toBe("delivered");
-  expect(await next("buyer_driver", "placed")).toBe("confirmed");
-  expect(await next("buyer_driver", "confirmed")).toBeNull();
+  expect(await next("supplier_priced", "placed")).toBe("confirmed");
+  expect(await next("supplier_priced", "confirmed")).toBeNull();
+  expect(await next("supplier_priced", "cancelled")).toBeNull();
   expect(await next("supplier", "confirmed")).toBe("out_for_delivery");
 });
 
@@ -39,11 +40,23 @@ it("moves only by that step", async () => {
   expect(res.body).toMatchObject({ status: "delivered", pickup: { address: "Yard 1", note: null, readyAt: "2026-12-31T05:00:00.000Z" }, nextStatus: null });
 });
 
-it("says when the buyer waits for the details, and when the supplier can take over", async () => {
-  const waiting = await order("buyer_driver", "confirmed");
-  expect((await call("get", waiting.id)).body).toMatchObject({ needsHandover: true, canTakeOver: true });
-  await prisma.handover.create({ data: { orderId: waiting.id, weightKg: 100, pickupAddress: "Yard 1", pickupArea: "Bazaar", readyAt: new Date() } });
-  expect((await call("get", waiting.id)).body).toMatchObject({ needsHandover: false, canTakeOver: true });
-  expect((await call("get", (await order("supplier", "confirmed")).id)).body).toMatchObject({ needsHandover: false, canTakeOver: false });
-  expect((await call("get", (await order("pickup", "delivered")).id)).body).toMatchObject({ canTakeOver: false });
+it("says when a driver can be named, and when the supplier can take it over", async () => {
+  const can = async (way: DeliveryWay, status: OrderStatus, more: object = {}) => {
+    const { canNameDriver, canTakeOver } = (await call("get", (await order(way, status, more)).id).expect(200)).body;
+    return [canNameDriver, canTakeOver];
+  };
+  expect(await can("supplier", "confirmed")).toEqual([true, false]);
+  expect(await can("supplier", "out_for_delivery")).toEqual([false, false]);
+  expect(await can("supplier_priced", "confirmed")).toEqual([false, true]);
+  expect(await can("supplier_priced", "confirmed", { deliveryPrice: 5, deliveryAcceptedAt: new Date() })).toEqual([true, false]);
+  expect(await can("pickup", "confirmed")).toEqual([false, true]);
+  expect(await can("pickup", "delivered")).toEqual([false, false]);
+});
+
+it("doesn't send goods before the buyer accepted the delivery price, and counts no cancelled order", async () => {
+  const { id } = await order("supplier_priced", "confirmed", { deliveryPrice: 5, deliveryPricedAt: new Date() });
+  expect((await call("patch", id).send({ status: "out_for_delivery" }).expect(409)).body.code).toBe("INVALID_STATUS_TRANSITION");
+  await order("supplier_priced", "cancelled", { cancelledAt: new Date(), cancelledBy: "supplier", cancelReason: "No driver" });
+  const { body } = await request(app).get("/v1/dashboard").set({ Authorization: `Bearer ${token}` }).expect(200);
+  expect(body).toMatchObject({ orders: { toHandle: 1, completed: 0 }, revenue: { allTime: 0 } });
 });

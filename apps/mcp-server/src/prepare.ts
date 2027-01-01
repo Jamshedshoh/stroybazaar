@@ -54,8 +54,8 @@ export const addressOf = (order: SupplierApi["Order"]) => (order.pickup ? { addr
 export async function prepareOrderMove(api: Reader, orderId: string): Promise<OrderMoveCard> {
   const order = await api.order(orderId);
   if (!order) throw new ToolProblem(`This supplier has no order "${orderId}".`);
-  if (order.needsHandover) {
-    throw new ToolProblem(`Order ${order.id}: the buyer chooses the driver and waits for the supplier to give the weight, the pickup address and when it is ready. The supplier does that on the Orders page.`);
+  if (order.status === "confirmed" && order.delivery && order.delivery.state !== "accepted") {
+    throw new ToolProblem(`Order ${order.id} can't be sent yet: the buyer must accept a delivery price first (now: ${order.delivery.state}). The supplier sets the price on the Orders page.`);
   }
   if (!order.nextStatus) throw new ToolProblem(`Order ${order.id} is ${order.status}: there is no next step for the supplier.`);
   return {

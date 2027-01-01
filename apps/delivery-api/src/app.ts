@@ -4,13 +4,11 @@ import express from "express";
 import helmet from "helmet";
 import { createNotify, createTellBuyer, readPushSender, readSmsSender, type PushSender, type SmsSender } from "./notices";
 import { registerAdminRoutes } from "./routes/admin";
-import { registerBoardRoutes } from "./routes/board";
 import { registerBuyerRoutes } from "./routes/buyer";
-import { registerDriverRoutes } from "./routes/drivers";
+import { registerDriverOrderRoutes } from "./routes/driver-orders";
 import { registerMyLoadRoutes } from "./routes/my-loads";
-import { registerPhotoRoutes } from "./routes/photos";
 import { registerSupplierRoutes } from "./routes/supplier";
-import { registerSupplierWayRoutes } from "./routes/supplier-ways";
+import { registerSupplierOrderRoutes } from "./routes/supplier-orders";
 
 export interface AppOptions {
   /** Public base URL, used as the server in the OpenAPI document. */
@@ -33,12 +31,10 @@ export function buildApi(options: Required<AppOptions>) {
   const api = new ApiRouter();
   const notify = createNotify(options.sms);
   const tellBuyer = createTellBuyer(options.push);
-  registerDriverRoutes(api);
-  registerPhotoRoutes(api);
-  registerBoardRoutes(api, tellBuyer);
+  registerDriverOrderRoutes(api);
   registerMyLoadRoutes(api);
   registerSupplierRoutes(api, notify);
-  registerSupplierWayRoutes(api, tellBuyer);
+  registerSupplierOrderRoutes(api, notify, tellBuyer);
   registerBuyerRoutes(api, notify);
   registerAdminRoutes(api, notify);
   return api;
@@ -50,7 +46,7 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
       title: "StroyBazaar Delivery API",
       version: "0.1.0",
       description: [
-        "Independent drivers carry suppliers' orders. The supplier (or, when the order says so, the buyer) puts an accepted order on the load board, drivers ask for it, whoever posted it chooses one and pays them, and the driver's steps move the order. Suppliers also say here how orders can reach their buyers, and send drivers of their own.",
+        "How orders reach their buyers: the supplier delivers at their cost or for a price the buyer accepts first, or the buyer picks up. Suppliers keep a list of their own drivers, who sign in with their phone number and take the orders they are given. Loads from the load board of before are finished here too.",
         "",
         "Everyone uses their normal sign-in token from auth-api. Supplier staff choose the supplier with `X-Supplier-Id`, as on supplier-api.",
         "",
@@ -59,12 +55,11 @@ export function buildDocument(api: ApiRouter, publicUrl: string) {
     },
     servers: [{ url: `${publicUrl}/v1`, description: "This server" }],
     tags: [
-      { name: "Driver", description: "Applying to drive, and the driver's own details" },
-      { name: "Load board", description: "Loads an approved driver can ask for" },
-      { name: "My loads", description: "Loads the driver was chosen for" },
-      { name: "Supplier", description: "How orders reach buyers, own drivers, and putting an order on the board" },
-      { name: "Buyer", description: "Changing how the order arrives, choosing a driver, and where the order is" },
-      { name: "Admin", description: "Drivers to approve, vehicle sizes, prices and every load" },
+      { name: "Driver", description: "The orders a supplier gave one of their drivers" },
+      { name: "My loads", description: "Loads of the old load board a driver still has" },
+      { name: "Supplier", description: "How orders reach buyers, own drivers, delivery prices and naming who brings an order" },
+      { name: "Buyer", description: "Accepting a delivery price, changing how the order arrives, cancelling" },
+      { name: "Admin", description: "Vehicle sizes with their usual prices, and old loads" },
     ],
   });
 }

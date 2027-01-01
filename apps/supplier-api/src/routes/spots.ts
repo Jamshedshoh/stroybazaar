@@ -82,6 +82,7 @@ async function ordersWhileRan(b: BookingWithDetails, today: string): Promise<num
   return prisma.order.count({
     where: {
       supplierId: b.supplierId,
+      status: { not: "cancelled" },
       city: { in: b.cities.map((c) => c.city) },
       createdAt: { gte: tajikDayStart(first), lt: until },
       lines: { some: { productId: { in: productIds } } },

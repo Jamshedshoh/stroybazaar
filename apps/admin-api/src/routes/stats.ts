@@ -20,7 +20,7 @@ export function registerStatsRoutes(api: ApiRouter) {
           prisma.rfq.count(),
           prisma.order.count({ where: { status: "confirmed_receipt" } }),
           prisma.order.count({ where: { status: { in: ["delivered", "confirmed_receipt"] } } }),
-          prisma.order.groupBy({ by: ["buyerId"], _count: true }),
+          prisma.order.groupBy({ by: ["buyerId"], where: { status: { not: "cancelled" } }, _count: true }),
           prisma.$queryRaw<{ hours: number | null }[]>`
             SELECT AVG(EXTRACT(EPOCH FROM (q."createdAt" - r."createdAt")) / 3600)::float AS hours
             FROM "Quote" q JOIN "Rfq" r ON r.id = q."rfqId"`,

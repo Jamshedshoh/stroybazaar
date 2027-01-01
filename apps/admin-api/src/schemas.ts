@@ -1,5 +1,5 @@
 import { City as CityEnum } from "@stroybazaar/db";
-import { BOOKING_STATES, CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, SPOT_PLACEMENTS, z } from "@stroybazaar/server";
+import { BOOKING_STATES, CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, SPOT_PLACEMENTS, z, orderTermsSchema } from "@stroybazaar/server";
 import { COUNTRY_IDS, HELP_AUDIENCES, TELEGRAM_LINK } from "@stroybazaar/shared";
 
 const DateTime = z.string().openapi({ format: "date-time" });
@@ -16,7 +16,7 @@ export const UserRole = z
   .enum(["buyer", "admin"])
   .openapi("UserRole", { description: "`admin` is a moderator. Supplier staff are users with supplier memberships." });
 export const OrderStatus = z
-  .enum(["placed", "confirmed", "out_for_delivery", "delivered", "confirmed_receipt"])
+  .enum(["placed", "confirmed", "out_for_delivery", "delivered", "confirmed_receipt", "cancelled"])
   .openapi("OrderStatus");
 
 export const Page = z.object({
@@ -140,11 +140,12 @@ export const AdminOrder = z
     buyerPhone: z.string(),
     supplierId: z.string(),
     supplierName: z.string(),
-    total: Money,
+    total: Money.openapi({ description: "The products." }),
+    ...orderTermsSchema,
     paymentMethod: z.enum(["cod", "bank_transfer"]),
     status: OrderStatus,
     city: City,
-    way: z.enum(["supplier", "buyer_driver", "pickup"]).openapi("DeliveryWay", { description: "Who brings it: the supplier, a driver the buyer chooses and pays, or the buyer picks it up." }),
+    way: z.enum(["supplier", "supplier_priced", "pickup", "buyer_driver"]).openapi("DeliveryWay", { description: "Who brings the order: the supplier at their cost, the supplier for a price the buyer accepts first (`supplier_priced`), or nobody (the buyer picks it up). `buyer_driver` is on old orders only." }),
     deliveryAddress: z.string().openapi({ description: "For `pickup`: where the buyer picks it up." }),
     lineCount: z.number().int(),
     createdAt: DateTime,

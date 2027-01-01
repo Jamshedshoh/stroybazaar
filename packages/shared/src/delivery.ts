@@ -41,3 +41,13 @@ export function sortCandidates<T extends SortableCandidate>(list: T[], by: Candi
 export function notCoveredReady(s: { pickup: boolean; buyerDriver: boolean; driversOn: boolean; cities: string[]; pickups: { city: string }[] }): boolean {
   return (s.pickup || (s.buyerDriver && s.driversOn)) && s.cities.every((city) => s.pickups.some((place) => place.city === city));
 }
+
+// The delivery price -------------------------------------------------------------------------------
+
+export type PriceRange = { min: number; max: number };
+
+/** What delivery usually costs, from the prices by vehicle; null when a city has none. */
+export const priceRange = (prices: number[]): PriceRange | null => (prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null);
+
+/** Whether a supplier should look twice at the price they typed. The range is only a guide. */
+export const outsideRange = (price: number, range: PriceRange | null) => range !== null && (price < range.min || price > range.max);

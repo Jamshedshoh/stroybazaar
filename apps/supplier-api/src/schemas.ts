@@ -1,5 +1,5 @@
 import { City as CityEnum } from "@stroybazaar/db";
-import { BOOKING_STATES, CAMPAIGN_STATES, FEATURE_KEYS, MAX_BOOKING_DAYS, SPOT_PLACEMENTS, z } from "@stroybazaar/server";
+import { BOOKING_STATES, CAMPAIGN_STATES, FEATURE_KEYS, MAX_BOOKING_DAYS, SPOT_PLACEMENTS, z, orderTermsSchema } from "@stroybazaar/server";
 
 // Shared component names (LocalizedText, Product, RFQ, Order, ...) match apps/api so the shapes
 // suppliers see here are the ones buyers see there.
@@ -422,14 +422,15 @@ export const OrderStatus = z
     "out_for_delivery",
     "delivered",
     "confirmed_receipt",
+    "cancelled",
   ])
   .openapi("OrderStatus", {
     description:
-      "Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last step is the buyer's.",
+      "Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last step is the buyer's. cancelled: ended before the buyer accepted a delivery price.",
   });
 
-export const DeliveryWay = z.enum(["supplier", "buyer_driver", "pickup"]).openapi("DeliveryWay", {
-  description: "Who brings the order: you, a StroyBazaar driver the buyer chooses and pays, or nobody (the buyer picks it up).",
+export const DeliveryWay = z.enum(["supplier", "supplier_priced", "pickup", "buyer_driver"]).openapi("DeliveryWay", {
+  description: "Who brings the order: you at your cost, you for a price the buyer accepts first (`supplier_priced`), or nobody (the buyer picks it up). `buyer_driver` is on old orders only.",
 });
 export const OwnDriver = z.object({ name: z.string(), phone: z.string(), vehicle: z.string(), plate: z.string() }).openapi("OwnDriver");
 export const OrderPickup = z.object({ address: z.string(), note: z.string().nullable(), readyAt: DateTime.nullable() }).openapi("OrderPickup");
@@ -438,7 +439,8 @@ export const Order = z
   .object({
     id: Id("A7X2"),
     lines: z.array(OrderLine),
-    total: Money.openapi({ example: 750 }),
+    total: Money.openapi({ example: 750, description: "The products." }),
+    ...orderTermsSchema,
     paymentMethod: z.enum(["cod", "bank_transfer"]).openapi("PaymentMethod"),
     status: OrderStatus,
     nextStatus: z
@@ -454,11 +456,13 @@ export const Order = z
       .openapi({ example: "12 Lenin Street, Khujand", description: "Empty when the buyer picks it up." }),
     pickup: z.union([OrderPickup, z.null()]),
     ownDriver: z.union([OwnDriver, z.null()]).openapi({ description: "Your own driver bringing it." }),
-    needsHandover: z.boolean().openapi({ description: "The buyer can't ask drivers until you give the weight, the pickup address and when it is ready." }),
+    ownDriverId: z.string().nullable().openapi({ description: "That driver in your list, while they are in it." }),
+    driverPickup: z.union([z.object({ address: z.string(), note: z.string().nullable() }), z.null()]).openapi({ description: "Where your driver collects it." }),
+    canNameDriver: z.boolean().openapi({ description: "Accepted, with any delivery price accepted, and not collected yet." }),
     canTakeOver: z.boolean().openapi({ description: "Whether you can offer to deliver it yourself instead." }),
     createdAt: DateTime,
     receiptConfirmedAt: DateTime.nullable(),
-    hasDelivery: z.boolean().openapi({ description: "A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details." }),
+    hasDelivery: z.boolean().openapi({ description: "A driver from the old load board brings it: delivery-api has the details." }),
   })
   .openapi("Order");
 

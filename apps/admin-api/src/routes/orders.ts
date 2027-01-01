@@ -1,5 +1,5 @@
 import { prisma, Prisma } from "@stroybazaar/db";
-import { z, type ApiRouter } from "@stroybazaar/server";
+import { orderTerms, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 
 const orderInclude = {
@@ -16,6 +16,7 @@ function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInc
     supplierId: order.supplierId,
     supplierName: order.supplier.name,
     total: Number(order.total),
+    ...orderTerms(order),
     paymentMethod: order.paymentMethod,
     status: order.status,
     city: order.city,

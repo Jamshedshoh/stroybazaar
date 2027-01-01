@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalsClash, isLate, loadFit, notCoveredReady, sortCandidates } from "./delivery";
+import { arrivalsClash, isLate, loadFit, notCoveredReady, outsideRange, priceRange, sortCandidates } from "./delivery";
 
 const at = (time: string) => new Date(`2026-12-30T${time}:00Z`);
 
@@ -60,5 +60,18 @@ describe("saying delivery isn't covered", () => {
 
   it("needs a pickup address in every city served", () => {
     expect(notCoveredReady({ ...settings, pickup: true, pickups: [{ city: "dushanbe" }] })).toBe(false);
+  });
+});
+
+describe("the usual delivery price", () => {
+  it("runs from the cheapest vehicle to the dearest", () => {
+    expect(priceRange([150, 60, 700])).toEqual({ min: 60, max: 700 });
+    expect(priceRange([])).toBeNull();
+  });
+
+  it("only points out a price outside it", () => {
+    const range = { min: 60, max: 700 };
+    expect([59.99, 60, 700, 700.01].map((price) => outsideRange(price, range))).toEqual([true, false, false, true]);
+    expect(outsideRange(5000, null)).toBe(false);
   });
 });

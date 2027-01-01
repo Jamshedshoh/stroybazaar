@@ -1,6 +1,6 @@
 import { prisma } from "@stroybazaar/db";
 import { forbidden, notFound, type ApiRouter, type AuthUser } from "@stroybazaar/server";
-import { deliver, goodsInclude, pickUp, reopenLoad } from "../loads";
+import { deliver, goodsInclude, pickUp, releaseLoad } from "../loads";
 import * as S from "../schemas";
 import { loadBasics } from "../serializers";
 
@@ -9,7 +9,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Any driver, whatever their status: one suspended or changing vehicles still finishes the load they have. */
 async function anyDriver(user: AuthUser) {
   const driver = await prisma.driver.findUnique({ where: { userId: user.id } });
-  if (!driver) throw forbidden("Apply as a driver first.", "NOT_A_DRIVER");
+  if (!driver) throw forbidden("You had no loads on the load board.", "NOT_A_DRIVER");
   return driver;
 }
 
@@ -47,23 +47,14 @@ export function registerMyLoadRoutes(api: ApiRouter) {
     ...common,
     method: "get",
     path: "/my-loads",
-    summary: "Loads you asked for or carried",
-    description: "Newest first, at most 100; ones you withdrew are left out.",
+    summary: "Loads you were chosen for on the old load board",
+    description: "Newest first, at most 100.",
     response: { status: 200, description: "OK.", schema: S.MyLoadItem.array() },
     errors: [403],
     handler: async ({ user }) => {
       const driver = await anyDriver(user);
-      const requests = await prisma.loadRequest.findMany({
-        where: { driverId: driver.id, status: { not: "withdrawn" } },
-        include: { load: { include: goodsInclude } },
-        orderBy: { updatedAt: "desc" },
-        take: 100,
-      });
-      return requests.map(({ load, status, arriveAt }) => ({
-        ...loadBasics(load),
-        arriveAt: arriveAt.toISOString(),
-        mine: status === "chosen" ? (load.activeOrderId ? ("chosen" as const) : ("done" as const)) : status === "waiting" ? ("waiting" as const) : ("not_chosen" as const),
-      }));
+      const loads = await prisma.load.findMany({ where: { driverId: driver.id }, include: goodsInclude, orderBy: { createdAt: "desc" }, take: 100 });
+      return loads.map((load) => ({ ...loadBasics(load), done: load.activeOrderId === null }));
     },
   });
 
@@ -79,7 +70,7 @@ export function registerMyLoadRoutes(api: ApiRouter) {
   });
 
   const steps = [
-    { name: "cancel", summary: "Give the load back before picking it up", description: "It returns to the board, and the supplier sees it in your history.", run: (id: string, actor: string) => reopenLoad(id, "driver_cancelled", actor).then(() => undefined) },
+    { name: "cancel", summary: "Give the load back before picking it up", description: "It ends, and the supplier finds another driver.", run: (id: string, actor: string) => releaseLoad(id, "driver_cancelled", actor).then(() => undefined) },
     { name: "picked-up", summary: "You have the goods", description: "Moves the order to `out_for_delivery`.", run: pickUp },
     { name: "delivered", summary: "The buyer has the goods", description: "Moves the order to `delivered`.", run: deliver },
   ];
@@ -96,29 +87,8 @@ export function registerMyLoadRoutes(api: ApiRouter) {
       handler: async ({ user, params }) => {
         await myLoad(user, params.loadId);
         await run(params.loadId, user.id);
-        return name === "cancel" ? { status: "open" as const } : { status: (await myLoad(user, params.loadId)).status };
+        return name === "cancel" ? { status: "cancelled" as const } : { status: (await myLoad(user, params.loadId)).status };
       },
     });
   }
-
-  api.route({
-    ...common,
-    method: "get",
-    path: "/my-ratings",
-    summary: "What suppliers and buyers said about you",
-    response: { status: 200, description: "OK, newest first.", schema: S.MyRatings },
-    errors: [403],
-    handler: async ({ user }) => {
-      const driver = await anyDriver(user);
-      const [ratings, sum] = await Promise.all([
-        prisma.driverRating.findMany({ where: { driverId: driver.id }, orderBy: { createdAt: "desc" }, take: 100 }),
-        prisma.driverRating.aggregate({ where: { driverId: driver.id }, _avg: { stars: true }, _count: true }),
-      ]);
-      return {
-        average: sum._avg.stars === null ? null : Math.round(sum._avg.stars * 10) / 10,
-        count: sum._count,
-        ratings: ratings.map((r) => ({ stars: r.stars, comment: r.comment, by: r.by, createdAt: r.createdAt.toISOString() })),
-      };
-    },
-  });
 }

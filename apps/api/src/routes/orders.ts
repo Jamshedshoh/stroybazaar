@@ -76,7 +76,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     tags: ["Orders"],
     summary: "Place a retail order",
     description:
-      "Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`. `way` says who brings it, one of what `GET /delivery-ways` offers (422 `WAY_NOT_OFFERED`); all but `pickup` need an address (422 `ADDRESS_REQUIRED`).",
+      "Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`. `way` says who brings it, one of what `GET /delivery-ways` offers (422 `WAY_NOT_OFFERED`); all but `pickup` need an address (422 `ADDRESS_REQUIRED`). With `supplier_priced` the supplier adds what delivery costs, and the buyer accepts it in delivery-api before anything is sent.",
     access: "authenticated",
     body: S.CreateOrderRequest,
     response: { status: 201, description: "Created.", schema: S.Order },
@@ -206,7 +206,7 @@ export function registerOrderRoutes(api: ApiRouter) {
     tags: ["Orders"],
     summary: "Buyer confirms receipt",
     description:
-      "Sets status to `confirmed_receipt` and makes the order reviewable. Allowed once the supplier has accepted the order. Idempotent: confirming again returns the order unchanged.",
+      "Sets status to `confirmed_receipt` and makes the order reviewable. Allowed once the supplier has accepted the order, and the buyer any delivery price (409 `PRICE_NOT_ACCEPTED`). Idempotent: confirming again returns the order unchanged.",
     access: "authenticated",
     params: S.OrderParams,
     response: { status: 200, description: "Confirmed order.", schema: S.Order },
