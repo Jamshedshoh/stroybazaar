@@ -1,7 +1,8 @@
 import type { Api } from "@stroybazaar/api-client";
 import { buttonClass } from "@stroybazaar/ui";
-import { BarChart3, ClipboardList, FolderTree, Images, Inbox, LifeBuoy, LogOut, Megaphone, MessageSquareWarning, Percent, Receipt, Send, Settings, Store, Truck, Users } from "lucide-react";
+import { BarChart3, ClipboardList, CreditCard, FolderTree, Images, Inbox, LifeBuoy, LogOut, Megaphone, MessageSquareWarning, Percent, Receipt, Send, Settings, Store, Truck, Users } from "lucide-react";
 import { logout } from "@/lib/actions";
+import { getRefundsToDo } from "@/lib/api";
 import type { AdminDictionary } from "@/lib/dictionaries";
 import { getI18n } from "@/lib/i18n";
 import { LanguageSwitcher } from "./language-switcher";
@@ -22,6 +23,7 @@ const NAV: NavItem[] = [
   { href: "/admin/spots", label: "nav.spots", icon: <Megaphone className={ICON} /> },
   { href: "/admin/orders", label: "nav.orders", icon: <Receipt className={ICON} /> },
   { href: "/admin/delivery", label: "nav.delivery", icon: <Truck className={ICON} /> },
+  { href: "/admin/payments", label: "nav.payments", icon: <CreditCard className={ICON} /> },
   { href: "/admin/rfqs", label: "nav.rfqs", icon: <ClipboardList className={ICON} /> },
   { href: "/admin/messages", label: "nav.messages", icon: <Send className={ICON} /> },
   { href: "/admin/help", label: "nav.help", icon: <LifeBuoy className={ICON} /> },
@@ -31,7 +33,7 @@ const NAV: NavItem[] = [
 
 
 export async function Shell({ viewer, children }: { viewer: Api["User"]; children: React.ReactNode }) {
-  const { t } = await getI18n();
+  const [{ t }, refunds] = await Promise.all([getI18n(), getRefundsToDo()]);
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
@@ -48,6 +50,11 @@ export async function Shell({ viewer, children }: { viewer: Api["User"]; childre
             <NavLink key={item.href} href={item.href} exact={item.exact}>
               {item.icon}
               {t(item.label)}
+              {item.href === "/admin/payments" && !!refunds && (
+                <span className="ml-auto rounded-full bg-red-600 px-1.5 text-xs text-white" title={t("payments.tab.refunds")}>
+                  {refunds}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

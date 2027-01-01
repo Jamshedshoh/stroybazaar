@@ -308,6 +308,8 @@ model Supplier {
   campaigns            Campaign[]
   bookings             Booking[]
   helpRequests         HelpRequest[]
+  payments             Payment[]
+  premiumPasses        PremiumPass[]
 
   // The assistant (apps/agent-api).
   assistantConversations AssistantConversation[]
@@ -762,6 +764,10 @@ enum BookingUnit {
 enum BookingStatus {
   booked
   cancelled
+  /// Its places are held until `payBy`.
+  waiting
+  /// Not paid in time: its places were freed.
+  unpaid
 }
 
 /// A sponsored spot the admins set up: a placement (and, for category placements, the category), its
@@ -784,8 +790,8 @@ model Spot {
   @@index([placement])
 }
 
-/// A supplier's booking of a spot for a run of days, in some cities. No payment during launch: `price`
-/// records what it would cost (unit price × count × cities, at booking time).
+/// A supplier's booking of a spot for a run of days, in some cities. `price` is the unit price × count × cities at
+/// booking time; it is only charged when admins switched paying for ads on (PaymentSettings), by a Payment.
 model Booking {
   id            String        @id @default(cuid())
   spotId        String
@@ -803,6 +809,8 @@ model Booking {
   count         Int
   price         Decimal       @db.Decimal(12, 2)
   status        BookingStatus @default(booked)
+  /// Until when the places are held for the payment; null for a booking that was free.
+  payBy         DateTime?
   /// Why an admin cancelled it, shown to the supplier.
   cancelReason  String?
   cancelledById String?
@@ -813,9 +821,11 @@ model Booking {
   cities        BookingCity[]
   places        SpotPlace[]
   stats         BookingStat[]
+  payments      Payment[]
 
   @@index([spotId, startsOn])
   @@index([supplierId, createdAt])
+  @@index([status, payBy])
 }
 
 model BookingCity {
@@ -1254,6 +1264,8 @@ model AssistantUsage {
   cacheReadTokens  Int
   cacheWriteTokens Int
   costUsd          Decimal  @db.Decimal(12, 6)
+  /// Used on a pass (PremiumPass), so it isn't counted in the month all suppliers share.
+  onPass           Boolean  @default(false)
   createdAt        DateTime @default(now())
 
   @@index([createdAt])
@@ -1510,4 +1522,144 @@ model DriverRating {
 
   @@unique([loadId, by])
   @@index([driverId, createdAt])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Payments (apps/payment-api, the only one that talks to Alif). Suppliers pay for ads and premium features. What a payment
+// switches on is decided in packages/server/src/payments.ts, in the transaction that marks it paid.
+
+enum PaymentKind {
+  booking
+  pass
+}
+
+enum PayMethod {
+  korti_milli
+  wallet
+  visa
+  mastercard
+}
+
+enum PaymentStatus {
+  waiting
+  /// Alif confirmed it when we asked.
+  paid
+  /// Declined, or not paid within a day. A later `ok` from Alif still counts.
+  failed
+  refund_due
+  /// Alif was asked to send it back.
+  refunding
+  refunded
+}
+
+/// One try to pay for one thing. Never deleted.
+model Payment {
+  id              String         @id @default(cuid())
+  /// The order number Alif knows it by.
+  orderNo         String         @unique
+  kind            PaymentKind
+  supplierId      String
+  supplier        Supplier       @relation(fields: [supplierId], references: [id])
+  /// Who paid. No foreign key: the payment stays when the account goes.
+  userId          String
+  bookingId       String?
+  booking         Booking?       @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  /// For kind pass: the premium feature.
+  feature         String?
+  /// Tries to pay for the same thing share it, so a second one that is paid too is sent back.
+  groupId         String
+  /// Somoni.
+  amount          Decimal        @db.Decimal(12, 2)
+  method          PayMethod
+  status          PaymentStatus  @default(waiting)
+  /// Alif's number for it.
+  transactionId   String?
+  /// When payment-api asks Alif about it next; null when there is nothing more to ask.
+  nextCheckAt     DateTime?
+  paidAt          DateTime?
+  failedAt        DateTime?
+  /// How much goes back: all of it, or a part (then by hand).
+  refundAmount    Decimal?       @db.Decimal(12, 2)
+  refundReason    String?
+  refundByHand    Boolean        @default(false)
+  refundAskedAt   DateTime?
+  /// The transfer number of a refund an admin sent by hand.
+  refundReference String?        @unique
+  refundedById    String?
+  /// When an admin said they send this refund, and who: from then on nobody else should.
+  sendingAt       DateTime?
+  sendingById     String?
+  refundedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  events          PaymentEvent[]
+  pass            PremiumPass?
+
+  @@index([supplierId, createdAt])
+  @@index([status, nextCheckAt])
+  @@index([bookingId])
+  @@index([groupId])
+  @@index([transactionId])
+}
+
+/// Every step of a payment and who took it.
+model PaymentEvent {
+  id        String   @id @default(cuid())
+  paymentId String
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  kind      String
+  note      String?
+  /// Null when it happened by itself.
+  actorId   String?
+  createdAt DateTime @default(now())
+
+  @@index([paymentId, createdAt])
+}
+
+enum PassSource {
+  trial
+  paid
+  gift
+}
+
+/// A supplier's right to use a premium feature for a while. One trial each, by a partial unique index in the migration.
+model PremiumPass {
+  id         String     @id @default(cuid())
+  supplierId String
+  supplier   Supplier   @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  /// One of PREMIUM_FEATURES in packages/server.
+  feature    String
+  source     PassSource
+  paymentId  String?    @unique
+  payment    Payment?   @relation(fields: [paymentId], references: [id])
+  givenById  String?
+  startsAt   DateTime
+  endsAt     DateTime
+  /// Reminders sent: 1 a few days before the end, 2 on the last day.
+  reminded   Int        @default(0)
+  createdAt  DateTime   @default(now())
+
+  @@index([supplierId, feature, endsAt])
+  @@index([endsAt])
+}
+
+/// What can be paid for, set by admins. One row (id 1); no row means the defaults: everything off.
+model PaymentSettings {
+  id          Int      @id @default(1)
+  adsOn       Boolean  @default(false)
+  premiumOn   Boolean  @default(false)
+  /// Visa and Mastercard: refunds to them are sent by hand.
+  cardsOn     Boolean  @default(false)
+  trialDays   Int      @default(30)
+  /// US dollars the assistant may use on one pass.
+  passUsd     Decimal  @default(5) @db.Decimal(8, 2)
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}
+
+/// A premium feature's price for 30 days, in somoni.
+model PremiumPrice {
+  feature String  @id
+  price   Decimal @db.Decimal(12, 2)
+  on      Boolean @default(true)
 }

@@ -33,7 +33,7 @@ describe("the assistant's settings", () => {
 
   it("start with the defaults, and say who changed them", async () => {
     expect((await admin.get("/admin/settings")).body).toEqual({
-      enabled: true, model: "claude-haiku-5-5", dailyUsd: 1, monthlyUsd: 50, ...PERSON, setUp: true, monthUsd: 0, topSuppliers: [], updatedAt: null, updatedBy: null,
+      enabled: true, model: "claude-haiku-5-5", dailyUsd: 1, monthlyUsd: 50, ...PERSON, setUp: true, monthUsd: 0, suppliersWithPass: 0, topSuppliers: [], updatedAt: null, updatedBy: null,
     });
     const saved = await admin.put("/admin/settings", { enabled: true, model: "claude-haiku-5-5", dailyUsd: 2.5, monthlyUsd: 80, ...PERSON });
     expect(saved.status).toBe(200);

@@ -14,12 +14,12 @@ import {
   type HelpApi,
   type MessageApi,
 } from "@stroybazaar/api-client";
-import { CITIES, deliveryErrorText, isCity, isCountryId, isLocale, phoneFromField, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
+import { CITIES, deliveryErrorText, isCity, isCountryId, isLocale, paymentErrorText, phoneFromField, requestListStamp, requestStamp, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { admin, assistant, delivery, help, homeFor, media, messages } from "./api";
+import { admin, assistant, delivery, help, homeFor, media, messages, payments } from "./api";
 import { AUTH_API_URL } from "./config";
 import { lines, localized, localizedOrNull, text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -840,6 +840,68 @@ export async function telegramDisconnect(): Promise<TelegramView | { error: stri
   } catch (error) {
     return { error: await errorMessage(error) };
   }
+}
+
+// Payments through Alif (payment-api)
+
+/** Like `mutate`, with payment-api's refusals in the page's language. */
+const MONEY_IS_BACK = ["ALREADY_REFUNDED", "REFUNDED_TWICE"];
+async function mutatePayments(run: () => Promise<unknown>, paymentId?: string): Promise<ActionState> {
+  try {
+    await run();
+  } catch (error) {
+    const known = error instanceof ApiRequestError ? paymentErrorText(error.code, (await getI18n()).locale) : null;
+    // Alif, or another admin, may have changed the payment meanwhile: show how it is now.
+    revalidatePath("/admin", "layout");
+    // These take the refund off the list, and the message with it: it is shown on the payment's page.
+    if (paymentId && error instanceof ApiRequestError && MONEY_IS_BACK.includes(error.code)) redirect(`/admin/payments/${encodeURIComponent(paymentId)}?notice=${error.code}`);
+    return { error: known ?? (await errorMessage(error)) };
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+const amountOf = (form: FormData, name: string) => Number(text(form, name).replace(",", "."));
+
+export async function refundPayment(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutatePayments(async () =>
+    unwrap((await payments()).POST("/admin/payments/{paymentId}/refund", { params: { path: { paymentId: text(form, "paymentId") } }, body: { amount: amountOf(form, "amount"), reason: text(form, "reason") } })),
+  );
+}
+
+export async function startRefundByHand(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutatePayments(async () => unwrap((await payments()).POST("/admin/payments/{paymentId}/sending", { params: { path: { paymentId: text(form, "paymentId") } } })), text(form, "paymentId"));
+}
+
+export async function refundedByHand(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutatePayments(async () =>
+    unwrap((await payments()).POST("/admin/payments/{paymentId}/refunded", { params: { path: { paymentId: text(form, "paymentId") } }, body: { reference: text(form, "reference") } })),
+    text(form, "paymentId"),
+  );
+}
+
+export async function savePaymentSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const on = (name: string) => form.get(name) === "on";
+  return mutatePayments(async () =>
+    unwrap(
+      (await payments()).PUT("/admin/payment-settings", {
+        body: {
+          adsOn: on("adsOn"),
+          premiumOn: on("premiumOn"),
+          cardsOn: on("cardsOn"),
+          trialDays: Number(text(form, "trialDays")),
+          passUsd: amountOf(form, "passUsd"),
+          prices: [{ feature: "assistant", price: amountOf(form, "price"), on: on("assistantOn") }],
+        },
+      }),
+    ),
+  );
+}
+
+export async function givePass(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutatePayments(async () =>
+    unwrap((await payments()).POST("/admin/passes", { body: { supplierId: text(form, "supplierId"), feature: "assistant", days: Number(text(form, "days")) } })),
+  );
 }
 
 // Delivery by independent drivers (delivery-api)

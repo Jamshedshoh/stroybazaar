@@ -41,6 +41,8 @@ An asset-light, supplier-fulfilled marketplace. Suppliers hold the stock, set th
 |---|---|---|
 | Supplier subscription | Monthly fee for a listing and dashboard, with a free trial period | Launch |
 | Featured listings | Suppliers pay for top placement in a category | After traffic grows |
+| Sponsored spots | Suppliers book places on the home and category pages by the day, paid online through Alif before they show. Free until an admin switches paying on | Built (2026-12-31), off |
+| Premium features | 30 days of a feature for one supplier, first the AI assistant: free days once, then paid through Alif | Built (2026-12-31), off |
 | RFQ lead fee | Small fee when a supplier wins a quote | Phase 2 |
 | Payment or financing fees | Escrow-like payments, contractor credit via a partner | Phase 3 |
 
@@ -60,7 +62,7 @@ If cash is paid to the supplier on delivery, a buyer and supplier can simply tra
 ## 5. Payments roadmap
 
 1. **Launch:** Cash on delivery and bank transfer paid directly to the supplier.
-2. **Next:** Wallet or card payments through a local provider such as Alif, so funds can be held until delivery is confirmed. Alif's ecosystem includes a mobile wallet, an online payments platform and instalment-based financing products, so it is worth a conversation about merchant terms and marketplace support.
+2. **Next:** Wallet or card payments through a local provider such as Alif, so funds can be held until delivery is confirmed. Alif's ecosystem includes a mobile wallet, an online payments platform and instalment-based financing products, so it is worth a conversation about merchant terms and marketplace support. Suppliers' own payments to StroyBazaar (ads, the assistant) already go through Alif; paying independent drivers through StroyBazaar is designed and comes next.
 3. **Later:** Credit or instalments for contractors through a partner, rather than lending directly.
 
 ---

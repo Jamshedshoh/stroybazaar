@@ -101,8 +101,24 @@ export const SendMessage = z
   .refine((body) => body.text || body.fileIds.length, "Write something or add a photo")
   .openapi("SendAssistantMessage");
 
+const AssistantPremium = z
+  .object({
+    state: z.enum(["trial_ready", "trial", "pass", "none"]).openapi({
+      description: "`trial_ready`: the free days start with the first message; `none`: they are over, and a pass is needed (payment-api).",
+    }),
+    hasPass: z.boolean().openapi({ description: "A pass is on now, or follows the free days." }),
+    endsAt: z.string().nullable(),
+    price: z.number().openapi({ description: "Somoni for 30 days." }),
+    limitReached: z.boolean().openapi({ description: "Everything a pass holds is used up until its days are over." }),
+  })
+  .openapi("AssistantPremium");
+
 export const Availability = z
-  .object({ available: z.boolean(), reason: z.enum(["off", "not_set_up", "daily_limit", "monthly_limit", "user_limit"]).nullable() })
+  .object({
+    available: z.boolean(),
+    reason: z.enum(["off", "not_set_up", "daily_limit", "monthly_limit", "user_limit"]).nullable(),
+    premium: AssistantPremium.optional().openapi({ description: "Left out while the assistant is free for everyone." }),
+  })
   .openapi("AssistantAvailability");
 
 export const ConversationParams = z.object({ conversationId: ShortId });
@@ -128,6 +144,7 @@ export const UpdateSettings = z
 export const Settings = UpdateSettings.extend({
   setUp: z.boolean().openapi({ description: "Whether this server has an ANTHROPIC_API_KEY." }),
   monthUsd: z.number().openapi({ description: "Used this month by all suppliers." }),
+  suppliersWithPass: z.number().int().openapi({ description: "Suppliers who paid for the assistant, or were given it, and still have days left." }),
   topSuppliers: z
     .array(z.object({ id: z.string(), name: z.string().nullable().openapi({ description: "Null for a deleted supplier." }), monthUsd: z.number() }))
     .openapi({ description: "The ten who used the most this month." }),

@@ -1202,7 +1202,7 @@ export interface paths {
         put?: never;
         /**
          * Book a spot
-         * @description Confirmed at once; free during launch (`price` records what it would cost). Every day needs a free place in every city (409 `SPOT_FULL`), and you hold at most one place of a spot per city and day (409 `ALREADY_BOOKED`).
+         * @description While ads are paid for (payment-api's `adsOn`) the booking is `waiting` and holds its places until `payBy`: pay for it with payment-api's `POST /supplier/payments`. Otherwise it is free and confirmed at once, and `price` only records what it would cost. Every day needs a free place in every city (409 `SPOT_FULL`), and you hold at most one place of a spot per city and day (409 `ALREADY_BOOKED`).
          */
         post: {
             parameters: {
@@ -1301,7 +1301,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a booking before it starts
-         * @description Frees its places. Works without the `spots` feature too; a booking that has started can't be cancelled (409 `WRONG_STATE`).
+         * @description Frees its places, and sends the money back if it was paid. Works without the `spots` feature too; a booking that has started can't be cancelled (409 `WRONG_STATE`).
          */
         post: {
             parameters: {
@@ -2139,10 +2139,17 @@ export interface components {
             endsOn: string;
             /**
              * Format: float
-             * @description What it would cost at the prices when booked. Free during launch: nothing is owed.
+             * @description What it costs at the prices when booked. Nothing is owed when `payBy` is null: it was booked for free.
              */
             price: number;
             state: components["schemas"]["BookingState"];
+            /**
+             * Format: date-time
+             * @description Until when its places are held for the payment; null for a free booking.
+             * @example 2026-11-17T09:30:00.000Z
+             */
+            payBy: string | null;
+            paid: boolean;
             /** @description Why the StroyBazaar team cancelled it. */
             cancelReason: string | null;
             shows: components["schemas"]["BookingShows"];
@@ -2193,10 +2200,10 @@ export interface components {
          */
         BookingUnit: "day" | "week" | "month";
         /**
-         * @description `scheduled`: starts later; `running`: shows now (when it can); `ended`; `cancelled` (see `cancelReason` when the team cancelled it).
+         * @description `waiting`: its places are held until `payBy`, for the payment; `unpaid`: not paid in time, its places were given up; `scheduled`: starts later; `running`: shows now (when it can); `ended`; `cancelled` (see `cancelReason` when the team cancelled it).
          * @enum {string}
          */
-        BookingState: "scheduled" | "running" | "ended" | "cancelled";
+        BookingState: "waiting" | "unpaid" | "scheduled" | "running" | "ended" | "cancelled";
         /** @description The campaign or product the booking shows; null once it's deleted. */
         BookingShows: ({
             /** @enum {string} */

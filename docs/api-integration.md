@@ -14,6 +14,9 @@ The supplier app and admin console use the same tokens. Platform
 management lives in `apps/admin-api` (admin role only), documented at
 http://localhost:4001/openapi.json and http://localhost:4001/docs. Supplier
 staff use `apps/supplier-api`, documented at http://localhost:4002/docs.
+Suppliers' payments to StroyBazaar (ads, the assistant) are on `apps/payment-api`, documented at http://localhost:4010/docs. Buyers
+don't pay online: goods are paid to the supplier, a driver in cash.
+
 Delivery by StroyBazaar's drivers is on `apps/delivery-api`, documented at http://localhost:4009/docs: ask it about an
 order only when the order's `hasDelivery` is true, and show the order without it when it doesn't answer.
 

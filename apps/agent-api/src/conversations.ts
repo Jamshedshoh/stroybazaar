@@ -63,11 +63,13 @@ export const alreadySent = async (conversationId: string, id: string | undefined
  */
 export async function addMessage(id: string, owner: { supplierId: string; userId: string }, body: z.output<typeof S.SendMessage>): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
+    // One at a time, so that a second copy of a message sees the first, even when its answer is already done.
+    await tx.$queryRaw`SELECT "id" FROM "AssistantConversation" WHERE "id" = ${id} FOR UPDATE`;
+    if (await alreadySent(id, body.id, tx)) return false;
     const claimed = await tx.assistantConversation.updateMany({
       where: { id, OR: [{ workingSince: null }, { workingSince: { lt: new Date(Date.now() - STALE_MS) } }] },
       data: { workingSince: new Date(), failure: null },
     });
-    if (!claimed.count && (await alreadySent(id, body.id, tx))) return false;
     if (!claimed.count) throw conflict("ASSISTANT_BUSY", "The assistant is still answering the last message.");
     const linked = await tx.assistantFile.updateMany({
       where: { id: { in: body.fileIds }, ...owner, conversationId: null },

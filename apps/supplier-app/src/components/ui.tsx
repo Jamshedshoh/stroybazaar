@@ -91,6 +91,8 @@ export function FilterTabs({
   );
 }
 
+export const PAY_TONES = { waiting: "warning", paid: "success", failed: "neutral", refund_due: "info", refunding: "info", refunded: "neutral" } as const;
+
 const ORDER_TONES = {
   placed: "warning",
   confirmed: "info",

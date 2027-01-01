@@ -494,6 +494,22 @@ export interface components {
             available: boolean;
             /** @enum {string|null} */
             reason: "off" | "not_set_up" | "daily_limit" | "monthly_limit" | "user_limit" | null;
+            premium?: components["schemas"]["AssistantPremium"];
+        };
+        /** @description Left out while the assistant is free for everyone. */
+        AssistantPremium: {
+            /**
+             * @description `trial_ready`: the free days start with the first message; `none`: they are over, and a pass is needed (payment-api).
+             * @enum {string}
+             */
+            state: "trial_ready" | "trial" | "pass" | "none";
+            /** @description A pass is on now, or follows the free days. */
+            hasPass: boolean;
+            endsAt: string | null;
+            /** @description Somoni for 30 days. */
+            price: number;
+            /** @description Everything a pass holds is used up until its days are over. */
+            limitReached: boolean;
         };
         AssistantConversation: {
             id: string;
@@ -624,6 +640,8 @@ export interface components {
             setUp: boolean;
             /** @description Used this month by all suppliers. */
             monthUsd: number;
+            /** @description Suppliers who paid for the assistant, or were given it, and still have days left. */
+            suppliersWithPass: number;
             /** @description The ten who used the most this month. */
             topSuppliers: {
                 id: string;

@@ -15,6 +15,7 @@ import NoAccessScreen from '@/screens/NoAccessScreen';
 import HelpRequestScreen from '@/screens/HelpRequestScreen';
 import HelpRequestsScreen from '@/screens/HelpRequestsScreen';
 import DeliveryScreen from '@/screens/DeliveryScreen';
+import PaymentsScreen from '@/screens/PaymentsScreen';
 import HelpScreen from '@/screens/HelpScreen';
 import NewHelpRequestScreen from '@/screens/NewHelpRequestScreen';
 import OrderDetailScreen from '@/screens/OrderDetailScreen';
@@ -87,6 +88,7 @@ function SupplierApp() {
       />
       <Stack.Screen name="Assistant" component={AssistantScreen} options={{ title: t('assistant.title'), animation: 'slide_from_right' }} />
       <Stack.Screen name="Delivery" component={DeliveryScreen} options={{ title: t('nav.delivery') }} />
+      <Stack.Screen name="Payments" component={PaymentsScreen} options={{ title: t('payments.title') }} />
       <Stack.Screen name="Help" component={HelpScreen} options={{ title: t('help.title') }} />
       <Stack.Screen name="HelpRequests" component={HelpRequestsScreen} options={{ title: t('requests.title') }} />
       <Stack.Screen name="NewHelpRequest" component={NewHelpRequestScreen} options={{ title: t('requests.new') }} />

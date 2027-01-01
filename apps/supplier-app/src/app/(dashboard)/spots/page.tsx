@@ -3,15 +3,22 @@ import { CITY_NAMES } from "@stroybazaar/shared";
 import { Alert, Badge, ButtonLink, Card, EmptyState, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
+import { PayBox } from "@/components/pay-box";
 import { cancelBooking } from "@/lib/actions";
-import { requireSupplier, supplierApi, unwrap } from "@/lib/api";
+import { getPaymentOptions, requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("spots.title") };
 }
 
-const STATE_TONES: Record<SupplierApi["BookingState"], "info" | "success" | "neutral"> = { scheduled: "info", running: "success", ended: "neutral", cancelled: "neutral" };
+const STATE_TONES: Record<SupplierApi["BookingState"], "info" | "success" | "neutral" | "warning"> = {
+  waiting: "warning",
+  unpaid: "neutral",
+  scheduled: "info", running: "success",
+  ended: "neutral",
+  cancelled: "neutral",
+};
 
 type I18n = Awaited<ReturnType<typeof getI18n>>;
 const spotLabel = (spot: SupplierApi["BookingSpot"], { t, text }: I18n) =>
@@ -20,7 +27,7 @@ const spotLabel = (spot: SupplierApi["BookingSpot"], { t, text }: I18n) =>
 export default async function SpotsPage() {
   const { supplier } = await requireSupplier("/spots");
   const i18n = await getI18n();
-  const { t, text, money, day } = i18n;
+  const { t, text, money, day, tajikTime } = i18n;
   const canBook = supplier.features.includes("spots");
   if (!canBook && !supplier.hasOpenBookings) {
     return (
@@ -31,11 +38,11 @@ export default async function SpotsPage() {
     );
   }
   const client = await supplierApi();
-  const [spots, bookings] = await Promise.all([canBook ? unwrap(client.GET("/spots")) : [], unwrap(client.GET("/bookings"))]);
+  const [paying, spots, bookings] = await Promise.all([getPaymentOptions(), canBook ? unwrap(client.GET("/spots")) : [], unwrap(client.GET("/bookings"))]);
 
   return (
     <>
-      <PageHeader title={t("spots.title")} subtitle={t("spots.intro")} />
+      <PageHeader title={t("spots.title")} subtitle={paying && !paying.adsOn ? `${t("spots.intro")} ${t("spots.launch")}` : t("spots.intro")} />
       {!canBook && (
         <div className="mb-4">
           <Alert tone="warning">{t("spots.offOpen")}</Alert>
@@ -69,7 +76,7 @@ export default async function SpotsPage() {
         <h2 className="text-lg font-semibold">{t("spots.mine")}</h2>
         {bookings.length === 0 && <EmptyState>{t("spots.empty")}</EmptyState>}
         {bookings.map((b) => (
-          <Card key={b.id} className="space-y-2 p-5">
+          <Card key={b.id} id={b.id} className="scroll-mt-4 space-y-2 p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h3 className="font-semibold">{spotLabel(b.spot, i18n)}</h3>
@@ -83,12 +90,18 @@ export default async function SpotsPage() {
               </div>
               <Badge tone={STATE_TONES[b.state]}>{t(`bookingState.${b.state}`)}</Badge>
             </div>
-            <p className="text-sm">{t("spots.free", { price: money(b.price) })}</p>
-            {b.state !== "scheduled" && b.state !== "cancelled" && (
+            <p className="text-sm">{b.payBy ? t("spots.price", { price: money(b.price) }) : t("spots.free", { price: money(b.price) })}</p>
+            {b.state === "waiting" && (
+              <>
+                <p className="text-sm font-medium text-amber-800">{t("pay.by", { time: tajikTime(b.payBy!) })}</p>
+                <PayBox supplierId={supplier.id} bookingId={b.id} amount={b.price} />
+              </>
+            )}
+            {(b.state === "running" || b.state === "ended") && (
               <p className="text-sm text-stone-700">{t("spots.results", { views: b.results.views, clicks: b.results.clicks, orders: b.results.orders })}</p>
             )}
             {b.cancelReason && <p className="text-sm text-red-800">{t("spots.cancelledByTeam", { reason: b.cancelReason })}</p>}
-            {b.state === "scheduled" && (
+            {(b.state === "scheduled" || b.state === "waiting") && (
               <ActionForm action={cancelBooking} successMessage={false}>
                 <input type="hidden" name="supplierId" value={supplier.id} />
                 <input type="hidden" name="bookingId" value={b.id} />

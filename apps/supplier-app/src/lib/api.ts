@@ -1,8 +1,8 @@
 import "server-only";
-import { createDeliveryClient, createHelpClient, createMediaClient, createSupplierClient, unwrap, type SupplierApi } from "@stroybazaar/api-client";
+import { createDeliveryClient, createHelpClient, createMediaClient, createPaymentClient, createSupplierClient, unwrap, type SupplierApi } from "@stroybazaar/api-client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { DELIVERY_API_URL, HELP_API_URL, MEDIA_API_URL, SUPPLIER_API_URL } from "./config";
+import { DELIVERY_API_URL, HELP_API_URL, MEDIA_API_URL, PAYMENT_API_URL, SUPPLIER_API_URL } from "./config";
 import { getActiveSupplier, getToken } from "./session";
 
 type Me = SupplierApi["Me"];
@@ -110,6 +110,33 @@ async function fromDelivery<T>(ask: (client: Awaited<ReturnType<typeof deliveryA
 /** How the supplier's orders can reach buyers: covered or not, pickup, own choice of driver. */
 export const getDeliverySettings = () => fromDelivery((client) => unwrap(client.GET("/supplier/delivery-settings")));
 export const getOwnDrivers = () => fromDelivery((client) => unwrap(client.GET("/supplier/own-drivers")));
+
+/** apps/payment-api client, with the same supplier check as `supplierApi`. */
+export async function paymentApi(formSupplierId?: string) {
+  const viewer = await getViewer();
+  const active = viewer.status === "ok" ? viewer.supplier.id : undefined;
+  if (formSupplierId !== undefined && formSupplierId !== active) throw new SupplierSwitchedError();
+  return createPaymentClient(PAYMENT_API_URL, await getToken(), active);
+}
+
+/** null when payment-api can't say: the pages work without it. */
+async function fromPayment<T>(ask: (client: Awaited<ReturnType<typeof paymentApi>>) => Promise<T>): Promise<T | null> {
+  try {
+    const client = await paymentApi();
+    // Asked on every page: one that hangs must not hold them up.
+    client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(5000) }) });
+    return await ask(client);
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+/** What can be paid for here, and how. */
+export const getPaymentOptions = cache(() => fromPayment((client) => unwrap(client.GET("/supplier/payment-options"))));
+/** The assistant's price, and what the supplier has of it. */
+export const getAssistantOffer = cache(() => fromPayment(async (client) => (await unwrap(client.GET("/supplier/premium"))).find((offer) => offer.feature === "assistant") ?? null));
+export const getPayments = () => fromPayment((client) => unwrap(client.GET("/supplier/payments")));
 
 /** The library and the supplier's uploads, for the product form's image picker. */
 export async function getImageChoices() {

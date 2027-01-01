@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { SupplierStatusBadge } from "@/components/console-ui";
+import { SupplierPass } from "@/components/supplier-pass";
 import { SupplierFields } from "@/components/supplier-fields";
 import { addStaff, removeStaff, setSupplierStatus, updateSupplier } from "@/lib/actions";
 import { admin, unwrap } from "@/lib/api";
@@ -86,6 +87,8 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
           {t("promotion.change")}
         </Link>
       </Card>
+
+      <SupplierPass supplierId={supplier.id} />
 
       <Card className="space-y-4 p-6">
         <div>

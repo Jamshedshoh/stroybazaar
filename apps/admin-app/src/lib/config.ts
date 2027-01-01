@@ -9,5 +9,6 @@ export const MESSAGE_API_URL = process.env.MESSAGE_API_URL ?? "http://localhost:
 export const HELP_API_URL = process.env.HELP_API_URL ?? "http://localhost:4006/v1";
 export const AGENT_API_URL = process.env.AGENT_API_URL ?? "http://localhost:4007/v1";
 export const DELIVERY_API_URL = process.env.DELIVERY_API_URL ?? "http://localhost:4009/v1";
+export const PAYMENT_API_URL = process.env.PAYMENT_API_URL ?? "http://localhost:4010/v1";
 /** Where supplier staff who land on the console are sent. */
 export const SUPPLIER_APP_URL = process.env.SUPPLIER_APP_URL ?? "http://localhost:3002";

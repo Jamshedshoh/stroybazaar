@@ -124,6 +124,51 @@ describe("timeline and bookings", () => {
     expect((await http().post(`/v1/bookings/${a.id}/cancel`).set(admin).send({ reason: "Again" }).expect(409)).body.code).toBe("WRONG_STATE");
   });
 
+  describe("a paid booking", () => {
+    const paidBooking = async (from: string, days: number, amount: number) => {
+      const b = await placeBooking(A.id, carousel.id, ["dushanbe"], from, days);
+      await prisma.booking.update({ where: { id: b.id }, data: { price: amount, payBy: new Date() } });
+      await prisma.payment.create({ data: { orderNo: b.id, kind: "booking", bookingId: b.id, supplierId: A.id, userId: "u", groupId: "g", amount, method: "korti_milli", status: "paid", paidAt: new Date() } });
+      return b;
+    };
+    const cell = async (day: string) => (await http().get(`/v1/spots/${carousel.id}/bookings?city=dushanbe&day=${day}`).set(admin).expect(200)).body[0];
+    const cancel = (id: string) => http().post(`/v1/bookings/${id}/cancel`).set(admin).send({ reason: "Misleading banner" });
+    const refund = async () => {
+      const p = await prisma.payment.findFirstOrThrow();
+      return { status: p.status, byHand: p.refundByHand, amount: p.refundAmount?.toNumber() };
+    };
+
+    it("is refunded in full before it starts", async () => {
+      const b = await paidBooking(addDays(today, 1), 10, 100);
+      expect((await cell(addDays(today, 1))).refundIfCancelled).toBe(100);
+      await cancel(b.id).expect(200);
+      expect(await refund()).toEqual({ status: "refund_due", byHand: false, amount: 100 });
+    });
+
+    it("is refunded by hand for the days left after today when it is cancelled on day 3 of 10", async () => {
+      const b = await paidBooking(addDays(today, -2), 10, 100);
+      expect((await cell(today)).refundIfCancelled).toBe(70);
+      await cancel(b.id).expect(200);
+      expect(await refund()).toEqual({ status: "refund_due", byHand: true, amount: 70 });
+    });
+
+    it("has nothing to refund on its last day, or when it was free", async () => {
+      const b = await paidBooking(addDays(today, -9), 10, 100);
+      expect((await cell(today)).refundIfCancelled).toBe(0);
+      await cancel(b.id).expect(200);
+      expect((await refund()).status).toBe("paid");
+      await placeBooking(B.id, carousel.id, ["dushanbe"], addDays(today, 3), 1);
+      expect((await cell(addDays(today, 3))).refundIfCancelled).toBe(0);
+    });
+
+    it("can be cancelled while it still waits for its payment", async () => {
+      const b = await placeBooking(A.id, carousel.id, ["dushanbe"], addDays(today, 1), 2);
+      await prisma.booking.update({ where: { id: b.id }, data: { status: "waiting", payBy: new Date(Date.now() + 60_000) } });
+      expect((await cell(addDays(today, 1))).state).toBe("waiting");
+      expect((await cancel(b.id).expect(200)).body.state).toBe("cancelled");
+    });
+  });
+
   it("cancels a running booking from today on, keeping the days already shown", async () => {
     const running = await placeBooking(A.id, carousel.id, ["dushanbe"], addDays(today, -1), 3); // yesterday, today, tomorrow
     await http().post(`/v1/bookings/${running.id}/cancel`).set(admin).send({ reason: "Misleading banner" }).expect(200);

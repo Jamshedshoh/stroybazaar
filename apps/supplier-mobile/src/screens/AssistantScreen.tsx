@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { startersFor } from '@stroybazaar/shared';
+import { endsSoon, startersFor } from '@stroybazaar/shared';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -21,7 +21,7 @@ const PRIVACY_KEY = 'stroybazaar-supplier-assistant-privacy';
 
 /** The assistant: the website's panel as a screen that slides in from the right. */
 export default function AssistantScreen() {
-  const { t } = useT();
+  const { t, date } = useT();
   const navigation = useNavigation<Nav>();
   const { page } = useRoute<RouteProp<RootStackParamList, 'Assistant'>>().params;
   const { conversation, availability, loading, problem, load, send, startNew, showCard } = useAssistant(page);
@@ -62,6 +62,8 @@ export default function AssistantScreen() {
     return row.card.kind === 'product' ? <ProductCard key={row.id} {...shared} card={row.card} /> : <OrderCard key={row.id} {...shared} card={row.card} />;
   };
 
+  const premium = availability?.premium;
+  const needsPass = availability?.reason === 'off' && premium?.state === 'none';
   const off = availability && !availability.available ? availability.reason : null;
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top + 44}>
@@ -121,9 +123,12 @@ export default function AssistantScreen() {
             />
           </View>
         ) : null}
+        {premium?.endsAt && (premium.state === 'trial' || premium.state === 'pass') ? (
+          <Text style={endsSoon(premium.endsAt) ? styles.soon : styles.muted}>{t(premium.hasPass ? 'pass.pass' : 'pass.trial', { date: date(premium.endsAt) })}</Text>
+        ) : null}
         {off ? (
           <>
-            <Notice tone="warning">{t(`assistant.off.${off}`)}</Notice>
+            <Notice tone="warning">{t(needsPass ? 'pass.none' : premium?.limitReached ? 'pass.limitReached' : `assistant.off.${off}`)}</Notice>
             <Button label={t('assistant.byForm')} variant="outline" small onPress={() => navigation.push('ProductForm', {})} />
           </>
         ) : (
@@ -149,6 +154,7 @@ const styles = StyleSheet.create({
   theirs: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   text: { fontSize: 15, lineHeight: 21, color: colors.ink },
   muted: { fontSize: 13, color: colors.muted },
+  soon: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
   foot: { paddingHorizontal: spacing.md, paddingTop: spacing.md, gap: spacing.sm, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
   privacy: { backgroundColor: colors.background, borderRadius: radius.sm, padding: 10, gap: spacing.sm, alignItems: 'flex-start' },
   privacyText: { fontSize: 12, lineHeight: 17, color: colors.ink },

@@ -3,6 +3,7 @@ import type { AssistantPage } from '@stroybazaar/shared';
 import { useNavigation } from '@react-navigation/native';
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { useAssistantHidden } from '@/hooks/usePayments';
 import { useT } from '@/i18n';
 import type { Nav } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
@@ -11,6 +12,8 @@ import { colors, radius, spacing } from '@/theme';
 export function AssistantButton({ page }: { page: AssistantPage }) {
   const { t } = useT();
   const navigation = useNavigation<Nav>();
+  const hidden = useAssistantHidden();
+  if (hidden) return null;
   return (
     <Pressable style={styles.button} onPress={() => navigation.navigate('Assistant', { page })} accessibilityRole="button" hitSlop={8}>
       <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.primaryDark} />

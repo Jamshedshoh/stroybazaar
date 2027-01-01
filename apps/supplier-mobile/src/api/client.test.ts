@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '@/store/session';
 import { useLocale } from '@/store/locale';
-import { agent, ApiError, AUTH_API_URL, auth, media, MEDIA_API_URL, supplier, SUPPLIER_API_URL, tokenAge } from './client';
+import { agent, ApiError, AUTH_API_URL, auth, media, MEDIA_API_URL, PAYMENT_API_URL, payments, supplier, SUPPLIER_API_URL, tokenAge } from './client';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -20,6 +20,17 @@ describe('API client', () => {
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`${SUPPLIER_API_URL}/orders?status=placed`);
     expect(init.headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Supplier-Id': 's1', 'Accept-Language': 'tj' });
+  });
+
+  it('reads payments and passes from payment-api, for the supplier', async () => {
+    const fetch = vi.fn(async () => new Response('[]', { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    await payments.list();
+    await payments.premium();
+    const calls = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(PAYMENT_API_URL).toBe('http://localhost:4010/v1');
+    expect(calls.map(([url]) => url)).toEqual([`${PAYMENT_API_URL}/supplier/payments`, `${PAYMENT_API_URL}/supplier/premium`]);
+    expect(calls[0]![1].headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Supplier-Id': 's1' });
   });
 
   it('sends JSON bodies', async () => {

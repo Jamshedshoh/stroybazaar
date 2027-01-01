@@ -8,6 +8,7 @@ export const MESSAGE_PURPOSES = [
   "help_reply",
   "telegram_notice",
   "delivery_notice",
+  "payment_notice",
 ] as const;
 
 export type MessagePurpose = (typeof MESSAGE_PURPOSES)[number];

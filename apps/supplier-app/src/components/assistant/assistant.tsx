@@ -1,6 +1,6 @@
 "use client";
 
-import { attemptFor, newlyDone, nextPoll, pageOf, startersFor, type SendAttempt } from "@stroybazaar/shared";
+import { attemptFor, endsSoon, newlyDone, nextPoll, pageOf, startersFor, type SendAttempt } from "@stroybazaar/shared";
 import { Alert, buttonClass, cx } from "@stroybazaar/ui";
 import { MessageCircle, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -51,7 +51,7 @@ export function Assistant({ supplierId, children }: { supplierId: string; childr
 }
 
 function Panel({ supplierId, open, onClose }: { supplierId: string; open: boolean; onClose: () => void }) {
-  const { t, locale } = useI18n();
+  const { t, locale, money, date } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const page = pageOf(pathname);
@@ -160,7 +160,7 @@ function Panel({ supplierId, open, onClose }: { supplierId: string; open: boolea
       if (current.current?.id === sent.id) show(sent);
     } catch (error) {
       if (error instanceof AssistantError && error.code === "ASSISTANT_UNAVAILABLE") {
-        setAvailability({ available: false, reason: (error.details?.reason as Availability["reason"]) ?? "off" });
+        setAvailability({ available: false, reason: (error.details?.reason as Availability["reason"]) ?? "off", premium: error.details?.premium as Availability["premium"] });
         return "notSent";
       }
       // Only the answer may have been lost, or the chat was written to from another device: look.
@@ -188,6 +188,8 @@ function Panel({ supplierId, open, onClose }: { supplierId: string; open: boolea
   };
 
   const empty = !conversation?.messages.length;
+  const premium = availability?.premium;
+  const needsPass = !!availability && availability.reason === "off" && premium?.state === "none";
   const off = availability && !availability.available ? availability.reason : null;
 
   return (
@@ -266,9 +268,29 @@ function Panel({ supplierId, open, onClose }: { supplierId: string; open: boolea
             </button>
           </div>
         )}
-        {off ? (
+        {premium?.endsAt && (premium.state === "trial" || premium.state === "pass") && (
+          <p className={cx("text-xs", endsSoon(premium.endsAt) ? "font-medium text-amber-800" : "text-stone-500")}>
+            {t(premium.hasPass ? "pass.pass" : "pass.trial", { date: date(premium.endsAt) })}
+            {endsSoon(premium.endsAt) && (
+              <>
+                {" · "}
+                <Link href="/payments" className="underline">
+                  {t("pass.renew")}
+                </Link>
+              </>
+            )}
+          </p>
+        )}
+        {needsPass ? (
           <div className="space-y-2">
-            <Alert tone="warning">{t(`assistant.off.${off}`)}</Alert>
+            <p className="text-sm text-stone-700">{t("pass.none")}</p>
+            <Link href="/payments" className={cx(buttonClass(), "w-full")}>
+              {t("pass.get", { price: money(premium!.price) })}
+            </Link>
+          </div>
+        ) : off ? (
+          <div className="space-y-2">
+            <Alert tone="warning">{t(premium?.limitReached ? "pass.limitReached" : `assistant.off.${off}`)}</Alert>
             <Link href="/products/new" className={buttonClass("secondary", "sm")}>
               {t("assistant.byForm")}
             </Link>
