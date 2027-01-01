@@ -1,6 +1,6 @@
 # Delivery, part 3: suppliers' own drivers, and a delivery price the buyer accepts
 
-Status: waiting for the owner's approval. Details marked *(my call)* were settled while writing this down.
+Status: approved by the owner on 2027-01-01, including drivers collecting cash for the supplier. Details marked *(my call)* were settled while writing this down.
 Replaces the load board of [part 1](2026-12-30-delivery-part-1-design.md), "I'll choose a driver" of
 [part 2](2026-12-31-delivery-choice-design.md), and the delivery half of [payments](2026-12-31-payments-design.md).
 
@@ -83,7 +83,7 @@ isn't counted as a sale, and can't be reviewed.
 
 - The list on the supplier's Delivery page stays: name, phone, vehicle, plate. Adding one says "You have checked this driver's
   licence and vehicle, and you answer for them", to be ticked.
-- **The driver signs in** on the driver website with that phone number and an SMS code. No application, photos or waiting.
+- **The driver signs in** on the driver website with that phone number, proved once by an SMS code. No application, photos or waiting.
   A number nobody added sees "Ask your supplier to add this number".
 - One number can be on several suppliers' lists. The driver sees each order's supplier.
 - Changing a driver's number, or removing them, ends their access to that supplier's orders at once.
@@ -96,8 +96,7 @@ isn't counted as a sale, and can't be reviewed.
 - **Pickup address:** filled in from the supplier's saved one for the city; otherwise the supplier types it when naming the driver.
 
 **Cash on delivery.** Until now drivers never collected money for the goods, because they were strangers to the supplier. These
-drivers work for the supplier, so on a cash order the driver's page says "Collect 3,650 TJS for {supplier}" *(my call; the owner
-should check this one)*. On a bank transfer order it says to collect nothing.
+drivers work for the supplier, so on a cash order the driver's page says "Collect 3,650 TJS for {supplier}" *(approved by the owner)*. On a bank transfer order it says to collect nothing.
 
 ## Notices
 
