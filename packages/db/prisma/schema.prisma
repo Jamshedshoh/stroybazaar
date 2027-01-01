@@ -59,14 +59,30 @@ enum OrderStatus {
   out_for_delivery
   delivered
   confirmed_receipt
+  /// Ended by the buyer or the supplier before the buyer accepted a delivery price.
+  cancelled
 }
 
-/// How an order gets to its buyer: the supplier brings it (or sends a driver), the buyer chooses and pays a
-/// StroyBazaar driver, or the buyer picks it up.
+/// How an order gets to its buyer: the supplier brings it at their cost, the supplier brings it for a price the buyer
+/// accepts, or the buyer picks it up. `buyer_driver` is the old load board's: only orders from before have it.
 enum DeliveryWay {
   supplier
   buyer_driver
   pickup
+  supplier_priced
+}
+
+enum OrderEventKind {
+  priced
+  price_accepted
+  price_declined
+  driver_named
+  driver_removed
+  picked_up
+  delivered
+  taken_over
+  way_changed
+  cancelled
 }
 
 enum PaymentMethod {
@@ -333,7 +349,7 @@ model SupplierPickup {
   @@id([supplierId, city])
 }
 
-/// A supplier's own driver: no account, the supplier answers for them. An order keeps a copy.
+/// A supplier's own driver: the supplier answers for them. Whoever proved this phone number sees the orders they bring.
 model OwnDriver {
   id         String   @id @default(cuid())
   supplierId String
@@ -344,7 +360,10 @@ model OwnDriver {
   plate      String
   createdAt  DateTime @default(now())
 
+  orders Order[]
+
   @@index([supplierId, name])
+  @@index([phone])
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -617,36 +636,68 @@ model Quote {
 }
 
 model Order {
-  id                 String        @id @default(cuid())
-  buyerId            String
-  buyer              User          @relation(fields: [buyerId], references: [id])
-  supplierId         String
-  supplier           Supplier      @relation(fields: [supplierId], references: [id])
-  total              Decimal       @db.Decimal(12, 2)
-  paymentMethod      PaymentMethod
-  status             OrderStatus   @default(placed)
-  city               City
-  way                DeliveryWay   @default(supplier)
+  id                  String        @id @default(cuid())
+  buyerId             String
+  buyer               User          @relation(fields: [buyerId], references: [id])
+  supplierId          String
+  supplier            Supplier      @relation(fields: [supplierId], references: [id])
+  total               Decimal       @db.Decimal(12, 2)
+  paymentMethod       PaymentMethod
+  status              OrderStatus   @default(placed)
+  city                City
+  way                 DeliveryWay   @default(supplier)
   /// Empty when the buyer picks the order up.
-  deliveryAddress    String
+  deliveryAddress     String
   /// Where the buyer picks it up, as it was when they chose to.
-  pickupAddress      String?
-  pickupNote         String?
-  pickupReadyAt      DateTime?
+  pickupAddress       String?
+  pickupNote          String?
+  pickupReadyAt       DateTime?
   /// The supplier's own driver bringing it: { name, phone, vehicle, plate }, a copy.
-  ownDriver          Json?
-  receiptConfirmedAt DateTime?
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  ownDriver           Json?
+  /// That driver in the supplier's list, while they are in it: their sign-in shows this order. The copy above stays.
+  ownDriverId         String?
+  driver              OwnDriver?    @relation(fields: [ownDriverId], references: [id], onDelete: SetNull)
+  /// Where that driver collects it: { address, note }.
+  driverPickup        Json?
+  goodsPickedUpAt     DateTime?
+  goodsDeliveredAt    DateTime?
+  /// What the buyer pays the supplier for delivery, on top of `total`. Only with `supplier_priced`.
+  deliveryPrice       Decimal?      @db.Decimal(12, 2)
+  deliveryPricedAt    DateTime?
+  deliveryAcceptedAt  DateTime?
+  deliveryDeclinedAt  DateTime?
+  deliveryDeclineNote String?
+  cancelledAt         DateTime?
+  cancelledBy         RaterKind?
+  cancelReason        String?
+  receiptConfirmedAt  DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
 
   lines        OrderLine[]
   review       Review?
   helpRequests HelpRequest[]
   loads        Load[]
   handover     Handover?
+  events       OrderEvent[]
 
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([supplierId, createdAt(sort: Desc)])
+}
+
+/// What happened to an order's delivery, and who did it.
+model OrderEvent {
+  id        String         @id @default(cuid())
+  orderId   String
+  order     Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind      OrderEventKind
+  /// Null: StroyBazaar itself.
+  actorId   String?
+  amount    Decimal?       @db.Decimal(12, 2)
+  note      String?
+  createdAt DateTime       @default(now())
+
+  @@index([orderId, createdAt])
 }
 
 /// What the supplier tells a buyer who chooses the driver: how heavy, where and when to collect.
