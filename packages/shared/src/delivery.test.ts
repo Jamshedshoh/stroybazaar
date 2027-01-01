@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalsClash, isLate, loadFit, sortCandidates } from "./delivery";
+import { arrivalsClash, isLate, loadFit, notCoveredReady, sortCandidates } from "./delivery";
 
 const at = (time: string) => new Date(`2026-12-30T${time}:00Z`);
 
@@ -42,5 +42,23 @@ describe("sortCandidates", () => {
   it("leaves the given list as it was", () => {
     sortCandidates(list, "rating");
     expect(list[0]!.id).toBe("new");
+  });
+});
+
+describe("saying delivery isn't covered", () => {
+  const settings = { pickup: false, buyerDriver: false, driversOn: true, cities: ["dushanbe", "khujand"], pickups: [{ city: "dushanbe" }, { city: "khujand" }] };
+
+  it("needs another way for buyers", () => {
+    expect(notCoveredReady(settings)).toBe(false);
+    expect(notCoveredReady({ ...settings, pickup: true })).toBe(true);
+    expect(notCoveredReady({ ...settings, buyerDriver: true })).toBe(true);
+  });
+
+  it("doesn't count drivers that aren't switched on", () => {
+    expect(notCoveredReady({ ...settings, buyerDriver: true, driversOn: false })).toBe(false);
+  });
+
+  it("needs a pickup address in every city served", () => {
+    expect(notCoveredReady({ ...settings, pickup: true, pickups: [{ city: "dushanbe" }] })).toBe(false);
   });
 });

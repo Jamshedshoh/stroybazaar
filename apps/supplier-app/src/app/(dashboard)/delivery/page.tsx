@@ -1,10 +1,9 @@
 import type { DeliveryApi } from "@stroybazaar/api-client";
-import { cityName } from "@stroybazaar/shared";
 import { Alert, Card, Field, inputClass, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { CoveredChoice } from "@/components/covered-choice";
-import { addOwnDriver, changeOwnDriver, removeOwnDriver, saveDeliverySettings } from "@/lib/actions";
+import { addOwnDriver, changeOwnDriver, removeOwnDriver } from "@/lib/actions";
 import { getDeliverySettings, getOwnDrivers, requireSupplier } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
@@ -16,7 +15,7 @@ type T = Awaited<ReturnType<typeof getI18n>>["t"];
 
 export default async function DeliveryPage() {
   const { supplier } = await requireSupplier("/delivery");
-  const [{ t, locale }, settings, drivers] = await Promise.all([getI18n(), getDeliverySettings(), getOwnDrivers()]);
+  const [{ t }, settings, drivers] = await Promise.all([getI18n(), getDeliverySettings(), getOwnDrivers()]);
   if (!settings || !drivers) {
     return (
       <>
@@ -25,55 +24,12 @@ export default async function DeliveryPage() {
       </>
     );
   }
-  // Cities the supplier has left keep their address, and can be cleared.
-  const cities = [...new Set([...settings.cities, ...settings.pickups.map((place) => place.city)])];
-
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader title={t("nav.delivery")} />
       <Card className="space-y-3 p-5">
         <h2 className="font-semibold">{t("covered.title")}</h2>
-        <CoveredChoice settings={settings} supplierId={supplier.id} />
-      </Card>
-
-      <Card className="p-5">
-        <ActionForm key={supplier.id} action={saveDeliverySettings} className="space-y-4" keepInput>
-          <input type="hidden" name="supplierId" value={supplier.id} />
-          <input type="hidden" name="ways" value="1" />
-          <h2 className="font-semibold">{t("ways.title")}</h2>
-          {(["pickup", "buyerDriver"] as const).map((way) => (
-            <div key={way}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name={way} defaultChecked={settings[way]} className="h-4 w-4 accent-brand-600" />
-                {t(`ways.${way}`)}
-              </label>
-              {way === "buyerDriver" && !settings.driversOn && <p className="mt-1 ml-6 text-xs text-stone-500">{t("ways.driversOff")}</p>}
-            </div>
-          ))}
-          <div>
-            <h3 className="text-sm font-semibold">{t("ways.places")}</h3>
-            <p className="text-sm text-stone-600">{t("ways.placesHint")}</p>
-          </div>
-          {cities.map((city) => {
-            const place = settings.pickups.find((row) => row.city === city);
-            return (
-              <fieldset key={city} className="grid gap-3 border-t border-stone-200 pt-3 sm:grid-cols-3">
-                <legend className="float-left text-sm font-medium sm:col-span-3">{cityName(city, locale)}</legend>
-                <input type="hidden" name="city" value={city} />
-                <Field label={t("ways.address")}>
-                  <input name={`address.${city}`} defaultValue={place?.address} maxLength={300} className={inputClass} />
-                </Field>
-                <Field label={t("ways.area")}>
-                  <input name={`area.${city}`} defaultValue={place?.area} maxLength={100} className={inputClass} />
-                </Field>
-                <Field label={t("ways.note")}>
-                  <input name={`note.${city}`} defaultValue={place?.note ?? ""} maxLength={500} className={inputClass} />
-                </Field>
-              </fieldset>
-            );
-          })}
-          <SubmitButton size="sm">{t("settings.save")}</SubmitButton>
-        </ActionForm>
+        <CoveredChoice settings={settings} supplierId={supplier.id} allWays />
       </Card>
 
       <Card className="space-y-4 p-5">

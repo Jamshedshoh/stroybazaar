@@ -1,18 +1,15 @@
 import type { DeliveryApi } from '@stroybazaar/api-client';
-import { CITY_NAMES, type City } from '@stroybazaar/shared';
 import React, { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { delivery, deliveryErrorMessage } from '@/api/client';
 import { CoveredChoice } from '@/components/CoveredChoice';
 import { Field, FormError } from '@/components/Field';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
-import { useDeliverySettings, useOwnDrivers, useOwnDriverStep, useSaveDeliverySettings } from '@/hooks/useDelivery';
+import { useDeliverySettings, useOwnDrivers, useOwnDriverStep } from '@/hooks/useDelivery';
 import { useRefresh } from '@/hooks/useRefresh';
 import { useT } from '@/i18n';
 import { colors, spacing } from '@/theme';
-import { cityLabel } from '@/utils/format';
 
-type Settings = DeliveryApi['DeliverySettings'];
 type OwnDriver = DeliveryApi['SavedOwnDriver'];
 
 /** The website's Delivery page: covered or not, what else buyers can choose, pickup addresses, own drivers. */
@@ -27,9 +24,8 @@ export default function DeliveryScreen() {
     <ScrollView style={styles.root} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl {...refresh} />}>
       <Card>
         <Text style={styles.section}>{t('covered.title')}</Text>
-        <CoveredChoice settings={settings.data} />
+        <CoveredChoice settings={settings.data} allWays />
       </Card>
-      <OtherWays settings={settings.data} />
       <Card>
         <Text style={styles.section}>{t('ownDrivers.title')}</Text>
         <Text style={styles.hint}>{t('ownDrivers.hint')}</Text>
@@ -40,65 +36,6 @@ export default function DeliveryScreen() {
         <DriverRow key={`new-${drivers.data.length}`} />
       </Card>
     </ScrollView>
-  );
-}
-
-function OtherWays({ settings }: { settings: Settings }) {
-  const { t, locale } = useT();
-  const save = useSaveDeliverySettings();
-  const [ways, setWays] = useState({ pickup: settings.pickup, buyerDriver: settings.buyerDriver });
-  // Cities the supplier has left keep their address, and can be cleared.
-  const [cities] = useState<City[]>([...new Set([...settings.cities, ...settings.pickups.map((place) => place.city)])]);
-  const [places, setPlaces] = useState(() =>
-    cities.map((city) => {
-      const place = settings.pickups.find((row) => row.city === city);
-      return { city, address: place?.address ?? '', area: place?.area ?? '', note: place?.note ?? '' };
-    }),
-  );
-  const change = (city: City, part: Partial<(typeof places)[number]>) => {
-    save.reset();
-    setPlaces((rows) => rows.map((row) => (row.city === city ? { ...row, ...part } : row)));
-  };
-  const submit = () =>
-    save.mutate({
-      ...ways,
-      // Without an area the address would be all drivers see, so the city stands in for it.
-      pickups: places.filter((p) => p.address.trim()).map((p) => ({ city: p.city, address: p.address.trim(), area: p.area.trim() || CITY_NAMES[p.city].ru, note: p.note.trim() || null })),
-    });
-  return (
-    <Card>
-      <Text style={styles.section}>{t('ways.title')}</Text>
-      {(['pickup', 'buyerDriver'] as const).map((way) => (
-        <View key={way}>
-          <View style={styles.row}>
-            <Text style={styles.rowText}>{t(`ways.${way}`)}</Text>
-            <Switch
-              value={ways[way]}
-              onValueChange={(on) => {
-                save.reset();
-                setWays((before) => ({ ...before, [way]: on }));
-              }}
-              trackColor={{ true: colors.primary }}
-              accessibilityLabel={t(`ways.${way}`)}
-            />
-          </View>
-          {way === 'buyerDriver' && !settings.driversOn ? <Text style={styles.hint}>{t('ways.driversOff')}</Text> : null}
-        </View>
-      ))}
-      <Text style={styles.name}>{t('ways.places')}</Text>
-      <Text style={styles.hint}>{t('ways.placesHint')}</Text>
-      {places.map((place) => (
-        <View key={place.city} style={styles.place}>
-          <Text style={styles.name}>{cityLabel(place.city, locale)}</Text>
-          <Field label={t('ways.address')} value={place.address} onChangeText={(address) => change(place.city, { address })} maxLength={300} />
-          <Field label={t('ways.area')} value={place.area} onChangeText={(area) => change(place.city, { area })} maxLength={100} />
-          <Field label={t('ways.note')} value={place.note} onChangeText={(note) => change(place.city, { note })} maxLength={500} />
-        </View>
-      ))}
-      <FormError message={deliveryErrorMessage(save.error, locale)} />
-      {save.isSuccess ? <Text style={styles.saved}>{t('common.saved')}</Text> : null}
-      <Button label={t('settings.save')} icon="checkmark" disabled={save.isPending} onPress={submit} />
-    </Card>
   );
 }
 
@@ -161,5 +98,4 @@ const styles = StyleSheet.create({
   muted: { fontSize: 13, color: colors.muted },
   place: { paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.line },
   buttons: { flexDirection: 'row', gap: 8 },
-  saved: { color: colors.success, fontSize: 13, marginBottom: spacing.sm },
 });
