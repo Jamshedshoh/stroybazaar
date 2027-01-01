@@ -479,13 +479,14 @@ export async function rateDriver(_prev: ActionState, form: FormData): Promise<Ac
 
 // How orders reach buyers
 
-/** The covered switch alone (dashboard), or the other ways with their pickup addresses (Delivery page). */
+/** Whether delivery is covered, and the other ways with their pickup addresses when the form has them. */
 export async function saveDeliverySettings(_prev: ActionState, form: FormData): Promise<ActionState> {
   const covered = form.get("covered");
   const places = form.getAll("city").filter(isCity).map((city) => ({ city, address: text(form, `address.${city}`), area: text(form, `area.${city}`), note: text(form, `note.${city}`) || null }));
   const body: DeliveryApi["DeliverySettingsInput"] = {
     ...(covered && { covered: covered === "yes" }),
-    ...(form.get("ways") && {
+    // The dashboard's form hides them unless "Not covered" is chosen.
+    ...((form.get("ways") === "always" || (form.get("ways") === "ifNotCovered" && covered === "no")) && {
       pickup: form.get("pickup") === "on",
       buyerDriver: form.get("buyerDriver") === "on",
       // Without an area the address would be all drivers see, so the city stands in for it.

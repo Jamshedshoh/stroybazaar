@@ -36,3 +36,8 @@ export function sortCandidates<T extends SortableCandidate>(list: T[], by: Candi
   const first = { soonest, rating, deliveries: (a: T, b: T) => b.delivered - a.delivered }[by];
   return [...list].sort((a, b) => first(a, b) || rating(a, b) || soonest(a, b));
 }
+
+/** Whether a supplier can say delivery isn't covered as things are: buyers have another way in every city. Otherwise the screens ask for it first. */
+export function notCoveredReady(s: { pickup: boolean; buyerDriver: boolean; driversOn: boolean; cities: string[]; pickups: { city: string }[] }): boolean {
+  return (s.pickup || (s.buyerDriver && s.driversOn)) && s.cities.every((city) => s.pickups.some((place) => place.city === city));
+}
