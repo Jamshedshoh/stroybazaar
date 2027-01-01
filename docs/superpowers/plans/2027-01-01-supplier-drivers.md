@@ -34,6 +34,8 @@ read-and-finish path.
 - Signing in stays phone and password, with codes as the admins set them; the spec's "SMS code" is the proof above.
 - Saved own-driver numbers become `+992…`. The migration rewrites those it can read; others stay and the supplier sees "correct this number".
 - A driver of the old kind who gives a load back, or is dropped, ends it: there is no board to return to. The order goes on the new way.
+- The buyer has two choices: pick up, or the supplier delivers (`supplier` or `supplier_priced`, whichever the supplier's setting gives; never both).
+  Pickup is offered wherever the supplier has a pickup address; the switch for it goes away.
 - Prices by vehicle stay in `GET /delivery-ways` under `prices`, used only for the range.
 
 ## Review Focus
@@ -93,7 +95,8 @@ tests `apps/delivery-api/test/price.test.ts` (new), `supplier-ways.test.ts`, `ap
   - `POST /buyer/orders/{orderId}/delivery-price/accept` `{ price }` → 204. 409 `PRICE_CHANGED` with `details.price`, `NO_PRICE`, `ORDER_CHANGED`.
   - `POST /buyer/orders/{orderId}/delivery-price/decline` `{ price, note? }` → 204, same refusals.
 - `offeredWays`: `supplier_priced` is always possible, `buyer_driver` never; `prices` filled for `supplier_priced`.
-- `DeliverySettings`: `{ covered, pickup, pickups, cities, citiesWithoutWay }`. Not covered stores `supplier_priced`.
+- `offeredWays` gives `[supplier or supplier_priced, pickup if there is an address in the city]`.
+- `DeliverySettings`: `{ covered, pickups, cities, citiesWithoutPickup }`. Not covered stores `supplier_priced`; `pickup` in `Supplier.ways` is no longer read.
 - Buyer pushes: `price_sent`, `price_changed`, `driver_named`, `order_cancelled`.
 
 - [ ] **Step 1: Write the failing tests:**
@@ -110,6 +113,7 @@ tests `apps/delivery-api/test/price.test.ts` (new), `supplier-ways.test.ts`, `ap
   - a cancelled order isn't in sales, completed counts, campaign or spot results, and can't be reviewed
   - changing to pickup drops the price; "we deliver at our cost" makes `finalTotal` the products total
   - checkout: a supplier not covering delivery offers `supplier_priced` with no pickup address, and in a city without vehicle prices; `buyer_driver` gets 422 `WAY_NOT_OFFERED`
+  - checkout offers exactly two choices when there is a pickup address in the city and one when there isn't, covered or not
   - every step leaves its `OrderEvent`; each push goes to the buyer once
 - [ ] **Step 2: Run** the three suites filtered to these files. Expected: FAIL on missing routes and fields.
 - [ ] **Step 3: Implement** in the files above.
@@ -173,14 +177,14 @@ of every `delivery.state.*` for both sides.
 - [ ] **Step 1: Failing test** for the two functions: `[]` gives null; 60 and 700 are inside, 59.99 and 700.01 outside; null range is never outside. Run, see it fail, write them, see it pass.
 - [ ] **Step 2: Price form** on the order: range, live final price, one question when outside the range, cancel with a reason.
 - [ ] **Step 3: Driver part:** who brings it, pickup address filled in, "correct this number"; the "You have checked…" tick when adding one.
-- [ ] **Step 4: Covered / not covered** without the pickup demand; orders page shows what each order waits for, and a tab for cancelled.
+- [ ] **Step 4: Covered / not covered,** and the pickup address per city with a reminder where it is missing; orders page shows what each order waits for, and a tab for cancelled.
 - [ ] **Step 5: Run** types, `packages/shared` tests and the site's build. Expected: clean. **Commit** "Supplier website: a delivery price and your own drivers".
 
 ### Task 6: Buyer website
 
 **Files:** modify `apps/app/src/components/{cart-view,order-way,status,order-actions}.tsx`, `app/orders/page.tsx`, `app/orders/[orderId]/page.tsx`, `lib/{actions,api,dictionaries}.ts`; delete `components/candidates.tsx`.
 
-- [ ] **Step 1: Checkout:** products total, range or the sentence without one, "you accept the final price before anything is sent"; the cash note.
+- [ ] **Step 1: Checkout:** two choices, "I'll pick it up" (with the address) and "The supplier delivers" (free, or with the range); products total, range or the sentence without one, "you accept the final price before anything is sent"; the cash note.
 - [ ] **Step 2: Order page:** products + delivery = final price; accept and decline with the price shown in the form; `PRICE_CHANGED` shows the new one; cancel; the driver; pickup instead. Receipt only once accepted.
 - [ ] **Step 3: Run** types and build. Expected: clean. **Commit** "Buyer website: see, accept or decline the final price".
 

@@ -14,6 +14,7 @@ drivers and a price, the buyer sees one final price before anything leaves, and 
 - The supplier always chooses the driver and always pays them, outside StroyBazaar.
 - Delivery not covered: checkout shows the products total and a range of delivery prices. The supplier talks to a driver
   outside StroyBazaar and gives the total; the buyer accepts the total.
+- At checkout the buyer chooses one of two: pick the order up, or let the supplier deliver it.
 - Suppliers add their own drivers, verify them and answer for them. Those drivers pick up and deliver the orders.
 
 ## Goals
@@ -51,13 +52,17 @@ Who verifies drivers:
 
 ## The ways an order arrives
 
+The buyer sees two choices, **I'll pick it up** and **The supplier delivers**. Whether delivery costs them something depends on the
+supplier's "covered" setting, so inside there are three ways:
+
 | Way | Offered when | Buyer pays the supplier |
 |---|---|---|
 | **The supplier delivers** | delivery is covered | products |
 | **The supplier arranges, you pay the delivery** (new) | delivery is not covered | products + delivery |
-| **I'll pick it up** | the supplier switched it on, with an address in the city | products |
+| **I'll pick it up** | the supplier has a pickup address in the city; no separate switch *(my call, following the owner's two choices)* | products |
 
 "Not covered" no longer needs a pickup address or another way set up first: the supplier can always arrange it.
+Without a pickup address in the city, only "The supplier delivers" is shown, and the supplier is asked on their dashboard to add one.
 
 ## Delivery not covered, step by step
 
