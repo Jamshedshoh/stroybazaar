@@ -2057,7 +2057,7 @@ export interface components {
         SupplierWays: {
             supplierId: string;
             /** @description One of `supplier` (costs the buyer nothing) and `supplier_priced`, then `pickup` where there is an address. */
-            ways: components["schemas"]["DeliveryWay"][];
+            ways: ("supplier" | "supplier_priced" | "pickup")[];
             pickup: {
                 address: string;
                 note: string | null;
@@ -2076,11 +2076,6 @@ export interface components {
                 price: number;
             }[];
         };
-        /**
-         * @description Who brings the order: the supplier at their cost, the supplier for a price the buyer accepts first (`supplier_priced`), or nobody (the buyer picks it up). `buyer_driver` is on old orders only.
-         * @enum {string}
-         */
-        DeliveryWay: "supplier" | "supplier_priced" | "pickup" | "buyer_driver";
         Review: {
             /** @example rev-1 */
             id: string;
@@ -2300,6 +2295,11 @@ export interface components {
          * @enum {string}
          */
         OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt" | "cancelled";
+        /**
+         * @description Who brings the order: the supplier at their cost, the supplier for a price the buyer accepts first (`supplier_priced`), or nobody (the buyer picks it up). `buyer_driver` is on old orders only.
+         * @enum {string}
+         */
+        DeliveryWay: "supplier" | "supplier_priced" | "pickup" | "buyer_driver";
         OrderPickup: {
             address: string;
             note: string | null;

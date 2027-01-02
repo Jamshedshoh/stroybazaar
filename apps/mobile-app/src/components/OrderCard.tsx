@@ -17,13 +17,16 @@ export default function OrderCard({
   order: Order;
   onConfirm: () => void;
   onReview: () => void;
-  /** Opens how the order arrives: choosing a driver, the pickup, changing it. */
+  /** Opens how the order arrives: the final price, the pickup, changing it. */
   onDelivery: () => void;
 }) {
   const { t } = useTranslation();
   const words = useDeliveryWords();
-  const received = order.status === 'delivered' || order.status === 'confirmed_receipt';
-  const tone = order.status === 'confirmed_receipt' ? 'success' : order.status === 'delivered' ? 'info' : 'primary';
+  const { delivery } = order;
+  const title = order.way === 'buyer_driver' ? 'way.buyer_driver' : order.way === 'pickup' ? 'checkout.way.pickup' : 'checkout.way.supplier';
+  // Anything the buyer can still do: answer a price, cancel, or change how it arrives.
+  const canOpen = order.status === 'placed' || order.canCancel || (order.status === 'confirmed' && order.way !== 'supplier');
+  const tone = order.status === 'confirmed_receipt' ? 'success' : order.status === 'delivered' ? 'info' : order.status === 'cancelled' ? 'neutral' : 'primary';
   const paymentLabel = order.paymentMethod === 'cod' ? t('checkout.cod') : t('checkout.bankTransfer');
 
   return (
@@ -51,7 +54,7 @@ export default function OrderCard({
 
       <View style={styles.summary}>
         <Text style={styles.total}>
-          {t('common.total')}: {formatMoney(order.total)}
+          {delivery && delivery.price === null ? words.t('checkout.productsTotal') : t('common.total')}: {formatMoney(order.finalTotal)}
         </Text>
         <Text style={styles.payment}>
           {t('orders.payment')}: {paymentLabel}
@@ -59,19 +62,23 @@ export default function OrderCard({
       </View>
 
       <View style={styles.way}>
-        <Text style={styles.wayTitle}>{words.t(`checkout.way.${order.way}`)}</Text>
+        <Text style={styles.wayTitle}>{words.t(title)}</Text>
         {order.pickup ? <Text style={styles.payment}>{order.pickup.address}</Text> : null}
         {order.pickup?.readyAt && order.status === 'confirmed' ? <Badge label={words.t('way.ready')} tone="success" /> : null}
         {order.ownDriver ? <DriverDetails {...order.ownDriver} /> : null}
-        {!received && (order.way !== 'supplier' || order.status === 'placed') ? (
-          <Button label={words.t(order.way === 'buyer_driver' && order.status !== 'placed' ? 'delivery.driver' : 'way.change')} onPress={onDelivery} small variant="outline" icon="car-outline" />
+        {order.cancelled ? <Text style={styles.payment}>{[words.t(`cancel.by.${order.cancelled.by}`), order.cancelled.reason].filter(Boolean).join(': ')}</Text> : null}
+        {delivery && !order.cancelled ? <Text style={styles.payment}>{words.t(`price.state.${delivery.state}`)}</Text> : null}
+        {delivery?.state === 'waiting_buyer' && !order.cancelled ? (
+          <Button label={words.t('price.accept', { total: formatMoney(order.finalTotal) })} onPress={onDelivery} small />
+        ) : canOpen ? (
+          <Button label={words.t('way.open')} onPress={onDelivery} small variant="outline" icon="car-outline" />
         ) : null}
       </View>
 
       {order.hasDelivery ? <DeliveryStatus orderId={order.id} orderStatus={order.status} /> : null}
 
       <View style={styles.actions}>
-        {order.status === 'delivered' ? (
+        {order.status === 'delivered' && (!delivery || delivery.state === 'accepted') ? (
           <Button label={t('orders.confirmReceipt')} onPress={onConfirm} small icon="checkmark-circle-outline" />
         ) : null}
         {order.status === 'confirmed_receipt' && !order.hasReview ? (

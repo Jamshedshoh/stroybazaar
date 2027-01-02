@@ -1,28 +1,23 @@
-import type { DeliveryApi } from '@stroybazaar/api-client';
+import type { DeliveryApi, SupplierApi } from '@stroybazaar/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { delivery } from '@/api/client';
 import { useLiveInterval } from './useLiveInterval';
 
-/** An order's delivery by a StroyBazaar driver; kept current while the screen is in front. */
-export function useDelivery(orderId: string) {
+/** The driver from the load board of before, for an order that had one. */
+export function useOldLoad(order: SupplierApi['Order']) {
   const refetchInterval = useLiveInterval();
-  return useQuery({ queryKey: ['delivery', orderId], queryFn: () => delivery.ofOrder(orderId), refetchInterval });
+  return useQuery({ queryKey: ['old-load', order.id], queryFn: () => delivery.oldLoad(order.id), refetchInterval, enabled: order.hasDelivery });
 }
 
-/** The drivers asking for a load that is on the board. */
-export function useCandidates(loadId: string) {
-  const refetchInterval = useLiveInterval();
-  return useQuery({ queryKey: ['candidates', loadId], queryFn: () => delivery.candidates(loadId), refetchInterval });
-}
-
-/** One step on an order's delivery. The order is read again too: a driver's load decides its next step. */
+/** One step on an order's delivery. The order is read again: it holds the price, the driver and what can come next. */
 export function useDeliveryStep(orderId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (step: () => Promise<unknown>) => step(),
-    // Also after a refusal: someone changed the delivery meanwhile.
-    onSettled: () => {
-      for (const queryKey of [['delivery', orderId], ['candidates'], ['order', orderId], ['orders']]) void client.invalidateQueries({ queryKey });
+    // Also after a refusal: someone changed the order meanwhile. The order is waited for, so a form doesn't come back with old values.
+    onSettled: async () => {
+      for (const queryKey of [['old-load', orderId], ['orders'], ['dashboard']]) void client.invalidateQueries({ queryKey });
+      await client.invalidateQueries({ queryKey: ['order', orderId] });
     },
   });
 }

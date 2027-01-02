@@ -11,6 +11,7 @@ const ORDER_TONES: Record<SupplierApi['OrderStatus'], 'primary' | 'info' | 'succ
   out_for_delivery: 'info',
   delivered: 'success',
   confirmed_receipt: 'neutral',
+  cancelled: 'neutral',
 };
 
 export function OrderStatusBadge({ status }: { status: SupplierApi['OrderStatus'] }) {

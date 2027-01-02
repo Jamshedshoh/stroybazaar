@@ -113,7 +113,7 @@ export function registerOrderRoutes(api: ApiRouter) {
       }
 
       const offered = (await offeredWays([supplier.id], body.city)).get(supplier.id)!;
-      if (!offered.ways.includes(body.way)) {
+      if (!offered.ways.some((way) => way === body.way)) {
         throw unprocessable("WAY_NOT_OFFERED", "This supplier doesn't offer this way of delivery in your city.", { ways: offered.ways });
       }
       const pickup = body.way === "pickup" ? offered.pickup : null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { outsideRange, parsePrice, type PriceRange } from "@stroybazaar/shared";
+import { priceStep, type PriceRange } from "@stroybazaar/shared";
 import { Alert, Field, inputClass, SubmitButton } from "@stroybazaar/ui";
 import { useState } from "react";
 import { setDeliveryPrice } from "@/lib/actions";
@@ -12,9 +12,7 @@ export function PriceForm({ orderId, supplierId, products, range, price }: { ord
   const { t, money } = useI18n();
   const [typed, setTyped] = useState(price === null ? "" : String(price));
   const [asked, setAsked] = useState<number | null>(null);
-  const amount = parsePrice(typed);
-  const unusual = amount !== null && outsideRange(amount, range);
-  const asking = unusual && asked === amount;
+  const { amount, next } = priceStep(typed, range, asked);
   return (
     <ActionForm action={setDeliveryPrice} className="space-y-3" successMessage={false} keepInput>
       <input type="hidden" name="orderId" value={orderId} />
@@ -31,13 +29,13 @@ export function PriceForm({ orderId, supplierId, products, range, price }: { ord
         )}
       </div>
       {typed.trim() !== "" && amount === null && <p className="text-sm text-red-700">{t("price.bad")}</p>}
-      {asking && range && <Alert tone="warning">{t("price.outside", { min: money(range.min), max: money(range.max), price: money(amount!) })}</Alert>}
-      {unusual && !asking ? (
+      {next === "confirm" && range && <Alert tone="warning">{t("price.outside", { min: money(range.min), max: money(range.max), price: money(amount!) })}</Alert>}
+      {next === "ask" ? (
         <button type="button" onClick={() => setAsked(amount)} className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700">
           {t("price.send")}
         </button>
       ) : (
-        <SubmitButton size="sm">{asking ? t("price.sure", { price: money(amount!) }) : t("price.send")}</SubmitButton>
+        <SubmitButton size="sm">{next === "confirm" ? t("price.sure", { price: money(amount!) }) : t("price.send")}</SubmitButton>
       )}
     </ActionForm>
   );

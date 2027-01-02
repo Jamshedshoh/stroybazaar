@@ -4,6 +4,9 @@ import { Prisma, prisma, type City, type DeliveryWay, type Load, type LoadEventK
 import { conflict, notFound } from "./errors";
 import { z } from "./zod";
 
+/** The ways buyers can choose today; `buyer_driver` is left on orders of the old load board. */
+export type OfferedWay = Exclude<DeliveryWay, "buyer_driver">;
+
 type Tx = Prisma.TransactionClient;
 
 /** Load statuses in which a driver has the order in hand, so nobody else moves it. */
@@ -105,7 +108,7 @@ export async function offeredWays(supplierIds: string[], city: City) {
     suppliers.map((supplier) => {
       const [pickup = null] = supplier.pickups;
       const covered = coversDelivery(supplier);
-      const ways: DeliveryWay[] = [covered ? "supplier" : "supplier_priced", ...(pickup ? (["pickup"] as const) : [])];
+      const ways: OfferedWay[] = [covered ? "supplier" : "supplier_priced", ...(pickup ? (["pickup"] as const) : [])];
       return [supplier.id, { ways, pickup, prices: covered ? [] : prices }] as const;
     }),
   );

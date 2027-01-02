@@ -1,9 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { deliveryErrorText } from '@stroybazaar/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import React, { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ApiError, fetchDelivery, rateDriver } from '@/api/client';
+import { useQuery } from '@tanstack/react-query';
+import React from 'react';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { dropDriver, fetchDelivery } from '@/api/client';
 import { useDeliveryWords } from '@/hooks/useDeliveryWords';
 import { colors, radius, spacing } from '@/theme';
 import type { OrderStatus } from '@/types';
@@ -26,21 +24,13 @@ export function DriverDetails({ name, phone, vehicle, plate }: { name: string; p
   );
 }
 
-/** The StroyBazaar driver bringing the order, then a rating. Shows nothing when delivery-api can't say. */
-export default function DeliveryStatus({ orderId, orderStatus }: { orderId: string; orderStatus: OrderStatus }) {
-  const { t, text, dateTime, language } = useDeliveryWords();
-  const queryClient = useQueryClient();
-  const [stars, setStars] = useState(5);
-  const [comment, setComment] = useState('');
+/** A driver from the load board of before who brings the order; `onDrop` lets the buyer do without them. Shows nothing when delivery-api can't say. */
+export default function DeliveryStatus({ orderId, orderStatus, onDrop, busy }: { orderId: string; orderStatus: OrderStatus; onDrop?: (work: () => Promise<unknown>) => void; busy?: boolean }) {
+  const { t, text, money, dateTime } = useDeliveryWords();
   // The order's status is part of the key: when it moves, the delivery has moved too.
   const { data: delivery } = useQuery({ queryKey: ['delivery', orderId, orderStatus], queryFn: () => fetchDelivery(orderId) });
-  const rate = useMutation({
-    mutationFn: () => rateDriver(orderId, stars, comment),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['delivery', orderId] }),
-  });
   if (!delivery) return null;
   const { driver } = delivery;
-  const error = rate.error && ((rate.error instanceof ApiError && deliveryErrorText(rate.error.code, language)) || rate.error.message);
 
   return (
     <View style={styles.box}>
@@ -54,30 +44,17 @@ export default function DeliveryStatus({ orderId, orderStatus }: { orderId: stri
           {t('delivery.arriveAt')}: {dateTime(delivery.arriveAt)}
         </Text>
       ) : null}
-      {delivery.yourRating ? <Text style={styles.text}>{t('delivery.yourRating', { stars: delivery.yourRating.stars })}</Text> : null}
-      {delivery.canRate ? (
-        <View style={styles.rate}>
-          <Text style={styles.title}>{t('delivery.rateDriver')}</Text>
-          <View style={styles.stars}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable key={n} onPress={() => setStars(n)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${n}/5`} accessibilityState={{ selected: n === stars }}>
-                <Ionicons name={n <= stars ? 'star' : 'star-outline'} size={26} color="#F59E0B" />
-              </Pressable>
-            ))}
-          </View>
-          <TextInput
-            value={comment}
-            onChangeText={setComment}
-            maxLength={1000}
-            placeholder={t('delivery.comment')}
-            accessibilityLabel={t('delivery.comment')}
-            placeholderTextColor={colors.muted}
-            style={styles.input}
-          />
-          <Button label={t('delivery.sendRating')} onPress={() => rate.mutate()} disabled={rate.isPending} small variant="outline" />
-        </View>
+      {delivery.youPay !== null && delivery.status !== 'delivered' ? (
+        <Text style={styles.text}>
+          {t('way.youPay')} {money(delivery.youPay)}
+        </Text>
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {onDrop && delivery.canDrop ? (
+        <>
+          <Button label={t('delivery.drop')} variant="outline" small disabled={busy} onPress={() => onDrop(() => dropDriver(delivery.id))} />
+          <Text style={styles.text}>{t('delivery.dropHint')}</Text>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -89,17 +66,4 @@ const styles = StyleSheet.create({
   name: { fontSize: 14, fontWeight: '600', color: colors.ink },
   text: { fontSize: 13, color: colors.muted },
   link: { fontSize: 14, fontWeight: '600', color: colors.primaryDark, paddingVertical: 4 },
-  rate: { marginTop: spacing.sm, gap: spacing.sm },
-  stars: { flexDirection: 'row', gap: 6 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.md,
-    paddingHorizontal: 12,
-    height: 44,
-    fontSize: 16,
-    color: colors.ink,
-    backgroundColor: colors.surface,
-  },
-  error: { fontSize: 12, color: colors.danger },
 });

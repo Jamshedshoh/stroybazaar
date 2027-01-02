@@ -2,7 +2,7 @@ import { useRoute, type RouteProp } from '@react-navigation/native';
 import React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FormError } from '@/components/Field';
-import { DeliveryCard } from '@/components/DeliveryCard';
+import { DeliveryCard, hasDeliveryCard } from '@/components/DeliveryCard';
 import { OrderStatusBadge } from '@/components/Status';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
 import { useAdvanceOrder, useOrder } from '@/hooks/useOrders';
@@ -41,9 +41,15 @@ export default function OrderDetailScreen() {
             </Text>
           </View>
         ))}
+        {o.delivery?.price != null ? (
+          <View style={styles.line}>
+            <Text style={styles.product}>{t('price.delivery')}</Text>
+            <Text style={styles.qty}>{money(o.delivery.price)}</Text>
+          </View>
+        ) : null}
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>{t(`payment.${o.paymentMethod}`)}</Text>
-          <Text style={styles.total}>{money(o.total)}</Text>
+          <Text style={styles.total}>{money(o.finalTotal)}</Text>
         </View>
       </Card>
 
@@ -55,6 +61,13 @@ export default function OrderDetailScreen() {
         <Text style={[styles.label, styles.gap]}>{t('field.city')}</Text>
         <Text style={styles.value}>{cityLabel(o.city, locale)}</Text>
       </Card>
+
+      {o.cancelled ? (
+        <Text style={styles.meta}>
+          {t(`cancel.by.${o.cancelled.by}`)}
+          {o.cancelled.reason ? `: ${o.cancelled.reason}` : ''}
+        </Text>
+      ) : null}
 
       {o.nextStatus ? (
         <View>
@@ -72,7 +85,7 @@ export default function OrderDetailScreen() {
         <Text style={styles.meta}>{t('orders.receivedAt', { date: date(o.receiptConfirmedAt) })}</Text>
       ) : null}
 
-      {o.hasDelivery || o.status === 'confirmed' || (o.status === 'out_for_delivery' && o.way === 'supplier') ? <DeliveryCard order={o} /> : null}
+      {hasDeliveryCard(o) ? <DeliveryCard order={o} /> : null}
     </ScrollView>
   );
 }

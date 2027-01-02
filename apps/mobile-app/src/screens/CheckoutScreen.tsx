@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { deliveryErrorText } from '@stroybazaar/shared';
+import { deliveryErrorText, priceRange } from '@stroybazaar/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError, createOrders, fetchDeliveryWays } from '@/api/client';
@@ -15,7 +15,7 @@ import { useScreenTitle } from '@/hooks/useScreenTitle';
 import type { RootProps } from '@/navigation/types';
 import { useStore } from '@/store/useStore';
 import { colors, radius, spacing } from '@/theme';
-import type { DeliveryWay, PaymentMethod } from '@/types';
+import type { DeliveryWay, PaymentMethod, SupplierWays } from '@/types';
 import { cityLabel, formatMoney, localize } from '@/utils/format';
 
 export default function CheckoutScreen(props: RootProps<'Checkout'>) {
@@ -51,7 +51,16 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
     const wish = picked[supplierId];
     return { offered, way: wish && offered?.ways.includes(wish) ? wish : offered?.ways[0] };
   };
+  /** Where to pick it up, or what delivery costs. */
+  const about = (way: DeliveryWay, { pickup, prices }: SupplierWays) => {
+    if (way === 'pickup') return [pickup?.address, pickup?.note].filter(Boolean).join(' · ');
+    if (way === 'supplier') return words.t('checkout.way.supplierHint');
+    const range = priceRange(prices.map(({ price }) => price));
+    const cost = range ? words.t('checkout.way.range', { min: words.money(range.min), max: words.money(range.max) }) : words.t('checkout.way.noRange');
+    return `${cost} ${words.t('checkout.way.supplier_pricedHint')}`;
+  };
   const chosen = groups.map((group) => offerOf(group.supplierId).way);
+  const plusDelivery = chosen.includes('supplier_priced');
   const needsAddress = chosen.some((way) => way && way !== 'pickup');
   const total = groups.reduce((sum, group) => sum + group.total, 0);
   const saved = groups.reduce((sum, group) => sum + group.saved, 0);
@@ -104,25 +113,9 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
           <View key={supplierId} style={styles.ways}>
             {groups.length > 1 ? <Text style={styles.paymentTitle}>{cartLines.find((line) => line.product.supplierId === supplierId)?.supplier?.name}</Text> : null}
             {offered?.ways.map((value) => (
-              <RadioRow
-                key={value}
-                selected={value === way}
-                title={words.t(`checkout.way.${value}`)}
-                subtitle={value === 'pickup' ? [offered.pickup?.address, offered.pickup?.note].filter(Boolean).join(' · ') : words.t(`checkout.way.${value}Hint`)}
-                onPress={() => setPicked((before) => ({ ...before, [supplierId]: value }))}
-              />
+              <RadioRow key={value} selected={value === way} title={words.t(`checkout.way.${value}`)} subtitle={about(value, offered)} onPress={() => setPicked((before) => ({ ...before, [supplierId]: value }))} />
             ))}
-            {way === 'buyer_driver'
-              ? offered?.prices.map(({ size, price }) => (
-                  <View key={size.id} style={styles.summaryRow}>
-                    <Text style={styles.summaryName}>
-                      {words.text(size.name)}, {words.t('delivery.upTo', { kg: words.number(size.maxKg) })}
-                    </Text>
-                    <Text style={styles.summaryPrice}>{words.money(price)}</Text>
-                  </View>
-                ))
-              : null}
-            {!way && !ways.isPending ? <Text style={styles.error}>{words.t(offered ? 'checkout.way.none' : 'checkout.way.unknown')}</Text> : null}
+            {!way && !ways.isPending ? <Text style={styles.error}>{words.t('checkout.way.unknown')}</Text> : null}
           </View>
         );
       })}
@@ -146,7 +139,7 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
       <PressableCard
         selected={payment === 'cod'}
         title={t('checkout.cod')}
-        subtitle={(['buyer_driver', 'pickup'] as const).filter((way) => chosen.includes(way)).map((way) => words.t(`checkout.cashNote.${way}`)).join(' ') || t('checkout.codHint')}
+        subtitle={(['supplier_priced', 'pickup'] as const).filter((way) => chosen.includes(way)).map((way) => words.t(`checkout.cashNote.${way}`)).join(' ') || t('checkout.codHint')}
         icon="cash-outline"
         onPress={() => setPayment('cod')}
       />
@@ -176,8 +169,11 @@ function Checkout({ navigation }: RootProps<'Checkout'>) {
           </View>
         ) : null}
         <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>{t('common.total')}</Text>
-          <Text style={styles.totalValue}>{formatMoney(total)}</Text>
+          <Text style={styles.totalLabel}>{plusDelivery ? words.t('checkout.productsTotal') : t('common.total')}</Text>
+          <View>
+            <Text style={styles.totalValue}>{formatMoney(total)}</Text>
+            {plusDelivery ? <Text style={styles.plusDelivery}>{words.t('checkout.plusDelivery')}</Text> : null}
+          </View>
         </View>
       </Card>
 
@@ -277,6 +273,7 @@ const styles = StyleSheet.create({
   },
   totalLabel: { fontSize: 15, fontWeight: '700', color: colors.ink },
   totalValue: { fontSize: 20, fontWeight: '800', color: colors.primaryDark },
+  plusDelivery: { fontSize: 13, color: colors.muted, textAlign: 'right' },
   ways: { marginBottom: spacing.sm },
   placeButton: { marginTop: spacing.xl },
   city: { fontSize: 13, color: colors.muted, marginBottom: spacing.sm },

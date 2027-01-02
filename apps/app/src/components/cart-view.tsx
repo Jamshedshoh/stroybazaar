@@ -176,7 +176,7 @@ function SupplierOrder({
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const [picked, setPicked] = useState<Api["DeliveryWay"]>();
+  const [picked, setPicked] = useState<Ways["ways"][number]>();
   const [payment, setPayment] = useState<Api["PaymentMethod"]>("cod");
   const way = picked && offered?.ways.includes(picked) ? picked : offered?.ways[0];
 
@@ -319,7 +319,7 @@ function SupplierOrder({
 }
 
 /** Two choices: pick it up, or let the supplier deliver, free or for a price they add later. */
-function WayChoice({ offered, way, onChange }: { offered: Ways; way: Api["DeliveryWay"]; onChange: (way: Api["DeliveryWay"]) => void }) {
+function WayChoice({ offered, way, onChange }: { offered: Ways; way: Ways["ways"][number]; onChange: (way: Ways["ways"][number]) => void }) {
   const { t, money } = useI18n();
   const range = priceRange(offered.prices.map(({ price }) => price));
   return (

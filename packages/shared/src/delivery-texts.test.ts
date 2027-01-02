@@ -16,8 +16,8 @@ describe("deliveryTexts", () => {
 
 describe("deliveryErrorText", () => {
   it("names a delivery refusal in the person's language, and nothing else", () => {
-    expect(deliveryErrorText("DRIVER_BUSY", "en")).toContain("another load");
-    expect(deliveryErrorText("DRIVER_BUSY", "ru")).not.toBe(deliveryErrorText("DRIVER_BUSY", "en"));
+    expect(deliveryErrorText("PRICE_CHANGED", "en")).toContain("price");
+    expect(deliveryErrorText("PRICE_CHANGED", "ru")).not.toBe(deliveryErrorText("PRICE_CHANGED", "en"));
     expect(deliveryErrorText("SOMETHING_ELSE", "en")).toBeNull();
     expect(deliveryErrorText("toString", "en")).toBeNull();
   });

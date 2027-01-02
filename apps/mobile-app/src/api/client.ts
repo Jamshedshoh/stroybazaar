@@ -3,7 +3,6 @@ import { devHost } from '@/api/host';
 import { useStore } from '@/store/useStore';
 import { unregisterDevice } from '@/utils/pushDevice';
 import type {
-  Arrangement,
   BuyerDelivery,
   CartItem,
   CartPricing,
@@ -40,7 +39,7 @@ export const API_URL = onHost((process.env.EXPO_PUBLIC_API_URL ?? 'http://localh
 export const AUTH_API_URL = onHost((process.env.EXPO_PUBLIC_AUTH_API_URL ?? 'http://localhost:4004/v1').replace(/\/$/, ''), devHost);
 /** apps/help-api: the buyer's requests to StroyBazaar (Help → My requests). */
 export const HELP_API_URL = onHost((process.env.EXPO_PUBLIC_HELP_API_URL ?? 'http://localhost:4006/v1').replace(/\/$/, ''), devHost);
-/** apps/delivery-api: the StroyBazaar driver bringing an order. */
+/** apps/delivery-api: the delivery price and who brings an order. */
 export const DELIVERY_API_URL = onHost((process.env.EXPO_PUBLIC_DELIVERY_API_URL ?? 'http://localhost:4009/v1').replace(/\/$/, ''), devHost);
 /** apps/message-api, where the phone is recorded for push (utils/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/utils/pushDevice';
@@ -407,41 +406,33 @@ export async function fetchDeliveryWays(supplierIds: string[], city: City): Prom
 // How one's own order arrives (delivery-api)
 
 const buyerOrder = (orderId: string) => `/buyer/orders/${encodeURIComponent(orderId)}`;
-const buyerLoad = (loadId: string) => `/buyer/loads/${encodeURIComponent(loadId)}`;
 
 /** Another way to get the order, while that is possible. */
 export async function changeWay(orderId: string, way: DeliveryWay, deliveryAddress?: string): Promise<void> {
   return request('POST', `${buyerOrder(orderId)}/way`, { way, deliveryAddress }, DELIVERY_API_URL);
 }
 
-export async function fetchArrangement(orderId: string): Promise<Arrangement> {
-  return request('GET', `${buyerOrder(orderId)}/arrangement`, undefined, DELIVERY_API_URL);
+// Each answer sends the price that was shown, so a price changed meanwhile is never accepted unseen.
+export async function acceptPrice(orderId: string, price: number): Promise<void> {
+  return request('POST', `${buyerOrder(orderId)}/delivery-price/accept`, { price }, DELIVERY_API_URL);
 }
 
-export async function askDrivers(orderId: string, input: { sizeId: string; dropoffArea: string }): Promise<Arrangement> {
-  return request('POST', `${buyerOrder(orderId)}/loads`, input, DELIVERY_API_URL);
+export async function declinePrice(orderId: string, price: number, note?: string): Promise<void> {
+  return request('POST', `${buyerOrder(orderId)}/delivery-price/decline`, { price, note }, DELIVERY_API_URL);
 }
 
-export async function chooseDriver(loadId: string, requestId: string): Promise<Arrangement> {
-  return request('POST', `${buyerLoad(loadId)}/choose`, { requestId }, DELIVERY_API_URL);
+export async function cancelOrder(orderId: string, reason?: string): Promise<void> {
+  return request('POST', `${buyerOrder(orderId)}/cancel`, { reason }, DELIVERY_API_URL);
 }
 
-export async function dropDriver(loadId: string): Promise<Arrangement> {
-  return request('POST', `${buyerLoad(loadId)}/drop`, {}, DELIVERY_API_URL);
+/** Does without a driver from the load board of before. */
+export async function dropDriver(loadId: string): Promise<void> {
+  return request('POST', `/buyer/loads/${encodeURIComponent(loadId)}/drop`, {}, DELIVERY_API_URL);
 }
 
-export async function stopAskingDrivers(loadId: string): Promise<Arrangement> {
-  return request('POST', `${buyerLoad(loadId)}/cancel`, {}, DELIVERY_API_URL);
-}
-
-/** Who brings the order and where it is; null when no StroyBazaar driver is involved. */
+/** Who brings the order and where it is; null without a driver from the load board of before. */
 export async function fetchDelivery(orderId: string): Promise<BuyerDelivery | null> {
   return (await request<{ delivery: BuyerDelivery | null }>('GET', `/buyer/orders/${encodeURIComponent(orderId)}/delivery`, undefined, DELIVERY_API_URL)).delivery;
-}
-
-export async function rateDriver(orderId: string, stars: number, comment: string): Promise<BuyerDelivery | null> {
-  const body = { stars, ...(comment.trim() && { comment: comment.trim() }) };
-  return (await request<{ delivery: BuyerDelivery | null }>('POST', `/buyer/orders/${encodeURIComponent(orderId)}/rating`, body, DELIVERY_API_URL)).delivery;
 }
 
 export interface SubmitReviewInput {

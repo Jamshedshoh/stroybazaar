@@ -375,7 +375,7 @@ export const DeliveryWaysQuery = z.object({
 export const SupplierWays = z
   .object({
     supplierId: z.string(),
-    ways: z.array(DeliveryWay).openapi({ description: "One of `supplier` (costs the buyer nothing) and `supplier_priced`, then `pickup` where there is an address." }),
+    ways: z.array(DeliveryWay.exclude(["buyer_driver"])).openapi({ description: "One of `supplier` (costs the buyer nothing) and `supplier_priced`, then `pickup` where there is an address." }),
     pickup: z.union([z.object({ address: z.string(), note: z.string().nullable() }), z.null()]),
     prices: z
       .array(z.object({ size: z.object({ id: z.string(), name: LocalizedText, maxKg: z.number().int() }), price: Money }))

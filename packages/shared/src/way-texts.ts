@@ -28,11 +28,11 @@ const enBuyer = {
   "cancel.hint": "Your order ends here. To buy these products you'd order again.",
   "way.waitReady": "Not ready yet. You'll see it here when the supplier has it ready.",
   "way.youPay": "You pay this driver in cash on delivery:",
+  "way.open": "Delivery details",
   "way.change": "Change how it arrives",
   "way.changeSave": "Change",
   "way.ownDriver": "Your driver",
   "delivery.dropHint": "The driver gets an SMS. The supplier then tells you what delivery costs.",
-  "delivery.unavailable": "The delivery can't be shown right now. The rest of the order works as usual.",
 };
 
 const ruBuyer: Record<keyof typeof enBuyer, string> = {
@@ -61,11 +61,11 @@ const ruBuyer: Record<keyof typeof enBuyer, string> = {
   "cancel.hint": "Заказ на этом закончится. Чтобы купить эти товары, нужно заказать снова.",
   "way.waitReady": "Ещё не готов. Здесь появится отметка, когда поставщик подготовит заказ.",
   "way.youPay": "Этому водителю вы платите наличными при доставке:",
+  "way.open": "Подробнее о доставке",
   "way.change": "Изменить способ",
   "way.changeSave": "Изменить",
   "way.ownDriver": "Ваш водитель",
   "delivery.dropHint": "Водитель получит SMS. После этого поставщик назовёт цену доставки.",
-  "delivery.unavailable": "Доставку сейчас нельзя показать. Остальное в заказе работает как обычно.",
 };
 
 const tjBuyer: Record<keyof typeof enBuyer, string> = {
@@ -94,11 +94,11 @@ const tjBuyer: Record<keyof typeof enBuyer, string> = {
   "cancel.hint": "Фармоиш дар ин ҷо тамом мешавад. Барои харидани ин молҳо аз нав фармоиш медиҳед.",
   "way.waitReady": "Ҳанӯз тайёр нест. Вақте тайёр мешавад, дар ин ҷо мебинед.",
   "way.youPay": "Ба ин ронанда ҳангоми расонидан нақд медиҳед:",
+  "way.open": "Муфассал дар бораи расонидан",
   "way.change": "Иваз кардани тарз",
   "way.changeSave": "Иваз кардан",
   "way.ownDriver": "Ронандаи шумо",
   "delivery.dropHint": "Ба ронанда SMS меравад. Баъд таъминкунанда нархи расониданро мегӯяд.",
-  "delivery.unavailable": "Ҳоло расониданро нишон додан намешавад. Боқимондаи фармоиш чун ҳамеша кор мекунад.",
 };
 
 const enSupplier = {
