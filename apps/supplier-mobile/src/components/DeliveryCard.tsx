@@ -18,7 +18,7 @@ type Parts = { order: Order; settings: Settings; step: ReturnType<typeof useDeli
 const TONES = { needs_price: 'primary', waiting_buyer: 'info', declined: 'primary', accepted: 'success' } as const;
 
 /** Whether there is anything to show or do about how this order gets to its buyer. */
-export const hasDeliveryCard = (order: Order) => order.status === 'confirmed' || order.status === 'out_for_delivery' || order.delivery !== null || order.ownDriver !== null || order.hasDelivery;
+export const hasDeliveryCard = (order: Order) => order.status === 'confirmed' || order.status === 'out_for_delivery' || (order.delivery !== null && (order.status !== 'cancelled' || order.delivery.price !== null)) || order.ownDriver !== null || order.hasDelivery;
 
 /** How an order gets to its buyer, as on the website: the delivery price, who brings it, or the pickup. The order works without it. */
 export function DeliveryCard({ order }: { order: Order }) {

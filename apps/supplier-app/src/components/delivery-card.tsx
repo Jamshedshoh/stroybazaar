@@ -16,7 +16,7 @@ type OldLoad = DeliveryApi["SupplierLoad"];
 const TONES = { needs_price: "warning", waiting_buyer: "info", declined: "warning", accepted: "success" } as const;
 
 /** Whether there is anything to show or do about how this order gets to its buyer. */
-export const hasDeliveryCard = (order: Order) => order.status === "confirmed" || order.status === "out_for_delivery" || order.delivery !== null || order.ownDriver !== null || order.hasDelivery;
+export const hasDeliveryCard = (order: Order) => order.status === "confirmed" || order.status === "out_for_delivery" || (order.delivery !== null && (order.status !== "cancelled" || order.delivery.price !== null)) || order.ownDriver !== null || order.hasDelivery;
 
 /**
  * How an order gets to its buyer: the delivery price, who brings it, or the pickup. `drivers` and `settings` are null when
