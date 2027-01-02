@@ -10,17 +10,17 @@ import {
   type Auth,
   type MediaApi,
   type SupplierApi,
-  type DeliveryApi,
   type PaymentApi,
 } from "@stroybazaar/api-client";
-import { CITY_NAMES, deliveryErrorText, fromTajikInput, isCity, isLocale, paymentErrorText, type RefreshCheck } from "@stroybazaar/shared";
+import { CITY_NAMES, deliveryErrorText, isCity, isLocale, parsePrice, paymentErrorText, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { deliveryApi, getDeliveries, getViewer, mediaApi, paymentApi, supplierApi, SupplierSwitchedError } from "./api";
+import { deliveryApi, getViewer, mediaApi, paymentApi, supplierApi, SupplierSwitchedError } from "./api";
 import { AUTH_API_URL } from "./config";
 import { text } from "./form";
+import { orderStamp } from "./format";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
 import { clearToken, getToken, setActiveSupplier, setToken } from "./session";
 
@@ -410,7 +410,7 @@ export async function advanceOrder(_prev: ActionState, form: FormData): Promise<
   );
 }
 
-// Delivery by StroyBazaar drivers (delivery-api)
+// How orders reach buyers (delivery-api)
 
 /** Like `mutate`, with delivery-api's refusals in the page's language. */
 async function mutateDelivery(run: () => Promise<unknown>): Promise<ActionState> {
@@ -426,80 +426,42 @@ async function mutateDelivery(run: () => Promise<unknown>): Promise<ActionState>
   return { ok: true };
 }
 
-/** Puts an accepted order on the load board. */
-export async function requestDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const readyAt = fromTajikInput(text(form, "readyAt"));
-  if (!readyAt) return { error: deliveryErrorText("BAD_READY_TIME", (await getI18n()).locale)! };
-  return mutateDelivery(async () =>
-    unwrap(
-      (await deliveryApi(text(form, "supplierId"))).POST("/supplier/orders/{orderId}/loads", {
-        params: { path: { orderId: text(form, "orderId") } },
-        body: {
-          sizeId: text(form, "sizeId"),
-          weightKg: Math.ceil(Number(text(form, "weightKg"))),
-          pickupAddress: text(form, "pickupAddress"),
-          pickupArea: text(form, "pickupArea"),
-          dropoffArea: text(form, "dropoffArea"),
-          readyAt,
-          note: text(form, "note") || undefined,
-          goodsPaymentAgreed: form.get("goodsPaymentAgreed") === "on",
-        },
-      }),
-    ),
-  );
+const orderParams = (form: FormData) => ({ path: { orderId: text(form, "orderId") } });
+
+/** What the buyer pays for delivery; they are told, and accept it before anything is sent. */
+export async function setDeliveryPrice(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const price = parsePrice(text(form, "price"));
+  if (price === null) return { error: (await getI18n()).t("price.bad") };
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).PUT("/supplier/orders/{orderId}/delivery-price", { params: orderParams(form), body: { price } })));
 }
 
-const loadParams = (form: FormData) => ({ path: { loadId: text(form, "loadId") } });
-
-export async function chooseDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutateDelivery(async () =>
-    unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/loads/{loadId}/choose", { params: loadParams(form), body: { requestId: text(form, "requestId") } })),
-  );
+export async function cancelOrder(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/orders/{orderId}/cancel", { params: orderParams(form), body: { reason: text(form, "reason") } })));
 }
 
-/** Takes the load back from the driver; the others who asked are waiting again. */
+/** Takes the order back from a driver of the old load board. */
 export async function dropDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/loads/{loadId}/drop", { params: loadParams(form) })));
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/loads/{loadId}/drop", { params: { path: { loadId: text(form, "loadId") } } })));
 }
 
-export async function cancelDriverRequest(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/loads/{loadId}/cancel", { params: loadParams(form) })));
+export async function saveCovered(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).PATCH("/supplier/delivery-settings", { body: { covered: form.get("covered") === "yes" } })));
 }
 
-export async function rateDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutateDelivery(async () =>
-    unwrap(
-      (await deliveryApi(text(form, "supplierId"))).POST("/supplier/loads/{loadId}/rating", {
-        params: loadParams(form),
-        body: { stars: Number(text(form, "stars")), comment: text(form, "comment") || undefined },
-      }),
-    ),
-  );
-}
-
-// How orders reach buyers
-
-/** Whether delivery is covered, and the other ways with their pickup addresses when the form has them. */
-export async function saveDeliverySettings(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const covered = form.get("covered");
-  const places = form.getAll("city").filter(isCity).map((city) => ({ city, address: text(form, `address.${city}`), area: text(form, `area.${city}`), note: text(form, `note.${city}`) || null }));
-  const body: DeliveryApi["DeliverySettingsInput"] = {
-    ...(covered && { covered: covered === "yes" }),
-    // The dashboard's form hides them unless "Not covered" is chosen.
-    ...((form.get("ways") === "always" || (form.get("ways") === "ifNotCovered" && covered === "no")) && {
-      pickup: form.get("pickup") === "on",
-      buyerDriver: form.get("buyerDriver") === "on",
-      // Without an area the address would be all drivers see, so the city stands in for it.
-      pickups: places.filter((place) => place.address).map((place) => ({ ...place, area: place.area || CITY_NAMES[place.city].ru })),
-    }),
-  };
-  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).PATCH("/supplier/delivery-settings", { body })));
+/** The pickup address of each city on the form; an empty one is removed. */
+export async function savePickups(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const pickups = form
+    .getAll("city")
+    .filter(isCity)
+    .map((city) => ({ city, address: text(form, `address.${city}`), note: text(form, `note.${city}`) || null }))
+    .filter((place) => place.address);
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).PATCH("/supplier/delivery-settings", { body: { pickups } })));
 }
 
 const ownDriverBody = (form: FormData) => ({ name: text(form, "name"), phone: text(form, "phone"), vehicle: text(form, "vehicle"), plate: text(form, "plate") });
 
 export async function addOwnDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/own-drivers", { body: ownDriverBody(form) })));
+  return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/own-drivers", { body: { ...ownDriverBody(form), checked: true } })));
 }
 
 export async function changeOwnDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -512,30 +474,14 @@ export async function removeOwnDriver(_prev: ActionState, form: FormData): Promi
   return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).DELETE("/supplier/own-drivers/{id}", { params: { path: { id: text(form, "id") } } })));
 }
 
-const orderParams = (form: FormData) => ({ path: { orderId: text(form, "orderId") } });
-
+/** Gives the order to one of the supplier's drivers, or to nobody. */
 export async function sendOwnDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutateDelivery(async () =>
-    unwrap((await deliveryApi(text(form, "supplierId"))).PUT("/supplier/orders/{orderId}/own-driver", { params: orderParams(form), body: { ownDriverId: text(form, "ownDriverId") || null } })),
-  );
-}
-
-/** Weight, address and time for a buyer who chooses the driver. */
-export async function sendHandover(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const readyAt = fromTajikInput(text(form, "readyAt"));
-  if (!readyAt) return { error: deliveryErrorText("BAD_READY_TIME", (await getI18n()).locale)! };
+  const address = text(form, "pickupAddress");
   return mutateDelivery(async () =>
     unwrap(
-      (await deliveryApi(text(form, "supplierId"))).PUT("/supplier/orders/{orderId}/handover", {
+      (await deliveryApi(text(form, "supplierId"))).PUT("/supplier/orders/{orderId}/own-driver", {
         params: orderParams(form),
-        body: {
-          weightKg: Math.ceil(Number(text(form, "weightKg"))),
-          pickupAddress: text(form, "pickupAddress"),
-          pickupArea: text(form, "pickupArea"),
-          readyAt,
-          note: text(form, "note") || undefined,
-          goodsPaymentAgreed: form.get("goodsPaymentAgreed") === "on",
-        },
+        body: { ownDriverId: text(form, "ownDriverId") || null, pickup: address ? { address, note: text(form, "pickupNote") || null } : undefined },
       }),
     ),
   );
@@ -551,10 +497,13 @@ export async function takeOver(_prev: ActionState, form: FormData): Promise<Acti
   );
 }
 
-/** Whether the order's delivery has changed since the page was made: a driver asked, gave it back, picked it up. */
-export async function checkDelivery(supplierId: string, orderId: string): Promise<RefreshCheck> {
-  const delivery = (await getDeliveries([orderId], supplierId))?.get(orderId);
-  return delivery ? { stamp: JSON.stringify(delivery) } : { failed: true };
+/** Whether the order has changed since the page was made: the buyer answered, or the driver moved it. */
+export async function checkOrder(supplierId: string, orderId: string): Promise<RefreshCheck> {
+  try {
+    return { stamp: orderStamp(await unwrap((await supplierApi(supplierId)).GET("/orders/{orderId}", { params: { path: { orderId } } }))) };
+  } catch {
+    return { failed: true };
+  }
 }
 
 /** The connection as the profile's Telegram section shows it, with the date in the site's language. */

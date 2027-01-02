@@ -51,3 +51,9 @@ export const priceRange = (prices: number[]): PriceRange | null => (prices.lengt
 
 /** Whether a supplier should look twice at the price they typed. The range is only a guide. */
 export const outsideRange = (price: number, range: PriceRange | null) => range !== null && (price < range.min || price > range.max);
+
+/** A typed delivery price, with a comma or a point; null when it isn't one the API takes. */
+export function parsePrice(typed: string): number | null {
+  const clean = typed.replace(/\s/g, "").replace(",", ".");
+  return /^\d{1,6}(\.\d{1,2})?$/.test(clean) && Number(clean) <= 100_000 ? Number(clean) : null;
+}

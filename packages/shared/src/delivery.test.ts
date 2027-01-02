@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalsClash, isLate, loadFit, notCoveredReady, outsideRange, priceRange, sortCandidates } from "./delivery";
+import { arrivalsClash, isLate, loadFit, notCoveredReady, outsideRange, parsePrice, priceRange, sortCandidates } from "./delivery";
 
 const at = (time: string) => new Date(`2026-12-30T${time}:00Z`);
 
@@ -73,5 +73,10 @@ describe("the usual delivery price", () => {
     const range = { min: 60, max: 700 };
     expect([59.99, 60, 700, 700.01].map((price) => outsideRange(price, range))).toEqual([true, false, false, true]);
     expect(outsideRange(5000, null)).toBe(false);
+  });
+
+  it("is read as people type it", () => {
+    expect(["250", " 99,5 ", "1 000.25", "0", "100000"].map(parsePrice)).toEqual([250, 99.5, 1000.25, 0, 100_000]);
+    expect(["", "-1", "1.005", "abc", "100000.01", "1,000.5", "1e3"].map(parsePrice)).toEqual(Array(7).fill(null));
   });
 });
