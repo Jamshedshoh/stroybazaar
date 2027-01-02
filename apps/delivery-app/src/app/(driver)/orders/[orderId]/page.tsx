@@ -102,7 +102,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {tracking.on && (
             <Card className="space-y-3 p-5 text-sm">
               <p className="font-medium">{tracking.arriveAt ? t("track.youArrive", { time: tajikClock(tracking.arriveAt, locale) }) : t("track.driverTime")}</p>
-              {tracking.arriveAt ? (
+              {/* Worked out from the road: a time given now wouldn't be shown. */}
+              {tracking.byRoad ? null : tracking.arriveAt ? (
                 <details>
                   <summary className="cursor-pointer text-brand-700">{t("track.timeChange")}</summary>
                   {timeForm}

@@ -160,6 +160,8 @@ it("works the time out from the road, a third longer than for a car, at most onc
   await send({ secondsAgo: 10 });
   const { arrival } = await y.seen(id);
   expect(arrival).toMatchObject({ by: "road", late: false });
+  // The driver is told the same time, and that it isn't theirs to change.
+  expect((await as(y.rustam.token).get("/driver/tracking").expect(200)).body[0]).toMatchObject({ arriveAt: arrival.at, byRoad: true });
   const minutes = (Date.parse(arrival.at) - Date.now()) / 60_000;
   expect(minutes).toBeGreaterThan(38);
   expect(minutes).toBeLessThan(44.1);

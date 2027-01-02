@@ -39,6 +39,12 @@ export const turnOf = (row: Row, next: Map<string, string>) =>
 const stepOf = ({ status }: Row) =>
   status === ON_THE_WAY ? ("on_the_way" as const) : status === "delivered" || status === "confirmed_receipt" ? ("delivered" as const) : ("preparing" as const);
 
+/** Where the buyer marked the delivery place. */
+export const placeOf = (tracking: Row["tracking"]) => (tracking?.placeLat != null && tracking.placeLng != null ? { lat: tracking.placeLat, lng: tracking.placeLng } : null);
+
+/** The time everyone is told: from the road while the truck comes here and its position is fresh, otherwise what was said. */
+export const arrivalShown = ({ position, tracking }: Row, isNext: boolean, now: Date) => roadArrival(isNext ? position : null, now) ?? arrivalOf(tracking?.arriveAt ?? null, tracking?.arriveBy ?? null, now);
+
 /** What the buyer and the supplier see of these orders. Nothing but the step while an order isn't tracked. */
 export async function viewsOf(rows: Row[], now = new Date()) {
   const next = await nextOrders(phonesOf(rows));
@@ -48,7 +54,6 @@ export async function viewsOf(rows: Row[], now = new Date()) {
     const turn = on ? turnOf(row, next) : null;
     // Only the one the driver is coming to: nobody sees the truck at someone else's address.
     const position = turn === "next" ? row.position : null;
-    const { placeLat, placeLng, arriveAt = null, arriveBy = null } = row.tracking ?? {};
     return {
       canTrack: canTrack(row),
       on,
@@ -56,9 +61,9 @@ export async function viewsOf(rows: Row[], now = new Date()) {
       pickedUpAt: (on && row.goodsPickedUpAt?.toISOString()) || null,
       deliveredAt: (on && row.goodsDeliveredAt?.toISOString()) || null,
       turn,
-      arrival: on && step !== "delivered" ? (roadArrival(position, now) ?? arrivalOf(arriveAt, arriveBy, now)) : null,
+      arrival: on && step !== "delivered" ? arrivalShown(row, turn === "next", now) : null,
       position: positionOf(position, now),
-      place: on && step !== "delivered" && placeLat != null && placeLng != null ? { lat: placeLat, lng: placeLng } : null,
+      place: on && step !== "delivered" ? placeOf(row.tracking) : null,
     };
   });
 }

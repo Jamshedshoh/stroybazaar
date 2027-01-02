@@ -1,7 +1,6 @@
 import { prisma } from "@stroybazaar/db";
 import { conflict, forgetPosition, isTracked, notFound, provedPhone, type ApiRouter } from "@stroybazaar/server";
-import { arrivalOf } from "../arrival";
-import { changeTracking, nextOrders, orderInclude, setArrival } from "../orders";
+import { arrivalShown, placeOf, changeTracking, nextOrders, orderInclude, setArrival } from "../orders";
 import { savePosition } from "../positions";
 import { roadMinutes } from "../road";
 import * as S from "../schemas";
@@ -29,9 +28,9 @@ export function registerDriverRoutes(api: ApiRouter) {
       ]);
       return rows.map((row) => {
         const on = isTracked(row);
-        const { placeLat, placeLng } = row.tracking ?? {};
-        const place = on && placeLat != null && placeLng != null ? { lat: placeLat, lng: placeLng } : null;
-        return { orderId: row.id, on, isNext: next.get(phone) === row.id, place, arriveAt: (on && row.tracking && arrivalOf(row.tracking.arriveAt, row.tracking.arriveBy, new Date())?.at) || null };
+        const isNext = next.get(phone) === row.id;
+        const arrival = on ? arrivalShown(row, isNext, new Date()) : null;
+        return { orderId: row.id, on, isNext, place: on ? placeOf(row.tracking) : null, arriveAt: arrival?.at ?? null, byRoad: arrival?.by === "road" };
       });
     },
   });
@@ -105,8 +104,8 @@ export function registerDriverRoutes(api: ApiRouter) {
     handler: async ({ user, params, body }) => {
       const row = await prisma.order.findFirst({ where: { id: params.orderId, driver: { phone: await provedPhone(user) }, status: { in: ["confirmed", "out_for_delivery"] } }, include: orderInclude });
       if (!row) throw notFound("Order");
-      const { placeLat, placeLng } = row.tracking ?? {};
-      const minutes = isTracked(row) && placeLat != null && placeLng != null ? await roadMinutes(body, { lat: placeLat, lng: placeLng }) : null;
+      const place = isTracked(row) ? placeOf(row.tracking) : null;
+      const minutes = place && (await roadMinutes(body, place));
       return { minutes: minutes === null ? null : Math.max(5, Math.ceil(minutes / 5) * 5) };
     },
   });

@@ -48,25 +48,28 @@ export async function TrackingCard({ orderId, supplierId, tracking }: { orderId:
               </a>
             </p>
           )}
-          <details>
-            <summary className="cursor-pointer font-medium">{t(arrival ? "track.timeChange" : "track.time")}</summary>
-            <ActionForm key={arrival?.at} action={saveArrival} className="mt-3 space-y-3" successMessage={false} keepInput>
-              {ids}
-              <ArrivalChoice locale={locale} />
-              <SubmitButton size="sm" variant="secondary">
-                {t("track.timeSave")}
-              </SubmitButton>
-            </ActionForm>
-            {arrival && arrival.by !== "road" && (
-              <ActionForm action={saveArrival} className="mt-2" successMessage={false}>
+          {/* Worked out from the road: a time given now wouldn't be shown. */}
+          {arrival?.by !== "road" && (
+            <details>
+              <summary className="cursor-pointer font-medium">{t(arrival ? "track.timeChange" : "track.time")}</summary>
+              <ActionForm key={arrival?.at} action={saveArrival} className="mt-3 space-y-3" successMessage={false} keepInput>
                 {ids}
-                <input type="hidden" name="in" value="none" />
-                <SubmitButton size="sm" variant="ghost">
-                  {t("track.timeClear")}
+                <ArrivalChoice locale={locale} />
+                <SubmitButton size="sm" variant="secondary">
+                  {t("track.timeSave")}
                 </SubmitButton>
               </ActionForm>
-            )}
-          </details>
+              {arrival && (
+                <ActionForm action={saveArrival} className="mt-2" successMessage={false}>
+                  {ids}
+                  <input type="hidden" name="in" value="none" />
+                  <SubmitButton size="sm" variant="ghost">
+                    {t("track.timeClear")}
+                  </SubmitButton>
+                </ActionForm>
+              )}
+            </details>
+          )}
         </>
       )}
     </div>

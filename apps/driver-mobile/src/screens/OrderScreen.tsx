@@ -149,7 +149,8 @@ export default function OrderScreen() {
         {onTheWay && tracking?.on ? (
           <Card>
             <Text style={styles.strong}>{tracking.arriveAt ? t('track.youArrive', { time: tajikClock(tracking.arriveAt, locale) }) : t('track.driverTime')}</Text>
-            {tracking.arriveAt && !changing ? (
+            {/* Worked out from the road: a time given now wouldn't be shown. */}
+            {tracking.byRoad ? null : tracking.arriveAt && !changing ? (
               <Button label={t('track.timeChange')} variant="outline" small style={styles.start} onPress={() => setChanging(true)} />
             ) : (
               <>

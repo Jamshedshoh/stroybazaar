@@ -713,6 +713,8 @@ export interface components {
              * @example 2027-01-05T10:40:00.000Z
              */
             arriveAt: string | null;
+            /** @description That time is worked out from where you are; the one you gave counts again when it can't be. */
+            byRoad: boolean;
             /** @description Where the buyer marked the delivery place. */
             place: components["schemas"]["Point"] | null;
         };

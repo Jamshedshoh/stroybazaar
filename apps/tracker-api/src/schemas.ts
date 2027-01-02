@@ -53,6 +53,7 @@ export const DriverTracking = z
     on: z.boolean(),
     isNext: z.boolean().openapi({ description: "On the way, and the one you deliver next." }),
     arriveAt: DateTime.nullable().openapi({ description: "The time the buyer sees: rounded up to 5 minutes." }),
+    byRoad: z.boolean().openapi({ description: "That time is worked out from where you are; the one you gave counts again when it can't be." }),
     place: z.union([Point, z.null()]).openapi({ description: "Where the buyer marked the delivery place." }),
   })
   .openapi("DriverTracking");

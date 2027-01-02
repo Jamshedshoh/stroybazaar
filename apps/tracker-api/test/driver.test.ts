@@ -41,7 +41,7 @@ it("lets the driver give the time before leaving and change it on the way", asyn
   const id = await given({ status: "confirmed" });
   const when = inMinutes(60);
   await time(id, when).expect(204);
-  expect(await mine()).toEqual([{ orderId: id, on: true, isNext: false, place: null, arriveAt: shown(when) }]);
+  expect(await mine()).toEqual([{ orderId: id, on: true, isNext: false, place: null, arriveAt: shown(when), byRoad: false }]);
   await moveOrderByHand(id, "confirmed", "out_for_delivery", y.rustam.id);
   expect(await y.seen(id)).toMatchObject({ step: "on_the_way", turn: "next", arrival: { at: shown(when), by: "driver" } });
   await time(id, inMinutes(120)).expect(204);

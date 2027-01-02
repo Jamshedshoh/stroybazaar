@@ -1,7 +1,7 @@
 import type { SupplierApi } from '@stroybazaar/api-client';
-import { ARRIVAL_CHOICES, arrivalText, readArrival, tajikClock } from '@stroybazaar/shared';
+import { ARRIVAL_CHOICES, arrivalText, mapLink, readArrival, tajikClock } from '@stroybazaar/shared';
 import React, { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
 import { deliveryErrorMessage, tracking as trackerApi } from '@/api/client';
 import { useSaveTrackingSettings, useTracking, useTrackingSettings, useTrackingStep } from '@/hooks/useTracking';
 import { useT } from '@/i18n';
@@ -16,7 +16,7 @@ export function TrackingCard({ order }: { order: SupplierApi['Order'] }) {
   const step = useTrackingStep(order.id);
   const [open, setOpen] = useState(false);
   if (!data?.canTrack || (order.status !== 'confirmed' && order.status !== 'out_for_delivery')) return null;
-  const { on, arrival, turn, pickedUpAt } = data;
+  const { on, arrival, turn, pickedUpAt, position } = data;
   const say = (choice: string) => {
     const time = readArrival(choice, '');
     if (!('error' in time)) step.mutate(() => trackerApi.setArrival(order.id, time.at), { onSuccess: () => setOpen(false) });
@@ -29,7 +29,16 @@ export function TrackingCard({ order }: { order: SupplierApi['Order'] }) {
           <Text style={arrival?.late ? styles.late : styles.strong}>{arrival ? arrivalText(arrival, locale) : t('track.noTime')}</Text>
           {pickedUpAt ? <Text style={styles.muted}>{t('track.pickedUpAt', { time: tajikClock(pickedUpAt, locale) })}</Text> : null}
           {turn ? <Text style={styles.muted}>{t(`track.supplierTurn.${turn}`)}</Text> : null}
-          {open ? (
+          {position ? (
+            <Text style={styles.muted}>
+              {t('track.seenAt', { time: tajikClock(position.at, locale) })}{' '}
+              <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(mapLink(position)).catch(() => undefined)}>
+                {t('track.openMap')}
+              </Text>
+            </Text>
+          ) : null}
+          {/* Worked out from the road: a time given now wouldn't be shown. */}
+          {arrival?.by === 'road' ? null : open ? (
             <View style={styles.chips}>
               {/* A named time is on the website: phones here have no date picker. */}
               {ARRIVAL_CHOICES.filter((choice) => choice !== 'other').map((choice) => (
@@ -80,5 +89,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   strong: { fontSize: 15, fontWeight: '600', color: colors.ink },
   muted: { fontSize: 14, color: colors.muted },
+  link: { color: colors.primaryDark, fontWeight: '600', textDecorationLine: 'underline' },
   late: { fontSize: 15, fontWeight: '600', color: colors.danger },
 });
