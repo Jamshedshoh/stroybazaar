@@ -1698,6 +1698,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One order with its delivery price, driver and what happened
+         * @description **Roles:** admin
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminOrderDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rfqs": {
         parameters: {
             query?: never;
@@ -3338,6 +3384,47 @@ export interface components {
          * @enum {string}
          */
         DeliveryWay: "supplier" | "supplier_priced" | "pickup" | "buyer_driver";
+        AdminOrderDetail: components["schemas"]["AdminOrder"] & {
+            buyerName: string | null;
+            lines: {
+                productName: components["schemas"]["LocalizedText"];
+                unit: components["schemas"]["LocalizedText"];
+                quantity: number;
+                /**
+                 * Format: float
+                 * @description Amount in TJS (Somoni).
+                 */
+                unitPrice: number;
+            }[];
+            /** @description The supplier's own driver. */
+            ownDriver: {
+                name: string;
+                phone: string;
+                vehicle: string;
+                plate: string;
+            } | null;
+            driverPickup: {
+                address: string;
+                note: string | null;
+            } | null;
+            /** @description Its newest load from the old load board, in delivery-api. */
+            loadId: string | null;
+            /** @description What happened to its delivery, oldest first. */
+            events: {
+                /** @enum {string} */
+                kind: "priced" | "price_accepted" | "price_declined" | "driver_named" | "driver_removed" | "picked_up" | "delivered" | "taken_over" | "way_changed" | "cancelled";
+                /** Format: date-time */
+                at: string;
+                /** @description Null: StroyBazaar itself. */
+                actorName: string | null;
+                /**
+                 * Format: float
+                 * @description Amount in TJS (Somoni).
+                 */
+                amount: number | null;
+                note: string | null;
+            }[];
+        };
         RfqPage: {
             items: components["schemas"]["AdminRfq"][];
             total: number;

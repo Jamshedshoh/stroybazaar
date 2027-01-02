@@ -4,24 +4,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
-import { Goods, LoadRefresh, LoadStatusBadge } from "@/components/load-ui";
+import { Goods, LoadRefresh, LoadStatusBadge, Phone } from "@/components/load-ui";
 import { checkMyLoad, delivered, giveBack, pickedUp } from "@/lib/actions";
-import { delivery, requireDriver, stampOf } from "@/lib/api";
+import { delivery, requireViewer, stampOf } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("loads.title") };
 }
 
-const Phone = ({ number }: { number: string }) => (
-  <a href={`tel:${number.replace(/[^\d+]/g, "")}`} className="block font-medium text-brand-700 underline">
-    {number}
-  </a>
-);
-
 export default async function LoadPage({ params }: { params: Promise<{ loadId: string }> }) {
   const { loadId } = await params;
-  await requireDriver(`/loads/${loadId}`);
+  await requireViewer(`/loads/${loadId}`);
   const { data: load, response } = await (await delivery()).GET("/my-loads/{loadId}", { params: { path: { loadId } } });
   if (response.status === 404) notFound();
   if (!load) throw new Error(`delivery-api GET /my-loads failed with ${response.status}`);

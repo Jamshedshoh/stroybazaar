@@ -1,12 +1,12 @@
 "use server";
 
 import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Auth } from "@stroybazaar/api-client";
-import { deliveryErrorText, fromTajikInput, DRIVER_PHOTOS, isCity, isLocale, type RefreshCheck } from "@stroybazaar/shared";
+import { deliveryErrorText, isLocale, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { delivery, getViewer, stampOf } from "./api";
+import { delivery, stampOf } from "./api";
 import { AUTH_API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -91,53 +91,35 @@ export async function setLocale(form: FormData) {
   revalidatePath("/", "layout");
 }
 
-// The driver's details
+// Proving the phone number
 
-/** Adds a licence or vehicle photo; the form then keeps its id. */
-export async function uploadPhoto(form: FormData): Promise<{ id?: string; error?: string }> {
-  const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: (await getI18n()).t("apply.photoBroken") };
-  const body = new FormData();
-  body.set("file", file, "photo.jpg");
-  try {
-    return await unwrap((await delivery()).POST("/photos", { body: body as never, bodySerializer: () => body }));
-  } catch (error) {
-    return { error: await errorMessage(error) };
-  }
+const auth = async () => createAuthClient(AUTH_API_URL, await getToken());
+
+export async function sendProofCode(): Promise<ActionState> {
+  return mutate(async () => unwrap((await auth()).POST("/auth/phone/code")));
 }
 
-export async function saveDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const { t } = await getI18n();
-  const cities = form.getAll("cities").filter(isCity);
-  if (cities.length === 0) return { error: t("apply.citiesMissing") };
-  const photos = Object.fromEntries(DRIVER_PHOTOS.map(({ field }) => [field, text(form, field)])) as Record<(typeof DRIVER_PHOTOS)[number]["field"], string>;
-  if (Object.values(photos).some((id) => !id)) return { error: t("apply.photoMissing") };
-  const viewer = await getViewer();
-  const result = await mutate(async () =>
-    unwrap(
-      (await delivery()).PUT("/driver", {
-        body: { name: text(form, "name"), sizeId: text(form, "sizeId"), capacityKg: Number(text(form, "capacityKg")), plate: text(form, "plate"), cities, ...photos },
-      }),
-    ),
-  );
-  // A first application, or a corrected one: the board says what happens next.
-  if (result.ok && viewer.signedIn && !viewer.driver?.canTakeLoads) redirect("/board");
+export async function proveNumber(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const result = await mutate(async () => unwrap((await auth()).POST("/auth/phone/verify", { body: { code: text(form, "code").replace(/\s/g, "") } })));
+  if (result.ok) redirect("/orders");
   return result;
 }
 
-// Loads
+// Orders
+
+const orderPath = (form: FormData) => ({ path: { orderId: text(form, "orderId") } });
+
+export async function orderPickedUp(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutate(async () => unwrap((await delivery()).POST("/driver/orders/{orderId}/picked-up", { params: orderPath(form) })));
+}
+
+export async function orderDelivered(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutate(async () => unwrap((await delivery()).POST("/driver/orders/{orderId}/delivered", { params: orderPath(form) })));
+}
+
+// Loads from the old load board
 
 const loadPath = (form: FormData) => ({ path: { loadId: text(form, "loadId") } });
-
-export async function askForLoad(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const arriveAt = fromTajikInput(text(form, "arriveAt"));
-  if (!arriveAt) return { error: (await getI18n()).t("board.badTime") };
-  return mutate(async () => unwrap((await delivery()).PUT("/board/{loadId}/request", { params: loadPath(form), body: { arriveAt } })));
-}
-
-export async function stopAsking(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutate(async () => unwrap((await delivery()).DELETE("/board/{loadId}/request", { params: loadPath(form) })));
-}
 
 export async function pickedUp(_prev: ActionState, form: FormData): Promise<ActionState> {
   return mutate(async () => unwrap((await delivery()).POST("/my-loads/{loadId}/picked-up", { params: loadPath(form) })));
@@ -156,9 +138,20 @@ export async function giveBack(_prev: ActionState, form: FormData): Promise<Acti
 
 // What LiveRefresh asks: has the page's data changed?
 
-export async function checkBoard(): Promise<RefreshCheck> {
-  const { data } = await (await delivery()).GET("/board").catch(() => ({ data: undefined }));
+export async function checkOrders(): Promise<RefreshCheck> {
+  const { data } = await (await delivery()).GET("/driver/orders").catch(() => ({ data: undefined }));
   return data ? { stamp: stampOf(data) } : { failed: true };
+}
+
+export async function checkOrder(orderId: string): Promise<RefreshCheck> {
+  try {
+    const { data, response } = await (await delivery()).GET("/driver/orders/{orderId}", { params: { path: { orderId } } });
+    // Given to someone else: a new stamp, so the page is rebuilt and says so.
+    if (response.status === 404) return { stamp: "gone" };
+    return data ? { stamp: stampOf(data) } : { failed: true };
+  } catch {
+    return { failed: true };
+  }
 }
 
 export async function checkMyLoads(): Promise<RefreshCheck> {

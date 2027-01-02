@@ -218,6 +218,8 @@ describe("server", () => {
       "/auth/password/reset/confirm",
       "/auth/password/reset/request",
       "/auth/password/setup",
+      "/auth/phone/code",
+      "/auth/phone/verify",
       "/auth/refresh",
       "/auth/signup/confirm",
       "/auth/signup/request",
