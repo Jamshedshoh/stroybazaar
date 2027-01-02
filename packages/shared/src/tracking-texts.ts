@@ -64,6 +64,8 @@ const en = {
   "track.markChange": "Move the mark",
   "track.markRemove": "Remove the mark",
   "track.markCancel": "Cancel",
+  "track.markHere": "I'm there now",
+  "track.markNoHere": "Your position couldn't be found. Mark the place on the map.",
   "track.error.BAD_PLACE": "Mark a place in Tajikistan.",
 };
 export type TrackingTexts = Record<keyof typeof en, string>;
@@ -130,6 +132,8 @@ const ru: TrackingTexts = {
   "track.markChange": "Передвинуть отметку",
   "track.markRemove": "Убрать отметку",
   "track.markCancel": "Отмена",
+  "track.markHere": "Я сейчас там",
+  "track.markNoHere": "Не удалось определить, где вы. Отметьте место на карте.",
   "track.error.BAD_PLACE": "Отметьте место в Таджикистане.",
 };
 
@@ -195,6 +199,8 @@ const tj: TrackingTexts = {
   "track.markChange": "Ивази нишона",
   "track.markRemove": "Гирифтани нишона",
   "track.markCancel": "Бекор кардан",
+  "track.markHere": "Ман ҳоло он ҷо ҳастам",
+  "track.markNoHere": "Ҷойи шумо муайян нашуд. Ҷойро дар харита нишон диҳед.",
   "track.error.BAD_PLACE": "Ҷойро дар Тоҷикистон нишон диҳед.",
 };
 

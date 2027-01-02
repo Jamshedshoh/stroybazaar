@@ -1,33 +1,40 @@
 import { useNavigation } from '@react-navigation/native';
 import React, { useEffect } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { useTracking } from '@/hooks/useOrders';
 import { useT } from '@/i18n';
 import type { Nav } from '@/navigation';
 import { shouldShare } from '@/sharing/rules';
-import { decide, keepSharing } from '@/sharing/share';
-import { useSharing } from '@/store/sharing';
+import { decide, forget, keepSharing } from '@/sharing/share';
+import { useAgreed, useSharing, type SharingState } from '@/store/sharing';
 import { colors, spacing } from '@/theme';
 import { Button } from './ui';
 
 /** Starts and stops sharing as orders come and go. On every screen with orders, so it also runs when the app is opened again. */
 export function useKeepSharing() {
   const { data, dataUpdatedAt } = useTracking();
-  const agreed = useSharing((state) => state.agreed);
+  const agreed = useAgreed();
   const share = data ? shouldShare(agreed, data) : null;
   useEffect(() => {
     // Unknown while tracker-api can't say: what runs goes on, and the server answers each position.
     if (share !== null) void keepSharing(share);
-  }, [share, dataUpdatedAt]);
+    // Stopped without a connection: the server wasn't told yet.
+    if (data && agreed === false && useSharing.getState().left) void forget();
+  }, [share, agreed, data, dataUpdatedAt]);
   return data;
 }
+
+/** The page where it can be put right: location itself is turned on elsewhere than the app's permission. */
+export const openSettings = (state: SharingState) =>
+  void (state === 'failed' && Platform.OS === 'android' ? Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS') : Linking.openSettings()).catch(() => undefined);
 
 /** Says that the position is shared, or why not, while a followed order is the next one. */
 export function SharingBar() {
   const { t } = useT();
   const navigation = useNavigation<Nav>();
   const orders = useKeepSharing();
-  const { agreed, state } = useSharing();
+  const agreed = useAgreed();
+  const state = useSharing((sharing) => sharing.state);
   if (!orders || !shouldShare(true, orders)) return null;
   if (agreed === true && state === 'on') {
     return (
@@ -37,11 +44,11 @@ export function SharingBar() {
       </View>
     );
   }
-  if (agreed === true && (state === 'denied' || state === 'failed')) {
+  if (agreed === true && state !== 'off') {
     return (
       <View style={styles.bar}>
-        <Text style={styles.text}>{t(state === 'denied' ? 'share.denied' : 'share.failed')}</Text>
-        <Button label={t('share.settings')} variant="outline" small onPress={() => void Linking.openSettings()} />
+        <Text style={styles.text}>{t(`share.${state}`)}</Text>
+        <Button label={t('share.settings')} variant="outline" small onPress={() => openSettings(state)} />
       </View>
     );
   }

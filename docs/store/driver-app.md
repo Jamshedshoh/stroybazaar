@@ -39,7 +39,7 @@ Google wants new apps and updates to target Android 16 (API 36); Expo 58 does.
 
 Sent encrypted (https); people can ask for deletion; no advertising, no analytics, no tracking.
 
-**Foreground service, type location (Google):** "A delivery driver starts sharing when they pick up an order that its buyer follows. The buyer sees the truck on a map until the order is delivered. The driver agrees first, a notification shows it the whole time, and they can stop it in the app. It ends by itself at the delivery. If it stopped when the phone is locked, the buyer would lose the truck while the driver is driving." Google also wants a short video: pick up an order, the consent screen, the notification, the buyer's map, Stop sharing.
+**Foreground service, type location (Google):** "A delivery driver starts sharing when they pick up an order that its buyer follows. The buyer sees the truck on a map until the order is delivered. The driver agrees first, a notification shows it (if the driver allows notifications; the app's own screen shows it anyway), and they can stop it in the app. It ends by itself at the delivery. If it stopped when the phone is locked, the buyer would lose the truck while the driver is driving." Google also wants a short video: pick up an order, the consent screen, the notification, the buyer's map, Stop sharing.
 
 **Background location:** not asked for. The app uses "while using the app" only, so Google's background location form isn't needed.
 

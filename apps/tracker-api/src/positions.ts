@@ -37,9 +37,11 @@ export async function savePosition(phone: string, { lat, lng, accuracy, secondsA
     }
     return row;
   });
-  await prisma.position.deleteMany({ where: { order: { driver: { phone } }, orderId: { not: orderId } } });
+  // Asked again after saving: the driver may have chosen another order meanwhile, and then this one's buyer mustn't keep it.
+  const still = (await nextOrders([phone])).get(phone);
+  await prisma.position.deleteMany({ where: { order: { driver: { phone } }, ...(still && { orderId: { not: still } }) } });
   if (!saved) return false;
-  await updateRoad(orderId, now);
+  if (still === orderId) await updateRoad(orderId, now);
   return true;
 }
 

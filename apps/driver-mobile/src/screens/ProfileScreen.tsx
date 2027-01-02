@@ -5,20 +5,22 @@ import { useNavigation } from '@react-navigation/native';
 import { askToDelete, WEBSITE_URL } from '@/api/client';
 import { FormError } from '@/components/Field';
 import { LanguagePicker } from '@/components/LanguagePicker';
+import { openSettings } from '@/components/SharingBar';
 import { PasswordCard } from '@/components/PasswordCard';
 import { Button, Card } from '@/components/ui';
 import { useT } from '@/i18n';
 import type { Nav } from '@/navigation';
 import { decide, logOut } from '@/sharing/share';
 import { useSession } from '@/store/session';
-import { useSharing } from '@/store/sharing';
+import { useAgreed, useSharing } from '@/store/sharing';
 import { colors, spacing } from '@/theme';
 
 export default function ProfileScreen() {
   const { t } = useT();
   const navigation = useNavigation<Nav>();
   const phone = useSession((state) => state.phone);
-  const { agreed, state } = useSharing();
+  const agreed = useAgreed();
+  const state = useSharing((sharing) => sharing.state);
   const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // In English for StroyBazaar's staff; the number is the account's own, so nobody can ask for someone else.
@@ -31,11 +33,11 @@ export default function ProfileScreen() {
       </Card>
       <Card style={styles.gap}>
         <Text style={styles.title}>{t('share.title')}</Text>
-        <Text style={styles.text}>{t(agreed !== true ? 'share.off' : state === 'on' ? 'share.on' : state === 'denied' ? 'share.denied' : state === 'failed' ? 'share.failed' : 'share.ready')}</Text>
+        <Text style={styles.text}>{t(agreed !== true ? 'share.off' : state === 'off' ? 'share.ready' : `share.${state}`)}</Text>
         {agreed === true ? (
           <>
             <Text style={styles.muted}>{t('share.battery')}</Text>
-            <Button label={t('share.settings')} variant="outline" small onPress={() => void Linking.openSettings()} />
+            <Button label={t('share.settings')} variant="outline" small onPress={() => openSettings(state)} />
             <Button label={t('share.stop')} variant="outline" small onPress={() => void decide(false)} />
           </>
         ) : (

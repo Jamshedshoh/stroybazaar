@@ -23,17 +23,18 @@ export const PRIVACY: Record<Locale, Policy> = {
       {
         title: "Where a driver is",
         points: [
-          "Only the drivers' app sends it, only after the driver agrees, and only while they deliver an order its buyer follows. A notification on the phone shows it all that time.",
+          "Only the drivers' app sends it, only after the driver agrees, and only while they deliver an order its buyer follows. A notification on the phone shows it, if the driver allows notifications.",
           "Only the buyer of the order the driver delivers next and its supplier see it.",
-          "We keep the last place only, no trail. It is deleted when the order is delivered, when the driver stops sharing, and at the latest half an hour after the last one came.",
+          "Before leaving, the app also asks once how long the drive takes from where the driver is. We don't keep that place.",
+          "We keep the last place only, no trail. It is deleted when the order is delivered, when the driver stops sharing (without a connection, as soon as there is one), and at the latest half an hour after the last one came.",
         ],
       },
       {
         title: "Who sees your data",
         points: [
           "A supplier sees the orders made from them, with the buyer's name, phone and address. The driver sees them for the orders they deliver; the address is hidden a day after delivery.",
-          "Companies that work for us get only what they need: Twilio or OsonSMS your phone number, to send a code; Telegram your messages, if you write to us there; Anthropic what a supplier writes or sends to the assistant.",
-          "The map comes from OpenFreeMap. Your browser asks it for the part of the map you look at, so it sees your internet address, but not who you are or your order.",
+          "Companies that work for us get only what they need: Twilio or OsonSMS your phone number, to send a code; Telegram your messages and sign-in codes, if you use it with us; Expo, Google and Apple the notices our apps show you; Anthropic what a supplier writes or sends to the assistant.",
+          "The map comes from OpenFreeMap. Your browser asks it for the part of the map you look at, so it sees your internet address, but not who you are or your order. \"Open in maps\" opens Google Maps, which then gets that place or address.",
           "We don't sell your data and don't show other companies' advertising trackers.",
         ],
       },
@@ -65,17 +66,18 @@ export const PRIVACY: Record<Locale, Policy> = {
       {
         title: "Где находится водитель",
         points: [
-          "Это отправляет только приложение для водителей, только с согласия водителя и только пока он везёт заказ, за которым следит покупатель. Всё это время на телефоне видно уведомление.",
+          "Это отправляет только приложение для водителей, только с согласия водителя и только пока он везёт заказ, за которым следит покупатель. Об этом говорит уведомление на телефоне, если водитель разрешил уведомления.",
           "Это видят только покупатель заказа, который водитель везёт следующим, и его поставщик.",
-          "Мы храним только последнее место, без маршрута. Оно удаляется, когда заказ доставлен, когда водитель перестал его показывать, и не позже чем через полчаса после последнего сообщения.",
+          "До выезда приложение также спрашивает, сколько ехать от места, где находится водитель. Это место мы не храним.",
+          "Мы храним только последнее место, без маршрута. Оно удаляется, когда заказ доставлен, когда водитель перестал его показывать (без связи — как только она появится), и не позже чем через полчаса после последнего сообщения.",
         ],
       },
       {
         title: "Кто видит ваши данные",
         points: [
           "Поставщик видит заказы, сделанные у него, с именем, телефоном и адресом покупателя. Водитель видит их для заказов, которые везёт; адрес скрывается через день после доставки.",
-          "Компании, которые работают для нас, получают только нужное: Twilio или OsonSMS — номер телефона, чтобы отправить код; Telegram — ваши сообщения, если вы пишете нам там; Anthropic — то, что поставщик пишет или отправляет помощнику.",
-          "Карту даёт OpenFreeMap. Ваш браузер запрашивает у него нужную часть карты, поэтому он видит ваш интернет-адрес, но не знает, кто вы и что заказали.",
+          "Компании, которые работают для нас, получают только нужное: Twilio или OsonSMS — номер телефона, чтобы отправить код; Telegram — ваши сообщения и коды для входа, если вы пользуетесь им с нами; Expo, Google и Apple — уведомления наших приложений; Anthropic — то, что поставщик пишет или отправляет помощнику.",
+          "Карту даёт OpenFreeMap. Ваш браузер запрашивает у него нужную часть карты, поэтому он видит ваш интернет-адрес, но не знает, кто вы и что заказали. «Открыть на карте» открывает Google Карты, и они получают это место или адрес.",
           "Мы не продаём ваши данные и не используем рекламные трекеры других компаний.",
         ],
       },
@@ -107,17 +109,18 @@ export const PRIVACY: Record<Locale, Policy> = {
       {
         title: "Ронанда дар куҷост",
         points: [
-          "Инро танҳо барномаи ронандагон мефиристад, танҳо бо розигии ронанда ва танҳо вақте ки ӯ фармоиши зери назари харидорро мебарад. Дар ин муддат дар телефон огоҳинома намоён аст.",
+          "Инро танҳо барномаи ронандагон мефиристад, танҳо бо розигии ронанда ва танҳо вақте ки ӯ фармоиши зери назари харидорро мебарад. Инро огоҳинома дар телефон нишон медиҳад, агар ронанда огоҳиномаҳоро иҷозат дода бошад.",
           "Инро танҳо харидори фармоише, ки ронанда навбатӣ мерасонад, ва таъминкунандаи он мебинанд.",
-          "Мо танҳо ҷойи охиринро нигоҳ медорем, на роҳи гузаштаро. Он ҳангоми расонидани фармоиш, ҳангоми қатъ кардани ронанда ва дертаринаш ним соат пас аз хабари охирин нест мешавад.",
+          "Пеш аз баромадан барнома инчунин мепурсад, ки аз ҷойи ронанда то он ҷо чанд вақт роҳ аст. Ин ҷойро мо нигоҳ намедорем.",
+          "Мо танҳо ҷойи охиринро нигоҳ медорем, на роҳи гузаштаро. Он ҳангоми расонидани фармоиш, ҳангоми қатъ кардани ронанда (бе алоқа — баробари пайдо шудани он) ва дертаринаш ним соат пас аз хабари охирин нест мешавад.",
         ],
       },
       {
         title: "Маълумоти шуморо кӣ мебинад",
         points: [
           "Таъминкунанда фармоишҳоеро, ки аз ӯ кардаанд, бо ном, телефон ва суроғаи харидор мебинад. Ронанда инро барои фармоишҳои мебурдааш мебинад; суроға як рӯз пас аз расондан пинҳон мешавад.",
-          "Ширкатҳое, ки барои мо кор мекунанд, танҳо чизи лозимаро мегиранд: Twilio ё OsonSMS рақами телефонро барои фиристодани рамз; Telegram паёмҳои шуморо, агар он ҷо ба мо нависед; Anthropic он чиро, ки таъминкунанда ба ёрдамчӣ менависад ё мефиристад.",
-          "Харитаро OpenFreeMap медиҳад. Браузери шумо қисми лозимаи харитаро аз он мепурсад, бинобар ин он суроғаи интернетии шуморо мебинад, аммо намедонад, ки шумо кистед ва чӣ фармудед.",
+          "Ширкатҳое, ки барои мо кор мекунанд, танҳо чизи лозимаро мегиранд: Twilio ё OsonSMS рақами телефонро барои фиристодани рамз; Telegram паёмҳо ва рамзҳои воридшавиро, агар онро бо мо истифода баред; Expo, Google ва Apple огоҳиномаҳои барномаҳои моро; Anthropic он чиро, ки таъминкунанда ба ёрдамчӣ менависад ё мефиристад.",
+          "Харитаро OpenFreeMap медиҳад. Браузери шумо қисми лозимаи харитаро аз он мепурсад, бинобар ин он суроғаи интернетии шуморо мебинад, аммо намедонад, ки шумо кистед ва чӣ фармудед. «Дар харита кушодан» Google Maps-ро мекушояд ва он ҳамин ҷой ё суроғаро мегирад.",
           "Мо маълумоти шуморо намефурӯшем ва пайгирҳои таблиғотии ширкатҳои дигарро истифода намебарем.",
         ],
       },

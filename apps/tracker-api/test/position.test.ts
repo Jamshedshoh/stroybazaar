@@ -194,3 +194,17 @@ it("suggests a time before leaving, without keeping where the driver is", async 
   await ask((await person()).token).expect(404);
   expect(await prisma.position.count()).toBe(0);
 });
+
+it("leaves nothing behind when another order becomes the next one while a position is being saved", async () => {
+  const [first, second] = [await given({ leftMinutesAgo: 30 }), await given({ leftMinutesAgo: 20 })];
+  await Promise.all(Array.from({ length: 4 }, () => prisma.$queryRaw`SELECT 1 FROM pg_sleep(1)`));
+  const { waiting } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${first} FOR UPDATE`;
+    const waiting = send();
+    await new Promise((done) => setTimeout(done, 700));
+    await as(y.rustam.token).put("/driver/next", { orderId: second }).expect(204);
+    return { waiting };
+  });
+  expect(await waiting).toBe(true);
+  expect(await kept(first)).toBeNull();
+});

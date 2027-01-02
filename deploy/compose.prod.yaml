@@ -336,6 +336,9 @@ services:
     restart: always
     networks: [internal]
     command: ["osrm-routed", "--algorithm", "mld", "/data/tajikistan.osrm"]
+    # Its log would be a list of where trucks and building sites are: every request has both points in its address.
+    environment: { DISABLE_ACCESS_LOGGING: "1" }
+    logging: { driver: none }
     volumes: ["./osrm/data:/data:ro"]
     mem_limit: 512m
 

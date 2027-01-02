@@ -29,3 +29,22 @@ it('stops when nobody waits, or the login ended; not when the connection is lost
   expect(await sendFixes([fix(5_000)], 5_000)).toBe(true);
   expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ lat: fix(5_000).lat }));
 });
+
+it('sees through a wrong clock, and does not call a really old fix new', async () => {
+  const AHEAD = 10 * 60_000;
+  // One old fix may be old: nothing is sent before a second one tells.
+  await sendFixes([fix(0)], AHEAD);
+  expect(send).not.toHaveBeenCalled();
+  await sendFixes([fix(15_000)], 15_000 + AHEAD + 2000);
+  expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ secondsAgo: 2 }));
+  // A clock that is behind: never from the future.
+  sendSoon();
+  await sendFixes([fix(AHEAD)], 0);
+  expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ secondsAgo: 0 }));
+  // The first was kept by the phone for ten minutes, the second is new.
+  sendSoon();
+  send.mockClear();
+  await sendFixes([fix(0)], AHEAD);
+  await sendFixes([fix(AHEAD + 1000)], AHEAD + 2000);
+  expect(send.mock.calls).toEqual([[expect.objectContaining({ lat: fix(AHEAD + 1000).lat, secondsAgo: 1 })]]);
+});

@@ -28,6 +28,15 @@ export function OrderMap({ orderId, styleUrl, city, truck, place }: { orderId: s
       setError(error);
       if (!error) setMarking(false);
     });
+  const here = () =>
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setError(undefined);
+        setPicked({ lat: coords.latitude, lng: coords.longitude });
+      },
+      () => setError(t("track.markNoHere")),
+      { enableHighAccuracy: true, timeout: 15_000 },
+    );
   const start = () => {
     setPicked(null);
     setError(undefined);
@@ -50,6 +59,9 @@ export function OrderMap({ orderId, styleUrl, city, truck, place }: { orderId: s
           <>
             <button type="button" className={buttonClass("primary", "sm")} disabled={!picked || saving} onClick={() => save(picked)}>
               {t("track.markSave")}
+            </button>
+            <button type="button" className={buttonClass("secondary", "sm")} disabled={saving} onClick={here}>
+              {t("track.markHere")}
             </button>
             {place && (
               <button type="button" className={buttonClass("secondary", "sm")} disabled={saving} onClick={() => save(null)}>
@@ -85,7 +97,8 @@ function MapBox({ styleUrl, city, truck, pin, onPick }: { styleUrl: string; city
     "NavigationControl.ZoomIn": t("track.mapIn"),
     "NavigationControl.ZoomOut": t("track.mapOut"),
   });
-  const [first] = useState(() => truck ?? pin ?? city);
+  // Where it opens. Kept: every refresh of the page brings new objects, and the map must not start over.
+  const [first] = useState(() => ({ ...(truck ?? pin ?? city), zoom: truck || pin ? 13 : 11 }));
 
   useEffect(() => {
     pick.current = onPick;
@@ -99,7 +112,7 @@ function MapBox({ styleUrl, city, truck, pin, onPick }: { styleUrl: string; city
         const library = await import("maplibre-gl");
         if (gone || !box.current) return;
         library.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-        map = new library.Map({ container: box.current, style: styleUrl, center: [first.lng, first.lat], zoom: first === city ? 11 : 13, attributionControl: { compact: false }, dragRotate: false, locale: words.current });
+        map = new library.Map({ container: box.current, style: styleUrl, center: [first.lng, first.lat], zoom: first.zoom, attributionControl: { compact: false }, dragRotate: false, locale: words.current });
         map.touchZoomRotate.disableRotation();
         map.addControl(new library.NavigationControl({ showCompass: false }));
         map.on("click", ({ lngLat }) => pick.current?.({ lat: lngLat.lat, lng: lngLat.lng }));
@@ -117,7 +130,7 @@ function MapBox({ styleUrl, city, truck, pin, onPick }: { styleUrl: string; city
       gone = true;
       map?.remove();
     };
-  }, [styleUrl, city, first]);
+  }, [styleUrl, first]);
 
   // A finger or wheel going down the page shouldn't get stuck in the map, except while it is used to find a place.
   const picking = onPick !== null;
@@ -159,6 +172,7 @@ function MapBox({ styleUrl, city, truck, pin, onPick }: { styleUrl: string; city
     if (shown.pin) shown.pin.getElement().style.touchAction = picking ? "none" : "";
     // Grey when it may no longer be there.
     if (shown.truck) shown.truck.getElement().style.backgroundColor = truckOld ? "#78716c" : "#059669";
+    if (picking && pinLat !== undefined && pinLng !== undefined && !map.getBounds().contains([pinLng, pinLat])) map.easeTo({ center: [pinLng, pinLat], zoom: 16 });
     if (truckLat === undefined || truckLng === undefined) return;
     if (!had.truck && pinLat !== undefined && pinLng !== undefined) {
       map.fitBounds(new library.LngLatBounds([truckLng, truckLat], [truckLng, truckLat]).extend([pinLng, pinLat]), { padding: 60, maxZoom: 15, duration: 0 });

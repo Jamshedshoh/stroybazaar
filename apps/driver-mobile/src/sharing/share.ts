@@ -7,9 +7,9 @@ import { auth, tracker } from '@/api/client';
 import { translator } from '@/i18n';
 import { useLocale } from '@/store/locale';
 import { sessionReady, useSession } from '@/store/session';
-import { sharingReady, useSharing } from '@/store/sharing';
+import { agreedNow, answerAs, sharingReady, useSharing } from '@/store/sharing';
 import type { Agreed } from './rules';
-import { sendFixes, sendSoon } from './sender';
+import { sendFixes, sendSoon, sent } from './sender';
 
 const TASK = 'stroybazaar-position';
 
@@ -18,7 +18,7 @@ TaskManager.defineTask<{ locations?: Location.LocationObject[] }>(TASK, async ({
   if (error || !data?.locations) return;
   await Promise.all([sessionReady(), sharingReady()]);
   const fixes = data.locations.map(({ coords, timestamp }) => ({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy ?? Infinity, time: timestamp }));
-  const wanted = useSession.getState().token !== null && useSharing.getState().agreed === true;
+  const wanted = useSession.getState().token !== null && agreedNow() === true;
   if (!wanted || !(await sendFixes(fixes.filter((fix) => Number.isFinite(fix.accuracy))))) await stopService();
 });
 
@@ -29,9 +29,19 @@ async function stopService() {
   useSharing.setState(({ state }) => ({ state: state === 'on' ? 'off' : state }));
 }
 
+/** Why the phone's permission isn't enough; null when it is. An approximate place is a circle of 2 km: no use on a map. */
+function refused({ granted, android, ios }: Location.LocationPermissionResponse): 'denied' | 'vague' | null {
+  if (!granted) return 'denied';
+  return android?.accuracy === 'coarse' || ios?.accuracy === 'reduced' ? 'vague' : null;
+}
+
 async function startService() {
-  const { granted } = await Location.getForegroundPermissionsAsync();
-  if (!granted) return useSharing.setState({ state: 'denied' });
+  // With location off the service would start, send nothing, and not wake up when it is turned on again.
+  const stopped = !(await Location.hasServicesEnabledAsync()) ? 'failed' : refused(await Location.getForegroundPermissionsAsync());
+  if (stopped) {
+    await stopService();
+    return useSharing.setState({ state: stopped });
+  }
   if (!(await running())) {
     const { t } = translator(useLocale.getState().locale);
     sendSoon();
@@ -66,16 +76,27 @@ export const keepSharing = (share: boolean) => inTurn(share ? startService : sto
 /** The driver's answer. Yes asks the phone for its permission; no also deletes the position on the server. */
 export async function decide(agreed: Exclude<Agreed, null>) {
   if (!agreed) {
-    useSharing.setState({ agreed: false, state: 'off' });
+    answerAs(false);
+    useSharing.setState({ state: 'off', left: true });
     await inTurn(stopService);
-    // The server drops it by itself a while later if this can't reach it.
-    await tracker.stopSharing().catch(() => undefined);
-    return;
+    return forget();
   }
-  const { granted } = await Location.requestForegroundPermissionsAsync();
+  const answer = await Location.requestForegroundPermissionsAsync();
+  const { granted } = answer;
   // Only to show the notification; sharing works without it, and Android still lists the app as running.
   if (granted && Platform.OS === 'android' && Number(Platform.Version) >= 33) await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => undefined);
-  useSharing.setState({ agreed: true, state: granted ? 'off' : 'denied' });
+  answerAs(true);
+  useSharing.setState({ state: refused(answer) ?? 'off', left: false });
+}
+
+/** Deletes the position on the server. Without a connection it stays to be done: `useKeepSharing` tries again. */
+export async function forget() {
+  // One still on its way out would put it back.
+  await sent();
+  await tracker.stopSharing().then(
+    () => useSharing.setState({ left: false }),
+    () => undefined,
+  );
 }
 
 /** Where the phone is now, for a suggested time; null without permission (it isn't asked for here). */
@@ -89,7 +110,8 @@ export async function whereNow() {
 /** Logs out everywhere on auth-api, then forgets the login here, even when offline. */
 export async function logOut() {
   await inTurn(stopService);
-  await tracker.stopSharing().catch(() => undefined);
+  await forget();
+  useSharing.setState({ left: false });
   await auth.logout().catch(() => undefined);
   useSession.getState().signOut();
 }

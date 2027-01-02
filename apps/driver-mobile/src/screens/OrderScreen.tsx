@@ -2,7 +2,7 @@ import { cityName, mapLink, tajikClock } from '@stroybazaar/shared';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { delivery, tracker } from '@/api/client';
 import { ArrivalPicker, momentOf, type Choice } from '@/components/ArrivalPicker';
 import { Phone, Stale, StatusBadge } from '@/components/Bits';
@@ -14,7 +14,7 @@ import { useT } from '@/i18n';
 import type { Nav, Screens } from '@/navigation';
 import { sendSoon } from '@/sharing/sender';
 import { whereNow } from '@/sharing/share';
-import { useSharing } from '@/store/sharing';
+import { useAgreed } from '@/store/sharing';
 import { colors, radius, spacing } from '@/theme';
 
 export default function OrderScreen() {
@@ -24,23 +24,22 @@ export default function OrderScreen() {
   const query = useOrder(id);
   const all = useTracking();
   const step = useStep();
-  const agreed = useSharing((state) => state.agreed);
+  const agreed = useAgreed();
   const [choice, setChoice] = useState<Choice>({ kind: 'none' });
   const [changing, setChanging] = useState(false);
   const [timeLost, setTimeLost] = useState(false);
-  const [sure, setSure] = useState(false);
   const order = query.data;
   const tracking = all.data?.find((row) => row.orderId === id);
   const place = tracking?.place ?? null;
   const beforeLeaving = order?.next === 'picked-up' && tracking?.on === true;
-  // Only a suggestion: nothing waits for it, and it needs the phone's permission already given.
+  // Only a suggestion: nothing waits for it, and it is made only for drivers who agreed to share where they are.
   const road = useQuery({
     queryKey: ['road', id, place],
     queryFn: async () => {
       const here = await whereNow();
       return here ? (await tracker.roadTime(id, here)).minutes : null;
     },
-    enabled: beforeLeaving && place !== null,
+    enabled: beforeLeaving && place !== null && agreed === true,
     retry: false,
   });
   if (!order) return query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : <LoadingState />;
@@ -80,6 +79,13 @@ export default function OrderScreen() {
       // The buyer of this order sees nothing until a position comes.
       sendSoon();
     });
+
+  const delivered = () =>
+    // It can't be taken back, so a question in the middle of the screen: a second tap on the same button is easily a slip.
+    Alert.alert(t('order.sure'), t('order.sureHint'), [
+      { text: t('track.markCancel'), style: 'cancel' },
+      { text: t('order.delivered'), onPress: () => step.mutate(() => delivery.step(id, 'delivered')) },
+    ]);
 
   const onTheWay = order.next === 'delivered';
   return (
@@ -164,16 +170,7 @@ export default function OrderScreen() {
 
         <FormError message={step.error?.message} />
         {order.next === 'picked-up' ? <Button label={t('order.pickedUp')} icon="cube-outline" disabled={step.isPending || at === undefined} onPress={pickUp} /> : null}
-        {onTheWay ? (
-          // Twice: pressed by mistake in a pocket it can't be taken back.
-          <Button
-            label={t(sure ? 'order.sure' : 'order.delivered')}
-            icon="checkmark-circle-outline"
-            variant={sure ? 'success' : 'primary'}
-            disabled={step.isPending}
-            onPress={() => (sure ? step.mutate(() => delivery.step(id, 'delivered'), { onSettled: () => setSure(false) }) : setSure(true))}
-          />
-        ) : null}
+        {onTheWay ? <Button label={t('order.delivered')} icon="checkmark-circle-outline" disabled={step.isPending} onPress={delivered} /> : null}
       </ScrollView>
     </View>
   );

@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { queryClient } from '@/api/queryClient';
+import { readable } from './readable';
 
 interface Session {
   token: string | null;
@@ -33,7 +34,7 @@ export const useSession = create<Session>()(
     }),
     {
       name: 'stroybazaar-driver-session',
-      storage: createJSONStorage(() => ({
+      storage: createJSONStorage(() => readable({
         getItem: (name) => SecureStore.getItemAsync(name, options),
         setItem: (name, value) => SecureStore.setItemAsync(name, value, options),
         removeItem: (name) => SecureStore.deleteItemAsync(name, options),
