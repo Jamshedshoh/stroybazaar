@@ -11,7 +11,7 @@ const time = (id: string, at: Date | null) => as(y.shop.token).put(`/supplier/or
 
 it("is off at first; the supplier turns it on for one order, and the buyer sees the steps", async () => {
   const [id, other] = [await order(y.shop.id, y.buyer.id), await order(y.shop.id, y.buyer.id)];
-  expect(await y.seen(id)).toEqual({ canTrack: true, on: false, step: "on_the_way", pickedUpAt: null, deliveredAt: null, turn: null, arrival: null });
+  expect(await y.seen(id)).toEqual({ canTrack: true, on: false, step: "on_the_way", pickedUpAt: null, deliveredAt: null, turn: null, arrival: null, position: null, place: null });
   const { body } = await turn(id, true).expect(200);
   expect(body).toMatchObject({ on: true, step: "on_the_way", pickedUpAt: expect.any(String) });
   expect(await y.seen(id)).toEqual(body);

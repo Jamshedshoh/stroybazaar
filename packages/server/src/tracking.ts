@@ -10,10 +10,14 @@ export const canTrack = ({ way }: { way: DeliveryWay }) => way === "supplier" ||
 export const isTracked = (order: { way: DeliveryWay; tracking: Pick<Tracking, "chosen"> | null; supplier: { trackDeliveries: boolean } }) =>
   canTrack(order) && (order.tracking?.chosen ?? order.supplier.trackDeliveries);
 
-/** Another driver, or none: what the one before said no longer counts. A time the supplier gave stays. */
+/** The delivery is over, or nobody may see the truck any more. Call it under the order's lock, so no new position slips in. */
+export const forgetPosition = (tx: Prisma.TransactionClient, order: Prisma.OrderWhereInput) => tx.position.deleteMany({ where: { order } });
+
+/** Another driver, or none: what the one before said no longer counts, nor where they are. A time the supplier gave stays. */
 export async function forgetDriver(tx: Prisma.TransactionClient, order: Prisma.OrderWhereInput): Promise<void> {
   await tx.tracking.updateMany({ where: { order }, data: { nextAt: null } });
   await tx.tracking.updateMany({ where: { order, arriveBy: "driver" }, data: { arriveAt: null, arriveBy: null } });
+  await forgetPosition(tx, order);
 }
 
 /**

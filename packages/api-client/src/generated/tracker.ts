@@ -43,6 +43,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/buyer/orders/{orderId}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark the delivery place on the map
+         * @description For the arrival time, and for the driver to find it. The written address still counts. 422 `BAD_PLACE` outside Tajikistan; 409 `NOT_TRACKED`, `ORDER_OVER`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Point"];
+                };
+            };
+            responses: {
+                /** @description Saved. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tracking"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        post?: never;
+        /** Remove the marked place */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tracking"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/supplier/tracking": {
         parameters: {
             query?: never;
@@ -416,6 +494,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/driver/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say where you are
+         * @description Shown only to the buyer and the supplier of the order you deliver next, when it is followed. Send one every 15 seconds while moving, every minute while standing. Older than 5 minutes, less exact than 500 m or older than the last one: ignored.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PositionInput"];
+                };
+            };
+            responses: {
+                /** @description Whether to go on. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Sharing"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        /** Stop sharing: your position is deleted at once */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver/orders/{orderId}/road-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How long the drive takes from where you are
+         * @description A suggestion before you leave. Your position isn't kept.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Point"];
+                };
+            };
+            responses: {
+                /** @description OK. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoadTime"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -452,6 +650,10 @@ export interface components {
              */
             turn: "next" | "other_first" | null;
             arrival: components["schemas"]["Arrival"] | null;
+            /** @description Where the truck is, while this order is the driver's next one and they share it. Null after 30 minutes without news. */
+            position: components["schemas"]["Position"] | null;
+            /** @description Where the buyer marked the delivery place. */
+            place: components["schemas"]["Point"] | null;
         };
         Arrival: {
             /**
@@ -460,10 +662,27 @@ export interface components {
              * @example 2027-01-05T10:40:00.000Z
              */
             at: string;
-            /** @enum {string} */
-            by: "driver" | "supplier";
+            /**
+             * @description `road`: worked out from where the truck is and the marked place.
+             * @enum {string}
+             */
+            by: "driver" | "supplier" | "road";
             /** @description The time has passed and the goods haven't arrived: don't show it as if it were still to come. */
             late: boolean;
+        };
+        Position: components["schemas"]["Point"] & {
+            /**
+             * Format: date-time
+             * @description When the truck was there.
+             * @example 2027-01-05T10:40:00.000Z
+             */
+            at: string;
+            /** @description More than 5 minutes ago: show it as last seen, not as where it is. */
+            old: boolean;
+        };
+        Point: {
+            lat: number;
+            lng: number;
         };
         OrderTracking: {
             orderId: string;
@@ -494,9 +713,25 @@ export interface components {
              * @example 2027-01-05T10:40:00.000Z
              */
             arriveAt: string | null;
+            /** @description Where the buyer marked the delivery place. */
+            place: components["schemas"]["Point"] | null;
         };
         NextInput: {
             orderId: string;
+        };
+        Sharing: {
+            /** @description False: nobody waits to see you, stop sending. */
+            share: boolean;
+        };
+        PositionInput: components["schemas"]["Point"] & {
+            /** @description Metres. */
+            accuracy: number;
+            /** @description How long ago the phone was there. Not a time: phones' clocks differ. */
+            secondsAgo: number;
+        };
+        RoadTime: {
+            /** @description Rounded up to 5. Null: no marked place, or the road isn't known. */
+            minutes: number | null;
         };
     };
     responses: {

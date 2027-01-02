@@ -2,9 +2,11 @@
 import { Prisma, prisma } from "@stroybazaar/db";
 import { canTrack, conflict, isTracked, notFound, unprocessable } from "@stroybazaar/server";
 import { arrivalOf } from "./arrival";
+import { positionOf, roadArrival } from "./positions";
 
 export const orderInclude = {
   tracking: true,
+  position: true,
   supplier: { select: { trackDeliveries: true } },
   driver: { select: { phone: true } },
 } satisfies Prisma.OrderInclude;
@@ -43,14 +45,20 @@ export async function viewsOf(rows: Row[], now = new Date()) {
   return rows.map((row) => {
     const on = isTracked(row) && row.status !== "cancelled";
     const step = stepOf(row);
+    const turn = on ? turnOf(row, next) : null;
+    // Only the one the driver is coming to: nobody sees the truck at someone else's address.
+    const position = turn === "next" ? row.position : null;
+    const { placeLat, placeLng, arriveAt = null, arriveBy = null } = row.tracking ?? {};
     return {
       canTrack: canTrack(row),
       on,
       step,
       pickedUpAt: (on && row.goodsPickedUpAt?.toISOString()) || null,
       deliveredAt: (on && row.goodsDeliveredAt?.toISOString()) || null,
-      turn: on ? turnOf(row, next) : null,
-      arrival: on && step !== "delivered" ? arrivalOf(row.tracking?.arriveAt ?? null, row.tracking?.arriveBy ?? null, now) : null,
+      turn,
+      arrival: on && step !== "delivered" ? (roadArrival(position, now) ?? arrivalOf(arriveAt, arriveBy, now)) : null,
+      position: positionOf(position, now),
+      place: on && step !== "delivered" && placeLat != null && placeLng != null ? { lat: placeLat, lng: placeLng } : null,
     };
   });
 }
@@ -62,7 +70,7 @@ export async function viewOf(where: Prisma.OrderWhereInput) {
 }
 
 /** Changes what is kept of an order that isn't over. `data` looks at the order under its lock, so nobody moves it meanwhile. */
-export async function changeTracking(where: Prisma.OrderWhereInput, data: (row: Row) => Omit<Prisma.TrackingUncheckedCreateInput, "orderId">): Promise<void> {
+export async function changeTracking(where: Prisma.OrderWhereInput, data: (row: Row) => Omit<Prisma.TrackingUncheckedCreateInput, "orderId">, after?: (tx: Prisma.TransactionClient, row: Row) => Promise<unknown>): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const found = await tx.order.findFirst({ where, select: { id: true } });
     if (!found) throw notFound("Order");
@@ -74,6 +82,7 @@ export async function changeTracking(where: Prisma.OrderWhereInput, data: (row: 
     if (["delivered", "confirmed_receipt", "cancelled"].includes(row.status)) throw conflict("ORDER_OVER", "This order has been delivered or cancelled.");
     const change = data(row);
     await tx.tracking.upsert({ where: { orderId: row.id }, create: { ...change, orderId: row.id }, update: change });
+    await after?.(tx, row);
   });
 }
 

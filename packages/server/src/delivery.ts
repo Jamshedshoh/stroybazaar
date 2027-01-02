@@ -2,6 +2,7 @@
 // delivery-api, always inside a transaction and in this lock order: order, load, driver.
 import { Prisma, prisma, type City, type DeliveryWay, type Load, type LoadEventKind, type Order, type OrderEventKind, type OrderStatus } from "@stroybazaar/db";
 import { conflict, notFound } from "./errors";
+import { forgetPosition } from "./tracking";
 import { z } from "./zod";
 
 /** The ways buyers can choose today; `buyer_driver` is left on orders of the old load board. */
@@ -160,6 +161,7 @@ export async function moveOrderByHand(orderId: string, from: OrderStatus, to: Or
     const now = new Date();
     const step = { out_for_delivery: { goodsPickedUpAt: now }, delivered: { goodsDeliveredAt: now } }[to as string];
     await tx.order.update({ where: { id: orderId }, data: { status: to, ...step } });
+    if (to === "delivered") await forgetPosition(tx, { id: orderId });
     if (step) await addOrderEvent(tx, orderId, to === "delivered" ? "delivered" : "picked_up", { actorId });
     if (load) await endLoad(tx, load, "cancelled", { actorId });
   });
@@ -174,6 +176,7 @@ export async function receiveOrder(orderId: string, confirmable: readonly OrderS
     if (!priceAccepted(order)) throw priceNotAccepted();
     const now = new Date();
     await tx.order.update({ where: { id: orderId }, data: { status: "confirmed_receipt", receiptConfirmedAt: now, goodsDeliveredAt: order.goodsDeliveredAt ?? now } });
+    await forgetPosition(tx, { id: orderId });
     if (load) await endLoad(tx, load, load.status === "picked_up" ? "delivered" : "cancelled", { actorId });
     // The driver may be on the way for nothing. Only delivery-api can text them: tellDrivers() there does.
     if (load?.status === "assigned") await tx.load.update({ where: { id: load.id }, data: { tellDriver: true } });

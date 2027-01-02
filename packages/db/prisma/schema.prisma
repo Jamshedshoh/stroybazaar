@@ -371,10 +371,27 @@ model Tracking {
   nextAt       DateTime?
   arriveAt     DateTime?
   arriveBy     ArrivalBy?
+  /// Where the buyer marked the delivery place, for the arrival time.
+  placeLat     Float?
+  placeLng     Float?
   /// What the buyer was told, and the time that was in it.
   toldOnTheWay DateTime?
   toldNext     DateTime?
   toldArriveAt DateTime?
+}
+
+/// Where the truck with this order was last: one row while the order is its driver's next one, no trail. Deleted when the
+/// delivery ends, the driver or the turn changes, or sharing stops.
+model Position {
+  orderId       String    @id
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  lat           Float
+  lng           Float
+  /// When the phone was there, by the server's clock.
+  at            DateTime
+  /// The arrival time worked out from the road, and when.
+  roadArriveAt  DateTime?
+  roadCheckedAt DateTime?
 }
 
 /// A supplier's own driver: the supplier answers for them. Whoever proved this phone number sees the orders they bring.
@@ -708,6 +725,7 @@ model Order {
   loads        Load[]
   handover     Handover?
   tracking     Tracking?
+  position     Position?
   events       OrderEvent[]
 
   @@index([buyerId, createdAt(sort: Desc)])

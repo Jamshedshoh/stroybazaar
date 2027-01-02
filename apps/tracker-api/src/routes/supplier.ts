@@ -1,5 +1,5 @@
 import { prisma } from "@stroybazaar/db";
-import { canTrack, conflict, SupplierHeader, supplierIdOf, type ApiRouter, type AuthUser, type SupplierHeaders } from "@stroybazaar/server";
+import { canTrack, conflict, forgetPosition, SupplierHeader, supplierIdOf, type ApiRouter, type AuthUser, type SupplierHeaders } from "@stroybazaar/server";
 import { changeTracking, orderInclude, setArrival, viewOf, viewsOf } from "../orders";
 import * as S from "../schemas";
 
@@ -35,10 +35,14 @@ export function registerSupplierRoutes(api: ApiRouter) {
     errors: [403, 404, 409],
     handler: async ({ user, headers, params, body }) => {
       const order = own(user, headers, params.orderId);
-      await changeTracking(order, (row) => {
-        if (!canTrack(row)) throw conflict("CANT_TRACK", "Only deliveries the supplier brings can be followed.");
-        return { chosen: body.on };
-      });
+      await changeTracking(
+        order,
+        (row) => {
+          if (!canTrack(row)) throw conflict("CANT_TRACK", "Only deliveries the supplier brings can be followed.");
+          return { chosen: body.on };
+        },
+        async (tx, { id }) => void (body.on || (await forgetPosition(tx, { id }))),
+      );
       return viewOf(order);
     },
   });
