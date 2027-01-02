@@ -1,6 +1,6 @@
 import type { Prisma } from "@stroybazaar/db";
 import { findMediaByIds, mediaFileUrl, type MediaDoc } from "@stroybazaar/media-store";
-import { nextStepOf, ownDriverOf, pickupOf, rfqItemDisplay, specsOf, unitNameInclude, unitNameOf, WITH_DRIVER, type z } from "@stroybazaar/server";
+import { driverPickupOf, nextStepOf, orderTerms, ownDriverOf, pickupOf, priceAccepted, rfqItemDisplay, specsOf, unitNameInclude, unitNameOf, WITH_DRIVER, type z } from "@stroybazaar/server";
 import type * as S from "./schemas";
 
 type Out<T extends z.ZodType> = z.input<T>;
@@ -126,7 +126,6 @@ export const orderInclude = {
   loads: { where: { status: { in: [...WITH_DRIVER] } }, select: { id: true } },
   // Loads that led, or may still lead, to a delivery by a driver.
   _count: { select: { loads: { where: { status: { notIn: ["cancelled", "expired"] } } } } },
-  handover: { select: { orderId: true } },
 } satisfies Prisma.OrderInclude;
 
 export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInclude }>): Out<typeof S.Order> {
@@ -140,6 +139,7 @@ export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof o
       unitPrice: num(line.unitPrice),
     })),
     total: num(order.total),
+    ...orderTerms(order),
     paymentMethod: order.paymentMethod,
     status: order.status,
     nextStatus: order.loads.length ? null : nextStepOf(order),
@@ -148,8 +148,10 @@ export function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof o
     deliveryAddress: order.way === "pickup" ? "" : order.deliveryAddress,
     pickup: pickupOf(order),
     ownDriver: ownDriverOf(order),
-    needsHandover: order.way === "buyer_driver" && order.status === "confirmed" && !order.handover,
-    canTakeOver: order.way !== "supplier" && order.status === "confirmed" && order.loads.length === 0,
+    ownDriverId: order.ownDriverId,
+    driverPickup: driverPickupOf(order),
+    canNameDriver: (order.way === "supplier" || order.way === "supplier_priced") && order.status === "confirmed" && priceAccepted(order) && order.loads.length === 0,
+    canTakeOver: order.status === "confirmed" && order.loads.length === 0 && (order.way === "pickup" || (order.way === "supplier_priced" && !priceAccepted(order))),
     createdAt: order.createdAt.toISOString(),
     receiptConfirmedAt: order.receiptConfirmedAt?.toISOString() ?? null,
     hasDelivery: order._count.loads > 0,

@@ -2,6 +2,7 @@ import { cityName } from "@stroybazaar/shared";
 import type { Api } from "@stroybazaar/api-client";
 import { Field, inputClass, PageHeader } from "@stroybazaar/ui";
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   EmptyRow,
   FilterBar,
@@ -62,16 +63,20 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <Table
         head={[t("field.order"), t("common.created"), t("field.buyer"), t("field.supplier"), t("field.city"), t("way.title"), t("field.total"), t("field.payment"), t("field.status")]}
       >
-        {orders.items.length === 0 && <EmptyRow colSpan={8} t={t} />}
+        {orders.items.length === 0 && <EmptyRow colSpan={9} t={t} />}
         {orders.items.map((order) => (
           <tr key={order.id}>
-            <Td className="font-mono text-xs">#{shortId(order.id)}</Td>
+            <Td className="font-mono text-xs">
+              <Link href={`/admin/orders/${order.id}`} className="font-medium text-amber-700 hover:underline">
+                #{shortId(order.id)}
+              </Link>
+            </Td>
             <Td className="whitespace-nowrap text-stone-500">{dateTime(order.createdAt)}</Td>
             <Td className="whitespace-nowrap">{order.buyerPhone}</Td>
             <Td>{order.supplierName}</Td>
             <Td>{cityName(order.city, locale)}</Td>
             <Td>{t(`way.${order.way}`)}</Td>
-            <Td className="font-medium whitespace-nowrap">{money(order.total)}</Td>
+            <Td className="font-medium whitespace-nowrap">{money(order.finalTotal)}</Td>
             <Td>{t(`payment.${order.paymentMethod}`)}</Td>
             <Td>
               <OrderStatusBadge status={order.status} t={t} />

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { AssistantSettings } from "@/components/assistant-settings";
-import { DeliverySwitchForm, PromotionForm } from "@/components/promotion-form";
+import { PromotionForm } from "@/components/promotion-form";
 import { TelegramSettings } from "@/components/telegram-settings";
 import { saveAuthSettings, saveCatalogSettings, telegramStatus } from "@/lib/actions";
 import { admin, getViewer, messages, unwrap } from "@/lib/api";
@@ -146,13 +146,12 @@ export default async function SettingsPage() {
       <AssistantSettings />
       <Card className="p-6">
         <h2 className="mb-1 text-lg font-semibold">{t("delivery.title")}</h2>
-        <p className="mb-5 text-sm text-stone-600">
+        <p className="text-sm text-stone-600">
           {t("delivery.intro")}{" "}
           <Link href="/admin/delivery/prices" className="font-medium text-stone-700 underline underline-offset-2">
             {t("delivery.tab.prices")}
           </Link>
         </p>
-        <DeliverySwitchForm settings={promotion} suppliers={supplierList} />
       </Card>
       <Card className="p-6">
         <h2 className="mb-1 text-lg font-semibold">{t("promotion.title")}</h2>

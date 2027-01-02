@@ -27,12 +27,11 @@ export type PaymentMethod = Api['PaymentMethod'];
 export type OrderStatus = Api['OrderStatus'];
 export type OrderLine = Api['OrderLine'];
 export type Order = Api['Order'];
-/** The StroyBazaar driver bringing an order (delivery-api). */
-export type DeliveryWay = Api['DeliveryWay'];
 /** What a supplier offers in a city. */
 export type SupplierWays = Api['SupplierWays'];
-/** Choosing a driver for one's own order (delivery-api). */
-export type Arrangement = DeliveryApi['Arrangement'];
+/** How an order can get to the buyer. */
+export type DeliveryWay = SupplierWays['ways'][number];
+/** A driver from the load board of before who brings an order (delivery-api). */
 export type BuyerDelivery = NonNullable<DeliveryApi['BuyerDelivery']['delivery']>;
 export type ProductSuggestion = Api['ProductSuggestion'];
 export type RFQItem = Api['RFQItem'];

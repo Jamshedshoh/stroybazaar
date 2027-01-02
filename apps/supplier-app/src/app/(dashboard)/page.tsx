@@ -1,4 +1,4 @@
-import { endsSoon } from "@stroybazaar/shared";
+import { endsSoon, needsSupplier } from "@stroybazaar/shared";
 import { Alert, ButtonLink, Card, PageHeader } from "@stroybazaar/ui";
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
@@ -26,7 +26,7 @@ export default async function OverviewPage() {
     getDeliverySettings(),
     getAssistantOffer(),
   ]);
-  const toHandle = orders.filter((order) => order.nextStatus !== null);
+  const toHandle = orders.filter(needsSupplier);
 
   return (
     <div className="space-y-8">
@@ -108,7 +108,7 @@ export default async function OverviewPage() {
                 <span className="font-mono font-medium">#{shortId(order.id)}</span>
                 <OrderStatusBadge status={order.status} t={t} />
                 <span className="truncate text-stone-500">{order.lines.map((l) => text(l.productName)).join(", ")}</span>
-                <span className="ml-auto font-medium whitespace-nowrap">{money(order.total)}</span>
+                <span className="ml-auto font-medium whitespace-nowrap">{money(order.finalTotal)}</span>
               </li>
             ))
           )}

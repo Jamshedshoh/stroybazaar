@@ -261,19 +261,27 @@ chat says so before the first message. We delete a chat with its photos 90 days 
 
 ## Delivery
 
-Independent drivers carry suppliers' orders: `delivery-api`, and `delivery-app`, the drivers' website. To start it:
+Suppliers choose and pay their own drivers: `delivery-api`, and `delivery-app`, the drivers' website. To start it:
 
 1. Add `MESSAGE_API_KEY_DELIVERY=<key>` to `deploy/.env`, made with
    `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, then `docker compose -f compose.prod.yaml up -d`.
-2. In admin-app, **Delivery** → **Vehicles and prices**: check the starting sizes and prices, and change what
-   doesn't fit.
-3. Drivers sign up at `delivery.<BASE_DOMAIN>`; approve them under **Delivery** → **Drivers**.
-4. Turn **Delivery** on for suppliers in **Settings**, first for a few chosen ones. Until then
-   StroyBazaar's drivers can't be asked. The rest works without it: suppliers say on their dashboard whether delivery is
-   covered, offer pickup and send their own drivers. Every supplier starts with "covered", as before.
+2. In admin-app, **Delivery** → **Usual prices**: check the starting sizes and prices. People see their range as a guide.
+3. Suppliers add their drivers and pickup addresses on their Delivery page. Every supplier starts with "covered".
+4. Turn on a real SMS provider before telling drivers to sign in at `delivery.<BASE_DOMAIN>`: a driver proves their number with a
+   code and sees no order without it. Until then suppliers can name a driver and press the steps themselves.
 
-SMS to drivers ("you were chosen", "the load was cancelled") really go out only once message-api has an SMS provider.
-Until then they are written to message-api's log, and drivers see the news on their website.
+**Coming from the load board** (the first deploy of this version):
+
+1. Back up the database first: the migration changes running orders. Orders on which a buyer was still looking for a driver
+   become orders the supplier gives a price for, and open loads are closed.
+2. Tell the registered drivers, before the deploy, that the board closes and that a supplier has to add them by phone number. Loads
+   they already have can be finished or dropped on the same website.
+3. Tell suppliers that buyers can pick up wherever a pickup address is saved, also if pickup was switched off before. Clearing the
+   address stops it.
+4. Build the new image first, then stop the programs that use the database, so the old version never runs on the new data
+   (`docker compose -f compose.prod.yaml stop`, without removing anything; the sites are down for a few minutes), and then `up -d`. The
+   old version can't read the new kinds of orders: going back means restoring the backup, not only the old image.
+5. Phone apps from before keep working for everything else, but can't accept a delivery price: publish the new versions of both apps with the deploy.
 
 ## Payments
 

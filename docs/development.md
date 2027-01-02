@@ -283,28 +283,27 @@ it had one). Never use the production bot's token: polling would take its messag
 
 ### Delivery
 
-Independent drivers carry suppliers' orders at prices admins set. `pnpm --filter @stroybazaar/db db:demo-delivery` adds
-the starting vehicle sizes with their prices, and two approved drivers with tested vehicles (`+992900000011`, `+992900000012`; set a password with
-"Forgot password", the code is in message-api's console). Then turn **Delivery** on in admin-app's Settings.
+The supplier always chooses the driver and pays them, outside StroyBazaar. An order says how it arrives (`way`): `supplier`
+(free for the buyer), `supplier_priced` (the buyer pays) or `pickup`. `buyer_driver` is only on orders from the old load board.
 
-A driver sees loads after two checks on their page under **Delivery → Drivers** in admin-app: an admin approves the driver
-(licence), and passes the vehicle by its inspection certificate and photos until the certificate's last day, or calls it in
-for a test in person. A new licence photo starts the first again, any change to the vehicle the second.
+- **Covered or not:** suppliers say on their dashboard who pays for delivery. A buyer is offered one of `supplier` and
+  `supplier_priced`, and `pickup` wherever the supplier has a pickup address (`offeredWays` in `packages/server/src/delivery.ts`).
+- **The price:** for a `supplier_priced` order the supplier agrees with a driver, then enters the delivery price on the Orders
+  page. The buyer accepts or declines the total; until they accept, the order can't be sent, and either side can cancel it. An
+  answer carries the price that was shown, so a changed price is never accepted unseen. The usual prices by vehicle and city
+  (admin-app → **Delivery**) only give the range people see.
+- **Drivers:** suppliers add their own on the Delivery page. A driver signs in on http://localhost:3003 with that phone number,
+  proves it with a code, and sees the orders they were given, what to collect in cash, and two buttons ("I have the goods",
+  "The buyer has the goods"). Without a proved number they see no order: anyone could have signed up with it.
+- **Old loads:** loads that were running when the board closed can be finished or dropped; nothing new goes on it.
 
-A supplier with an accepted order asks for a driver on the Orders page; drivers ask for it on
-http://localhost:3003/board; the supplier chooses. From then on the order moves with the driver ("I have the goods", "The buyer
-has the goods") and the supplier's own buttons are refused. Drivers never take money for goods. delivery-api takes loads
-nobody was chosen for off the board every minute, and then also texts a driver whose load the buyer's receipt cancelled. Only their driver and admins can open their photos.
+`pnpm --filter @stroybazaar/db db:demo-delivery` adds the usual prices, and for the first two demo suppliers pickup addresses and a
+driver (`+992900000011`, `+992900000012`; set a password with "Forgot password", the code is in message-api's console). The second
+supplier doesn't cover delivery.
 
-An order also says who brings it (`way`): the supplier, a driver the buyer chooses, or the buyer picks it up. Whoever chooses
-the driver pays them. Suppliers say on their dashboard whether delivery is covered (they bring it at their cost), and on their
-Delivery page what else buyers can choose, where orders are picked up, and which drivers of their own they have.
-`offeredWays` in `packages/server/src/delivery.ts` works out what a buyer can pick in a city: pickup and the buyer's driver
-need a pickup address there, the buyer's driver also the **Delivery** switch and a price. A buyer who chooses the driver waits
-until the supplier gives the weight, address and ready time. Buyers hear about their order by push, in the phone app only.
-
-An order and its load change in one transaction, order locked first: the order's side is in `packages/server/src/delivery.ts`,
-the driver's in `apps/delivery-api/src/loads.ts`. supplier-api and api never need delivery-api to be running.
+An order's steps are in `OrderEvent`; admins see them on the order's page. An order and its old load change in one transaction, order
+locked first: the order's side is in `packages/server/src/delivery.ts`, the load's in `apps/delivery-api/src/loads.ts`.
+supplier-api and api never need delivery-api to be running. Buyers hear about their order by push, in the phone app only.
 
 ### Payments
 

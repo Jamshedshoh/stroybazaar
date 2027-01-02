@@ -1,28 +1,27 @@
-// `pnpm db:demo-delivery`: vehicle sizes with prices and two approved drivers with tested vehicles, for trying out delivery on a
-// development database. Running it twice adds nothing. Then turn Delivery on in admin-app's Settings.
-import { addVehicleSizes, prisma, type City } from "../src/index";
+// `pnpm db:demo-delivery`: the usual delivery prices, and for the first two demo suppliers pickup addresses and a driver of their own,
+// for trying out delivery on a development database. The second supplier doesn't cover delivery. Running it twice adds nothing.
+import { addVehicleSizes, DEMO_SUPPLIERS, prisma } from "../src/index";
 
 if (process.env.NODE_ENV === "production") throw new Error("Demo drivers are for development only");
 
-const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-const CITIES: City[] = ["dushanbe", "khujand"];
 const DRIVERS = [
-  { phone: "+992900000011", name: "Rustam", plate: "1234AB01" },
-  { phone: "+992900000012", name: "Farhod", plate: "5678AB01" },
+  { phone: "+992900000011", name: "Rustam", vehicle: "Porter", plate: "1234AB01" },
+  { phone: "+992900000012", name: "Farhod", vehicle: "Gazelle", plate: "5678AB01" },
 ];
 
 try {
   const added = await addVehicleSizes(prisma);
-  // By name: a database can have a Porter an admin made before the starting sizes existed.
-  const size = await prisma.vehicleSize.findFirstOrThrow({ where: { OR: [{ id: "porter" }, { name: { path: ["ru"], equals: "Портер" } }] } });
-  for (const { phone, name, plate } of DRIVERS) {
-    const user = await prisma.user.upsert({ where: { phone }, update: {}, create: { phone, name, phoneVerifiedAt: new Date() } });
-    if (await prisma.driver.findUnique({ where: { userId: user.id } })) continue;
-    const photo = await prisma.driverPhoto.create({ data: { userId: user.id, mime: "image/png", bytes: new Uint8Array(PIXEL) } });
-    await prisma.driver.create({
-      data: { userId: user.id, status: "approved", name, sizeId: size.id, capacityKg: 1500, plate, cities: CITIES, licencePhotoId: photo.id, vehiclePhotoId: photo.id,
-        backPhotoId: photo.id, sidePhotoId: photo.id, cargoPhotoId: photo.id, certificatePhotoId: photo.id,
-        vehicleStatus: "passed", vehicleTestedAt: new Date(), vehicleValidUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+  for (const [i, driver] of DRIVERS.entries()) {
+    await prisma.user.upsert({ where: { phone: driver.phone }, update: {}, create: { phone: driver.phone, name: driver.name, phoneVerifiedAt: new Date() } });
+    const supplier = await prisma.supplier.findFirst({ where: { name: DEMO_SUPPLIERS[i]!.name }, include: { ownDrivers: true, pickups: true } });
+    // Left alone once someone has set up delivery there.
+    if (!supplier || supplier.ownDrivers.length > 0 || supplier.pickups.length > 0) continue;
+    await prisma.supplier.update({
+      where: { id: supplier.id },
+      data: {
+        ownDrivers: { create: driver },
+        pickups: { create: supplier.cities.map((city) => ({ city, address: "Rudaki 1", area: "Centre", note: "09:00-18:00" })) },
+        ...(i === 1 && { ways: ["supplier_priced"] }),
       },
     });
   }

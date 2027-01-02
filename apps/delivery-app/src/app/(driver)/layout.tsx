@@ -23,14 +23,16 @@ export default async function DriverLayout({ children }: { children: React.React
             </button>
           </form>
         </div>
-        {viewer.signedIn && viewer.driver && (
+        {viewer.signedIn && (
           <nav className="flex gap-1 overflow-x-auto px-2 pb-2">
-            <NavLink href="/board">
-              <ClipboardList className={ICON} /> {t("nav.board")}
+            <NavLink href="/orders">
+              <ClipboardList className={ICON} /> {t("nav.orders")}
             </NavLink>
-            <NavLink href="/loads">
-              <Truck className={ICON} /> {t("nav.loads")}
-            </NavLink>
+            {viewer.me.oldLoads && (
+              <NavLink href="/loads">
+                <Truck className={ICON} /> {t("nav.loads")}
+              </NavLink>
+            )}
             <NavLink href="/profile">
               <User className={ICON} /> {t("nav.profile")}
             </NavLink>

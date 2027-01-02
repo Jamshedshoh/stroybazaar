@@ -99,6 +99,7 @@ const ORDER_TONES = {
   out_for_delivery: "info",
   delivered: "neutral",
   confirmed_receipt: "success",
+  cancelled: "neutral",
 } as const;
 export function OrderStatusBadge({ status, t }: { status: SupplierApi["OrderStatus"]; t: T }) {
   return <Badge tone={ORDER_TONES[status]}>{t(`orderStatus.${status}`)}</Badge>;

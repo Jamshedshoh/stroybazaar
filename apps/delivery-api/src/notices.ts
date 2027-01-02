@@ -2,59 +2,43 @@
 // must know at once is sent; a notice that fails is logged and never fails what caused it.
 import { prisma, type Language } from "@stroybazaar/db";
 
-export type SmsInput = { phone: string; text: string; userId: string };
+export type SmsInput = { phone: string; text: string; userId?: string };
 export interface SmsSender {
   send(input: SmsInput): Promise<void>;
 }
 
-export type NoticeKind = "chosen" | "load_cancelled" | "approved" | "rejected" | "vehicle_failed" | "vehicle_in_person";
+export type NoticeKind = "order_given" | "order_taken_away" | "load_cancelled";
 
 const TEXTS: Record<NoticeKind, Record<Language, string>> = {
-  chosen: {
-    en: "StroyBazaar: you were chosen for a load. The address is under My loads.",
-    ru: "StroyBazaar: вас выбрали для груза. Адрес в разделе «Мои грузы».",
-    tj: "StroyBazaar: шуморо барои бор интихоб карданд. Суроға дар «Борҳои ман».",
+  order_given: {
+    en: "StroyBazaar: a supplier gave you an order to deliver. See it on the drivers' site.",
+    ru: "StroyBazaar: поставщик дал вам заказ. Он на сайте для водителей.",
+    tj: "StroyBazaar: таъминкунанда ба шумо фармоиш дод. Дар сомонаи ронандагон бинед.",
+  },
+  order_taken_away: {
+    en: "StroyBazaar: an order was taken back from you. Check your orders.",
+    ru: "StroyBazaar: один заказ у вас забрали. Проверьте свои заказы.",
+    tj: "StroyBazaar: як фармоиш аз шумо гирифта шуд. Фармоишҳоятонро бинед.",
   },
   load_cancelled: {
     en: "StroyBazaar: your load was cancelled. Don't go to the pickup.",
     ru: "StroyBazaar: ваш груз отменён. Не приезжайте за ним.",
     tj: "StroyBazaar: бори шумо бекор шуд. Барои гирифтан наравед.",
   },
-  approved: {
-    en: "StroyBazaar: you and your vehicle passed the checks. Loads are on the board.",
-    ru: "StroyBazaar: вы и ваша машина прошли проверку. Грузы на доске.",
-    tj: "StroyBazaar: шумо ва мошинатон аз санҷиш гузаштед. Борҳо дар тахта.",
-  },
-  rejected: {
-    en: "StroyBazaar: your driver application wasn't approved. See why on the site.",
-    ru: "StroyBazaar: заявка водителя не одобрена. Причина на сайте.",
-    tj: "StroyBazaar: аризаи ронанда тасдиқ нашуд. Сабаб дар сомона.",
-  },
-  vehicle_failed: {
-    en: "StroyBazaar: your vehicle didn't pass the test. See why on the site.",
-    ru: "StroyBazaar: ваша машина не прошла проверку. Причина на сайте.",
-    tj: "StroyBazaar: мошини шумо аз санҷиш нагузашт. Сабаб дар сомона.",
-  },
-  vehicle_in_person: {
-    en: "StroyBazaar: bring your vehicle in for a test. Where and when is on the site.",
-    ru: "StroyBazaar: привезите машину на проверку. Где и когда: на сайте.",
-    tj: "StroyBazaar: мошинро ба санҷиш биёред. Куҷо ва кай: дар сомона.",
-  },
 };
 
-export type Notify = (kind: NoticeKind, user: { id: string; phone: string; language: Language }) => Promise<void>;
+/** Texts a driver's phone, in the language of its account if it has one. */
+export type Notify = (kind: NoticeKind, phone: string) => Promise<void>;
 
 export const createNotify =
   (sms: SmsSender | null): Notify =>
-  async (kind, user) => {
-    if (!sms) {
-      console.log(`[notice] ${kind} user=${user.id} (no message-api: not sent)`);
-      return;
-    }
+  async (kind, phone) => {
     try {
-      await sms.send({ phone: user.phone, text: TEXTS[kind][user.language], userId: user.id });
+      if (!sms) return console.log(`[notice] ${kind} (no message-api: not sent)`);
+      const user = await prisma.user.findUnique({ where: { phone }, select: { id: true, language: true } });
+      await sms.send({ phone, text: TEXTS[kind][user?.language ?? "tj"], userId: user?.id });
     } catch (error) {
-      console.error(`[notice] ${kind} user=${user.id} failed: ${error instanceof Error ? error.message : "error"}`);
+      console.error(`[notice] ${kind} failed: ${error instanceof Error ? error.message : "error"}`);
     }
   };
 
@@ -65,18 +49,28 @@ export interface PushSender {
   send(input: PushInput): Promise<void>;
 }
 
-export type BuyerNoticeKind = "details_ready" | "driver_asked" | "ready_for_pickup" | "taken_over";
+export type BuyerNoticeKind = "price_sent" | "price_changed" | "driver_named" | "ready_for_pickup" | "taken_over" | "order_cancelled";
 
 const BUYER_TEXTS: Record<BuyerNoticeKind, Record<Language, string>> = {
-  details_ready: {
-    en: "Your order is accepted. Choose a vehicle and ask drivers.",
-    ru: "Ваш заказ принят. Выберите машину и спросите водителей.",
-    tj: "Фармоиши шумо қабул шуд. Мошинро интихоб кунед ва аз ронандагон пурсед.",
+  price_sent: {
+    en: "The supplier has given the final price of your order. Accept it so it can be sent.",
+    ru: "Поставщик назвал итоговую цену заказа. Примите её, чтобы заказ отправили.",
+    tj: "Таъминкунанда нархи ниҳоии фармоишро гуфт. Қабул кунед, то фиристода шавад.",
   },
-  driver_asked: {
-    en: "A driver wants to bring your order. Compare and choose.",
-    ru: "Водитель готов привезти ваш заказ. Сравните и выберите.",
-    tj: "Ронанда мехоҳад фармоиши шуморо биёрад. Муқоиса карда интихоб кунед.",
+  price_changed: {
+    en: "The supplier has changed the final price of your order. Look at it again.",
+    ru: "Поставщик изменил итоговую цену заказа. Посмотрите её ещё раз.",
+    tj: "Таъминкунанда нархи ниҳоии фармоишро иваз кард. Бори дигар бинед.",
+  },
+  driver_named: {
+    en: "A driver will bring your order. Their name and phone are on the order.",
+    ru: "Ваш заказ привезёт водитель. Его имя и телефон есть в заказе.",
+    tj: "Фармоиши шуморо ронанда меорад. Ном ва телефони ӯ дар фармоиш аст.",
+  },
+  order_cancelled: {
+    en: "The supplier has cancelled your order. The reason is on the order.",
+    ru: "Поставщик отменил ваш заказ. Причина указана в заказе.",
+    tj: "Таъминкунанда фармоиши шуморо бекор кард. Сабаб дар фармоиш аст.",
   },
   ready_for_pickup: {
     en: "Your order is ready. You can pick it up.",

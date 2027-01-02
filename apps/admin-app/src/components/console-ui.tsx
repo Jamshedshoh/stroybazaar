@@ -146,6 +146,7 @@ const ORDER_TONES = {
   out_for_delivery: "warning",
   delivered: "info",
   confirmed_receipt: "success",
+  cancelled: "neutral",
 } as const;
 export function OrderStatusBadge({ status, t }: { status: Api["OrderStatus"]; t: T["t"] }) {
   return <Badge tone={ORDER_TONES[status]}>{t(`orderStatus.${status}`)}</Badge>;
@@ -193,6 +194,6 @@ export function FilterSelect({
   );
 }
 
-export const ORDER_STATUSES: Api["OrderStatus"][] = ["placed", "confirmed", "out_for_delivery", "delivered", "confirmed_receipt"];
+export const ORDER_STATUSES: Api["OrderStatus"][] = ["placed", "confirmed", "out_for_delivery", "delivered", "confirmed_receipt", "cancelled"];
 export const RFQ_STATUSES: Admin["RfqStatus"][] = ["open", "quoted", "awarded"];
 export const SUPPLIER_STATUSES: Admin["SupplierStatus"][] = ["pending", "verified", "suspended"];

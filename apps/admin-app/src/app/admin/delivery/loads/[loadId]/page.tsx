@@ -53,10 +53,7 @@ export default async function LoadPage({ params }: { params: Promise<{ loadId: s
           </Detail>
           {load.driver && (
             <Detail label={t("delivery.driver")}>
-              <Link href={`/admin/delivery/drivers/${load.driver.id}`} className="text-amber-700 hover:underline">
-                {load.driver.name}
-              </Link>{" "}
-              · {load.driver.phone} · {load.driver.plate}
+              {load.driver.name} · {load.driver.phone} · {load.driver.plate}
             </Detail>
           )}
           {load.arriveAt && <Detail label={t("delivery.arriveAt")}>{tajikTime(load.arriveAt)}</Detail>}

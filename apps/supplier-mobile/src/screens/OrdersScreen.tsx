@@ -11,7 +11,7 @@ import { useT } from '@/i18n';
 import type { Nav, TabParamList } from '@/navigation/types';
 import { colors, spacing } from '@/theme';
 
-const STATUSES: SupplierApi['OrderStatus'][] = ['placed', 'confirmed', 'out_for_delivery', 'delivered', 'confirmed_receipt'];
+const STATUSES: SupplierApi['OrderStatus'][] = ['placed', 'confirmed', 'out_for_delivery', 'delivered', 'confirmed_receipt', 'cancelled'];
 
 /** Orders placed with you, filtered by status like the website. */
 export default function OrdersScreen() {

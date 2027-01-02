@@ -20,7 +20,7 @@ export const MEDIA_API_URL = base(process.env.EXPO_PUBLIC_MEDIA_API_URL, 'http:/
 export const HELP_API_URL = base(process.env.EXPO_PUBLIC_HELP_API_URL, 'http://localhost:4006/v1');
 /** apps/agent-api: the assistant. */
 export const AGENT_API_URL = base(process.env.EXPO_PUBLIC_AGENT_API_URL, 'http://localhost:4007/v1');
-/** apps/delivery-api: StroyBazaar drivers for the supplier's orders. */
+/** apps/delivery-api: delivery prices and the supplier's own drivers. */
 export const DELIVERY_API_URL = base(process.env.EXPO_PUBLIC_DELIVERY_API_URL, 'http://localhost:4009/v1');
 /** apps/payment-api: what the supplier paid for. Nothing is sold in the app: the stores want their own payment for that. */
 export const PAYMENT_API_URL = base(process.env.EXPO_PUBLIC_PAYMENT_API_URL, 'http://localhost:4010/v1');
@@ -151,31 +151,25 @@ export const agent = {
 
 const loads = client(DELIVERY_API_URL);
 const orderPath = (orderId: string) => `/supplier/orders/${encodeURIComponent(orderId)}`;
-const loadPath = (loadId: string) => `/supplier/loads/${encodeURIComponent(loadId)}`;
 
-/** StroyBazaar drivers for the supplier's orders (delivery-api). */
+/** Delivery prices, the supplier's own drivers and how orders reach buyers (delivery-api). */
 export const delivery = {
-  /** What can be ordered for the order, and its newest load. */
-  ofOrder: (orderId: string) => loads.get<DeliveryApi['OrderDelivery']>(`/supplier/orders/${encodeURIComponent(orderId)}/delivery`),
-  request: (orderId: string, input: DeliveryApi['LoadInput']) => loads.post<DeliveryApi['SupplierLoad']>(`/supplier/orders/${encodeURIComponent(orderId)}/loads`, input),
-  candidates: (loadId: string) => loads.get<DeliveryApi['LoadCandidate'][]>(`${loadPath(loadId)}/candidates`),
-  choose: (loadId: string, requestId: string) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/choose`, { requestId }),
-  /** Back on the board: the others who asked are waiting again. */
-  drop: (loadId: string) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/drop`, {}),
-  cancel: (loadId: string) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/cancel`, {}),
-  /** How orders reach buyers: covered or not, the other ways, pickup addresses. */
+  /** What the buyer pays for the delivery of an order. They accept it before the order is sent. */
+  setPrice: (orderId: string, price: number) => loads.put<void>(`${orderPath(orderId)}/delivery-price`, { price }),
+  cancelOrder: (orderId: string, reason: string) => loads.post<void>(`${orderPath(orderId)}/cancel`, { reason }),
+  /** Covered or not, pickup addresses, and the usual prices. */
   settings: () => loads.get<DeliveryApi['DeliverySettings']>('/supplier/delivery-settings'),
   saveSettings: (input: DeliveryApi['DeliverySettingsInput']) => loads.patch<DeliveryApi['DeliverySettings']>('/supplier/delivery-settings', input),
   ownDrivers: () => loads.get<DeliveryApi['SavedOwnDriver'][]>('/supplier/own-drivers'),
-  addOwnDriver: (input: DeliveryApi['OwnDriverInput']) => loads.post<DeliveryApi['SavedOwnDriver']>('/supplier/own-drivers', input),
+  addOwnDriver: (input: DeliveryApi['NewOwnDriver']) => loads.post<DeliveryApi['SavedOwnDriver']>('/supplier/own-drivers', input),
   changeOwnDriver: (id: string, input: DeliveryApi['OwnDriverInput']) => loads.put<DeliveryApi['SavedOwnDriver']>(`/supplier/own-drivers/${encodeURIComponent(id)}`, input),
   removeOwnDriver: (id: string) => loads.delete<void>(`/supplier/own-drivers/${encodeURIComponent(id)}`),
-  sendOwnDriver: (orderId: string, ownDriverId: string | null) => loads.put<void>(`${orderPath(orderId)}/own-driver`, { ownDriverId }),
-  /** What a buyer who chooses the driver needs. */
-  handover: (orderId: string, input: DeliveryApi['HandoverInput']) => loads.put<DeliveryApi['Handover']>(`${orderPath(orderId)}/handover`, input),
+  sendOwnDriver: (orderId: string, input: DeliveryApi['SendOwnDriver']) => loads.put<void>(`${orderPath(orderId)}/own-driver`, input),
   ready: (orderId: string) => loads.post<void>(`${orderPath(orderId)}/ready`, {}),
   takeOver: (orderId: string, deliveryAddress?: string) => loads.post<void>(`${orderPath(orderId)}/take-over`, { deliveryAddress }),
-  rate: (loadId: string, input: DeliveryApi['DriverRatingInput']) => loads.post<DeliveryApi['SupplierLoad']>(`${loadPath(loadId)}/rating`, input),
+  /** The driver from the load board of before who has, or had, the order. */
+  oldLoad: async (orderId: string) => (await loads.get<DeliveryApi['SupplierLoad'][]>(`/supplier/deliveries?orderIds=${encodeURIComponent(orderId)}`))[0] ?? null,
+  dropOldDriver: (loadId: string) => loads.post<void>(`/supplier/loads/${encodeURIComponent(loadId)}/drop`, {}),
 };
 
 const paid = client(PAYMENT_API_URL);

@@ -39,7 +39,6 @@ describe("promotion settings", () => {
       ["deal.percent", "off"],
       ["deal.fixedPrice", "off"],
       ["spots", "off"],
-      ["delivery", "off"],
     ]);
 
     const body = {
@@ -63,11 +62,11 @@ describe("promotion settings", () => {
 
   it("a switch saved without the discount limit leaves the limit, who changed it and the other switches alone", async () => {
     const before = await http().put("/v1/settings/promotion").set(admin).send({ flags: [{ key: "spots", mode: "all", supplierIds: [] }], maxDiscountPercent: 30 }).expect(200);
-    const saved = await http().put("/v1/settings/promotion").set(admin).send({ flags: [{ key: "delivery", mode: "chosen", supplierIds: [A.id] }] }).expect(200);
+    const saved = await http().put("/v1/settings/promotion").set(admin).send({ flags: [{ key: "campaigns", mode: "chosen", supplierIds: [A.id] }] }).expect(200);
     const { maxDiscountPercent, updatedAt, updatedBy } = before.body;
     expect(saved.body).toMatchObject({ maxDiscountPercent, updatedAt, updatedBy });
     const mode = (key: string) => saved.body.flags.find((f: { key: string }) => f.key === key).mode;
-    expect([mode("delivery"), mode("spots")]).toEqual(["chosen", "all"]);
+    expect([mode("campaigns"), mode("spots")]).toEqual(["chosen", "all"]);
   });
 });
 

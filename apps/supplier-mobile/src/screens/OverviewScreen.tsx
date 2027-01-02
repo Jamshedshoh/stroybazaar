@@ -1,3 +1,4 @@
+import { needsSupplier } from '@stroybazaar/shared';
 import type { SupplierApi } from '@stroybazaar/api-client';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
@@ -33,7 +34,7 @@ export default function OverviewScreen() {
   if (stats.isError || me.isError) return <ErrorState error={stats.error ?? me.error} onRetry={refresh.onRefresh} />;
   const current = me.data.supplier;
   const s = stats.data;
-  const toHandle = (orders.data ?? []).filter((order) => order.nextStatus !== null);
+  const toHandle = (orders.data ?? []).filter(needsSupplier);
   const tab = (screen: 'Orders' | 'Rfqs' | 'Products', params?: object) => navigation.navigate('Tabs', { screen, params } as never);
 
   return (

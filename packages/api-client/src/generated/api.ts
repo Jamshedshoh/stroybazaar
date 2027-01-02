@@ -1284,7 +1284,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last transition is buyer-initiated. */
+                    /** @description Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last transition is buyer-initiated. cancelled: ended before the buyer accepted a delivery price. */
                     status?: components["schemas"]["OrderStatus"];
                 };
                 header?: never;
@@ -1310,7 +1310,7 @@ export interface paths {
         put?: never;
         /**
          * Place a retail order
-         * @description Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`. `way` says who brings it, one of what `GET /delivery-ways` offers (422 `WAY_NOT_OFFERED`); all but `pickup` need an address (422 `ADDRESS_REQUIRED`).
+         * @description Cash on delivery or bank transfer at launch (business model section 5). Unit prices and the total are recomputed from the current catalog, wholesale tiers and today's deals, exactly as `POST /cart/price` shows them; send that total as `expectedTotal` so a changed price is refused (409 `PRICES_CHANGED`) instead of charged. All lines must come from one supplier. A new order starts at `placed`. `way` says who brings it, one of what `GET /delivery-ways` offers (422 `WAY_NOT_OFFERED`); all but `pickup` need an address (422 `ADDRESS_REQUIRED`). With `supplier_priced` the supplier adds what delivery costs, and the buyer accepts it in delivery-api before anything is sent.
          */
         post: {
             parameters: {
@@ -1436,7 +1436,7 @@ export interface paths {
         put?: never;
         /**
          * Buyer confirms receipt
-         * @description Sets status to `confirmed_receipt` and makes the order reviewable. Allowed once the supplier has accepted the order. Idempotent: confirming again returns the order unchanged.
+         * @description Sets status to `confirmed_receipt` and makes the order reviewable. Allowed once the supplier has accepted the order, and the buyer any delivery price (409 `PRICE_NOT_ACCEPTED`). Idempotent: confirming again returns the order unchanged.
          */
         post: {
             parameters: {
@@ -2056,13 +2056,13 @@ export interface components {
         };
         SupplierWays: {
             supplierId: string;
-            /** @description `supplier` costs the buyer nothing. Empty: nothing can be ordered to this city. */
-            ways: components["schemas"]["DeliveryWay"][];
+            /** @description One of `supplier` (costs the buyer nothing) and `supplier_priced`, then `pickup` where there is an address. */
+            ways: ("supplier" | "supplier_priced" | "pickup")[];
             pickup: {
                 address: string;
                 note: string | null;
             } | null;
-            /** @description What the buyer would pay a driver they choose, by vehicle, smallest first. */
+            /** @description With `supplier_priced`: what delivery usually costs in the city, by vehicle, smallest first. Only a guide. */
             prices: {
                 size: {
                     id: string;
@@ -2076,11 +2076,6 @@ export interface components {
                 price: number;
             }[];
         };
-        /**
-         * @description Who brings the order: the supplier, a StroyBazaar driver the buyer chooses and pays, or nobody (the buyer picks it up).
-         * @enum {string}
-         */
-        DeliveryWay: "supplier" | "buyer_driver" | "pickup";
         Review: {
             /** @example rev-1 */
             id: string;
@@ -2220,10 +2215,19 @@ export interface components {
             lines: components["schemas"]["OrderLine"][];
             /**
              * Format: float
-             * @description Amount in TJS (Somoni).
+             * @description The products.
              * @example 750
              */
             total: number;
+            /**
+             * @description What the buyer pays the supplier: `total` and the delivery price, if there is one.
+             * @example 4150
+             */
+            finalTotal: number;
+            /** @description Null when delivery costs the buyer nothing or they pick it up. */
+            delivery: components["schemas"]["DeliveryTerms"] | null;
+            canCancel: boolean;
+            cancelled: components["schemas"]["OrderCancelled"] | null;
             paymentMethod: components["schemas"]["PaymentMethod"];
             status: components["schemas"]["OrderStatus"];
             city: components["schemas"]["City"];
@@ -2243,7 +2247,7 @@ export interface components {
             createdAt: string;
             /** @example false */
             hasReview: boolean;
-            /** @description A StroyBazaar driver brings it, or one is being looked for: delivery-api has the details. */
+            /** @description A driver from the old load board brings it: delivery-api has the details. */
             hasDelivery: boolean;
         };
         OrderLine: {
@@ -2265,13 +2269,37 @@ export interface components {
             /** @description The campaign whose deal lowered `unitPrice`. */
             campaignId: string | null;
         };
+        /** @description What the buyer pays for delivery when the supplier doesn't cover it. */
+        DeliveryTerms: {
+            /**
+             * @description needs_price and declined wait for the supplier, waiting_buyer for the buyer.
+             * @enum {string}
+             */
+            state: "needs_price" | "waiting_buyer" | "declined" | "accepted";
+            price: number | null;
+            declineNote: string | null;
+            /** @description It has waited for more than a day. */
+            overdue: boolean;
+        };
+        OrderCancelled: {
+            /** @enum {string} */
+            by: "supplier" | "buyer";
+            reason: string | null;
+            /** Format: date-time */
+            at: string;
+        };
         /** @enum {string} */
         PaymentMethod: "cod" | "bank_transfer";
         /**
-         * @description Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last transition is buyer-initiated.
+         * @description Lifecycle: placed -> confirmed -> out_for_delivery -> delivered -> confirmed_receipt. Only the last transition is buyer-initiated. cancelled: ended before the buyer accepted a delivery price.
          * @enum {string}
          */
-        OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt";
+        OrderStatus: "placed" | "confirmed" | "out_for_delivery" | "delivered" | "confirmed_receipt" | "cancelled";
+        /**
+         * @description Who brings the order: the supplier at their cost, the supplier for a price the buyer accepts first (`supplier_priced`), or nobody (the buyer picks it up). `buyer_driver` is on old orders only.
+         * @enum {string}
+         */
+        DeliveryWay: "supplier" | "supplier_priced" | "pickup" | "buyer_driver";
         OrderPickup: {
             address: string;
             note: string | null;

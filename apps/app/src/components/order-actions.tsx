@@ -2,7 +2,7 @@
 
 import { Star } from "lucide-react";
 import { useActionState, useState } from "react";
-import { confirmReceipt, rateDriver, submitReview, type ActionState } from "@/lib/actions";
+import { confirmReceipt, submitReview, type ActionState } from "@/lib/actions";
 import { useI18n } from "./i18n-provider";
 import { SubmitButton } from "@stroybazaar/ui";
 import { Alert, Card, Field, inputClass } from "@stroybazaar/ui";
@@ -59,26 +59,5 @@ function Stars({ label, value, onChange }: { label: string; value: number; onCha
         ))}
       </div>
     </fieldset>
-  );
-}
-
-/** Rating the StroyBazaar driver who brought the order. */
-export function DriverRatingForm({ orderId }: { orderId: string }) {
-  const { t } = useI18n();
-  const [state, action] = useActionState(rateDriver, {} as ActionState);
-  const [stars, setStars] = useState(5);
-  return (
-    <form action={action} className="space-y-3 border-t border-stone-200 pt-3">
-      <input type="hidden" name="orderId" value={orderId} />
-      <input type="hidden" name="stars" value={stars} />
-      <Stars label={t("delivery.rateDriver")} value={stars} onChange={setStars} />
-      <Field label={t("delivery.comment")}>
-        <textarea name="comment" rows={2} maxLength={1000} className={inputClass} />
-      </Field>
-      {state.error && <Alert>{state.error}</Alert>}
-      <SubmitButton variant="secondary" className="w-full">
-        {t("delivery.sendRating")}
-      </SubmitButton>
-    </form>
   );
 }

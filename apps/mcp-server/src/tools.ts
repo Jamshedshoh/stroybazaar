@@ -28,11 +28,13 @@ const orderSummary = (order: SupplierApi["Order"]) => ({
   status: order.status,
   nextStatus: order.nextStatus,
   total: order.total,
+  // Products and the delivery price together; the same as `total` when delivery costs the buyer nothing.
+  finalTotal: order.finalTotal,
+  deliveryPrice: order.delivery && { state: order.delivery.state, price: order.delivery.price, buyerSaidNo: order.delivery.declineNote },
   createdAt: order.createdAt,
-  // supplier: the supplier delivers and pays; buyer_driver: the buyer chooses and pays a driver; pickup: the buyer comes for it.
+  // supplier: free delivery; supplier_priced: the supplier delivers for a price the buyer accepts; pickup: the buyer comes for it.
   way: order.way,
   address: `${order.city}, ${addressOf(order).address}`,
-  buyerWaitsForDetails: order.needsHandover,
   lines: order.lines.map((line) => ({ name: line.productName.ru, quantity: line.quantity, unit: line.unit.ru, unitPrice: line.unitPrice })),
 });
 

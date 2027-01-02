@@ -1,12 +1,20 @@
 import { prisma, Prisma } from "@stroybazaar/db";
-import { z, type ApiRouter } from "@stroybazaar/server";
+import { driverPickupOf, notFound, orderTerms, ownDriverOf, unitNameInclude, unitNameOf, z, type ApiRouter } from "@stroybazaar/server";
 import * as S from "../schemas";
 
 const orderInclude = {
-  buyer: { select: { phone: true } },
+  buyer: { select: { phone: true, name: true } },
   supplier: { select: { name: true } },
   _count: { select: { lines: true } },
 } satisfies Prisma.OrderInclude;
+
+const detailInclude = {
+  ...orderInclude,
+  lines: { include: { product: { include: unitNameInclude } } },
+  events: { orderBy: { createdAt: "asc" } },
+  loads: { select: { id: true }, orderBy: { createdAt: "desc" }, take: 1 },
+} satisfies Prisma.OrderInclude;
+const text = (value: Prisma.JsonValue) => value as { en: string; ru: string; tj: string };
 
 function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInclude }>): z.input<typeof S.AdminOrder> {
   return {
@@ -16,6 +24,7 @@ function serializeOrder(order: Prisma.OrderGetPayload<{ include: typeof orderInc
     supplierId: order.supplierId,
     supplierName: order.supplier.name,
     total: Number(order.total),
+    ...orderTerms(order),
     paymentMethod: order.paymentMethod,
     status: order.status,
     city: order.city,
@@ -67,6 +76,38 @@ export function registerOrderRoutes(api: ApiRouter) {
         prisma.order.count({ where }),
       ]);
       return { items: items.map(serializeOrder), total, page: query.page, pageSize: query.pageSize };
+    },
+  });
+
+  api.route({
+    method: "get",
+    path: "/orders/{orderId}",
+    tags: ["Orders"],
+    summary: "One order with its delivery price, driver and what happened",
+    access: ["admin"],
+    params: z.object({ orderId: z.string() }),
+    response: { status: 200, description: "OK.", schema: S.AdminOrderDetail },
+    errors: [404],
+    handler: async ({ params }) => {
+      const order = await prisma.order.findUnique({ where: { id: params.orderId }, include: detailInclude });
+      if (!order) throw notFound("Order");
+      const actors = await prisma.user.findMany({ where: { id: { in: order.events.flatMap((event) => event.actorId ?? []) } }, select: { id: true, name: true, phone: true } });
+      const nameOf = new Map(actors.map((actor) => [actor.id, actor.name ?? actor.phone]));
+      return {
+        ...serializeOrder(order),
+        buyerName: order.buyer.name,
+        lines: order.lines.map((line) => ({ productName: text(line.product.name), unit: text(unitNameOf(line.product)), quantity: Number(line.quantity), unitPrice: Number(line.unitPrice) })),
+        ownDriver: ownDriverOf(order),
+        driverPickup: driverPickupOf(order),
+        loadId: order.loads[0]?.id ?? null,
+        events: order.events.map((event) => ({
+          kind: event.kind,
+          at: event.createdAt.toISOString(),
+          actorName: (event.actorId && nameOf.get(event.actorId)) ?? null,
+          amount: event.amount && Number(event.amount),
+          note: event.note,
+        })),
+      };
     },
   });
 }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '@/store/session';
 import { useLocale } from '@/store/locale';
-import { agent, ApiError, AUTH_API_URL, auth, media, MEDIA_API_URL, PAYMENT_API_URL, payments, supplier, SUPPLIER_API_URL, tokenAge } from './client';
+import { agent, ApiError, delivery, DELIVERY_API_URL, AUTH_API_URL, auth, media, MEDIA_API_URL, PAYMENT_API_URL, payments, supplier, SUPPLIER_API_URL, tokenAge } from './client';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -31,6 +31,19 @@ describe('API client', () => {
     expect(PAYMENT_API_URL).toBe('http://localhost:4010/v1');
     expect(calls.map(([url]) => url)).toEqual([`${PAYMENT_API_URL}/supplier/payments`, `${PAYMENT_API_URL}/supplier/premium`]);
     expect(calls[0]![1].headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Supplier-Id': 's1' });
+  });
+
+  it('sends a delivery price as a number, to delivery-api for the supplier', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetch);
+    await delivery.setPrice('o1', 99.5);
+    await delivery.cancelOrder('o1', 'No driver');
+    const calls = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([url, init]) => [init.method, url, init.body])).toEqual([
+      ['PUT', `${DELIVERY_API_URL}/supplier/orders/o1/delivery-price`, '{"price":99.5}'],
+      ['POST', `${DELIVERY_API_URL}/supplier/orders/o1/cancel`, '{"reason":"No driver"}'],
+    ]);
+    expect(calls[0]![1].headers).toMatchObject({ 'X-Supplier-Id': 's1' });
   });
 
   it('sends JSON bodies', async () => {

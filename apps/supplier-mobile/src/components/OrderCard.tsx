@@ -15,7 +15,7 @@ export function OrderCard({ order, onPress, compact }: { order: SupplierApi['Ord
       <View style={styles.top}>
         <Text style={styles.ref}>#{shortId(order.id)}</Text>
         <OrderStatusBadge status={order.status} />
-        <Text style={styles.total}>{money(order.total)}</Text>
+        <Text style={styles.total}>{money(order.finalTotal)}</Text>
       </View>
       <Text style={styles.lines} numberOfLines={2}>
         {order.lines.map((line) => text(line.productName)).join(', ')}
@@ -25,6 +25,7 @@ export function OrderCard({ order, onPress, compact }: { order: SupplierApi['Ord
           {dateTime(order.createdAt)} · {cityLabel(order.city, locale)}
           {order.way !== 'supplier' ? ` · ${t(`way.${order.way}`)}` : ''}
         </Text>
+        {order.delivery && order.status === 'confirmed' && order.delivery.state !== 'accepted' ? <Text style={styles.next}>{t('price.delivery')}</Text> : null}
         {order.nextStatus ? <Text style={styles.next}>{order.way === 'pickup' && order.nextStatus === 'delivered' ? t('orders.handedOver') : t(`orders.advance.${order.nextStatus}`)}</Text> : null}
         <Ionicons name="chevron-forward" size={16} color={colors.muted} />
       </View>

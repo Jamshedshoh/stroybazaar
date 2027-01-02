@@ -58,6 +58,8 @@ export const OtpVerify = z
   })
   .openapi("OtpVerifyRequest");
 
+export const PhoneProof = z.object({ code: Code }).openapi("PhoneProof");
+
 const Password = z.string().min(1).max(256).openapi({ format: "password" });
 
 export const SetupTokenResult = z

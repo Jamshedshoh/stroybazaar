@@ -1,7 +1,7 @@
 "use client";
 
 import type { Api } from "@stroybazaar/api-client";
-import { estimateUnitPrice } from "@stroybazaar/shared";
+import { estimateUnitPrice, priceRange } from "@stroybazaar/shared";
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -176,7 +176,7 @@ function SupplierOrder({
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const [picked, setPicked] = useState<Api["DeliveryWay"]>();
+  const [picked, setPicked] = useState<Ways["ways"][number]>();
   const [payment, setPayment] = useState<Api["PaymentMethod"]>("cod");
   const way = picked && offered?.ways.includes(picked) ? picked : offered?.ways[0];
 
@@ -251,8 +251,11 @@ function SupplierOrder({
       <div className="space-y-4 border-t border-stone-200 px-5 py-4">
         <div className="space-y-1">
           <div className="flex justify-between text-lg">
-            <span>{t("cart.subtotal")}</span>
-            <span className="font-semibold">{money(subtotal)}</span>
+            <span>{t(way === "supplier_priced" ? "checkout.productsTotal" : "cart.subtotal")}</span>
+            <span className="text-right font-semibold">
+              {money(subtotal)}
+              {way === "supplier_priced" && <span className="block text-sm font-normal text-stone-600">{t("checkout.plusDelivery")}</span>}
+            </span>
           </div>
           {saved > 0 && (
             <p className="flex justify-between text-sm font-medium text-red-700">
@@ -281,11 +284,11 @@ function SupplierOrder({
             ) : (
               offered !== undefined && (
                 <div className="sm:col-span-2">
-                  <Alert tone="warning">{t(offered ? "checkout.way.none" : "checkout.way.unknown")}</Alert>
+                  <Alert tone="warning">{t("checkout.way.unknown")}</Alert>
                 </div>
               )
             )}
-            <Field label={t("cart.payment")} hint={payment === "cod" && way && way !== "supplier" ? t(`checkout.cashNote.${way}`) : undefined}>
+            <Field label={t("cart.payment")} hint={payment === "cod" && (way === "supplier_priced" || way === "pickup") ? t(`checkout.cashNote.${way}`) : undefined}>
               <select name="paymentMethod" className={inputClass} value={payment} onChange={(event) => setPayment(event.target.value === "bank_transfer" ? "bank_transfer" : "cod")}>
                 <option value="cod">{t("cart.payment.cod")}</option>
                 <option value="bank_transfer">{t("cart.payment.bank_transfer")}</option>
@@ -315,9 +318,10 @@ function SupplierOrder({
   );
 }
 
-/** Who brings the order, with what each way costs the buyer. */
-function WayChoice({ offered, way, onChange }: { offered: Ways; way: Api["DeliveryWay"]; onChange: (way: Api["DeliveryWay"]) => void }) {
-  const { t, text, money, number } = useI18n();
+/** Two choices: pick it up, or let the supplier deliver, free or for a price they add later. */
+function WayChoice({ offered, way, onChange }: { offered: Ways; way: Ways["ways"][number]; onChange: (way: Ways["ways"][number]) => void }) {
+  const { t, money } = useI18n();
+  const range = priceRange(offered.prices.map(({ price }) => price));
   return (
     <fieldset className="space-y-3 sm:col-span-2">
       <legend className="mb-1.5 text-sm font-medium text-stone-700">{t("way.title")}</legend>
@@ -325,33 +329,23 @@ function WayChoice({ offered, way, onChange }: { offered: Ways; way: Api["Delive
         <label key={value} className="flex items-start gap-3 text-sm">
           <input type="radio" name="way" value={value} checked={way === value} onChange={() => onChange(value)} className="mt-1 accent-brand-600" />
           <span className="min-w-0">
-            <span className="block font-medium">{t(`checkout.way.${value}`)}</span>
+            <span className="block font-medium">{t(`checkout.way.${value === "pickup" ? "pickup" : "supplier"}`)}</span>
             {value === "pickup" ? (
               <span className="block text-stone-600">
                 {offered.pickup?.address}
                 {offered.pickup?.note && ` · ${offered.pickup.note}`}
               </span>
+            ) : value === "supplier_priced" ? (
+              <>
+                <span className="block font-medium text-stone-800">{range ? t("checkout.way.range", { min: money(range.min), max: money(range.max) }) : t("checkout.way.noRange")}</span>
+                <span className="block text-stone-600">{t("checkout.way.supplier_pricedHint")}</span>
+              </>
             ) : (
-              <span className="block text-stone-600">{t(`checkout.way.${value}Hint`)}</span>
+              <span className="block text-stone-600">{t("checkout.way.supplierHint")}</span>
             )}
           </span>
         </label>
       ))}
-      {way === "buyer_driver" && (
-        <div className="rounded-lg bg-stone-50 p-3 text-sm">
-          <p className="font-medium">{t("checkout.way.prices")}</p>
-          <ul>
-            {offered.prices.map(({ size, price }) => (
-              <li key={size.id} className="flex justify-between gap-3">
-                <span>
-                  {text(size.name)}, {t("delivery.upTo", { kg: number(size.maxKg) })}
-                </span>
-                <span className="font-medium whitespace-nowrap">{money(price)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </fieldset>
   );
 }

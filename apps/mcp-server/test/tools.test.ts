@@ -186,10 +186,19 @@ describe("prepare_order_move", () => {
     expect(result.structuredContent!.card).toMatchObject({ to: "delivered", address: "Market 5", pickup: true });
   });
 
-  it("says what a buyer who chooses the driver waits for", async () => {
+  it("has no tool that sets a delivery price", async () => {
+    expect((await client.listTools()).tools.filter((tool) => /price|cancel|driver/.test(tool.name))).toEqual([]);
+  });
+
+  it("shows the delivery price and the final total", async () => {
+    const result = await call("get_order", { orderId: "D1" });
+    expect(JSON.parse(result.content[0]!.text!)).toMatchObject({ total: 720, finalTotal: 970, deliveryPrice: { state: "waiting_buyer", price: 250 } });
+  });
+
+  it("sends nothing before the buyer accepted the delivery price", async () => {
     const result = await call("prepare_order_move", { orderId: "D1" });
     expect(result.isError).toBe(true);
-    expect(result.content[0]!.text).toContain("weight");
+    expect(result.content[0]!.text).toContain("accept a delivery price");
     expect(result.content[0]!.text).toContain("Orders page");
   });
 
