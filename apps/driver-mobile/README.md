@@ -18,6 +18,7 @@ It needs `auth-api` (4004) and `delivery-api` (4009), for tracking `tracker-api`
 
 On Windows the native build fails with "manifest 'build.ninja' still dirty after 100 tries" when paths get longer than 260 characters.
 Build in a folder with a short path, installed with `pnpm install --config.node-linker=hoisted --filter "@stroybazaar/driver-mobile..."`.
+If it still fails, add `externalNativeBuild { cmake { arguments "-DCMAKE_OBJECT_PATH_MAX=230" } }` to `defaultConfig` in the generated `android/app/build.gradle`.
 
 ## Where things are
 

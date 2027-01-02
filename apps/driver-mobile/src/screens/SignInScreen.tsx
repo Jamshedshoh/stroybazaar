@@ -25,8 +25,6 @@ export default function SignInScreen() {
           <Text style={styles.brandName}>{t('app.title')}</Text>
         </View>
         <Card>
-          <Text style={formStyles.title}>{t('login.title')}</Text>
-          <Text style={formStyles.hint}>{t('login.subtitle')}</Text>
           <Flow />
           {__DEV__ ? <Text style={styles.dev}>{t('login.devHint')}</Text> : null}
         </Card>
@@ -390,8 +388,11 @@ function Flow() {
       break;
   }
 
+  const signingUp = step.kind === 'signUp' || step.kind === 'signUpPassword';
   return (
     <>
+      <Text style={formStyles.title}>{t(signingUp ? 'signup.title' : 'login.title')}</Text>
+      {signingUp ? null : <Text style={formStyles.hint}>{t('login.subtitle')}</Text>}
       {body}
       <FormError message={error} />
     </>

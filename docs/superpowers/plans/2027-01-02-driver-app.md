@@ -60,3 +60,13 @@
 
 ### Task 8: Everything together
 - [ ] Every suite, types, builds; one fresh review; one pass of fixes, each with a test that failed first.
+
+## Changed after the review
+
+- The answer about sharing belongs to a phone number: another driver on the same phone is asked again.
+- Location turned off, or only an approximate place allowed, is said on screen; sharing starts by itself once it is put right.
+- Stop waits for a position on its way and deletes after it; a delete that failed is tried again while the app is open.
+- The suggested drive time before leaving is asked for only when the driver agreed to share.
+- The road service writes no log: its addresses contain the truck's place and the building site.
+- A wrong clock on the phone is corrected from the fixes themselves.
+- "Delivered" asks in a dialog, so a double tap cannot confirm it.
