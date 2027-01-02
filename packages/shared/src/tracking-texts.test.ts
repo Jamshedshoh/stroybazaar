@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "./locales";
-import { arrivalText, trackingErrorText, trackingTexts } from "./tracking-texts";
+import { arrivalText, readArrival, trackingErrorText, trackingTexts } from "./tracking-texts";
 
 const now = new Date("2027-01-05T09:57:00Z"); // 14:57 in Tajikistan
 const arrival = (at: string, late = false) => ({ at, late });
@@ -35,4 +35,11 @@ it("has every text in every language, with the same blanks", () => {
 it("explains refusals", () => {
   expect(trackingErrorText("BAD_TIME", "en")).toMatch(/time/);
   expect(trackingErrorText("SOMETHING", "en")).toBeNull();
+});
+
+it("reads the time a form names", () => {
+  expect(readArrival("60", "", now)).toEqual({ at: "2027-01-05T10:57:00.000Z" });
+  expect(readArrival("other", "2027-01-05T15:40", now)).toEqual({ at: "2027-01-05T10:40:00.000Z" });
+  expect(readArrival("none", "", now)).toEqual({ at: null });
+  for (const bad of [["other", ""], ["other", "2027-01-05T14:30"], ["7", ""]] as const) expect(readArrival(bad[0], bad[1], now)).toEqual({ error: "BAD_TIME" });
 });

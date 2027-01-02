@@ -1,10 +1,10 @@
 import { cityName } from "@stroybazaar/shared";
-import { Card, EmptyState, PageHeader } from "@stroybazaar/ui";
+import { Badge, Card, EmptyState, PageHeader } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoadRefresh, OrderStatusBadge } from "@/components/load-ui";
 import { checkOrders } from "@/lib/actions";
-import { delivery, requireDriver, stampOf, unwrap } from "@/lib/api";
+import { delivery, getTracking, requireDriver, stampOf, unwrap } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,12 +14,14 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The orders suppliers gave this driver: what to do first, then what is done. */
 export default async function OrdersPage() {
   const me = await requireDriver("/orders");
-  const [i18n, orders] = await Promise.all([getI18n(), unwrap((await delivery()).GET("/driver/orders"))]);
+  const [i18n, orders, tracking] = await Promise.all([getI18n(), unwrap((await delivery()).GET("/driver/orders")), getTracking()]);
+  // Worth saying only when there is a choice.
+  const several = orders.filter((order) => order.status === "out_for_delivery").length > 1;
   const { t, locale } = i18n;
 
   return (
     <>
-      <PageHeader title={t("orders.title")} action={<LoadRefresh stamp={stampOf(orders)} check={checkOrders} i18n={i18n} />} />
+      <PageHeader title={t("orders.title")} action={<LoadRefresh stamp={stampOf([orders, tracking && [...tracking]])} check={checkOrders} i18n={i18n} />} />
       {me.suppliers.length === 0 ? (
         <Card className="mb-6 space-y-2 p-5">
           <h2 className="font-semibold">{t("orders.noSupplier")}</h2>
@@ -43,7 +45,10 @@ export default async function OrdersPage() {
                       <p className="font-semibold break-words">{order.deliveryAddress ? `${order.deliveryAddress}, ${cityName(order.city, locale)}` : cityName(order.city, locale)}</p>
                       <p className="text-sm text-stone-600">{t("orders.from", { supplier: order.supplier.name })}</p>
                     </div>
-                    <OrderStatusBadge status={order.status} t={t} />
+                    <div className="flex flex-col items-end gap-1">
+                      <OrderStatusBadge status={order.status} t={t} />
+                      {several && tracking?.get(order.id)?.isNext && <Badge tone="success">{t("track.isNext")}</Badge>}
+                    </div>
                   </Card>
                 </Link>
               ))}

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { staffTexts } from '@stroybazaar/shared';
 import { useSession } from '@/store/session';
 import { useLocale } from '@/store/locale';
-import { agent, ApiError, delivery, DELIVERY_API_URL, AUTH_API_URL, auth, media, MEDIA_API_URL, PAYMENT_API_URL, payments, staff, staffErrorMessage, supplier, SUPPLIER_API_URL, tokenAge } from './client';
+import { agent, ApiError, delivery, DELIVERY_API_URL, AUTH_API_URL, auth, media, MEDIA_API_URL, PAYMENT_API_URL, payments, staff, staffErrorMessage, supplier, SUPPLIER_API_URL, tokenAge, TRACKER_API_URL, tracking } from './client';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -32,6 +32,21 @@ describe('API client', () => {
     expect(PAYMENT_API_URL).toBe('http://localhost:4010/v1');
     expect(calls.map(([url]) => url)).toEqual([`${PAYMENT_API_URL}/supplier/payments`, `${PAYMENT_API_URL}/supplier/premium`]);
     expect(calls[0]![1].headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Supplier-Id': 's1' });
+  });
+
+  it('turns tracking on and gives the time on tracker-api, for the supplier', async () => {
+    const fetch = vi.fn(async () => new Response('[]', { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await tracking.of('o1')).toBeNull();
+    await tracking.set('o1', true);
+    await tracking.setArrival('o1', null);
+    const calls = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([url, init]) => [init.method, url, init.body])).toEqual([
+      ['GET', `${TRACKER_API_URL}/supplier/tracking?orderIds=o1`, undefined],
+      ['PUT', `${TRACKER_API_URL}/supplier/orders/o1/tracking`, '{"on":true}'],
+      ['PUT', `${TRACKER_API_URL}/supplier/orders/o1/arrival`, '{"at":null}'],
+    ]);
+    expect(calls[1]![1].headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Supplier-Id': 's1' });
   });
 
   it('sends a delivery price as a number, to delivery-api for the supplier', async () => {

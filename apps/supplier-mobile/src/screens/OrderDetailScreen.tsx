@@ -3,6 +3,7 @@ import React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FormError } from '@/components/Field';
 import { DeliveryCard, hasDeliveryCard } from '@/components/DeliveryCard';
+import { TrackingCard } from '@/components/TrackingCard';
 import { OrderStatusBadge } from '@/components/Status';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
 import { useAdvanceOrder, useOrder } from '@/hooks/useOrders';
@@ -86,6 +87,7 @@ export default function OrderDetailScreen() {
       ) : null}
 
       {hasDeliveryCard(o) ? <DeliveryCard order={o} /> : null}
+      <TrackingCard order={o} />
     </ScrollView>
   );
 }

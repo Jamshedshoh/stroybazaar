@@ -1,8 +1,8 @@
 import "server-only";
-import { createApiClient, createDeliveryClient, createHelpClient, unwrap, type Api } from "@stroybazaar/api-client";
+import { createApiClient, createDeliveryClient, createHelpClient, createTrackerClient, unwrap, type Api, type TrackerApi } from "@stroybazaar/api-client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { API_URL, DELIVERY_API_URL, HELP_API_URL } from "./config";
+import { API_URL, DELIVERY_API_URL, HELP_API_URL, TRACKER_API_URL } from "./config";
 import { getToken } from "./session";
 
 /**
@@ -37,6 +37,19 @@ export async function helpApi() {
 /** apps/delivery-api client as the signed-in buyer (the driver bringing an order). */
 export async function deliveryApi() {
   return createDeliveryClient(DELIVERY_API_URL, await getToken());
+}
+
+/** How the delivery of the buyer's order is going; null when they pick it up or tracker-api can't say: the page works without it. */
+export async function getTracking({ id, way }: Pick<Api["Order"], "id" | "way">): Promise<TrackerApi["Tracking"] | null> {
+  if (way === "pickup") return null;
+  try {
+    const client = createTrackerClient(TRACKER_API_URL, await getToken());
+    client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(5000) }) });
+    return await unwrap(client.GET("/buyer/orders/{orderId}/tracking", { params: { path: { orderId: id } } }));
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
 }
 
 /** How orders from these suppliers can get to a buyer in the city; null when the API can't say. */

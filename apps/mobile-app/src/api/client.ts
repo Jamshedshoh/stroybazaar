@@ -27,6 +27,7 @@ import type {
   SupplierWays,
   TelegramLink,
   TelegramStatus,
+  Tracking,
   User,
 } from '@/types';
 
@@ -41,6 +42,8 @@ export const AUTH_API_URL = onHost((process.env.EXPO_PUBLIC_AUTH_API_URL ?? 'htt
 export const HELP_API_URL = onHost((process.env.EXPO_PUBLIC_HELP_API_URL ?? 'http://localhost:4006/v1').replace(/\/$/, ''), devHost);
 /** apps/delivery-api: the delivery price and who brings an order. */
 export const DELIVERY_API_URL = onHost((process.env.EXPO_PUBLIC_DELIVERY_API_URL ?? 'http://localhost:4009/v1').replace(/\/$/, ''), devHost);
+/** apps/tracker-api: how a delivery is going. */
+export const TRACKER_API_URL = onHost((process.env.EXPO_PUBLIC_TRACKER_API_URL ?? 'http://localhost:4011/v1').replace(/\/$/, ''), devHost);
 /** apps/message-api, where the phone is recorded for push (utils/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/utils/pushDevice';
 
@@ -433,6 +436,11 @@ export async function dropDriver(loadId: string): Promise<void> {
 /** Who brings the order and where it is; null without a driver from the load board of before. */
 export async function fetchDelivery(orderId: string): Promise<BuyerDelivery | null> {
   return (await request<{ delivery: BuyerDelivery | null }>('GET', `/buyer/orders/${encodeURIComponent(orderId)}/delivery`, undefined, DELIVERY_API_URL)).delivery;
+}
+
+/** About when the order arrives and whose turn it is; `on` is false when the supplier doesn't let the buyer follow it. */
+export async function fetchTracking(orderId: string): Promise<Tracking> {
+  return request('GET', `${buyerOrder(orderId)}/tracking`, undefined, TRACKER_API_URL);
 }
 
 export interface SubmitReviewInput {

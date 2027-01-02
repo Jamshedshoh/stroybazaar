@@ -6,6 +6,7 @@ import type { Order } from '@/types';
 import { cityLabel, formatDate, formatMoney, localize } from '@/utils/format';
 import { useDeliveryWords } from '@/hooks/useDeliveryWords';
 import DeliveryStatus, { DriverDetails } from './DeliveryStatus';
+import OrderTracking from './OrderTracking';
 import { Badge, Button } from './ui';
 
 export default function OrderCard({
@@ -75,6 +76,7 @@ export default function OrderCard({
         ) : null}
       </View>
 
+      <OrderTracking order={order} />
       {order.hasDelivery ? <DeliveryStatus orderId={order.id} orderStatus={order.status} /> : null}
 
       <View style={styles.actions}>

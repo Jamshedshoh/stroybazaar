@@ -1,7 +1,8 @@
-import { deliveryTexts, type Locale } from "@stroybazaar/shared";
+import { deliveryTexts, trackingTexts, type Locale } from "@stroybazaar/shared";
 
 const en = {
   ...deliveryTexts.en,
+  ...trackingTexts.en,
   "app.title": "StroyBazaar for drivers",
   "nav.loads": "Old loads",
   "nav.profile": "Profile",
@@ -115,6 +116,7 @@ export type DriverDictionary = Record<keyof typeof en, string>;
 
 const ru: DriverDictionary = {
   ...deliveryTexts.ru,
+  ...trackingTexts.ru,
   "app.title": "StroyBazaar для водителей",
   "nav.loads": "Старые грузы",
   "nav.profile": "Профиль",
@@ -226,6 +228,7 @@ const ru: DriverDictionary = {
 
 const tj: DriverDictionary = {
   ...deliveryTexts.tj,
+  ...trackingTexts.tj,
   "app.title": "StroyBazaar барои ронандагон",
   "nav.loads": "Борҳои пештара",
   "nav.profile": "Профил",

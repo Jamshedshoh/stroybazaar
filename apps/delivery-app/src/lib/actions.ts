@@ -1,12 +1,12 @@
 "use server";
 
 import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Auth } from "@stroybazaar/api-client";
-import { deliveryErrorText, isLocale, type RefreshCheck } from "@stroybazaar/shared";
+import { deliveryErrorText, isLocale, readArrival, trackingErrorText, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { delivery, stampOf } from "./api";
+import { delivery, getTracking, stampOf, tracker } from "./api";
 import { AUTH_API_URL } from "./config";
 import { text } from "./form";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
@@ -20,7 +20,7 @@ export interface ActionState {
 async function errorMessage(error: unknown) {
   const { t, locale } = await getI18n();
   if (error instanceof ApiRequestError) {
-    const known = phoneRefusalMessage(error, t, locale) ?? deliveryErrorText(error.code, locale);
+    const known = phoneRefusalMessage(error, t, locale) ?? deliveryErrorText(error.code, locale) ?? trackingErrorText(error.code, locale);
     if (known) return known;
     if (error.code !== "VALIDATION_ERROR") return error.message;
   }
@@ -110,7 +110,29 @@ export async function proveNumber(_prev: ActionState, form: FormData): Promise<A
 const orderPath = (form: FormData) => ({ path: { orderId: text(form, "orderId") } });
 
 export async function orderPickedUp(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutate(async () => unwrap((await delivery()).POST("/driver/orders/{orderId}/picked-up", { params: orderPath(form) })));
+  const arrival = readArrival(text(form, "in"), text(form, "at"));
+  if ("error" in arrival) return { error: trackingErrorText(arrival.error, (await getI18n()).locale) ?? undefined };
+  // First, so the buyer's notice has the time in it. The goods go whether or not it could be saved.
+  const timeSaved =
+    arrival.at === null ||
+    (await unwrap((await tracker()).PUT("/driver/orders/{orderId}/arrival", { params: orderPath(form), body: arrival })).then(
+      () => true,
+      (error: unknown) => (console.error(error), false),
+    ));
+  const result = await mutate(async () => unwrap((await delivery()).POST("/driver/orders/{orderId}/picked-up", { params: orderPath(form) })));
+  if (result.ok && !timeSaved) redirect(`/orders/${encodeURIComponent(text(form, "orderId"))}?time=unsaved`);
+  return result;
+}
+
+/** When the driver expects to arrive; the buyer sees it. */
+export async function saveArrival(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const arrival = readArrival(text(form, "in"), text(form, "at"));
+  if ("error" in arrival) return { error: trackingErrorText(arrival.error, (await getI18n()).locale) ?? undefined };
+  return mutate(async () => unwrap((await tracker()).PUT("/driver/orders/{orderId}/arrival", { params: orderPath(form), body: arrival })));
+}
+
+export async function makeNext(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutate(async () => unwrap((await tracker()).PUT("/driver/next", { body: { orderId: text(form, "orderId") } })));
 }
 
 export async function orderDelivered(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -139,16 +161,16 @@ export async function giveBack(_prev: ActionState, form: FormData): Promise<Acti
 // What LiveRefresh asks: has the page's data changed?
 
 export async function checkOrders(): Promise<RefreshCheck> {
-  const { data } = await (await delivery()).GET("/driver/orders").catch(() => ({ data: undefined }));
-  return data ? { stamp: stampOf(data) } : { failed: true };
+  const [{ data }, tracking] = await Promise.all([(await delivery()).GET("/driver/orders").catch(() => ({ data: undefined })), getTracking()]);
+  return data ? { stamp: stampOf([data, tracking && [...tracking]]) } : { failed: true };
 }
 
 export async function checkOrder(orderId: string): Promise<RefreshCheck> {
   try {
-    const { data, response } = await (await delivery()).GET("/driver/orders/{orderId}", { params: { path: { orderId } } });
+    const [{ data, response }, tracking] = await Promise.all([(await delivery()).GET("/driver/orders/{orderId}", { params: { path: { orderId } } }), getTracking()]);
     // Given to someone else: a new stamp, so the page is rebuilt and says so.
     if (response.status === 404) return { stamp: "gone" };
-    return data ? { stamp: stampOf(data) } : { failed: true };
+    return data ? { stamp: stampOf([data, tracking?.get(orderId)]) } : { failed: true };
   } catch {
     return { failed: true };
   }

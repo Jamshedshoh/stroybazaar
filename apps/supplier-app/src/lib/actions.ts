@@ -12,12 +12,12 @@ import {
   type SupplierApi,
   type PaymentApi,
 } from "@stroybazaar/api-client";
-import { CITY_NAMES, deliveryErrorText, isCity, isLocale, parsePrice, paymentErrorText, phoneFromField, staffErrorText, type RefreshCheck } from "@stroybazaar/shared";
+import { CITY_NAMES, deliveryErrorText, isCity, isLocale, parsePrice, paymentErrorText, phoneFromField, readArrival, staffErrorText, trackingErrorText, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { deliveryApi, getViewer, mediaApi, paymentApi, supplierApi, SupplierSwitchedError } from "./api";
+import { deliveryApi, getTracking, getViewer, mediaApi, paymentApi, supplierApi, SupplierSwitchedError, trackerApi } from "./api";
 import { AUTH_API_URL } from "./config";
 import { text } from "./form";
 import { orderStamp } from "./format";
@@ -412,12 +412,13 @@ export async function advanceOrder(_prev: ActionState, form: FormData): Promise<
 
 // How orders reach buyers (delivery-api)
 
-/** Like `mutate`, with delivery-api's refusals in the page's language. */
+/** Like `mutate`, with delivery-api's and tracker-api's refusals in the page's language. */
 async function mutateDelivery(run: () => Promise<unknown>): Promise<ActionState> {
   try {
     await run();
   } catch (error) {
-    const known = error instanceof ApiRequestError ? deliveryErrorText(error.code, (await getI18n()).locale) : null;
+    const { locale } = await getI18n();
+    const known = error instanceof ApiRequestError ? (deliveryErrorText(error.code, locale) ?? trackingErrorText(error.code, locale)) : null;
     // Someone may have changed the delivery meanwhile: show how it is now.
     revalidatePath("/orders");
     return { error: known ?? (await errorMessage(error)) };
@@ -487,6 +488,24 @@ export async function sendOwnDriver(_prev: ActionState, form: FormData): Promise
   );
 }
 
+// What buyers see of a delivery (tracker-api)
+
+export async function saveTracking(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () =>
+    unwrap((await trackerApi(text(form, "supplierId"))).PUT("/supplier/orders/{orderId}/tracking", { params: orderParams(form), body: { on: text(form, "on") === "yes" } })),
+  );
+}
+
+export async function saveArrival(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const arrival = readArrival(text(form, "in"), text(form, "at"));
+  if ("error" in arrival) return { error: trackingErrorText(arrival.error, (await getI18n()).locale) ?? undefined };
+  return mutateDelivery(async () => unwrap((await trackerApi(text(form, "supplierId"))).PUT("/supplier/orders/{orderId}/arrival", { params: orderParams(form), body: arrival })));
+}
+
+export async function saveTrackingSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateDelivery(async () => unwrap((await trackerApi(text(form, "supplierId"))).PUT("/supplier/tracking-settings", { body: { every: form.get("every") === "on" } })));
+}
+
 export async function markReady(_prev: ActionState, form: FormData): Promise<ActionState> {
   return mutateDelivery(async () => unwrap((await deliveryApi(text(form, "supplierId"))).POST("/supplier/orders/{orderId}/ready", { params: orderParams(form) })));
 }
@@ -500,7 +519,8 @@ export async function takeOver(_prev: ActionState, form: FormData): Promise<Acti
 /** Whether the order has changed since the page was made: the buyer answered, or the driver moved it. */
 export async function checkOrder(supplierId: string, orderId: string): Promise<RefreshCheck> {
   try {
-    return { stamp: orderStamp(await unwrap((await supplierApi(supplierId)).GET("/orders/{orderId}", { params: { path: { orderId } } }))) };
+    const [order, tracking] = await Promise.all([unwrap((await supplierApi(supplierId)).GET("/orders/{orderId}", { params: { path: { orderId } } })), getTracking([orderId], supplierId)]);
+    return { stamp: orderStamp(order, tracking?.get(orderId) ?? null) };
   } catch {
     return { failed: true };
   }

@@ -1,7 +1,8 @@
-import { deliveryTexts, paymentTexts, staffTexts, supplierWayTexts, type Locale } from "@stroybazaar/shared";
+import { deliveryTexts, paymentTexts, staffTexts, supplierWayTexts, trackingTexts, type Locale } from "@stroybazaar/shared";
 
 const en = {
   ...deliveryTexts.en,
+  ...trackingTexts.en,
   ...supplierWayTexts.en,
   ...staffTexts.en,
   ...paymentTexts.en,
@@ -483,6 +484,7 @@ export type SupplierDictionary = Record<keyof typeof en, string>;
 
 const ru: SupplierDictionary = {
   ...deliveryTexts.ru,
+  ...trackingTexts.ru,
   ...supplierWayTexts.ru,
   ...staffTexts.ru,
   ...paymentTexts.ru,
@@ -962,6 +964,7 @@ const ru: SupplierDictionary = {
 
 const tj: SupplierDictionary = {
   ...deliveryTexts.tj,
+  ...trackingTexts.tj,
   ...supplierWayTexts.tj,
   ...staffTexts.tj,
   ...paymentTexts.tj,

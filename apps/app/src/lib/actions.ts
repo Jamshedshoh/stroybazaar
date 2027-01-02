@@ -6,7 +6,7 @@ import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { api, deliveryApi, getDeliveryWays } from "./api";
+import { api, getTracking, deliveryApi, getDeliveryWays } from "./api";
 import { CITY_COOKIE, getCity } from "./city";
 import { AUTH_API_URL } from "./config";
 import { orderStamp } from "./format";
@@ -271,7 +271,8 @@ export async function dropDriver(_prev: ActionState, form: FormData): Promise<Ac
 /** Whether the order has changed since the page was made: a price came, or the driver moved it. */
 export async function checkOrder(orderId: string): Promise<RefreshCheck> {
   try {
-    return { stamp: orderStamp(await unwrap((await api()).GET("/orders/{orderId}", { params: { path: { orderId } } }))) };
+    const order = await unwrap((await api()).GET("/orders/{orderId}", { params: { path: { orderId } } }));
+    return { stamp: orderStamp(order, await getTracking(order)) };
   } catch {
     return { failed: true };
   }

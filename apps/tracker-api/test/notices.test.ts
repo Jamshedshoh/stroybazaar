@@ -70,7 +70,10 @@ it("stays silent about orders that aren't tracked, haven't left, or left long ag
 
 it("sends one push when two checks run at once, and goes on after a failure", async () => {
   const ids = [await given(), await given(), await given(), await given()];
-  await Promise.all(Array.from({ length: 5 }, () => tellBuyers(push)));
+  // Connections opened first and slow pushes, so that every check reads the orders before the first one is through.
+  await Promise.all(Array.from({ length: 5 }, () => prisma.$queryRaw`SELECT 1 FROM pg_sleep(1)`));
+  const slow = { send: (input: PushInput) => new Promise<void>((done) => setTimeout(() => { sent.push(input); done(); }, 50)) };
+  await Promise.all(Array.from({ length: 5 }, () => tellBuyers(slow)));
   expect(sent.map((one) => one.data.orderId).sort()).toEqual(ids.sort());
   await order(y.shop.id, y.buyer.id, { on: true });
   await order(y.shop.id, y.buyer.id, { on: true });

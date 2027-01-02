@@ -1,6 +1,6 @@
 // Domain types are the public API's (apps/api), generated into @stroybazaar/api-client.
 // Type-only imports: nothing from the client package is bundled into the app.
-import type { Api, Auth, DeliveryApi, HelpApi } from '@stroybazaar/api-client';
+import type { Api, Auth, DeliveryApi, TrackerApi, HelpApi } from '@stroybazaar/api-client';
 import type { City } from '@stroybazaar/shared';
 
 export type { City };
@@ -33,6 +33,7 @@ export type SupplierWays = Api['SupplierWays'];
 export type DeliveryWay = SupplierWays['ways'][number];
 /** A driver from the load board of before who brings an order (delivery-api). */
 export type BuyerDelivery = NonNullable<DeliveryApi['BuyerDelivery']['delivery']>;
+export type Tracking = TrackerApi['Tracking'];
 export type ProductSuggestion = Api['ProductSuggestion'];
 export type RFQItem = Api['RFQItem'];
 export type RFQStatus = Api['RFQStatus'];

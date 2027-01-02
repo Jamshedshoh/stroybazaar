@@ -1,5 +1,5 @@
 // Words for following a delivery, said the same in every app. Each app spreads `trackingTexts[locale]` into its dictionary.
-import { tajikInput } from "./dates";
+import { fromTajikInput, tajikInput } from "./dates";
 import type { Locale } from "./locales";
 
 const en = {
@@ -173,4 +173,14 @@ export function arrivalText(arrival: { at: string; late: boolean }, locale: Loca
 export function trackingErrorText(code: string, locale: Locale): string | null {
   const key = `track.error.${code}`;
   return Object.hasOwn(en, key) ? trackingTexts[locale][key as keyof TrackingTexts] : null;
+}
+
+/** The quick answers to "when?", in minutes, then saying nothing and naming a time. */
+export const ARRIVAL_CHOICES = ["30", "60", "120", "180", "other"] as const;
+
+/** The moment an arrival form names: a quick answer counts from now, "other" is a time in Tajikistan. Null: nothing said. */
+export function readArrival(choice: string, other: string, now: Date = new Date()): { at: string | null } | { error: "BAD_TIME" } {
+  if (choice === "" || choice === "none") return { at: null };
+  const at = choice === "other" ? fromTajikInput(other) : (ARRIVAL_CHOICES as readonly string[]).includes(choice) ? new Date(now.getTime() + Number(choice) * 60_000).toISOString() : null;
+  return at === null || Date.parse(at) < now.getTime() - 60_000 ? { error: "BAD_TIME" } : { at };
 }

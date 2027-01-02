@@ -1,4 +1,4 @@
-import type { Api } from "@stroybazaar/api-client";
+import type { Api, TrackerApi } from "@stroybazaar/api-client";
 import { Badge, Card, Field, inputClass, LiveRefresh, SubmitButton } from "@stroybazaar/ui";
 import { changeWay, checkOrder } from "@/lib/actions";
 import { getDeliveryWays } from "@/lib/api";
@@ -12,7 +12,7 @@ type Order = Api["Order"];
 const ACTIVE = ["placed", "confirmed", "out_for_delivery"];
 
 /** How the order gets to the buyer: who brings it or where to pick it up, and changing it while that is possible. */
-export async function OrderWay({ order }: { order: Order }) {
+export async function OrderWay({ order, tracking }: { order: Order; tracking: TrackerApi["Tracking"] | null }) {
   const { t, tajikTime, locale } = await getI18n();
   const others = await otherWays(order);
   const title = { supplier: "checkout.way.supplier", supplier_priced: "checkout.way.supplier", pickup: "checkout.way.pickup", buyer_driver: "way.buyer_driver" } as const;
@@ -62,7 +62,7 @@ export async function OrderWay({ order }: { order: Order }) {
       )}
       {ACTIVE.includes(order.status) && (
         <LiveRefresh
-          stamp={orderStamp(order)}
+          stamp={orderStamp(order, tracking)}
           check={checkOrder.bind(null, order.id)}
           locale={locale}
           labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}

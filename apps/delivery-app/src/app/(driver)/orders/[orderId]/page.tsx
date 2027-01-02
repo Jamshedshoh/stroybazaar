@@ -1,25 +1,26 @@
-import { cityName } from "@stroybazaar/shared";
-import { Alert, Card, SubmitButton } from "@stroybazaar/ui";
+import { cityName, tajikClock } from "@stroybazaar/shared";
+import { Alert, ArrivalChoice, Card, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { Goods, LoadRefresh, OrderStatusBadge, Phone } from "@/components/load-ui";
-import { checkOrder, orderDelivered, orderPickedUp } from "@/lib/actions";
-import { delivery, requireDriver, stampOf } from "@/lib/api";
+import { checkOrder, makeNext, orderDelivered, orderPickedUp, saveArrival } from "@/lib/actions";
+import { delivery, getTracking, requireDriver, stampOf } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t("orders.title") };
 }
 
-export default async function OrderPage({ params }: { params: Promise<{ orderId: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<{ time?: string }> }) {
   const { orderId } = await params;
   await requireDriver(`/orders/${orderId}`);
-  const { data: order, response } = await (await delivery()).GET("/driver/orders/{orderId}", { params: { path: { orderId } } });
+  const [{ data: order, response }, allTracking, { time }] = await Promise.all([(await delivery()).GET("/driver/orders/{orderId}", { params: { path: { orderId } } }), getTracking(), searchParams]);
   if (response.status === 404) notFound();
   if (!order) throw new Error(`delivery-api GET /driver/orders failed with ${response.status}`);
   const i18n = await getI18n();
+  const tracking = allTracking?.get(orderId);
   const { t, money, locale } = i18n;
   const step = order.next && { "picked-up": { action: orderPickedUp, label: t("order.pickedUp") }, delivered: { action: orderDelivered, label: t("order.delivered") } }[order.next];
   // Hidden a day after the delivery.
@@ -31,7 +32,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         <Link href="/orders" className="text-sm text-stone-600 hover:underline">
           ← {t("orders.title")}
         </Link>
-        <LoadRefresh stamp={stampOf(order)} check={checkOrder.bind(null, orderId)} i18n={i18n} />
+        <LoadRefresh stamp={stampOf([order, tracking])} check={checkOrder.bind(null, orderId)} i18n={i18n} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">{t("orders.from", { supplier: order.supplier.name })}</h1>
@@ -78,9 +79,47 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         </section>
       </Card>
 
+      {order.next === "delivered" && tracking && (
+        <div className="space-y-3">
+          {time === "unsaved" && !tracking.arriveAt && <Alert tone="warning">{t("track.timeNotSaved")}</Alert>}
+          {tracking.isNext ? (
+            tracking.on && <p className="text-sm text-stone-600">{t("track.isNextHint")}</p>
+          ) : (
+            <ActionForm action={makeNext}>
+              <input type="hidden" name="orderId" value={order.id} />
+              <SubmitButton variant="secondary" className="w-full">
+                {t("track.makeNext")}
+              </SubmitButton>
+            </ActionForm>
+          )}
+          {tracking.on && (
+            <Card className="space-y-3 p-5 text-sm">
+              <p className="font-medium">{tracking.arriveAt ? t("track.youArrive", { time: tajikClock(tracking.arriveAt, locale) }) : t("track.driverTime")}</p>
+              <details open={!tracking.arriveAt}>
+                <summary className="cursor-pointer text-brand-700">{t(tracking.arriveAt ? "track.timeChange" : "track.time")}</summary>
+                <ActionForm key={tracking.arriveAt} action={saveArrival} className="mt-3 space-y-3">
+                  <input type="hidden" name="orderId" value={order.id} />
+                  <ArrivalChoice locale={locale} />
+                  <SubmitButton variant="secondary">{t("track.timeSave")}</SubmitButton>
+                </ActionForm>
+              </details>
+            </Card>
+          )}
+        </div>
+      )}
+
       {step && (
         <ActionForm key={order.status} action={step.action} className="space-y-3">
           <input type="hidden" name="orderId" value={order.id} />
+          {order.next === "picked-up" && tracking?.on && (
+            <div className="space-y-2">
+              <p className="font-medium">{t("track.driverTime")}</p>
+              <ArrivalChoice locale={locale} optional />
+              <p className="text-sm text-stone-600">
+                {t("track.driverTimeHint")} {t("track.driverTimeOptional")}
+              </p>
+            </div>
+          )}
           <SubmitButton className="w-full py-3 text-base">{step.label}</SubmitButton>
         </ActionForm>
       )}

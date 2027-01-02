@@ -3,11 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmReceiptForm, ReviewForm } from "@/components/order-actions";
+import { OrderTracking } from "@/components/order-tracking";
 import { OrderWay } from "@/components/order-way";
 import { PriceAnswer } from "@/components/price-answer";
 import { OrderStatusBadge, stepsOf } from "@/components/status";
 import { Alert, Card, cx } from "@stroybazaar/ui";
-import { api, getSupplierNames, requireViewer } from "@/lib/api";
+import { api, getSupplierNames, getTracking, requireViewer } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 import { cityName } from "@stroybazaar/shared";
 import { shortId } from "@/lib/format";
@@ -24,7 +25,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   const { data: order } = await (await api()).GET("/orders/{orderId}", { params: { path: { orderId } } });
   if (!order) notFound();
 
-  const [i18n, supplierNames] = await Promise.all([getI18n(), getSupplierNames()]);
+  const [i18n, supplierNames, tracking] = await Promise.all([getI18n(), getSupplierNames(), getTracking(order)]);
   const { t, text, money, number, dateTime } = i18n;
   const supplierName = supplierNames.get(order.supplierId) ?? "";
   const steps = stepsOf(order.way);
@@ -69,6 +70,8 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         </ol>
       )}
 
+      {tracking?.on && (order.status === "confirmed" || order.status === "out_for_delivery") && <OrderTracking tracking={tracking} phone={order.ownDriver?.phone ?? null} />}
+
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card className="overflow-hidden">
           <h2 className="border-b border-stone-200 px-5 py-3 font-semibold">{t("orders.items")}</h2>
@@ -108,7 +111,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           </Card>
 
           <PriceAnswer order={order} />
-          <OrderWay order={order} />
+          <OrderWay order={order} tracking={tracking} />
           {CONFIRMABLE.includes(order.status) && (!order.delivery || order.delivery.state === "accepted") && <ConfirmReceiptForm orderId={order.id} />}
           {order.status === "confirmed_receipt" && !order.hasReview && (
             <ReviewForm orderId={order.id} supplierId={order.supplierId} supplierName={supplierName} />
