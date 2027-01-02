@@ -16,6 +16,11 @@ async function settingsOf(supplierId: string) {
     cities: supplier.cities,
     citiesWithoutPickup: supplier.cities.filter((city) => !supplier.pickups.some((place) => place.city === city)),
     ranges: [...new Set(prices.map((price) => price.city))].map((city) => ({ city, ...priceRange(prices.filter((price) => price.city === city).map((price) => price.amount.toNumber()))! })),
+    // Read by supplier phone apps from before the load board closed: without them their overview fails.
+    pickup: supplier.pickups.length > 0,
+    buyerDriver: false,
+    driversOn: false,
+    citiesWithoutWay: [],
   };
 }
 

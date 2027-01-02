@@ -206,3 +206,17 @@ it("is nobody else's: strangers, other buyers and other suppliers find nothing",
   await as(m.buyer.token).put(`/supplier/orders/${id}/delivery-price`, { price: 1 }).expect(403);
   expect((await terms()).delivery).toMatchObject({ state: "waiting_buyer", price: 250 });
 });
+
+describe("a new delivery address", () => {
+  it("takes back the price given for the old one, and is written down", async () => {
+    await as(staff()).patch("/supplier/delivery-settings", { covered: false }).expect(200);
+    await price(250).expect(204);
+    const move = (deliveryAddress: string) => as(m.buyer.token).post(`/buyer/orders/${id}/way`, { way: "supplier_priced", deliveryAddress }).expect(204);
+    await move("12 Lenin Street, flat 7");
+    expect(Number((await orderRow(id)).deliveryPrice)).toBe(250);
+    await move("A village 40 km away");
+    expect(await orderRow(id)).toMatchObject({ deliveryAddress: "A village 40 km away", deliveryPrice: null, deliveryPricedAt: null });
+    expect((await eventsOf(id)).at(-1)).toBe("way_changed");
+    await answerPrice(id, "accept", { price: 250 }, m.buyer.token).expect(409);
+  });
+});

@@ -14,29 +14,33 @@ export function PriceForm({ orderId, supplierId, products, range, price }: { ord
   const [asked, setAsked] = useState<number | null>(null);
   const { amount, next } = priceStep(typed, range, asked);
   return (
-    <ActionForm action={setDeliveryPrice} className="space-y-3" successMessage={false} keepInput>
-      <input type="hidden" name="orderId" value={orderId} />
-      <input type="hidden" name="supplierId" value={supplierId} />
-      <p className="text-sm text-stone-600">{t("price.hint")}</p>
-      <div className="flex flex-wrap items-end gap-4">
-        <Field label={t("price.field")} hint={range ? t("price.range", { min: money(range.min), max: money(range.max) }) : undefined}>
-          <input name="price" inputMode="decimal" required autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} className={inputClass} />
-        </Field>
-        {amount !== null && (
-          <p className="pb-2 text-sm">
-            {t("price.final")}: <span className="font-semibold">{money(products + amount)}</span>
-          </p>
-        )}
-      </div>
-      {typed.trim() !== "" && amount === null && <p className="text-sm text-red-700">{t("price.bad")}</p>}
-      {next === "confirm" && range && <Alert tone="warning">{t("price.outside", { min: money(range.min), max: money(range.max), price: money(amount!) })}</Alert>}
-      {next === "ask" ? (
-        <button type="button" onClick={() => setAsked(amount)} className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700">
-          {t("price.send")}
-        </button>
-      ) : (
+    // Before the form sends anything, also with Enter: an unusual price is asked about first.
+    <div
+      onSubmitCapture={(event) => {
+        if (next === "send" || next === "confirm") return;
+        event.preventDefault();
+        event.stopPropagation();
+        setAsked(amount);
+      }}
+    >
+      <ActionForm action={setDeliveryPrice} className="space-y-3" successMessage={false} keepInput>
+        <input type="hidden" name="orderId" value={orderId} />
+        <input type="hidden" name="supplierId" value={supplierId} />
+        <p className="text-sm text-stone-600">{t("price.hint")}</p>
+        <div className="flex flex-wrap items-end gap-4">
+          <Field label={t("price.field")} hint={range ? t("price.range", { min: money(range.min), max: money(range.max) }) : undefined}>
+            <input name="price" inputMode="decimal" required autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} className={inputClass} />
+          </Field>
+          {amount !== null && (
+            <p className="pb-2 text-sm">
+              {t("price.final")}: <span className="font-semibold">{money(products + amount)}</span>
+            </p>
+          )}
+        </div>
+        {typed.trim() !== "" && amount === null && <p className="text-sm text-red-700">{t("price.bad")}</p>}
+        {next === "confirm" && range && <Alert tone="warning">{t("price.outside", { min: money(range.min), max: money(range.max), price: money(amount!) })}</Alert>}
         <SubmitButton size="sm">{next === "confirm" ? t("price.sure", { price: money(amount!) }) : t("price.send")}</SubmitButton>
-      )}
-    </ActionForm>
+      </ActionForm>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { endsSoon } from "@stroybazaar/shared";
+import { endsSoon, needsSupplier } from "@stroybazaar/shared";
 import { Alert, ButtonLink, Card, PageHeader } from "@stroybazaar/ui";
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
@@ -26,7 +26,7 @@ export default async function OverviewPage() {
     getDeliverySettings(),
     getAssistantOffer(),
   ]);
-  const toHandle = orders.filter((order) => order.nextStatus !== null || order.delivery?.state === "needs_price" || order.delivery?.state === "declined");
+  const toHandle = orders.filter(needsSupplier);
 
   return (
     <div className="space-y-8">

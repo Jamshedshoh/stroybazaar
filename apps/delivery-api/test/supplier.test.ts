@@ -9,11 +9,19 @@ beforeEach(async () => {
 const staff = () => as(m.yard.staff.token);
 const settings = (body: object) => staff().patch("/supplier/delivery-settings", body);
 
+describe("supplier phone apps from before", () => {
+  it("still get the fields they read, or their first screen stops working", async () => {
+    await settings({ covered: false, pickups: [PLACE] }).expect(200);
+    expect((await staff().get("/supplier/delivery-settings").expect(200)).body).toMatchObject({ pickup: true, buyerDriver: false, driversOn: false, citiesWithoutWay: [] });
+  });
+});
+
 describe("delivery settings", () => {
   it("start covered, without a pickup address, with what delivery usually costs", async () => {
     await prisma.vehicleSize.create({ data: { name: {}, maxKg: 1, active: false, prices: { create: { city: "dushanbe", amount: 1 } } } });
     expect((await staff().get("/supplier/delivery-settings").expect(200)).body).toEqual({
       covered: true, pickups: [], cities: ["dushanbe"], citiesWithoutPickup: ["dushanbe"], ranges: [{ city: "dushanbe", min: 150, max: 400 }],
+      pickup: false, buyerDriver: false, driversOn: false, citiesWithoutWay: [],
     });
   });
 

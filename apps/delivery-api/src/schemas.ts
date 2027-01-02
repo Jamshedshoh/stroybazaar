@@ -113,6 +113,10 @@ export const DeliverySettings = z
     cities: z.array(City).openapi({ description: "The cities you serve." }),
     citiesWithoutPickup: z.array(City).openapi({ description: "Cities you serve where buyers can't pick up: there is no address." }),
     ranges: z.array(z.object({ city: City, min: Money, max: Money })).openapi({ description: "What delivery usually costs in a city. Only a guide." }),
+    pickup: z.boolean().openapi({ deprecated: true, description: "For older phone apps." }),
+    buyerDriver: z.boolean().openapi({ deprecated: true, description: "For older phone apps." }),
+    driversOn: z.boolean().openapi({ deprecated: true, description: "For older phone apps." }),
+    citiesWithoutWay: z.array(City).openapi({ deprecated: true, description: "For older phone apps." }),
   })
   .openapi("DeliverySettings");
 export const DeliverySettingsInput = z

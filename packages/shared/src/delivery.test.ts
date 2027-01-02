@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLate, outsideRange, parsePrice, priceRange, priceStep } from "./delivery";
+import { isLate, needsSupplier, outsideRange, parsePrice, priceRange, priceStep } from "./delivery";
 
 const at = (time: string) => new Date(`2026-12-30T${time}:00Z`);
 
@@ -37,5 +37,13 @@ describe("the usual delivery price", () => {
   it("is read as people type it", () => {
     expect(["250", " 99,5 ", "1 000.25", "0", "100000"].map(parsePrice)).toEqual([250, 99.5, 1000.25, 0, 100_000]);
     expect(["", "-1", "1.005", "abc", "100000.01", "1,000.5", "1e3"].map(parsePrice)).toEqual(Array(7).fill(null));
+  });
+});
+
+describe("orders a supplier has something to do for", () => {
+  it("are those with a next step, and those that need a delivery price", () => {
+    const order = (nextStatus: string | null, state?: string) => ({ nextStatus, delivery: state ? { state } : null });
+    expect([order("confirmed"), order(null, "needs_price"), order(null, "declined"), order("out_for_delivery", "accepted")].map(needsSupplier)).toEqual([true, true, true, true]);
+    expect([order(null), order(null, "waiting_buyer"), order(null, "accepted")].map(needsSupplier)).toEqual([false, false, false]);
   });
 });

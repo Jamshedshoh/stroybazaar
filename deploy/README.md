@@ -278,7 +278,10 @@ Suppliers choose and pay their own drivers: `delivery-api`, and `delivery-app`, 
    they already have can be finished or dropped on the same website.
 3. Tell suppliers that buyers can pick up wherever a pickup address is saved, also if pickup was switched off before. Clearing the
    address stops it.
-4. Phone apps from before can't accept a delivery price: publish the new versions of both apps with the deploy.
+4. Build the new image first, then stop the programs that use the database, so the old version never runs on the new data
+   (`docker compose -f compose.prod.yaml stop`, without removing anything; the sites are down for a few minutes), and then `up -d`. The
+   old version can't read the new kinds of orders: going back means restoring the backup, not only the old image.
+5. Phone apps from before keep working for everything else, but can't accept a delivery price: publish the new versions of both apps with the deploy.
 
 ## Payments
 

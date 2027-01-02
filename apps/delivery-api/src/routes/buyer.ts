@@ -87,7 +87,7 @@ export function registerBuyerRoutes(api: ApiRouter, notify: Notify) {
     description:
       "Until the supplier accepts: either way they offer. After that: between picking it up and delivery you pay for, until you accept its price (409 `WAY_LOCKED`). 422 `WAY_NOT_OFFERED`, `ADDRESS_REQUIRED`.",
     body: S.ChangeWayInput,
-    response: { status: 204, description: "Changed. A delivery price given before is gone." },
+    response: { status: 204, description: "Changed. A delivery price given before is gone, also when only the address changed." },
     handler: async ({ user, params, body }) => {
       const own = await boughtOrder(user, params.orderId);
       const offered = (await offeredWays([own.supplierId], own.city)).get(own.supplierId);
@@ -99,11 +99,13 @@ export function registerBuyerRoutes(api: ApiRouter, notify: Notify) {
         // The address stays while it isn't needed, for a change back.
         const deliveryAddress = body.deliveryAddress || order.deliveryAddress;
         if (!place && !deliveryAddress) throw unprocessable("ADDRESS_REQUIRED", "Enter the delivery address.");
+        // The price was for bringing it to the old address.
+        const changed = order.way !== body.way || deliveryAddress !== order.deliveryAddress;
         await tx.order.update({
           where: { id: order.id },
-          data: { way: body.way, deliveryAddress, pickupAddress: place?.address ?? null, pickupNote: place?.note ?? null, ...(order.way !== body.way && { ...NO_PRICE, pickupReadyAt: null }) },
+          data: { way: body.way, deliveryAddress, pickupAddress: place?.address ?? null, pickupNote: place?.note ?? null, ...(changed && { ...NO_PRICE, pickupReadyAt: null }) },
         });
-        if (order.way !== body.way) await addOrderEvent(tx, order.id, "way_changed", { actorId: user.id, note: body.way });
+        if (changed) await addOrderEvent(tx, order.id, "way_changed", { actorId: user.id, note: body.way });
       });
     },
   });

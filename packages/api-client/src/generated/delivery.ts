@@ -1222,7 +1222,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Changed. A delivery price given before is gone. */
+                /** @description Changed. A delivery price given before is gone, also when only the address changed. */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -1850,6 +1850,26 @@ export interface components {
                  */
                 max: number;
             }[];
+            /**
+             * @deprecated
+             * @description For older phone apps.
+             */
+            pickup: boolean;
+            /**
+             * @deprecated
+             * @description For older phone apps.
+             */
+            buyerDriver: boolean;
+            /**
+             * @deprecated
+             * @description For older phone apps.
+             */
+            driversOn: boolean;
+            /**
+             * @deprecated
+             * @description For older phone apps.
+             */
+            citiesWithoutWay: components["schemas"]["City"][];
         };
         PickupPlace: {
             city: components["schemas"]["City"];

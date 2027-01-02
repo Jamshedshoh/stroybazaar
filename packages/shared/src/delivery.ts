@@ -29,3 +29,7 @@ export function priceStep(typed: string, range: PriceRange | null, asked: number
   if (!outsideRange(amount, range)) return { amount, next: "send" };
   return { amount, next: asked === amount ? "confirm" : "ask" };
 }
+
+/** Whether an order waits for its supplier: for its next step, or for a delivery price. */
+export const needsSupplier = (order: { nextStatus: string | null; delivery: { state: string } | null }) =>
+  order.nextStatus !== null || order.delivery?.state === "needs_price" || order.delivery?.state === "declined";
