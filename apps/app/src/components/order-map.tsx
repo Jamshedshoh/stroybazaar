@@ -149,8 +149,14 @@ function MapBox({ styleUrl, city, truck, pin, onPick }: { styleUrl: string; city
     put("pin", pinLat === undefined || pinLng === undefined ? null : [pinLng, pinLat], () => {
       const marker = new library.Marker({ color: PIN_COLOR });
       marker.getElement().setAttribute("aria-label", t("track.place"));
+      marker.on("dragend", () => {
+        const { lat, lng } = marker.getLngLat();
+        pick.current?.({ lat, lng });
+      });
       return marker;
     });
+    shown.pin?.setDraggable(picking);
+    if (shown.pin) shown.pin.getElement().style.touchAction = picking ? "none" : "";
     // Grey when it may no longer be there.
     if (shown.truck) shown.truck.getElement().style.backgroundColor = truckOld ? "#78716c" : "#059669";
     if (truckLat === undefined || truckLng === undefined) return;
@@ -158,7 +164,7 @@ function MapBox({ styleUrl, city, truck, pin, onPick }: { styleUrl: string; city
       map.fitBounds(new library.LngLatBounds([truckLng, truckLat], [truckLng, truckLat]).extend([pinLng, pinLat]), { padding: 60, maxZoom: 15, duration: 0 });
       // Kept in sight, without taking the map away from someone who looks at something else.
     } else if (!had.truck || (!map.getBounds().contains([truckLng, truckLat]) && !pick.current)) map.easeTo({ center: [truckLng, truckLat] });
-  }, [view, t, truckLat, truckLng, truckOld, pinLat, pinLng]);
+  }, [view, t, picking, truckLat, truckLng, truckOld, pinLat, pinLng]);
 
   return (
     <div className="relative h-72 overflow-hidden rounded-lg border border-stone-200 bg-stone-100 sm:h-96">
