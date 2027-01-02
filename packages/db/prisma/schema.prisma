@@ -147,6 +147,10 @@ model StaffMembership {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   supplierId String
   supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  /// A master adds and removes the supplier's staff. Everything else every staff member can do.
+  isMaster   Boolean  @default(false)
+  /// What the supplier or an admin calls them here; their account keeps its own name.
+  name       String?
   createdAt  DateTime @default(now())
 
   @@unique([userId, supplierId])

@@ -1385,6 +1385,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your supplier's staff (masters only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK, oldest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffMember"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        put?: never;
+        /**
+         * Add a staff member by phone number (masters only)
+         * @description They can do everything here except manage staff. Creates an account if the number has none: the person chooses a password at the first sign-in, after a code. An account that exists keeps its own name. 409 `ALREADY_STAFF`, 403 `NOT_MASTER` or `COUNTRY_NOT_ALLOWED`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewStaffMember"];
+                };
+            };
+            responses: {
+                /** @description Added. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffMember"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a staff member (masters only)
+         * @description They lose access to this supplier at once, and keep their account. 409 `LAST_MASTER`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Make a staff member a master, or no longer one (masters only)
+         * @description A supplier can have several masters, and always has one: 409 `LAST_MASTER`.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The supplier to work as. Needed when the user is staff of two or more suppliers (409 `SUPPLIER_REQUIRED` without it); must be one of theirs (403 `NOT_STAFF_OF_SUPPLIER`). */
+                    "x-supplier-id"?: string;
+                };
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StaffMemberUpdate"];
+                };
+            };
+            responses: {
+                /** @description Changed. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffMember"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1440,6 +1606,8 @@ export interface components {
                 hasOpenCampaigns: boolean;
                 /** @description Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them. */
                 hasOpenBookings: boolean;
+                /** @description Whether you manage this supplier's staff (`/staff`). */
+                isMaster: boolean;
             } | null;
             /** @description Every supplier the user is staff of, oldest membership first. */
             suppliers: {
@@ -2301,6 +2469,28 @@ export interface components {
                 /** @description The support account, for private matters. */
                 support: string | null;
             };
+        };
+        StaffMember: {
+            userId: string;
+            phone: string;
+            /** @description What they are called here, not their account's own name. */
+            name: string | null;
+            /** @description Masters add and remove staff. */
+            isMaster: boolean;
+            isYou: boolean;
+            /** @description Someone registered this number without proving it by code: make sure the account is really your colleague's. */
+            unconfirmed: boolean;
+            /** Format: date-time */
+            addedAt: string;
+        };
+        NewStaffMember: {
+            /** @example +992925550101 */
+            phone: string;
+            /** @example Rustam (sales) */
+            name: string;
+        };
+        StaffMemberUpdate: {
+            isMaster: boolean;
         };
     };
     responses: {

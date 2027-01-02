@@ -152,7 +152,7 @@ async function main() {
       await prisma.staffMembership.upsert({
         where: { userId_supplierId: { userId: staff.id, supplierId: supplier.id } },
         update: {},
-        create: { userId: staff.id, supplierId: supplier.id },
+        create: { userId: staff.id, supplierId: supplier.id, name: "Supplier staff", isMaster: true },
       });
     }
   }

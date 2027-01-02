@@ -1,6 +1,6 @@
 import { signInCountries, type Admin } from "@stroybazaar/api-client";
 import { phoneCountries } from "@stroybazaar/shared";
-import { Card, Field, inputClass, PageHeader, PhoneInput, SubmitButton } from "@stroybazaar/ui";
+import { Alert, Badge, Card, Field, inputClass, PageHeader, PhoneInput, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,7 +8,7 @@ import { ActionForm } from "@/components/action-form";
 import { SupplierStatusBadge } from "@/components/console-ui";
 import { SupplierPass } from "@/components/supplier-pass";
 import { SupplierFields } from "@/components/supplier-fields";
-import { addStaff, removeStaff, setSupplierStatus, updateSupplier } from "@/lib/actions";
+import { addStaff, removeStaff, setStaffMaster, setSupplierStatus, updateSupplier } from "@/lib/actions";
 import { admin, unwrap } from "@/lib/api";
 import { AUTH_API_URL } from "@/lib/config";
 import { getI18n } from "@/lib/i18n";
@@ -95,6 +95,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
           <h2 className="font-semibold">{t("staff.title")}</h2>
           <p className="text-sm text-stone-600">{t("staff.hint")}</p>
         </div>
+        {staff.length > 0 && !staff.some((member) => member.isMaster) && <Alert tone="warning">{t("staff.noMaster")}</Alert>}
         {staff.length === 0 ? (
           <p className="text-sm text-stone-500">{t("staff.empty")}</p>
         ) : (
@@ -102,11 +103,20 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
             {staff.map((member) => (
               <li key={member.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
                 <span className="font-medium">{member.phone}</span>
-                {member.name && <span className="text-stone-600">{member.name}</span>}
+                {(member.staffName ?? member.name) && <span className="text-stone-600">{member.staffName ?? member.name}</span>}
+                {member.isMaster && <Badge tone="info">{t("staff.master")}</Badge>}
                 <span className="text-stone-500">
                   {t("common.created")}: {date(member.createdAt)}
                 </span>
-                <ActionForm action={removeStaff} className="ml-auto space-y-2" successMessage={false}>
+                <ActionForm action={setStaffMaster} className="ml-auto space-y-2" successMessage={false}>
+                  <input type="hidden" name="supplierId" value={supplier.id} />
+                  <input type="hidden" name="userId" value={member.id} />
+                  <input type="hidden" name="isMaster" value={String(!member.isMaster)} />
+                  <SubmitButton variant="secondary" size="sm">
+                    {t(member.isMaster ? "staff.unmakeMaster" : "staff.makeMaster")}
+                  </SubmitButton>
+                </ActionForm>
+                <ActionForm action={removeStaff} className="space-y-2" successMessage={false}>
                   <input type="hidden" name="supplierId" value={supplier.id} />
                   <input type="hidden" name="userId" value={member.id} />
                   <SubmitButton variant="secondary" size="sm">

@@ -139,6 +139,27 @@ describe("admin-api", () => {
     await http().get("/v1/suppliers/nope/staff").set(bearer(adminToken)).expect(404);
   });
 
+  it("chooses who manages a supplier's staff", async () => {
+    const supplier = await prisma.supplier.create({ data: { location: t("K"), phones: [], languages: ["ru"], name: "Mine" } });
+    const url = `/v1/suppliers/${supplier.id}/staff`;
+    const add = async (phone: string, name?: string) => (await http().post(url).set(bearer(adminToken)).send({ phone, name }).expect(201)).body;
+    const known = await prisma.user.create({ data: { phone: "+992900000072", name: "Own name" } });
+
+    // The first one is the master; the others aren't. An account keeps its own name.
+    const first = await add("+992900000071", "Owner");
+    expect(first).toMatchObject({ isMaster: true, staffName: "Owner" });
+    expect(await add("+992900000072", "Sales")).toMatchObject({ isMaster: false, staffName: "Sales", name: "Own name" });
+    expect(await add("+992900000072", "Warehouse")).toMatchObject({ isMaster: false, staffName: "Warehouse", name: "Own name" });
+
+    const set = (userId: string, isMaster: boolean) => http().patch(`${url}/${userId}`).set(bearer(adminToken)).send({ isMaster });
+    expect((await set(known.id, true).expect(200)).body).toMatchObject({ isMaster: true });
+    // Admins may take it from everyone: they can give it back.
+    await set(known.id, false).expect(200);
+    await set(first.id, false).expect(200);
+    expect((await http().get(url).set(bearer(adminToken)).expect(200)).body.map((m: { isMaster: boolean }) => m.isMaster)).toEqual([false, false]);
+    await set("nobody", true).expect(404);
+  });
+
   it("refuses to add staff with a number outside Tajikistan", async () => {
     const supplier = await prisma.supplier.create({ data: { location: t("K"), phones: [], languages: ["ru"], name: "Mine" } });
     const res = await http().post(`/v1/suppliers/${supplier.id}/staff`).set(bearer(adminToken)).send({ phone: "+79161234567" }).expect(403);

@@ -75,6 +75,7 @@ export const Me = z
         hasOpenBookings: z.boolean().openapi({
           description: "Whether the supplier has spot bookings not cancelled or over. Show the Spots menu while this is true, even with `spots` off: the supplier can still see and cancel them.",
         }),
+        isMaster: z.boolean().openapi({ description: "Whether you manage this supplier's staff (`/staff`)." }),
       })
       .nullable()
       .openapi({
@@ -91,6 +92,31 @@ export const Me = z
       }),
   })
   .openapi("Me");
+
+// Staff ------------------------------------------------------------------------------------------
+
+export const StaffParams = z.object({ userId: z.string().min(1) });
+
+export const StaffMember = z
+  .object({
+    userId: z.string(),
+    phone: z.string(),
+    name: z.string().nullable().openapi({ description: "What they are called here, not their account's own name." }),
+    isMaster: z.boolean().openapi({ description: "Masters add and remove staff." }),
+    isYou: z.boolean(),
+    unconfirmed: z.boolean().openapi({ description: "Someone registered this number without proving it by code: make sure the account is really your colleague's." }),
+    addedAt: z.string().datetime(),
+  })
+  .openapi("StaffMember");
+
+export const NewStaffMember = z
+  .object({
+    phone: z.string().regex(/^\+[1-9]\d{7,14}$/, "Phone must be in E.164 format, e.g. +992925550101").openapi({ example: "+992925550101" }),
+    name: z.string().trim().min(1).max(100).openapi({ example: "Rustam (sales)" }),
+  })
+  .openapi("NewStaffMember");
+
+export const StaffMemberUpdate = z.object({ isMaster: z.boolean() }).openapi("StaffMemberUpdate");
 
 export const Dashboard = z
   .object({

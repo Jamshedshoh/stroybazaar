@@ -26,6 +26,7 @@ import ProductsScreen from '@/screens/ProductsScreen';
 import RfqDetailScreen from '@/screens/RfqDetailScreen';
 import RfqsScreen from '@/screens/RfqsScreen';
 import SettingsScreen from '@/screens/SettingsScreen';
+import StaffScreen from '@/screens/StaffScreen';
 import SignInScreen from '@/screens/SignInScreen';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme';
@@ -88,6 +89,7 @@ function SupplierApp() {
       />
       <Stack.Screen name="Assistant" component={AssistantScreen} options={{ title: t('assistant.title'), animation: 'slide_from_right' }} />
       <Stack.Screen name="Delivery" component={DeliveryScreen} options={{ title: t('nav.delivery') }} />
+      <Stack.Screen name="Staff" component={StaffScreen} options={{ title: t('staff.title') }} />
       <Stack.Screen name="Payments" component={PaymentsScreen} options={{ title: t('payments.title') }} />
       <Stack.Screen name="Help" component={HelpScreen} options={{ title: t('help.title') }} />
       <Stack.Screen name="HelpRequests" component={HelpRequestsScreen} options={{ title: t('requests.title') }} />

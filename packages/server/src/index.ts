@@ -13,3 +13,4 @@ export * from "./spots";
 export * from "./help";
 export * from "./telegram-link";
 export * from "./payments";
+export * from "./staff";

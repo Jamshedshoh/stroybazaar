@@ -288,7 +288,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AdminUser"][];
+                        "application/json": components["schemas"]["StaffLogin"][];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -301,7 +301,7 @@ export interface paths {
         put?: never;
         /**
          * Give a phone number a staff login for this supplier
-         * @description Creates the account if the number has never logged in, or adds this supplier to an existing account. One person can be staff of several suppliers and can still buy as themselves. The person then logs in to the supplier app with an SMS code. Adding a number that is already staff here returns it unchanged.
+         * @description Creates the account if the number has never logged in, or adds this supplier to an existing account. One person can be staff of several suppliers and can still buy as themselves. The person then logs in to the supplier app with an SMS code. The first staff member is the supplier's master, who can add and remove the others. `name` is what the supplier calls them: an existing account keeps its own. Adding a number that is already staff here changes only that name, if given.
          *
          *     **Roles:** admin
          */
@@ -326,7 +326,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AdminUser"];
+                        "application/json": components["schemas"]["StaffLogin"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -387,7 +387,45 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Make a staff member the supplier's master, or no longer one
+         * @description A supplier can have several masters. Admins may also take it from the last one, which the supplier can't.
+         *
+         *     **Roles:** admin
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateStaffRequest"];
+                };
+            };
+            responses: {
+                /** @description Changed. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffLogin"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["ServerError"];
+            };
+        };
         trace?: never;
     };
     "/catalog/nodes": {
@@ -2911,6 +2949,17 @@ export interface components {
         UpdateSupplierStatusRequest: {
             status: components["schemas"]["SupplierStatus"];
         };
+        StaffLogin: components["schemas"]["AdminUser"] & {
+            /** @description What this supplier calls them; `name` is the account's own. */
+            staffName: string | null;
+            /** @description Masters add and remove the supplier's staff themselves. */
+            isMaster: boolean;
+        };
+        /**
+         * @description `admin` is a moderator. Supplier staff are users with supplier memberships.
+         * @enum {string}
+         */
+        UserRole: "buyer" | "admin";
         AdminUser: {
             id: string;
             phone: string;
@@ -2939,11 +2988,6 @@ export interface components {
              */
             lastLoginApp: "buyer" | "supplier" | "admin" | "driver" | null;
         };
-        /**
-         * @description `admin` is a moderator. Supplier staff are users with supplier memberships.
-         * @enum {string}
-         */
-        UserRole: "buyer" | "admin";
         AddStaffRequest: {
             /**
              * @description Only numbers of the countries allowed to sign in (`GET /settings/auth`): others get 403 `COUNTRY_NOT_ALLOWED`.
@@ -2952,6 +2996,9 @@ export interface components {
             phone: string;
             /** @example Rustam (sales) */
             name?: string;
+        };
+        UpdateStaffRequest: {
+            isMaster: boolean;
         };
         AdminNodeListItem: components["schemas"]["AdminNode"] & {
             /** @description Root first, ending with the node; every level. */

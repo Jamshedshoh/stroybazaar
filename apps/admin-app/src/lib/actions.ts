@@ -167,6 +167,19 @@ export async function removeStaff(_prev: ActionState, form: FormData): Promise<A
   );
 }
 
+/** Masters add and remove their supplier's staff themselves. */
+export async function setStaffMaster(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supplierId = text(form, "supplierId");
+  return mutate([`/admin/suppliers/${supplierId}`], async () =>
+    unwrap(
+      (await admin()).PATCH("/suppliers/{supplierId}/staff/{userId}", {
+        params: { path: { supplierId, userId: text(form, "userId") } },
+        body: { isMaster: text(form, "isMaster") === "true" },
+      }),
+    ),
+  );
+}
+
 // Admin: media library and caption moderation
 
 const MEDIA_PATHS = ["/admin/library", "/admin/moderation"];

@@ -20,6 +20,7 @@ export type RootStackParamList = {
   Assistant: { page: AssistantPage };
   ChooseSupplier: undefined;
   Delivery: undefined;
+  Staff: undefined;
   Payments: undefined;
   Help: undefined;
   HelpRequests: undefined;

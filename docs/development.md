@@ -193,9 +193,11 @@ For the other roles:
   The same token works on admin-api (http://localhost:4001/docs).
 - **Supplier staff:** log in with the `SUPPLIER_PHONE` number from your `.env` (linked to the first
   demo supplier by the seed). The same token works on supplier-api (http://localhost:4002/docs).
-  To give another number a staff login, open the supplier in admin-app (**Suppliers** → the
-  supplier → **Staff logins**) and add the phone number, or call
-  `POST /v1/suppliers/{supplierId}/staff` on admin-api with `{ "phone": "+992..." }`. This only
+  Each supplier has one or more **masters**, who add and remove its staff on supplier-app's **Staff** page or in the
+  phone app (**Settings** → **Staff**; `/staff` on supplier-api, 403 `NOT_MASTER` for others). Staff can do everything
+  else. A master can make others masters; the last one can't step down (409 `LAST_MASTER`). The first staff login an
+  admin adds is the master; admins add more, and choose masters, in admin-app (**Suppliers** → the supplier →
+  **Staff logins**) or with `POST` and `PATCH /v1/suppliers/{supplierId}/staff` on admin-api. Adding a number only
   adds a membership for that supplier: the same number can be staff of several suppliers, can
   still buy, and a moderator can be staff too. Removing it from one supplier keeps the others.
   On supplier-api, staff of several suppliers send `X-Supplier-Id` with every request (409
