@@ -39,7 +39,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <Link href="/orders" className="text-sm text-stone-600 hover:underline">
           ← {t("orders.title")}
         </Link>
-        <LoadRefresh stamp={stampOf([order, tracking])} check={checkOrder.bind(null, orderId)} i18n={i18n} />
+        <LoadRefresh stamp={stampOf([order, tracking])} check={checkOrder.bind(null, orderId, tracking)} i18n={i18n} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">{t("orders.from", { supplier: order.supplier.name })}</h1>
@@ -86,7 +86,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </section>
       </Card>
 
-      {order.next === "delivered" && time === "unsaved" && !tracking?.arriveAt && <Alert tone="warning">{t("track.timeNotSaved")}</Alert>}
+      {order.next === "delivered" && time === "unsaved" && <Alert tone="warning">{t("track.timeNotSaved")}</Alert>}
       {order.next === "delivered" && tracking && (
         <div className="space-y-3">
           {tracking.isNext ? (

@@ -44,7 +44,7 @@ export async function getTracking({ id, way }: Pick<Api["Order"], "id" | "way">)
   if (way === "pickup") return null;
   try {
     const client = createTrackerClient(TRACKER_API_URL, await getToken());
-    client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(5000) }) });
+    client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(1500) }) });
     return await unwrap(client.GET("/buyer/orders/{orderId}/tracking", { params: { path: { orderId: id } } }));
   } catch (error) {
     console.error(error);

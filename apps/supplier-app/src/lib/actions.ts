@@ -11,6 +11,7 @@ import {
   type MediaApi,
   type SupplierApi,
   type PaymentApi,
+  type TrackerApi,
 } from "@stroybazaar/api-client";
 import { CITY_NAMES, deliveryErrorText, isCity, isLocale, parsePrice, paymentErrorText, phoneFromField, readArrival, staffErrorText, trackingErrorText, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
@@ -516,11 +517,11 @@ export async function takeOver(_prev: ActionState, form: FormData): Promise<Acti
   );
 }
 
-/** Whether the order has changed since the page was made: the buyer answered, or the driver moved it. */
-export async function checkOrder(supplierId: string, orderId: string): Promise<RefreshCheck> {
+/** Whether the order has changed since the page was made: the buyer answered, or the driver moved it. `shown` is the tracking on the page: when tracker-api can't say, it counts as unchanged, so nothing half typed is lost. */
+export async function checkOrder(supplierId: string, orderId: string, shown: TrackerApi["Tracking"] | null): Promise<RefreshCheck> {
   try {
     const [order, tracking] = await Promise.all([unwrap((await supplierApi(supplierId)).GET("/orders/{orderId}", { params: { path: { orderId } } })), getTracking([orderId], supplierId)]);
-    return { stamp: orderStamp(order, tracking?.get(orderId) ?? null) };
+    return { stamp: orderStamp(order, tracking ? (tracking.get(orderId) ?? null) : shown) };
   } catch {
     return { failed: true };
   }

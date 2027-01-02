@@ -11,17 +11,20 @@ export async function delivery() {
   return createDeliveryClient(DELIVERY_API_URL, await getToken());
 }
 
+/** Pages and their checks hardly wait for tracker-api: they work without it. */
+const READ_MS = 1500;
+
 /** apps/tracker-api client as the signed-in driver. One that hangs never holds a page or a pickup up for long. */
-export async function tracker() {
+export async function tracker(ms = 5000) {
   const client = createTrackerClient(TRACKER_API_URL, await getToken());
-  client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(5000) }) });
+  client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(ms) }) });
   return client;
 }
 
 /** What buyers follow of the driver's orders, by order id; null when tracker-api can't say: orders work without it. */
 export async function getTracking(): Promise<Map<string, TrackerApi["DriverTracking"]> | null> {
   try {
-    return new Map((await unwrap((await tracker()).GET("/driver/tracking"))).map((row) => [row.orderId, row]));
+    return new Map((await unwrap((await tracker(READ_MS)).GET("/driver/tracking"))).map((row) => [row.orderId, row]));
   } catch (error) {
     console.error(error);
     return null;

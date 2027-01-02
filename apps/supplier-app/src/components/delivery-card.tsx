@@ -46,7 +46,7 @@ export async function DeliveryCard({ order, load, tracking, drivers, settings, s
       {waits && isUnderWay(order) && (
         <LiveRefresh
           stamp={orderStamp(order, tracking)}
-          check={checkOrder.bind(null, supplierId, order.id)}
+          check={checkOrder.bind(null, supplierId, order.id, tracking)}
           locale={locale}
           labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
         />

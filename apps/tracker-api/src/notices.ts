@@ -7,7 +7,7 @@ import { arrivalOf } from "./arrival";
 import { nextOrders, orderInclude, phonesOf, turnOf } from "./orders";
 
 const HALF_HOUR = 30 * 60_000;
-/** Orders that left longer ago are old news, for example when tracking is switched on for every delivery. */
+/** That an order left longer ago is old news, for example when tracking is switched on for every delivery. */
 const NEWS_MS = 12 * 60 * 60_000;
 
 export type PushInput = { userId: string; text: string; data: { type: "order"; orderId: string } };
@@ -21,14 +21,16 @@ const TEXTS = {
   moved: { en: "The delivery time has changed.", ru: "Время доставки изменилось.", tj: "Вақти расонидан тағйир ёфт." },
 } satisfies Record<string, Record<Language, string>>;
 
+/** On the way, and its buyer can follow it. */
+const FOLLOWED = {
+  status: "out_for_delivery",
+  way: { in: ["supplier", "supplier_priced"] },
+  OR: [{ tracking: { chosen: true } }, { supplier: { trackDeliveries: true }, OR: [{ tracking: null }, { tracking: { chosen: null } }] }],
+} satisfies Prisma.OrderWhereInput;
+
 export async function tellBuyers(push: PushSender | null, now = new Date()): Promise<void> {
   const rows = await prisma.order.findMany({
-    where: {
-      status: "out_for_delivery",
-      way: { in: ["supplier", "supplier_priced"] },
-      goodsPickedUpAt: { gt: new Date(now.getTime() - NEWS_MS) },
-      OR: [{ tracking: { chosen: true } }, { supplier: { trackDeliveries: true }, OR: [{ tracking: null }, { tracking: { chosen: null } }] }],
-    },
+    where: { AND: [FOLLOWED, { OR: [{ goodsPickedUpAt: { gt: new Date(now.getTime() - NEWS_MS) } }, { tracking: { toldOnTheWay: { not: null } } }] }] },
     include: { ...orderInclude, buyer: { select: { id: true, language: true } } },
     orderBy: { goodsPickedUpAt: "asc" },
   });
@@ -37,8 +39,14 @@ export async function tellBuyers(push: PushSender | null, now = new Date()): Pro
   const next = await nextOrders(phonesOf(rows));
 
   for (const row of rows) {
-    const { toldOnTheWay = null, toldNext = null, toldArriveAt = null, arriveAt = null, arriveBy = null } = row.tracking ?? {};
-    const first = turnOf(row, next) !== "other_first";
+    const { toldOnTheWay = null, toldArriveAt = null, arriveAt = null, arriveBy = null } = row.tracking ?? {};
+    let toldNext = row.tracking?.toldNext ?? null;
+    const first = turnOf(row, next) === "next";
+    if (toldNext && !first) {
+      // Another order goes first after all, or the driver is gone: they hear of it when their turn comes again.
+      await prisma.tracking.updateMany({ where: { orderId: row.id, toldNext }, data: { toldNext: null } });
+      toldNext = null;
+    }
     const moved = arriveAt !== null && (toldArriveAt === null || Math.abs(arriveAt.getTime() - toldArriveAt.getTime()) >= HALF_HOUR);
     let kind: keyof typeof TEXTS;
     let data: Prisma.TrackingUpdateManyMutationInput;
@@ -47,7 +55,8 @@ export async function tellBuyers(push: PushSender | null, now = new Date()): Pro
     else if (moved) [kind, data] = ["moved", {}];
     else continue;
 
-    const claimed = await prisma.tracking.updateMany({ where: { orderId: row.id, toldOnTheWay, toldNext, toldArriveAt }, data: { ...data, toldArriveAt: arriveAt } });
+    // Only if all of it still holds: the ones before this one took time to tell.
+    const claimed = await prisma.tracking.updateMany({ where: { orderId: row.id, toldOnTheWay, toldNext, toldArriveAt, arriveAt, order: FOLLOWED }, data: { ...data, toldArriveAt: arriveAt } });
     if (claimed.count === 0) continue;
     const arrival = arrivalOf(arriveAt, arriveBy, now);
     const text = [TEXTS[kind][row.buyer.language], arrival && !arrival.late && `${arrivalText(arrival, row.buyer.language, now)}.`].filter(Boolean).join(" ");

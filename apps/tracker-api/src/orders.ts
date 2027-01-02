@@ -66,7 +66,8 @@ export async function changeTracking(where: Prisma.OrderWhereInput, data: (row: 
   await prisma.$transaction(async (tx) => {
     const found = await tx.order.findFirst({ where, select: { id: true } });
     if (!found) throw notFound("Order");
-    await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${found.id} FOR UPDATE`;
+    // Not FOR UPDATE: that would also wait for notices.ts adding a Tracking row, which may be waiting for this one.
+    await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${found.id} FOR NO KEY UPDATE`;
     // Again, under the lock: given to another driver meanwhile, it is no longer theirs.
     const row = await tx.order.findFirst({ where: { AND: [where, { id: found.id }] }, include: orderInclude });
     if (!row) throw notFound("Order");

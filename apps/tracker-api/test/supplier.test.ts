@@ -1,3 +1,4 @@
+import { prisma } from "@stroybazaar/db";
 import { beforeEach, expect, it } from "vitest";
 import { as, DAY, inMinutes, order, person, shown, supplier, trackingRow, yard, type Yard } from "./helpers";
 
@@ -72,8 +73,17 @@ it("says when it is over, without a time", async () => {
   expect(await y.seen(id)).toMatchObject({ step: "delivered", turn: null, arrival: null, deliveredAt: expect.any(String) });
 });
 
-it("copes with two people changing one order at once", async () => {
-  const id = await order(y.shop.id, y.buyer.id);
-  const all = await Promise.all([turn(id, true), turn(id, true), turn(id, true)]);
-  expect(all.map((res) => res.status)).toEqual([200, 200, 200]);
+it("refuses a time when the order is being delivered at that very moment", async () => {
+  const id = await order(y.shop.id, y.buyer.id, { on: true });
+  // Connections opened first, or the request would only read the order after it is delivered.
+  await Promise.all(Array.from({ length: 4 }, () => prisma.$queryRaw`SELECT 1 FROM pg_sleep(1)`));
+  const answer = await prisma.$transaction(async (tx) => {
+    await tx.order.update({ where: { id }, data: { status: "delivered" } });
+    const waiting = time(id, inMinutes(30)).then((res) => res);
+    await new Promise((done) => setTimeout(done, 700));
+    return { waiting };
+  });
+  const res = await answer.waiting;
+  expect([res.status, res.body.code]).toEqual([409, "ORDER_OVER"]);
+  expect((await trackingRow(id))!.arriveAt).toBeNull();
 });

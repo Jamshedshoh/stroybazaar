@@ -1,6 +1,6 @@
 import { prisma } from "@stroybazaar/db";
 import { beforeEach, expect, it } from "vitest";
-import { tellBuyers, type PushInput } from "../src/notices";
+import { readPush, tellBuyers, type PushInput } from "../src/notices";
 import { as, inMinutes, order, person, yard, type Yard } from "./helpers";
 
 let y: Yard;
@@ -42,6 +42,56 @@ it("tells who waited behind another order when they are next", async () => {
   await prisma.order.update({ where: { id: first }, data: { status: "delivered" } });
   expect(await tell()).toEqual([expect.stringMatching(new RegExp(`^${second}: You are next`))]);
   expect(await tell()).toEqual([]);
+});
+
+it("never says the driver is coming when the driver was removed", async () => {
+  await given({ leftMinutesAgo: 30 });
+  await given();
+  await tell();
+  await prisma.ownDriver.delete({ where: { id: y.driverId } });
+  expect(await tell()).toEqual([]);
+});
+
+it("tells someone who was pushed back when their turn comes again", async () => {
+  const [first, second] = [await given({ leftMinutesAgo: 30 }), await given()];
+  await tell();
+  await as(y.rustam.token).put("/driver/next", { orderId: second }).expect(204);
+  expect(await tell()).toEqual([expect.stringMatching(new RegExp(`^${second}: You are next`))]);
+  await prisma.order.update({ where: { id: second }, data: { status: "delivered" } });
+  expect(await tell()).toEqual([expect.stringMatching(new RegExp(`^${first}: You are next`))]);
+});
+
+it("goes on telling about a drive longer than 12 hours", async () => {
+  const id = await given();
+  await tell();
+  await prisma.order.update({ where: { id }, data: { goodsPickedUpAt: inMinutes(-20 * 60) } });
+  await time(id, inMinutes(90));
+  expect(await tell()).toEqual([expect.stringContaining("time has changed")]);
+});
+
+it("says nothing of an order that was delivered or switched off while others were being told", async () => {
+  const [, second, third] = [await given({ leftMinutesAgo: 30 }), await given({ leftMinutesAgo: 20 }), await given()];
+  await tellBuyers({
+    send: async (input) => {
+      sent.push(input);
+      await prisma.order.update({ where: { id: second }, data: { status: "delivered" } });
+      await prisma.tracking.update({ where: { orderId: third }, data: { chosen: false } });
+    },
+  });
+  expect(sent).toHaveLength(1);
+});
+
+it("sends through message-api with its key, and names only the code of a refusal", async () => {
+  expect(readPush({ MESSAGE_API_URL: "http://m/v1" })).toBeNull();
+  const calls: [string, RequestInit][] = [];
+  const answer = (status: number, body: object) => (async (url: string, init: RequestInit) => (calls.push([url, init]), Response.json(body, { status }))) as unknown as typeof fetch;
+  const env = { MESSAGE_API_URL: "http://m/v1/", MESSAGE_API_KEY: "k" };
+  const input: PushInput = { userId: "u", text: "Hi", data: { type: "order", orderId: "o" } };
+  await readPush(env, answer(200, {}))!.send(input);
+  expect(calls[0]![0]).toBe("http://m/v1/messages");
+  expect(calls[0]![1].headers).toMatchObject({ "X-Service-Key": "k" });
+  expect(JSON.parse(calls[0]![1].body as string)).toMatchObject({ purpose: "delivery_notice", channel: "push", to: { userId: "u", app: "buyer" }, text: "Hi" });
+  await expect(readPush(env, answer(409, { code: "NO_DEVICES", message: "k" }))!.send(input)).rejects.toThrow(/^NO_DEVICES$/);
 });
 
 it("tells of a time moved by half an hour or more, and of a first one", async () => {

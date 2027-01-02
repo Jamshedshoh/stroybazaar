@@ -355,7 +355,7 @@ model SupplierPickup {
   @@id([supplierId, city])
 }
 
-/// A supplier's own driver: the supplier answers for them. Whoever proved this phone number sees the orders they bring.
+/// Who gave the time in `Tracking`.
 enum ArrivalBy {
   driver
   supplier
@@ -377,6 +377,7 @@ model Tracking {
   toldArriveAt DateTime?
 }
 
+/// A supplier's own driver: the supplier answers for them. Whoever proved this phone number sees the orders they bring.
 model OwnDriver {
   id         String   @id @default(cuid())
   supplierId String

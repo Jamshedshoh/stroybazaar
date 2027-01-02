@@ -11,9 +11,9 @@ export const isTracked = (order: { way: DeliveryWay; tracking: Pick<Tracking, "c
   canTrack(order) && (order.tracking?.chosen ?? order.supplier.trackDeliveries);
 
 /** Another driver, or none: what the one before said no longer counts. A time the supplier gave stays. */
-export async function forgetDriver(tx: Prisma.TransactionClient, orderId: string): Promise<void> {
-  await tx.tracking.updateMany({ where: { orderId }, data: { nextAt: null } });
-  await tx.tracking.updateMany({ where: { orderId, arriveBy: "driver" }, data: { arriveAt: null, arriveBy: null } });
+export async function forgetDriver(tx: Prisma.TransactionClient, order: Prisma.OrderWhereInput): Promise<void> {
+  await tx.tracking.updateMany({ where: { order }, data: { nextAt: null } });
+  await tx.tracking.updateMany({ where: { order, arriveBy: "driver" }, data: { arriveAt: null, arriveBy: null } });
 }
 
 /**

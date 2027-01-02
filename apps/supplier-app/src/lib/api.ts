@@ -111,13 +111,16 @@ async function fromDelivery<T>(ask: (client: Awaited<ReturnType<typeof deliveryA
 export const getDeliverySettings = () => fromDelivery((client) => unwrap(client.GET("/supplier/delivery-settings")));
 export const getOwnDrivers = () => fromDelivery((client) => unwrap(client.GET("/supplier/own-drivers")));
 
+/** Pages and their checks hardly wait for tracker-api: they work without it. */
+const READ_MS = 1500;
+
 /** apps/tracker-api client, with the same supplier check as `supplierApi`. One that hangs never holds a page up for long. */
-export async function trackerApi(formSupplierId?: string) {
+export async function trackerApi(formSupplierId?: string, ms = 5000) {
   const viewer = await getViewer();
   const active = viewer.status === "ok" ? viewer.supplier.id : undefined;
   if (formSupplierId !== undefined && formSupplierId !== active) throw new SupplierSwitchedError();
   const client = createTrackerClient(TRACKER_API_URL, await getToken(), active);
-  client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(5000) }) });
+  client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(ms) }) });
   return client;
 }
 
@@ -125,7 +128,7 @@ export async function trackerApi(formSupplierId?: string) {
 export async function getTracking(orderIds: string[], supplierId?: string): Promise<Map<string, TrackerApi["Tracking"]> | null> {
   if (orderIds.length === 0) return new Map();
   try {
-    const client = await trackerApi(supplierId);
+    const client = await trackerApi(supplierId, READ_MS);
     const parts = Array.from({ length: Math.ceil(orderIds.length / DELIVERIES_AT_ONCE) }, (_, i) => orderIds.slice(i * DELIVERIES_AT_ONCE, (i + 1) * DELIVERIES_AT_ONCE));
     const lists = await Promise.all(parts.map((ids) => unwrap(client.GET("/supplier/tracking", { params: { query: { orderIds: ids.join(",") } } }))));
     return new Map(lists.flat().map(({ orderId, tracking }) => [orderId, tracking]));
@@ -137,7 +140,7 @@ export async function getTracking(orderIds: string[], supplierId?: string): Prom
 
 export async function getTrackingSettings() {
   try {
-    return await unwrap((await trackerApi()).GET("/supplier/tracking-settings"));
+    return await unwrap((await trackerApi(undefined, READ_MS)).GET("/supplier/tracking-settings"));
   } catch (error) {
     console.error(error);
     return null;

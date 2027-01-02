@@ -1,5 +1,5 @@
 import { prisma, type OwnDriver } from "@stroybazaar/db";
-import { coversDelivery, notFound, SupplierHeader, supplierIdOf, unprocessable, type ApiRouter, type AuthUser, type OwnDriverCopy, type SupplierHeaders } from "@stroybazaar/server";
+import { coversDelivery, forgetDriver, notFound, SupplierHeader, supplierIdOf, unprocessable, type ApiRouter, type AuthUser, type OwnDriverCopy, type SupplierHeaders } from "@stroybazaar/server";
 import { priceRange } from "@stroybazaar/shared";
 import type { Notify } from "../notices";
 import { driverPhone } from "../phones";
@@ -40,6 +40,9 @@ const readPhone = (input: string) => {
   if (!phone) throw unprocessable("BAD_PHONE", "Enter the driver's phone number. They sign in with it.");
   return phone;
 };
+
+/** Orders a driver still has to deliver. */
+const UNDER_WAY = ["confirmed", "out_for_delivery"] as const;
 
 /** What the supplier sets up: who pays for delivery, where buyers pick up, and their own drivers. */
 export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
@@ -113,10 +116,13 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     handler: async ({ user, headers, params, body }) => {
       const before = await ownDriver(user, headers, params.id);
       const data = { ...body, phone: readPhone(body.phone) };
-      const [after, { count }] = await prisma.$transaction([
-        prisma.ownDriver.update({ where: { id: params.id }, data }),
-        prisma.order.updateMany({ where: { ownDriverId: params.id, status: { in: ["confirmed", "out_for_delivery"] } }, data: { ownDriver: data } }),
-      ]);
+      const theirs = { ownDriverId: params.id, status: { in: [...UNDER_WAY] } };
+      const [after, count] = await prisma.$transaction(async (tx) => {
+        const row = await tx.ownDriver.update({ where: { id: params.id }, data });
+        const orders = await tx.order.updateMany({ where: theirs, data: { ownDriver: data } });
+        if (row.phone !== before.phone) await forgetDriver(tx, theirs);
+        return [row, orders.count] as const;
+      });
       if (count && after.phone !== before.phone) await notify("order_given", after.phone);
       return serializeOwnDriver(after);
     },
@@ -134,7 +140,12 @@ export function registerSupplierRoutes(api: ApiRouter, notify: Notify) {
     handler: async ({ user, headers, params }) => {
       const driver = await ownDriver(user, headers, params.id);
       const had = await prisma.order.count({ where: { ownDriverId: driver.id, status: "confirmed" } });
-      await prisma.ownDriver.deleteMany({ where: { id: driver.id } });
+      await prisma.$transaction(async (tx) => {
+        // The orders first, then what is kept of them, as everywhere.
+        const orders = await tx.order.updateManyAndReturn({ where: { ownDriverId: driver.id, status: { in: [...UNDER_WAY] } }, data: { ownDriverId: null }, select: { id: true } });
+        await forgetDriver(tx, { id: { in: orders.map(({ id }) => id) } });
+        await tx.ownDriver.deleteMany({ where: { id: driver.id } });
+      });
       if (had) await notify("order_taken_away", driver.phone);
     },
   });

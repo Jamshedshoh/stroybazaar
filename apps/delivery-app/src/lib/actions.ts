@@ -1,6 +1,6 @@
 "use server";
 
-import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Auth } from "@stroybazaar/api-client";
+import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Auth, type TrackerApi } from "@stroybazaar/api-client";
 import { deliveryErrorText, isLocale, readArrival, trackingErrorText, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
@@ -111,14 +111,14 @@ const orderPath = (form: FormData) => ({ path: { orderId: text(form, "orderId") 
 
 export async function orderPickedUp(_prev: ActionState, form: FormData): Promise<ActionState> {
   const arrival = readArrival(text(form, "in"), text(form, "at"));
-  if ("error" in arrival) return { error: trackingErrorText(arrival.error, (await getI18n()).locale) ?? undefined };
-  // First, so the buyer's notice has the time in it. The goods go whether or not it could be saved.
+  // First, so the buyer's notice has the time in it. The goods go whether or not it could be saved, or has passed meanwhile.
   const timeSaved =
-    arrival.at === null ||
-    (await unwrap((await tracker()).PUT("/driver/orders/{orderId}/arrival", { params: orderPath(form), body: arrival })).then(
-      () => true,
-      (error: unknown) => (console.error(error), false),
-    ));
+    !("error" in arrival) &&
+    (arrival.at === null ||
+      (await unwrap((await tracker()).PUT("/driver/orders/{orderId}/arrival", { params: orderPath(form), body: arrival })).then(
+        () => true,
+        (error: unknown) => (console.error(error), false),
+      )));
   const result = await mutate(async () => unwrap((await delivery()).POST("/driver/orders/{orderId}/picked-up", { params: orderPath(form) })));
   if (result.ok && !timeSaved) redirect(`/orders/${encodeURIComponent(text(form, "orderId"))}?time=unsaved`);
   return result;
@@ -128,7 +128,10 @@ export async function orderPickedUp(_prev: ActionState, form: FormData): Promise
 export async function saveArrival(_prev: ActionState, form: FormData): Promise<ActionState> {
   const arrival = readArrival(text(form, "in"), text(form, "at"));
   if ("error" in arrival) return { error: trackingErrorText(arrival.error, (await getI18n()).locale) ?? undefined };
-  return mutate(async () => unwrap((await tracker()).PUT("/driver/orders/{orderId}/arrival", { params: orderPath(form), body: arrival })));
+  const result = await mutate(async () => unwrap((await tracker()).PUT("/driver/orders/{orderId}/arrival", { params: orderPath(form), body: arrival })));
+  // Without `?time=unsaved`.
+  if (result.ok) redirect(`/orders/${encodeURIComponent(text(form, "orderId"))}`);
+  return result;
 }
 
 export async function makeNext(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -165,12 +168,13 @@ export async function checkOrders(): Promise<RefreshCheck> {
   return data ? { stamp: stampOf([data, tracking && [...tracking]]) } : { failed: true };
 }
 
-export async function checkOrder(orderId: string): Promise<RefreshCheck> {
+/** `shown` is the tracking on the page: when tracker-api can't say, it counts as unchanged, so nothing half typed is lost. */
+export async function checkOrder(orderId: string, shown: TrackerApi["DriverTracking"] | undefined): Promise<RefreshCheck> {
   try {
     const [{ data, response }, tracking] = await Promise.all([(await delivery()).GET("/driver/orders/{orderId}", { params: { path: { orderId } } }), getTracking()]);
     // Given to someone else: a new stamp, so the page is rebuilt and says so.
     if (response.status === 404) return { stamp: "gone" };
-    return data ? { stamp: stampOf([data, tracking?.get(orderId)]) } : { failed: true };
+    return data ? { stamp: stampOf([data, tracking ? tracking.get(orderId) : shown]) } : { failed: true };
   } catch {
     return { failed: true };
   }
