@@ -1,5 +1,6 @@
 import { prisma } from "@stroybazaar/db";
 import { conflict, isTracked, provedPhone, type ApiRouter } from "@stroybazaar/server";
+import { arrivalOf } from "../arrival";
 import { changeTracking, nextOrders, orderInclude, setArrival } from "../orders";
 import * as S from "../schemas";
 
@@ -26,7 +27,7 @@ export function registerDriverRoutes(api: ApiRouter) {
       ]);
       return rows.map((row) => {
         const on = isTracked(row);
-        return { orderId: row.id, on, isNext: next.get(phone) === row.id, arriveAt: (on && row.tracking?.arriveAt?.toISOString()) || null };
+        return { orderId: row.id, on, isNext: next.get(phone) === row.id, arriveAt: (on && row.tracking && arrivalOf(row.tracking.arriveAt, row.tracking.arriveBy, new Date())?.at) || null };
       });
     },
   });

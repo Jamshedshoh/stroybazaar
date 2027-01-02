@@ -42,7 +42,7 @@ export const DriverTracking = z
     orderId: z.string(),
     on: z.boolean(),
     isNext: z.boolean().openapi({ description: "On the way, and the one you deliver next." }),
-    arriveAt: DateTime.nullable().openapi({ description: "The time as it was given, not rounded." }),
+    arriveAt: DateTime.nullable().openapi({ description: "The time the buyer sees: rounded up to 5 minutes." }),
   })
   .openapi("DriverTracking");
 export const NextInput = z.object({ orderId: z.string().min(1).max(100) }).openapi("NextInput");

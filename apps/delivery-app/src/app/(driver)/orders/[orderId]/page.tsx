@@ -26,6 +26,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   // Hidden a day after the delivery.
   const hidden = order.deliveryAddress === null;
 
+  const timeForm = (
+    <ActionForm key={tracking?.arriveAt} action={saveArrival} className="mt-3 space-y-3">
+      <input type="hidden" name="orderId" value={order.id} />
+      <ArrivalChoice locale={locale} />
+      <SubmitButton variant="secondary">{t("track.timeSave")}</SubmitButton>
+    </ActionForm>
+  );
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -79,9 +86,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </section>
       </Card>
 
+      {order.next === "delivered" && time === "unsaved" && !tracking?.arriveAt && <Alert tone="warning">{t("track.timeNotSaved")}</Alert>}
       {order.next === "delivered" && tracking && (
         <div className="space-y-3">
-          {time === "unsaved" && !tracking.arriveAt && <Alert tone="warning">{t("track.timeNotSaved")}</Alert>}
           {tracking.isNext ? (
             tracking.on && <p className="text-sm text-stone-600">{t("track.isNextHint")}</p>
           ) : (
@@ -95,14 +102,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {tracking.on && (
             <Card className="space-y-3 p-5 text-sm">
               <p className="font-medium">{tracking.arriveAt ? t("track.youArrive", { time: tajikClock(tracking.arriveAt, locale) }) : t("track.driverTime")}</p>
-              <details open={!tracking.arriveAt}>
-                <summary className="cursor-pointer text-brand-700">{t(tracking.arriveAt ? "track.timeChange" : "track.time")}</summary>
-                <ActionForm key={tracking.arriveAt} action={saveArrival} className="mt-3 space-y-3">
-                  <input type="hidden" name="orderId" value={order.id} />
-                  <ArrivalChoice locale={locale} />
-                  <SubmitButton variant="secondary">{t("track.timeSave")}</SubmitButton>
-                </ActionForm>
-              </details>
+              {tracking.arriveAt ? (
+                <details>
+                  <summary className="cursor-pointer text-brand-700">{t("track.timeChange")}</summary>
+                  {timeForm}
+                </details>
+              ) : (
+                timeForm
+              )}
             </Card>
           )}
         </div>

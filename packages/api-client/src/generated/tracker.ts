@@ -490,7 +490,7 @@ export interface components {
             isNext: boolean;
             /**
              * Format: date-time
-             * @description The time as it was given, not rounded.
+             * @description The time the buyer sees: rounded up to 5 minutes.
              * @example 2027-01-05T10:40:00.000Z
              */
             arriveAt: string | null;
