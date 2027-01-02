@@ -22,7 +22,7 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 | `apps/mcp-server` | The assistant's tools over MCP: reads through supplier-api as the signed-in supplier, prepares cards, saves nothing. Private, for agent-api only | 4008 |
 | `apps/delivery-api` | How orders reach buyers: who pays for delivery, the delivery price and the buyer's answer, pickup addresses, suppliers' own drivers and what they bring, usual prices | 4009 |
 | `apps/payment-api` | Payments through Alif: suppliers pay for ads and for the assistant; refunds, passes and their settings for admins | 4010 |
-| `apps/tracker-api` | Following a delivery: what buyers may follow, about when it arrives, and the driver\'s next order | 4011 |
+| `apps/tracker-api` | Following a delivery: what buyers may follow, about when it arrives, and the driver's next order | 4011 |
 | `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews, Help (FAQs, Telegram links, write to us) | 3000 |
 | `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, quote requests (to watch), the Help pages' FAQs and Telegram links, help requests | 3001 |
 | `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders, Help | 3002 |

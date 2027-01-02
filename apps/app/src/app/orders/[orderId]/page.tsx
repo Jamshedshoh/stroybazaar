@@ -70,7 +70,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         </ol>
       )}
 
-      {tracking?.on && (order.status === "confirmed" || order.status === "out_for_delivery") && <OrderTracking tracking={tracking} phone={order.ownDriver?.phone ?? null} />}
+      {tracking?.on && (order.status === "confirmed" || order.status === "out_for_delivery") && <OrderTracking order={order} tracking={tracking} />}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card className="overflow-hidden">

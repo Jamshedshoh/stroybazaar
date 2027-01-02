@@ -48,6 +48,19 @@ const en = {
   "track.error.NOT_TRACKED": "The supplier has turned this off for the order.",
   "track.error.NOT_ON_THE_WAY": "Pick the order up first.",
   "track.error.BAD_TIME": "Choose a time from now on, within 14 days.",
+  "track.truckHere": "The truck was here at {time}.",
+  "track.seenAt": "The truck was seen at {time}.",
+  "track.openMap": "Open in maps",
+  "track.noMap": "The map can't be shown right now.",
+  "track.truck": "The truck",
+  "track.place": "Where to deliver",
+  "track.mark": "Mark where to deliver",
+  "track.markHint": "Press the exact place on the map. The driver sees it, and the arrival time gets more exact. The written address still counts.",
+  "track.markSave": "Save the place",
+  "track.markChange": "Move the mark",
+  "track.markRemove": "Remove the mark",
+  "track.markCancel": "Cancel",
+  "track.error.BAD_PLACE": "Mark a place in Tajikistan.",
 };
 export type TrackingTexts = Record<keyof typeof en, string>;
 
@@ -97,6 +110,19 @@ const ru: TrackingTexts = {
   "track.error.NOT_TRACKED": "Поставщик выключил это для заказа.",
   "track.error.NOT_ON_THE_WAY": "Сначала заберите заказ.",
   "track.error.BAD_TIME": "Выберите время не раньше текущего и не позже чем через 14 дней.",
+  "track.truckHere": "Машина была здесь в {time}.",
+  "track.seenAt": "Машину видели в {time}.",
+  "track.openMap": "Открыть на карте",
+  "track.noMap": "Карту сейчас не показать.",
+  "track.truck": "Машина",
+  "track.place": "Куда доставить",
+  "track.mark": "Отметить, куда доставить",
+  "track.markHint": "Нажмите точное место на карте. Его увидит водитель, и время прибытия станет точнее. Написанный адрес остаётся в силе.",
+  "track.markSave": "Сохранить место",
+  "track.markChange": "Передвинуть отметку",
+  "track.markRemove": "Убрать отметку",
+  "track.markCancel": "Отмена",
+  "track.error.BAD_PLACE": "Отметьте место в Таджикистане.",
 };
 
 const tj: TrackingTexts = {
@@ -145,6 +171,19 @@ const tj: TrackingTexts = {
   "track.error.NOT_TRACKED": "Таъминкунанда инро барои фармоиш хомӯш кардааст.",
   "track.error.NOT_ON_THE_WAY": "Аввал фармоишро гиред.",
   "track.error.BAD_TIME": "Вақтеро интихоб кунед, ки нагузашта бошад ва аз 14 рӯз дер набошад.",
+  "track.truckHere": "Мошин соати {time} дар ин ҷо буд.",
+  "track.seenAt": "Мошинро соати {time} диданд.",
+  "track.openMap": "Дар харита кушодан",
+  "track.noMap": "Харитаро ҳоло нишон додан намешавад.",
+  "track.truck": "Мошин",
+  "track.place": "Ба куҷо расондан",
+  "track.mark": "Нишон диҳед, ки ба куҷо расонанд",
+  "track.markHint": "Ҷойи аниқро дар харита пахш кунед. Онро ронанда мебинад ва вақти расидан аниқтар мешавад. Суроғаи навишташуда дар эътибор мемонад.",
+  "track.markSave": "Нигоҳ доштани ҷой",
+  "track.markChange": "Ивази нишона",
+  "track.markRemove": "Гирифтани нишона",
+  "track.markCancel": "Бекор кардан",
+  "track.error.BAD_PLACE": "Ҷойро дар Тоҷикистон нишон диҳед.",
 };
 
 export const trackingTexts: Record<Locale, TrackingTexts> = { en, ru, tj };

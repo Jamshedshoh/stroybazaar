@@ -65,6 +65,8 @@ export async function OrderWay({ order, tracking }: { order: Order; tracking: Tr
           stamp={orderStamp(order, tracking)}
           check={checkOrder.bind(null, order.id)}
           locale={locale}
+          // While a truck is coming with its position known, its map follows it.
+          intervalMs={tracking?.turn === "next" ? 15_000 : undefined}
           labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
         />
       )}

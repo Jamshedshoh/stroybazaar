@@ -316,6 +316,8 @@ services:
       # Pushes ("your order is on the way") go out through message-api; without the key they are only logged.
       MESSAGE_API_URL: http://message-api:4005/v1
       MESSAGE_API_KEY: ${MESSAGE_API_KEY_TRACKER:-}
+      # Arrival times by road (the osrm service below); without it buyers see the time the driver gives.
+      OSRM_URL: ${OSRM_URL:-}
     labels:
       traefik.enable: "true"
       traefik.docker.network: n8n_default
@@ -323,6 +325,17 @@ services:
       traefik.http.routers.sb-tracker-api.entrypoints: web,websecure
       traefik.http.routers.sb-tracker-api.tls.certresolver: mytlschallenge
       traefik.http.services.sb-tracker-api.loadbalancer.server.port: "4011"
+
+  # Road times for tracker-api, from our own copy of the map. Only with COMPOSE_PROFILES=roads in .env, after osrm/prepare.sh
+  # has made its data. Not reachable from outside.
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian
+    profiles: [roads]
+    restart: always
+    networks: [internal]
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "1", "/data/tajikistan.osrm"]
+    volumes: ["./osrm/data:/data:ro"]
+    mem_limit: 512m
 
   app:
     <<: *app

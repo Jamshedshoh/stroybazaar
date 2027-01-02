@@ -1,5 +1,5 @@
 import type { TrackerApi } from "@stroybazaar/api-client";
-import { arrivalText, tajikClock } from "@stroybazaar/shared";
+import { arrivalText, mapLink, tajikClock } from "@stroybazaar/shared";
 import { Alert, ArrivalChoice, SubmitButton } from "@stroybazaar/ui";
 import { saveArrival, saveTracking } from "@/lib/actions";
 import { getI18n } from "@/lib/i18n";
@@ -10,7 +10,7 @@ type Tracking = TrackerApi["Tracking"];
 /** Whether the buyer can follow this delivery, and what they see of it. */
 export async function TrackingCard({ orderId, supplierId, tracking }: { orderId: string; supplierId: string; tracking: Tracking }) {
   const { t, locale } = await getI18n();
-  const { on, arrival, turn, pickedUpAt, step } = tracking;
+  const { on, arrival, turn, pickedUpAt, step, position } = tracking;
   const ids = (
     <>
       <input type="hidden" name="orderId" value={orderId} />
@@ -40,6 +40,14 @@ export async function TrackingCard({ orderId, supplierId, tracking }: { orderId:
               {[pickedUpAt && t("track.pickedUpAt", { time: tajikClock(pickedUpAt, locale) }), turn && t(`track.supplierTurn.${turn}`)].filter(Boolean).join(". ")}
             </p>
           )}
+          {position && (
+            <p>
+              {t("track.seenAt", { time: tajikClock(position.at, locale) })}{" "}
+              <a href={mapLink(position)} target="_blank" rel="noreferrer" className="font-medium text-brand-700 underline">
+                {t("track.openMap")}
+              </a>
+            </p>
+          )}
           <details>
             <summary className="cursor-pointer font-medium">{t(arrival ? "track.timeChange" : "track.time")}</summary>
             <ActionForm key={arrival?.at} action={saveArrival} className="mt-3 space-y-3" successMessage={false} keepInput>
@@ -49,7 +57,7 @@ export async function TrackingCard({ orderId, supplierId, tracking }: { orderId:
                 {t("track.timeSave")}
               </SubmitButton>
             </ActionForm>
-            {arrival && (
+            {arrival && arrival.by !== "road" && (
               <ActionForm action={saveArrival} className="mt-2" successMessage={false}>
                 {ids}
                 <input type="hidden" name="in" value="none" />
