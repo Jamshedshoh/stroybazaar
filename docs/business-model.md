@@ -17,12 +17,12 @@ An asset-light, supplier-fulfilled marketplace. Suppliers hold the stock, set th
 **Suppliers do:**
 - Stock and listing their products
 - Pricing, including wholesale tiers
-- Delivery, with their own drivers or an independent driver from StroyBazaar's load board; or they let buyers pick up, or choose and pay a driver themselves
+- Delivery: they choose the driver and pay them, outside StroyBazaar. A supplier either covers delivery (free for the buyer), or adds a delivery price to each order, which the buyer accepts before anything is sent. Buyers can also pick an order up where the supplier has an address
 - Returns under their own policy
 
 **The platform does not do (at least at first):**
 - Warehousing
-- A delivery fleet: drivers are independent and use their own vehicles. StroyBazaar checks them, tests their vehicles and sets the price; whoever chooses the driver, the supplier or the buyer, pays them. Drivers never take money for goods
+- A delivery fleet, or checking drivers: each supplier adds and checks their own drivers and answers for them. StroyBazaar shows what delivery usually costs in a city, as a guide only. A driver may collect the cash for an order, for the supplier
 - Buying or reselling goods
 - Product data entry for suppliers
 

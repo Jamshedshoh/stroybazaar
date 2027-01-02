@@ -65,9 +65,7 @@ function Price({ order, supplierId, settings, delivery, i18n: { t, money } }: Pa
   return (
     <div className="space-y-3">
       {order.status !== "cancelled" && (
-        <p className="text-sm">
-          <Badge tone={TONES[delivery.state]}>{t(`price.state.${delivery.state}`)}</Badge>
-        </p>
+        <Alert tone={TONES[delivery.state]}>{t(`price.state.${delivery.state}`)}</Alert>
       )}
       {delivery.overdue && <Alert tone="warning">{t("price.overdue")}</Alert>}
       {delivery.price !== null && (

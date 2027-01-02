@@ -20,12 +20,12 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 | `apps/help-api` | Help requests: the Telegram bot, the websites' and apps' "Write to us", the admin site's Requests page; replies go back the way each request came | 4006 |
 | `apps/agent-api` | The suppliers' assistant: a chat with Claude that prepares products and order steps as cards; the supplier's tap saves them | 4007 |
 | `apps/mcp-server` | The assistant's tools over MCP: reads through supplier-api as the signed-in supplier, prepares cards, saves nothing. Private, for agent-api only | 4008 |
-| `apps/delivery-api` | Delivery by independent drivers: drivers and their approval, fixed prices, the load board, choosing a driver, delivery steps, ratings | 4009 |
+| `apps/delivery-api` | How orders reach buyers: who pays for delivery, the delivery price and the buyer's answer, pickup addresses, suppliers' own drivers and what they bring, usual prices | 4009 |
 | `apps/payment-api` | Payments through Alif: suppliers pay for ads and for the assistant; refunds, passes and their settings for admins | 4010 |
 | `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews, Help (FAQs, Telegram links, write to us) | 3000 |
 | `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, quote requests (to watch), the Help pages' FAQs and Telegram links, help requests | 3001 |
 | `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders, Help | 3002 |
-| `apps/delivery-app` | Next.js website for drivers: apply, load board, my loads, ratings | 3003 |
+| `apps/delivery-app` | Next.js website for suppliers' drivers: the orders their suppliers gave them | 3003 |
 | `apps/mobile-app` | Expo / React Native app (Expo Go, Android, iOS, web) | 8081 (Metro) |
 | `apps/supplier-mobile` | Expo app for suppliers: the supplier website's features on a phone | 8082 (Metro) |
 | `packages/db` | Prisma schema, migrations, seed (PostgreSQL) | |

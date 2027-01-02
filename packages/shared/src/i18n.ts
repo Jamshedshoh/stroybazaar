@@ -16,8 +16,11 @@ export function pickText(text: LocalizedText | null | undefined, locale: Locale)
 
 export function createTranslator<D extends Dictionary>(dictionary: D, locale: Locale) {
   const tag = INTL_TAGS[locale];
-  const money = new Intl.NumberFormat(tag, { style: "currency", currency: "TJS", maximumFractionDigits: 2 });
-  const number = new Intl.NumberFormat(tag, { maximumFractionDigits: 3 });
+  // Chrome has no Tajik formats and would write English ones over what the server wrote. Russian numbers look the same.
+  const numberTag = locale === "tj" ? INTL_TAGS.ru : tag;
+  const somoni = new Intl.NumberFormat(numberTag, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money = locale === "tj" ? { format: (amount: number) => `${somoni.format(amount)}\u00a0сом.` } : new Intl.NumberFormat(tag, { style: "currency", currency: "TJS", maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(numberTag, { maximumFractionDigits: 3 });
   const date = new Intl.DateTimeFormat(tag, { dateStyle: "medium" });
   const dateTime = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" });
   const time = new Intl.DateTimeFormat(tag, { timeStyle: "short" });

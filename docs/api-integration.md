@@ -15,15 +15,18 @@ management lives in `apps/admin-api` (admin role only), documented at
 http://localhost:4001/openapi.json and http://localhost:4001/docs. Supplier
 staff use `apps/supplier-api`, documented at http://localhost:4002/docs.
 Suppliers' payments to StroyBazaar (ads, the assistant) are on `apps/payment-api`, documented at http://localhost:4010/docs. Buyers
-don't pay online: goods are paid to the supplier, a driver in cash.
-
-Delivery by StroyBazaar's drivers is on `apps/delivery-api`, documented at http://localhost:4009/docs: ask it about an
-order only when the order's `hasDelivery` is true, and show the order without it when it doesn't answer.
+don't pay online: they pay the supplier for the goods and the delivery together, in cash or by bank transfer.
 
 Before ordering, ask api `GET /delivery-ways?supplierIds=&city=` what each supplier offers, and send the buyer's choice as
-`way` in `POST /orders`. Left out, it is `supplier`, which a supplier may have switched off: then the order is refused with
-422 `WAY_NOT_OFFERED`. An order with `way: "pickup"` has an empty `deliveryAddress`; show `pickup.address`. With
-`way: "buyer_driver"` the buyer chooses and pays the driver through delivery-api's `/buyer/orders/{orderId}/arrangement`.
+`way` in `POST /orders`. Left out, it is `supplier`, which is refused with 422 `WAY_NOT_OFFERED` when the supplier doesn't cover
+delivery. An order with `way: "pickup"` has an empty `deliveryAddress`; show `pickup.address`.
+
+With `way: "supplier_priced"` the order's `delivery` says what it waits for (`needs_price`, `waiting_buyer`, `declined`, `accepted`),
+and `finalTotal` is what the buyer pays. The buyer answers on `apps/delivery-api` (http://localhost:4009/docs) with
+`POST /buyer/orders/{orderId}/delivery-price/accept` or `/decline`, sending the price shown; 409 `PRICE_CHANGED` means the supplier
+has given another one. Receipt can't be confirmed before the price is accepted. `canCancel` says whether
+`POST /buyer/orders/{orderId}/cancel` is possible. Ask delivery-api about a driver only when `hasDelivery` is true (an old load), and
+show the order without it when it doesn't answer.
 
 ---
 
