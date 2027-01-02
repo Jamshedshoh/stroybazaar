@@ -1,4 +1,4 @@
-import { City as CityEnum } from "@stroybazaar/db";
+import { City as CityEnum, OrderEventKind } from "@stroybazaar/db";
 import { BOOKING_STATES, CAMPAIGN_STATES, FEATURE_KEYS, FEATURE_MODES, SPOT_PLACEMENTS, z, orderTermsSchema } from "@stroybazaar/server";
 import { COUNTRY_IDS, HELP_AUDIENCES, TELEGRAM_LINK } from "@stroybazaar/shared";
 
@@ -152,6 +152,24 @@ export const AdminOrder = z
     receiptConfirmedAt: DateTime.nullable(),
   })
   .openapi("AdminOrder");
+export const AdminOrderDetail = AdminOrder.extend({
+  buyerName: z.string().nullable(),
+  lines: z.array(z.object({ productName: LocalizedText, unit: LocalizedText, quantity: z.number(), unitPrice: Money })),
+  ownDriver: z.union([z.object({ name: z.string(), phone: z.string(), vehicle: z.string(), plate: z.string() }), z.null()]).openapi({ description: "The supplier's own driver." }),
+  driverPickup: z.union([z.object({ address: z.string(), note: z.string().nullable() }), z.null()]),
+  loadId: z.string().nullable().openapi({ description: "Its newest load from the old load board, in delivery-api." }),
+  events: z
+    .array(
+      z.object({
+        kind: z.enum(OrderEventKind),
+        at: DateTime,
+        actorName: z.string().nullable().openapi({ description: "Null: StroyBazaar itself." }),
+        amount: Money.nullable(),
+        note: z.string().nullable(),
+      }),
+    )
+    .openapi({ description: "What happened to its delivery, oldest first." }),
+}).openapi("AdminOrderDetail");
 export const OrderPage = paginated(AdminOrder, "OrderPage");
 
 export const RfqStatus = z.enum(["open", "quoted", "awarded"]).openapi("RfqStatus");

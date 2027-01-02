@@ -10,7 +10,6 @@ import {
   type Admin,
   type AgentApi,
   type Auth,
-  type DeliveryApi,
   type HelpApi,
   type MessageApi,
 } from "@stroybazaar/api-client";
@@ -316,8 +315,7 @@ export async function savePromotionSettings(_prev: ActionState, form: FormData):
       supplierIds: form.getAll(`suppliers.${key}`).map(String),
     };
   });
-  // The delivery card has no discount limit: left out, it stays as it is.
-  const body = { flags, ...(form.has("maxDiscountPercent") && { maxDiscountPercent: Number(text(form, "maxDiscountPercent")) }) };
+  const body = { flags, maxDiscountPercent: Number(text(form, "maxDiscountPercent")) };
   return mutate(["/admin/settings", "/admin/suppliers", "/admin/campaigns"], async () =>
     unwrap((await admin()).PUT("/settings/promotion", { body })),
   );
@@ -904,7 +902,7 @@ export async function givePass(_prev: ActionState, form: FormData): Promise<Acti
   );
 }
 
-// Delivery by independent drivers (delivery-api)
+// Usual delivery prices, and loads from the old load board (delivery-api)
 
 /** Like `mutate`, with delivery-api's refusals in the page's language. */
 async function mutateDelivery(run: () => Promise<unknown>): Promise<ActionState> {
@@ -916,34 +914,6 @@ async function mutateDelivery(run: () => Promise<unknown>): Promise<ActionState>
   }
   revalidatePath("/admin/delivery", "layout");
   return { ok: true };
-}
-
-export async function setDriverStatus(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const status = text(form, "status") as DeliveryApi["DriverStatusInput"]["status"];
-  return mutateDelivery(async () =>
-    unwrap(
-      (await delivery()).POST("/admin/drivers/{id}/status", {
-        params: { path: { id: text(form, "driverId") } },
-        body: { status, reason: text(form, "reason") || undefined, seen: text(form, "seen") || undefined },
-      }),
-    ),
-  );
-}
-
-export async function setVehicleTest(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return mutateDelivery(async () =>
-    unwrap(
-      (await delivery()).POST("/admin/drivers/{id}/vehicle", {
-        params: { path: { id: text(form, "driverId") } },
-        body: {
-          result: text(form, "result") as DeliveryApi["VehicleTestInput"]["result"],
-          validUntil: text(form, "validUntil") || undefined,
-          note: text(form, "note") || undefined,
-          seen: text(form, "seen") || undefined,
-        },
-      }),
-    ),
-  );
 }
 
 const sizeFields = (form: FormData) => ({
