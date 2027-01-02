@@ -38,6 +38,7 @@ Check that everything is up:
 | mcp-server | http://localhost:4008/health |
 | delivery-api | http://localhost:4009/health, docs at http://localhost:4009/docs |
 | payment-api | http://localhost:4010/health, docs at http://localhost:4010/docs |
+| tracker-api | http://localhost:4011/health, docs at http://localhost:4011/docs |
 | app | http://localhost:3000 |
 | admin-app | http://localhost:3001 |
 | supplier-app | http://localhost:3002 |
@@ -76,7 +77,7 @@ All apps read the root `.env`.
 | `MEDIA_PUBLIC_URL` | api, supplier-api, media-api | `http://localhost:4003` | Where browsers load images from; image URLs in API responses start with it |
 | `MEDIA_CORS_ORIGINS` | media-api | the three web apps' origins and supplier-mobile's web build (8082) | Comma-separated allowed CORS origins |
 | `MESSAGE_API_URL` | auth-api, admin-app | `http://localhost:4005/v1` (admin-app) | message-api base URL. auth-api sends codes through it with `MESSAGE_API_KEY`; set without the key, every code fails with 503. Unset, auth-api prints codes itself |
-| `MESSAGE_API_KEY` | auth-api, help-api, delivery-api, payment-api | none | The service's key for message-api (one of `MESSAGE_API_KEYS`). In development both read the root `.env`, so they share `dev-auth-api-key`; help-api without `MESSAGE_API_URL` and the key only logs its pushes |
+| `MESSAGE_API_KEY` | auth-api, help-api, delivery-api, payment-api, tracker-api | none | The service's key for message-api (one of `MESSAGE_API_KEYS`). In development both read the root `.env`, so they share `dev-auth-api-key`; help-api without `MESSAGE_API_URL` and the key only logs its pushes |
 | `MESSAGE_API_KEYS` | message-api | none | Services allowed to send, as `name=key,name=key` |
 | `SMS_PROVIDER` | message-api | `console` | `osonsms` sends SMS through OsonSMS (needs `OSONSMS_LOGIN`, `OSONSMS_TOKEN`, `OSONSMS_SENDER`). The backup: `twilio` (needs `TWILIO_ACCOUNT_SID`, `TWILIO_FROM`, and `TWILIO_AUTH_TOKEN` or an API key: `TWILIO_API_KEY` (`SK…`) with `TWILIO_API_SECRET`, used instead of the auth token when either is set). Admins switch between the providers whose settings are complete on the admin site's Messages page, effective with the next SMS; this value is the starting choice and the fallback |
 | `TWILIO_VERIFY_SERVICE_SID` | message-api | — | A Twilio Verify service (`VA…`). With it, codes sent through Twilio go through Twilio Verify: Twilio makes, sends and checks them, in its own wording ("Your <service name> verification code is: …"), so a trial account can send them to its verified numbers. Keep the service's code length at 6. Admin test sends still use Twilio's Messages API |
@@ -91,6 +92,8 @@ All apps read the root `.env`.
 | `DELIVERY_API_URL` | app, admin-app, supplier-app, delivery-app | `http://localhost:4009/v1` | delivery-api base URL, called from the Next.js server only. Order pages open without it |
 | `EXPO_PUBLIC_DELIVERY_API_URL` | mobile-app, supplier-mobile | `http://localhost:4009/v1` | delivery-api base URL for the driver on an order; same on a phone |
 | `PAYMENT_API_URL` | supplier-app, admin-app | `http://localhost:4010/v1` | payment-api base URL, called from the Next.js server only. The other pages open without it |
+| `TRACKER_API_URL` | app, supplier-app, delivery-app | `http://localhost:4011/v1` | tracker-api base URL, called from the Next.js servers only. Pages open without it |
+| `EXPO_PUBLIC_TRACKER_API_URL` | mobile-app, supplier-mobile | `http://localhost:4011/v1` | tracker-api base URL; same on a phone |
 | `EXPO_PUBLIC_PAYMENT_API_URL` | supplier-mobile | `http://localhost:4010/v1` | payment-api base URL for "Payments"; same on a phone |
 | `EXPO_PUBLIC_ASSISTANT_PASS` | supplier-mobile | none | `off`: this build hides the assistant while suppliers pay for it (see "Payments") |
 | `ALIF_TERMINAL_ID`, `ALIF_TERMINAL_PASSWORD` | payment-api | none | The terminal Alif gave us. Unset in development: payment-api plays Alif itself. Unset in production: nothing can be paid |
@@ -487,3 +490,14 @@ attempts. Request a new code.
 
 **Endpoints fail after pulling new code.** Run `pnpm install` and `pnpm db:migrate`, then
 restart `pnpm dev`.
+
+## Following a delivery
+
+`apps/tracker-api` lets a buyer follow an order its supplier brings. Design: `docs/superpowers/specs/2027-01-02-tracker-design.md` (part 1;
+positions and the map come with a driver phone app).
+
+- It reads an order's steps and never moves them. It keeps only `Tracking`: the supplier's choice, the time, the turn, and what the buyer was told.
+- An order's own choice wins over the supplier's "every delivery" (`isTracked` in `packages/server/src/tracking.ts`).
+- "Next" is per driver, across suppliers and whether or not an order is tracked (`nextOrders` in `apps/tracker-api/src/orders.ts`).
+- Three services move orders, so a check every 30 seconds finds what buyers should hear (`src/notices.ts`). A notice is claimed before it is sent.
+- Lock order: `Order`, then `Tracking`.

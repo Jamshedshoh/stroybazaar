@@ -10,7 +10,7 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 | `admin.<BASE_DOMAIN>` | admin website |
 | `supplier.<BASE_DOMAIN>` | supplier website |
 | `delivery.<BASE_DOMAIN>` | drivers' website |
-| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.` / `help-api.` / `agent-api.` / `delivery-api.` / `payment-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`); help-api also serves the Telegram bot's webhook at `/telegram` |
+| `api.` / `admin-api.` / `supplier-api.` / `media-api.` / `auth-api.` / `message-api.` / `help-api.` / `agent-api.` / `delivery-api.` / `payment-api.` / `tracker-api.<BASE_DOMAIN>` | APIs (`/health`, `/docs`); help-api also serves the Telegram bot's webhook at `/telegram` |
 
 `BASE_DOMAIN` is `187-77-6-137.sslip.io` until a real domain is pointed at the server.
 
@@ -20,7 +20,7 @@ over the `n8n_default` network. Postgres and MongoDB are reachable only on the s
 `JWT_SECRET`, `DEMO_ENDPOINTS`, the message settings below (`MESSAGE_API_KEY_AUTH` and each provider's) and the
 help requests' (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MESSAGE_API_KEY_HELP`) and the assistant's
 (`ANTHROPIC_API_KEY`), `MESSAGE_API_KEY_DELIVERY`, delivery-api's key for message-api, and the payments'
-(`ALIF_URL`, `ALIF_TERMINAL_ID`, `ALIF_TERMINAL_PASSWORD`, `MESSAGE_API_KEY_PAYMENT`).
+(`ALIF_URL`, `ALIF_TERMINAL_ID`, `ALIF_TERMINAL_PASSWORD`, `MESSAGE_API_KEY_PAYMENT`) and `MESSAGE_API_KEY_TRACKER`, tracker-api's key for message-api.
 It is never copied into the image or the repository.
 
 ## Redeploy
@@ -147,7 +147,7 @@ project:
    `EXPO_PUBLIC_HELP_API_URL=https://help-api.<BASE_DOMAIN>/v1` (the supplier app also
    `EXPO_PUBLIC_AGENT_API_URL=https://agent-api.<BASE_DOMAIN>/v1` and
    `EXPO_PUBLIC_PAYMENT_API_URL=https://payment-api.<BASE_DOMAIN>/v1`; both
-   `EXPO_PUBLIC_DELIVERY_API_URL=https://delivery-api.<BASE_DOMAIN>/v1`; in its `eas.json` build profile, or
+   `EXPO_PUBLIC_DELIVERY_API_URL=https://delivery-api.<BASE_DOMAIN>/v1`, `EXPO_PUBLIC_TRACKER_API_URL=https://tracker-api.<BASE_DOMAIN>/v1`; in its `eas.json` build profile, or
    `apps/<app>/.env`). Without a project id the app records no device. Android pushes also need the app's
    Firebase (FCM) key, and iOS an APNs key: add them with `npx eas credentials`.
 3. To really send pushes, set `PUSH_PROVIDER=expo` in `deploy/.env`, plus `EXPO_ACCESS_TOKEN` if the Expo
@@ -317,3 +317,13 @@ payment is "Waiting for payment" or "Alif is returning it": payment-api couldn't
 **Going back to an older version:** once ads are paid for, don't start an image from before payments (`pre-payments` or older): it doesn't know
 the booking states "waiting for payment" and "not paid", and pages with such bookings fail. Switch ads off first, and set those bookings to
 cancelled in the database.
+
+## Tracking
+
+Suppliers let buyers follow a delivery: `tracker-api`. To start it:
+
+1. Add `MESSAGE_API_KEY_TRACKER` (`openssl rand -hex 32`) to `deploy/.env`. Without it buyers still see everything, but get no pushes.
+2. Deploy. Migration `20270106090000_tracking` only adds to the database, and it is off for every supplier until they turn it on.
+3. Open `https://tracker-api.<BASE_DOMAIN>/health`; the certificate takes a minute the first time.
+
+Pushes, and tracking in the phone apps, need new releases of both apps with `EXPO_PUBLIC_TRACKER_API_URL`. Versions already installed go on without it.

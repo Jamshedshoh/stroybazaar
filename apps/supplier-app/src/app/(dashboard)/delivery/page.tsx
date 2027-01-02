@@ -4,8 +4,8 @@ import { Alert, Card, Field, inputClass, PageHeader, SubmitButton } from "@stroy
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { CoveredChoice } from "@/components/covered-choice";
-import { addOwnDriver, changeOwnDriver, removeOwnDriver, savePickups } from "@/lib/actions";
-import { getDeliverySettings, getOwnDrivers, requireSupplier } from "@/lib/api";
+import { addOwnDriver, changeOwnDriver, removeOwnDriver, savePickups, saveTrackingSettings } from "@/lib/actions";
+import { getDeliverySettings, getOwnDrivers, getTrackingSettings, requireSupplier } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,7 +16,7 @@ type T = Awaited<ReturnType<typeof getI18n>>["t"];
 
 export default async function DeliveryPage() {
   const { supplier } = await requireSupplier("/delivery");
-  const [{ t, locale }, settings, drivers] = await Promise.all([getI18n(), getDeliverySettings(), getOwnDrivers()]);
+  const [{ t, locale }, settings, drivers, tracking] = await Promise.all([getI18n(), getDeliverySettings(), getOwnDrivers(), getTrackingSettings()]);
   if (!settings || !drivers) {
     return (
       <>
@@ -32,6 +32,25 @@ export default async function DeliveryPage() {
         <h2 className="font-semibold">{t("covered.title")}</h2>
         <CoveredChoice settings={settings} supplierId={supplier.id} />
       </Card>
+
+      {tracking && (
+        <Card className="space-y-3 p-5">
+          <h2 className="font-semibold">{t("track.title")}</h2>
+          <ActionForm key={`${supplier.id}-${tracking.every}`} action={saveTrackingSettings} className="space-y-3" keepInput>
+            <input type="hidden" name="supplierId" value={supplier.id} />
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" name="every" defaultChecked={tracking.every} className="mt-1 accent-brand-600" />
+              <span>
+                <span className="block font-medium">{t("track.every")}</span>
+                <span className="block text-stone-600">
+                  {t("track.switchHint")} {t("track.everyHint")}
+                </span>
+              </span>
+            </label>
+            <SubmitButton size="sm">{t("track.everySave")}</SubmitButton>
+          </ActionForm>
+        </Card>
+      )}
 
       <Card className="space-y-4 p-5">
         <Pickups settings={settings} supplierId={supplier.id} t={t} locale={locale} />

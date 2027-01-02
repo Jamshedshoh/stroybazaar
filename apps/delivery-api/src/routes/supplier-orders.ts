@@ -1,5 +1,5 @@
 import { Prisma, prisma } from "@stroybazaar/db";
-import { addOrderEvent, canCancel, conflict, NO_PRICE, notFound, orderChanged, priceAccepted, priceNotAccepted, SupplierHeader, supplierIdOf, unprocessable, type ApiRouter } from "@stroybazaar/server";
+import { addOrderEvent, canCancel, conflict, forgetDriver, NO_PRICE, notFound, orderChanged, priceAccepted, priceNotAccepted, SupplierHeader, supplierIdOf, unprocessable, type ApiRouter } from "@stroybazaar/server";
 import { releaseLoad } from "../loads";
 import type { Notify, TellBuyer } from "../notices";
 import { changeOrder, notConfirmed, otherWay, ownOrder, priceIsAccepted } from "../orders";
@@ -85,7 +85,10 @@ export function registerSupplierOrderRoutes(api: ApiRouter, notify: Notify, tell
             driverPickup: chosen && place ? { address: place.address, note: place.note || null } : Prisma.DbNull,
           },
         });
-        if (had?.id !== chosen?.id) await addOrderEvent(tx, id, chosen ? "driver_named" : "driver_removed", { actorId: user.id, note: (chosen ?? had)?.name });
+        if (had?.id !== chosen?.id) {
+          await forgetDriver(tx, { id });
+          await addOrderEvent(tx, id, chosen ? "driver_named" : "driver_removed", { actorId: user.id, note: (chosen ?? had)?.name });
+        }
         return had;
       });
       if (before?.id === chosen?.id) return;

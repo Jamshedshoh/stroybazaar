@@ -300,22 +300,24 @@ model TelegramLinkToken {
 }
 
 model Supplier {
-  id          String         @id @default(cuid())
-  name        String
-  status      SupplierStatus @default(pending)
+  id              String         @id @default(cuid())
+  name            String
+  status          SupplierStatus @default(pending)
   // Denormalised from reviews, updated when a review is submitted.
-  rating      Float          @default(0)
-  reviewCount Int            @default(0)
+  rating          Float          @default(0)
+  reviewCount     Int            @default(0)
   // LocalizedText { en, ru, tj }
-  location    Json
-  phones      String[]
-  languages   Language[]
+  location        Json
+  phones          String[]
+  languages       Language[]
   // Cities where the supplier's listings appear; never empty.
-  cities      City[]         @default([khujand])
+  cities          City[]         @default([khujand])
   /// What buyers can pick at checkout; never empty. The other two also need a pickup address in the city.
-  ways        DeliveryWay[]  @default([supplier])
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  ways            DeliveryWay[]  @default([supplier])
+  /// Buyers can track every delivery, unless an order says otherwise.
+  trackDeliveries Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   staff    StaffMembership[]
   products Product[]
@@ -351,6 +353,28 @@ model SupplierPickup {
   note       String?
 
   @@id([supplierId, city])
+}
+
+/// Who gave the time in `Tracking`.
+enum ArrivalBy {
+  driver
+  supplier
+}
+
+/// What tracker-api keeps of an order's delivery. Its steps stay on the order.
+model Tracking {
+  orderId      String     @id
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Whether the buyer can track this order; null: the supplier's `trackDeliveries` decides.
+  chosen       Boolean?
+  /// When the driver last said they deliver this one next.
+  nextAt       DateTime?
+  arriveAt     DateTime?
+  arriveBy     ArrivalBy?
+  /// What the buyer was told, and the time that was in it.
+  toldOnTheWay DateTime?
+  toldNext     DateTime?
+  toldArriveAt DateTime?
 }
 
 /// A supplier's own driver: the supplier answers for them. Whoever proved this phone number sees the orders they bring.
@@ -683,6 +707,7 @@ model Order {
   helpRequests HelpRequest[]
   loads        Load[]
   handover     Handover?
+  tracking     Tracking?
   events       OrderEvent[]
 
   @@index([buyerId, createdAt(sort: Desc)])

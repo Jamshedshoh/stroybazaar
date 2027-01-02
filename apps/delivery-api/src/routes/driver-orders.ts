@@ -1,5 +1,5 @@
 import { prisma, type Order, type Prisma } from "@stroybazaar/db";
-import { driverPickupOf, forbidden, moveOrderByHand, notFound, orderTerms, unitNameInclude, unitNameOf, type ApiRouter, type AuthUser } from "@stroybazaar/server";
+import { driverPickupOf, moveOrderByHand, notFound, orderTerms, provedPhone, unitNameInclude, unitNameOf, type ApiRouter, type AuthUser } from "@stroybazaar/server";
 import * as S from "../schemas";
 import { text } from "../serializers";
 
@@ -7,17 +7,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Orders a driver still has to do something for. */
 const TO_DO = ["confirmed", "out_for_delivery"] as const;
 
-const me = (user: AuthUser) => prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { phone: true, phoneVerifiedAt: true } });
-
-/**
- * The number that makes this person a supplier's driver. Anyone can sign up with any number while the sign-up code is off,
- * so a code must have proved it before buyers' addresses are shown.
- */
-async function provedPhone(user: AuthUser): Promise<string> {
-  const { phone, phoneVerifiedAt } = await me(user);
-  if (!phoneVerifiedAt) throw forbidden("Prove your phone number with a code first.", "PHONE_NOT_PROVED");
-  return phone;
-}
 
 const include = {
   supplier: { select: { name: true, phones: true } },
@@ -63,7 +52,7 @@ export function registerDriverOrderRoutes(api: ApiRouter) {
     summary: "Whose driver you are",
     response: { status: 200, description: "OK.", schema: S.DriverMe },
     handler: async ({ user }) => {
-      const { phone, phoneVerifiedAt } = await me(user);
+      const { phone, phoneVerifiedAt } = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { phone: true, phoneVerifiedAt: true } });
       const [suppliers, oldLoads] = await Promise.all([
         phoneVerifiedAt ? prisma.supplier.findMany({ where: { ownDrivers: { some: { phone } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
         prisma.load.count({ where: { driver: { userId: user.id }, activeOrderId: { not: null } } }),

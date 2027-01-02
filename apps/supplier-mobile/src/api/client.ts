@@ -1,5 +1,5 @@
-import type { AgentApi, Auth, DeliveryApi, HelpApi, MediaApi, PaymentApi, SupplierApi } from '@stroybazaar/api-client';
-import { deliveryErrorText, staffErrorText, isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
+import type { AgentApi, Auth, DeliveryApi, HelpApi, MediaApi, PaymentApi, SupplierApi, TrackerApi } from '@stroybazaar/api-client';
+import { deliveryErrorText, trackingErrorText, staffErrorText, isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
 import { unregisterDevice } from '@/lib/pushDevice';
@@ -24,6 +24,8 @@ export const AGENT_API_URL = base(process.env.EXPO_PUBLIC_AGENT_API_URL, 'http:/
 export const DELIVERY_API_URL = base(process.env.EXPO_PUBLIC_DELIVERY_API_URL, 'http://localhost:4009/v1');
 /** apps/payment-api: what the supplier paid for. Nothing is sold in the app: the stores want their own payment for that. */
 export const PAYMENT_API_URL = base(process.env.EXPO_PUBLIC_PAYMENT_API_URL, 'http://localhost:4010/v1');
+/** apps/tracker-api: what buyers can follow of a delivery. */
+export const TRACKER_API_URL = base(process.env.EXPO_PUBLIC_TRACKER_API_URL, 'http://localhost:4011/v1');
 /** apps/message-api, where the phone is recorded for push (lib/pushDevice.ts). */
 export { MESSAGE_API_URL } from '@/lib/pushDevice';
 
@@ -186,6 +188,17 @@ export const delivery = {
   dropOldDriver: (loadId: string) => loads.post<void>(`/supplier/loads/${encodeURIComponent(loadId)}/drop`, {}),
 };
 
+const follow = client(TRACKER_API_URL);
+
+/** Whether buyers can follow a delivery, and about when it arrives (tracker-api). */
+export const tracking = {
+  of: async (orderId: string) => (await follow.get<TrackerApi['OrderTracking'][]>(`/supplier/tracking?orderIds=${encodeURIComponent(orderId)}`))[0]?.tracking ?? null,
+  set: (orderId: string, on: boolean) => follow.put<TrackerApi['Tracking']>(`${orderPath(orderId)}/tracking`, { on }),
+  setArrival: (orderId: string, at: string | null) => follow.put<TrackerApi['Tracking']>(`${orderPath(orderId)}/arrival`, { at }),
+  settings: () => follow.get<TrackerApi['TrackingSettings']>('/supplier/tracking-settings'),
+  saveSettings: (input: TrackerApi['TrackingSettings']) => follow.put<TrackerApi['TrackingSettings']>('/supplier/tracking-settings', input),
+};
+
 const paid = client(PAYMENT_API_URL);
 
 /** What the supplier paid StroyBazaar, and has of the premium features (payment-api). */
@@ -194,10 +207,10 @@ export const payments = {
   premium: () => paid.get<PaymentApi['PremiumOffer'][]>('/supplier/premium'),
 };
 
-/** A refusal from delivery-api in the app's language; other errors keep their message. */
+/** A refusal from delivery-api or tracker-api in the app's language; other errors keep their message. */
 export function deliveryErrorMessage(error: unknown, locale: Locale): string | null {
   if (!(error instanceof Error)) return null;
-  return (error instanceof ApiError && deliveryErrorText(error.code, locale)) || error.message;
+  return (error instanceof ApiError && (deliveryErrorText(error.code, locale) ?? trackingErrorText(error.code, locale))) || error.message;
 }
 
 export const media = {

@@ -8,6 +8,7 @@ import type { components as HelpComponents, paths as HelpPaths } from "./generat
 import type { components as MediaComponents, paths as MediaPaths } from "./generated/media";
 import type { components as MessageComponents, paths as MessagePaths } from "./generated/message";
 import type { components as PaymentComponents, paths as PaymentPaths } from "./generated/payment";
+import type { components as TrackerComponents, paths as TrackerPaths } from "./generated/tracker";
 import type { components as SupplierComponents, paths as SupplierPaths } from "./generated/supplier";
 
 export type Api = ApiComponents["schemas"];
@@ -30,6 +31,8 @@ export type DeliveryApi = DeliveryComponents["schemas"];
 export type DeliveryClient = ReturnType<typeof createDeliveryClient>;
 export type PaymentApi = PaymentComponents["schemas"];
 export type PaymentClient = ReturnType<typeof createPaymentClient>;
+export type TrackerApi = TrackerComponents["schemas"];
+export type TrackerClient = ReturnType<typeof createTrackerClient>;
 
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
@@ -119,6 +122,17 @@ export function createDeliveryClient(baseUrl: string, token?: string, supplierId
  */
 export function createPaymentClient(baseUrl: string, token?: string, supplierId?: string) {
   return createClient<PaymentPaths>({
+    baseUrl,
+    headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
+  });
+}
+
+/**
+ * Client for apps/tracker-api: following a delivery, and the driver's time and turn. `baseUrl` includes `/v1`.
+ * `supplierId` is sent as `X-Supplier-Id` on the supplier routes.
+ */
+export function createTrackerClient(baseUrl: string, token?: string, supplierId?: string) {
+  return createClient<TrackerPaths>({
     baseUrl,
     headers: { ...authHeaders(token), ...(supplierId && { "X-Supplier-Id": supplierId }) },
   });

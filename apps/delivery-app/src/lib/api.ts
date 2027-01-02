@@ -1,14 +1,34 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { createDeliveryClient, unwrap, type DeliveryApi } from "@stroybazaar/api-client";
+import { createDeliveryClient, createTrackerClient, unwrap, type DeliveryApi, type TrackerApi } from "@stroybazaar/api-client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { DELIVERY_API_URL } from "./config";
+import { DELIVERY_API_URL, TRACKER_API_URL } from "./config";
 import { getToken } from "./session";
 
 /** apps/delivery-api client as the signed-in driver. */
 export async function delivery() {
   return createDeliveryClient(DELIVERY_API_URL, await getToken());
+}
+
+/** Pages and their checks hardly wait for tracker-api: they work without it. */
+const READ_MS = 1500;
+
+/** apps/tracker-api client as the signed-in driver. One that hangs never holds a page or a pickup up for long. */
+export async function tracker(ms = 5000) {
+  const client = createTrackerClient(TRACKER_API_URL, await getToken());
+  client.use({ onRequest: ({ request }) => new Request(request, { signal: AbortSignal.timeout(ms) }) });
+  return client;
+}
+
+/** What buyers follow of the driver's orders, by order id; null when tracker-api can't say: orders work without it. */
+export async function getTracking(): Promise<Map<string, TrackerApi["DriverTracking"]> | null> {
+  try {
+    return new Map((await unwrap((await tracker(READ_MS)).GET("/driver/tracking"))).map((row) => [row.orderId, row]));
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
 }
 
 /** Nobody signed in, or someone with the suppliers whose driver they are. */
