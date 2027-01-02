@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { staffTexts } from '@stroybazaar/shared';
 import { useSession } from '@/store/session';
 import { useLocale } from '@/store/locale';
-import { agent, ApiError, delivery, DELIVERY_API_URL, AUTH_API_URL, auth, media, MEDIA_API_URL, PAYMENT_API_URL, payments, supplier, SUPPLIER_API_URL, tokenAge } from './client';
+import { agent, ApiError, delivery, DELIVERY_API_URL, AUTH_API_URL, auth, media, MEDIA_API_URL, PAYMENT_API_URL, payments, staff, staffErrorMessage, supplier, SUPPLIER_API_URL, tokenAge } from './client';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -132,6 +133,21 @@ describe('API client', () => {
       { language: 'tj' },
       'Bearer tok',
     ]);
+  });
+
+  it('sends changes of the staff for the chosen supplier, and says refusals in the person\'s language', async () => {
+    const fetch = respond(200, {});
+    vi.stubGlobal('fetch', fetch);
+    await staff.add({ name: 'Ali', phone: '+992900000077' });
+    await staff.setMaster('u 1', true);
+    await staff.remove('u 1');
+    expect((fetch.mock.calls as unknown as [string, RequestInit][]).map(([url, init]) => [init.method, url.replace(SUPPLIER_API_URL, ''), init.body && JSON.parse(String(init.body))])).toEqual([
+      ['POST', '/staff', { name: 'Ali', phone: '+992900000077' }],
+      ['PATCH', '/staff/u%201', { isMaster: true }],
+      ['DELETE', '/staff/u%201', undefined],
+    ]);
+    expect(staffErrorMessage(new ApiError(409, 'LAST_MASTER', 'x'), 'ru')).toBe(staffTexts.ru['staff.error.LAST_MASTER']);
+    expect(staffErrorMessage(new ApiError(0, 'NETWORK', 'Offline'), 'ru')).toBe('Offline');
   });
 
   it('countries asks auth-api without a login', async () => {

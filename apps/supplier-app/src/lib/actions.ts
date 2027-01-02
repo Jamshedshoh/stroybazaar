@@ -12,7 +12,7 @@ import {
   type SupplierApi,
   type PaymentApi,
 } from "@stroybazaar/api-client";
-import { CITY_NAMES, deliveryErrorText, isCity, isLocale, parsePrice, paymentErrorText, type RefreshCheck } from "@stroybazaar/shared";
+import { CITY_NAMES, deliveryErrorText, isCity, isLocale, parsePrice, paymentErrorText, phoneFromField, staffErrorText, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -545,4 +545,34 @@ export async function telegramDisconnect(): Promise<TelegramView | { error: stri
   } catch (error) {
     return { error: await errorMessage(error) };
   }
+}
+
+// Staff: for the supplier's masters.
+
+async function mutateStaff(run: () => Promise<unknown>): Promise<ActionState> {
+  try {
+    await run();
+  } catch (error) {
+    // A phone refused for its country or length is named more exactly by errorMessage.
+    const known = error instanceof ApiRequestError && error.code !== "COUNTRY_NOT_ALLOWED" ? staffErrorText(error.code, (await getI18n()).locale) : null;
+    return { error: known ?? (await errorMessage(error)) };
+  }
+  // The menu too: whoever steps down loses the page.
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const staffParams = (form: FormData) => ({ path: { userId: text(form, "userId") } });
+
+export async function addStaff(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const body = { name: text(form, "name"), phone: phoneFromField(text(form, "phone"), text(form, "phoneCountry")) };
+  return mutateStaff(async () => unwrap((await supplierApi(text(form, "supplierId"))).POST("/staff", { body })));
+}
+
+export async function setStaffMaster(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateStaff(async () => unwrap((await supplierApi(text(form, "supplierId"))).PATCH("/staff/{userId}", { params: staffParams(form), body: { isMaster: text(form, "isMaster") === "true" } })));
+}
+
+export async function removeStaff(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return mutateStaff(async () => unwrap((await supplierApi(text(form, "supplierId"))).DELETE("/staff/{userId}", { params: staffParams(form) })));
 }

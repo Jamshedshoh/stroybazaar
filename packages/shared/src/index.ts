@@ -23,5 +23,6 @@ export * from "./letters";
 export * from "./delivery";
 export * from "./delivery-texts";
 export * from "./way-texts";
+export * from "./staff-texts";
 export * from "./payment-texts";
 export * from "./csv";

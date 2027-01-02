@@ -81,6 +81,14 @@ export default function SettingsScreen() {
         <Button label={t('covered.more')} icon="car-outline" variant="outline" onPress={() => navigation.navigate('Delivery')} />
       </Card>
 
+      {current?.isMaster ? (
+        <Card>
+          <Text style={styles.section}>{t('staff.title')}</Text>
+          <Text style={styles.hint}>{t('staff.hint')}</Text>
+          <Button label={t('staff.title')} icon="people-outline" variant="outline" onPress={() => navigation.navigate('Staff')} />
+        </Card>
+      ) : null}
+
       <Card>
         <Text style={styles.section}>{t('payments.title')}</Text>
         <Button label={t('payments.history')} icon="card-outline" variant="outline" onPress={() => navigation.navigate('Payments')} />

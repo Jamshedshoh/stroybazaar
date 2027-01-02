@@ -1,5 +1,5 @@
 import { buttonClass } from "@stroybazaar/ui";
-import { ClipboardList, CreditCard, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Package, Percent, Receipt, Settings, Truck } from "lucide-react";
+import { ClipboardList, CreditCard, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Package, Percent, Receipt, Settings, Truck, Users } from "lucide-react";
 import { chooseSupplier, logout } from "@/lib/actions";
 import { getPaymentOptions, type Viewer } from "@/lib/api";
 import type { SupplierDictionary } from "@/lib/dictionaries";
@@ -10,7 +10,7 @@ import { SupplierStatusBadge } from "./ui";
 
 const ICON = "h-4 w-4";
 
-type NavItem = { href: string; label: keyof SupplierDictionary; icon: React.ReactNode; exact?: boolean; feature?: "campaigns" | "spots"; payments?: true };
+type NavItem = { href: string; label: keyof SupplierDictionary; icon: React.ReactNode; exact?: boolean; feature?: "campaigns" | "spots"; payments?: true; master?: true };
 
 const NAV: NavItem[] = [
   { href: "/", label: "nav.overview", icon: <LayoutDashboard className={ICON} />, exact: true },
@@ -22,6 +22,8 @@ const NAV: NavItem[] = [
   { href: "/orders", label: "nav.orders", icon: <Receipt className={ICON} /> },
   { href: "/delivery", label: "nav.delivery", icon: <Truck className={ICON} /> },
   { href: "/payments", label: "nav.payments", icon: <CreditCard className={ICON} />, payments: true },
+  // Only masters manage the staff.
+  { href: "/staff", label: "staff.title", icon: <Users className={ICON} />, master: true },
   { href: "/settings", label: "nav.settings", icon: <Settings className={ICON} /> },
   { href: "/help", label: "nav.help", icon: <LifeBuoy className={ICON} /> },
 ];
@@ -65,7 +67,7 @@ export async function Shell({ me, children }: { me: Extract<Viewer, { status: "o
         )}
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-1 lg:flex-col lg:overflow-visible">
           {/* Open campaigns lock prices even when campaigns are switched off, so their menu stays until they end. */}
-          {NAV.filter((item) => (item.payments ? showPayments : !item.feature || me.supplier.features.includes(item.feature) || (item.feature === "campaigns" ? me.supplier.hasOpenCampaigns : me.supplier.hasOpenBookings))).map((item) => (
+          {NAV.filter((item) => (item.master ? me.supplier.isMaster : item.payments ? showPayments : !item.feature || me.supplier.features.includes(item.feature) || (item.feature === "campaigns" ? me.supplier.hasOpenCampaigns : me.supplier.hasOpenBookings))).map((item) => (
             <NavLink key={item.href} href={item.href} exact={item.exact}>
               {item.icon}
               {t(item.label)}

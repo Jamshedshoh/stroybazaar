@@ -125,6 +125,13 @@ export const AddStaffRequest = z
   })
   .openapi("AddStaffRequest");
 
+export const StaffLogin = AdminUser.extend({
+  staffName: z.string().nullable().openapi({ description: "What this supplier calls them; `name` is the account's own." }),
+  isMaster: z.boolean().openapi({ description: "Masters add and remove the supplier's staff themselves." }),
+}).openapi("StaffLogin");
+
+export const UpdateStaffRequest = z.object({ isMaster: z.boolean() }).openapi("UpdateStaffRequest");
+
 export const UpdateUserRequest = z
   .object({
     name: z.string().trim().min(1).nullable(),

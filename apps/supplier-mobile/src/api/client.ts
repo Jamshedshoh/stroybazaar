@@ -1,5 +1,5 @@
 import type { AgentApi, Auth, DeliveryApi, HelpApi, MediaApi, PaymentApi, SupplierApi } from '@stroybazaar/api-client';
-import { deliveryErrorText, isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
+import { deliveryErrorText, staffErrorText, isCountryId, onHost, parseOnHost, type CountryId, type Locale } from '@stroybazaar/shared';
 import { devHost } from '@/api/host';
 import { query } from '@/api/query';
 import { unregisterDevice } from '@/lib/pushDevice';
@@ -104,6 +104,20 @@ export const catalog = {
   /** The units products are sold in. */
   fetchUnits: () => supplier.get<SupplierApi['SellUnit'][]>('/units'),
 };
+
+/** The supplier's people (supplier-api), for its masters. */
+export const staff = {
+  list: () => supplier.get<SupplierApi['StaffMember'][]>('/staff'),
+  add: (input: SupplierApi['NewStaffMember']) => supplier.post<SupplierApi['StaffMember']>('/staff', input),
+  setMaster: (userId: string, isMaster: boolean) => supplier.patch<SupplierApi['StaffMember']>(`/staff/${encodeURIComponent(userId)}`, { isMaster }),
+  remove: (userId: string) => supplier.delete<void>(`/staff/${encodeURIComponent(userId)}`),
+};
+
+/** What went wrong with a change of the staff, in the person's language. */
+export function staffErrorMessage(error: unknown, locale: Locale): string | null {
+  if (!(error instanceof Error)) return null;
+  return (error instanceof ApiError && staffErrorText(error.code, locale)) || error.message;
+}
 
 const help = client(HELP_API_URL);
 

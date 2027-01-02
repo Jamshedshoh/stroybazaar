@@ -1,10 +1,11 @@
 // Copied from apps/supplier-app/src/lib/dictionaries.ts so the app and the website say the
 // same thing; a test checks they still match. App-only text is added at the end of each.
-import { deliveryTexts, paymentTexts, supplierWayTexts, type Locale } from "@stroybazaar/shared";
+import { deliveryTexts, paymentTexts, staffTexts, supplierWayTexts, type Locale } from "@stroybazaar/shared";
 
 const en = {
   ...deliveryTexts.en,
   ...supplierWayTexts.en,
+  ...staffTexts.en,
   ...paymentTexts.en,
   "pay.off": "Paying isn't possible right now. Try again later.",
   "pay.button": "Pay {amount}",
@@ -194,7 +195,7 @@ const en = {
   "passwordSettings.saved": "Password changed. Your other devices were signed out.",
   "login.password": "Password",
   "noAccess.title": "No supplier access",
-  "noAccess.body": "This account is not linked to a supplier. Ask StroyBazaar to link it to your company.",
+  "noAccess.body": "This account is not linked to a supplier. Ask the master at your company to add you to the staff, or write to StroyBazaar.",
 
   "common.save": "Save",
   "common.saved": "Saved.",
@@ -502,6 +503,7 @@ export type SupplierDictionary = Record<keyof typeof en, string>;
 const ru: SupplierDictionary = {
   ...deliveryTexts.ru,
   ...supplierWayTexts.ru,
+  ...staffTexts.ru,
   ...paymentTexts.ru,
   "pay.off": "Сейчас оплатить нельзя. Попробуйте позже.",
   "pay.button": "Оплатить {amount}",
@@ -691,7 +693,7 @@ const ru: SupplierDictionary = {
   "passwordSettings.saved": "Пароль изменён. Другие устройства вышли из аккаунта.",
   "login.password": "Пароль",
   "noAccess.title": "Нет доступа поставщика",
-  "noAccess.body": "Этот аккаунт не привязан к поставщику. Попросите StroyBazaar привязать его к вашей компании.",
+  "noAccess.body": "Этот аккаунт не привязан к поставщику. Попросите главного в вашей компании добавить вас в сотрудники или напишите в StroyBazaar.",
 
   "common.save": "Сохранить",
   "common.saved": "Сохранено.",
@@ -997,6 +999,7 @@ const ru: SupplierDictionary = {
 const tj: SupplierDictionary = {
   ...deliveryTexts.tj,
   ...supplierWayTexts.tj,
+  ...staffTexts.tj,
   ...paymentTexts.tj,
   "pay.off": "Ҳоло пардохт кардан намешавад. Дертар кӯшиш кунед.",
   "pay.button": "Пардохти {amount}",
@@ -1186,7 +1189,7 @@ const tj: SupplierDictionary = {
   "passwordSettings.saved": "Парол иваз шуд. Дастгоҳҳои дигар аз ҳисоб баромаданд.",
   "login.password": "Парол",
   "noAccess.title": "Дастрасии таъминкунанда нест",
-  "noAccess.body": "Ин ҳисоб ба таъминкунанда пайваст нашудааст. Аз StroyBazaar хоҳиш кунед, ки онро ба ширкати шумо пайваст кунад.",
+  "noAccess.body": "Ин ҳисоб ба таъминкунанда пайваст нашудааст. Аз корманди асосии ширкататон хоҳиш кунед, ки шуморо ба кормандон илова кунад, ё ба StroyBazaar нависед.",
 
   "common.save": "Нигоҳ доштан",
   "common.saved": "Нигоҳ дошта шуд.",
