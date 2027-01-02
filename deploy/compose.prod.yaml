@@ -33,6 +33,8 @@ x-web-env: &web-env
   PAYMENT_API_URL: http://payment-api:4010/v1
   TRACKER_API_URL: http://tracker-api:4011/v1
   SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
+  # The order map's style; empty is OpenFreeMap.
+  MAP_STYLE_URL: ${MAP_STYLE_URL:-}
 
 services:
   postgres:
@@ -333,7 +335,7 @@ services:
     profiles: [roads]
     restart: always
     networks: [internal]
-    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "1", "/data/tajikistan.osrm"]
+    command: ["osrm-routed", "--algorithm", "mld", "/data/tajikistan.osrm"]
     volumes: ["./osrm/data:/data:ro"]
     mem_limit: 512m
 

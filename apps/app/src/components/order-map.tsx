@@ -78,6 +78,13 @@ function MapBox({ styleUrl, city, truck, pin, onPick }: { styleUrl: string; city
   const [failed, setFailed] = useState(false);
   const markers = useRef<{ truck?: Marker; pin?: Marker }>({});
   const pick = useRef(onPick);
+  const words = useRef({
+    "CooperativeGesturesHandler.WindowsHelpText": t("track.mapCtrl"),
+    "CooperativeGesturesHandler.MacHelpText": t("track.mapCtrl").replace("Ctrl", "⌘"),
+    "CooperativeGesturesHandler.MobileHelpText": t("track.mapFingers"),
+    "NavigationControl.ZoomIn": t("track.mapIn"),
+    "NavigationControl.ZoomOut": t("track.mapOut"),
+  });
   const [first] = useState(() => truck ?? pin ?? city);
 
   useEffect(() => {
@@ -92,7 +99,7 @@ function MapBox({ styleUrl, city, truck, pin, onPick }: { styleUrl: string; city
         const library = await import("maplibre-gl");
         if (gone || !box.current) return;
         library.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-        map = new library.Map({ container: box.current, style: styleUrl, center: [first.lng, first.lat], zoom: first === city ? 11 : 13, attributionControl: { compact: false }, dragRotate: false, cooperativeGestures: false });
+        map = new library.Map({ container: box.current, style: styleUrl, center: [first.lng, first.lat], zoom: first === city ? 11 : 13, attributionControl: { compact: false }, dragRotate: false, locale: words.current });
         map.touchZoomRotate.disableRotation();
         map.addControl(new library.NavigationControl({ showCompass: false }));
         map.on("click", ({ lngLat }) => pick.current?.({ lat: lngLat.lat, lng: lngLat.lng }));
@@ -111,6 +118,13 @@ function MapBox({ styleUrl, city, truck, pin, onPick }: { styleUrl: string; city
       map?.remove();
     };
   }, [styleUrl, city, first]);
+
+  // A finger or wheel going down the page shouldn't get stuck in the map, except while it is used to find a place.
+  const picking = onPick !== null;
+  useEffect(() => {
+    if (picking) view?.map.cooperativeGestures.disable();
+    else view?.map.cooperativeGestures.enable();
+  }, [view, picking]);
 
   const [truckLat, truckLng, truckOld, pinLat, pinLng] = [truck?.lat, truck?.lng, truck?.old, pin?.lat, pin?.lng];
   useEffect(() => {

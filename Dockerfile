@@ -17,6 +17,7 @@ RUN pnpm db:generate
 RUN pnpm turbo run build --ui=stream \
   --filter="./apps/*" \
   --filter="!@stroybazaar/mobile-app" \
-  --filter="!@stroybazaar/supplier-mobile"
+  --filter="!@stroybazaar/supplier-mobile" \
+  --filter="!@stroybazaar/driver-mobile"
 
 ENV NODE_ENV=production

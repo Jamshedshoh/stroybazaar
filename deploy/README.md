@@ -327,3 +327,21 @@ Suppliers let buyers follow a delivery: `tracker-api`. To start it:
 3. Open `https://tracker-api.<BASE_DOMAIN>/health`; the certificate takes a minute the first time.
 
 Pushes, and tracking in the phone apps, need new releases of both apps with `EXPO_PUBLIC_TRACKER_API_URL`. Versions already installed go on without it.
+
+**The map and the drivers' app.** Migration `20270107090000_positions` only adds to the database. Buyers can mark the delivery place right
+after the deploy; the truck appears once drivers use StroyBazaar Driver. The map's pictures come from OpenFreeMap, straight to the buyer's
+browser; `MAP_STYLE_URL` in `deploy/.env` points it somewhere else.
+
+**Arrival times by road** (optional; without them buyers see the time the driver gives). On the server:
+
+```sh
+cd /opt/stroybazaar/deploy
+sh osrm/prepare.sh                 # a minute or two; about 900 MB of memory while it runs, 190 MB on disk afterwards
+# add to .env:  COMPOSE_PROFILES=roads   and   OSRM_URL=http://osrm:5000
+docker compose -f compose.prod.yaml up -d
+```
+
+`osrm` then uses about 130 MB and can't be reached from outside. A few times a year, for new roads: run `prepare.sh` again, then
+`docker compose -f compose.prod.yaml restart osrm`. Redeploying keeps `osrm/data`, because the upload leaves the `deploy` folder's other files alone.
+
+**Before StroyBazaar Driver goes to the shops**: `docs/store/driver-app.md`.
