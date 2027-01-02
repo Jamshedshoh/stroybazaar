@@ -22,12 +22,14 @@ deliver there; suppliers choose their cities in supplier-app Settings.
 | `apps/mcp-server` | The assistant's tools over MCP: reads through supplier-api as the signed-in supplier, prepares cards, saves nothing. Private, for agent-api only | 4008 |
 | `apps/delivery-api` | How orders reach buyers: who pays for delivery, the delivery price and the buyer's answer, pickup addresses, suppliers' own drivers and what they bring, usual prices | 4009 |
 | `apps/payment-api` | Payments through Alif: suppliers pay for ads and for the assistant; refunds, passes and their settings for admins | 4010 |
+| `apps/tracker-api` | Following a delivery: what buyers may follow, about when it arrives, the driver's next order, and where the truck is | 4011 |
 | `apps/app` | Next.js buyer website: catalog, cart and checkout, quote requests, orders and reviews, Help (FAQs, Telegram links, write to us) | 3000 |
 | `apps/admin-app` | Next.js console for StroyBazaar moderators: supplier verification and details, users with their roles and login history, staff logins, categories, orders, quote requests (to watch), the Help pages' FAQs and Telegram links, help requests | 3001 |
 | `apps/supplier-app` | Next.js app for supplier staff: dashboard, product listings, quote requests, orders, Help | 3002 |
 | `apps/delivery-app` | Next.js website for suppliers' drivers: the orders their suppliers gave them | 3003 |
 | `apps/mobile-app` | Expo / React Native app (Expo Go, Android, iOS, web) | 8081 (Metro) |
 | `apps/supplier-mobile` | Expo app for suppliers: the supplier website's features on a phone | 8082 (Metro) |
+| `apps/driver-mobile` | StroyBazaar Driver, the Expo app for suppliers' drivers: their orders, and where they are while a buyer follows the delivery | 8083 (Metro) |
 | `packages/db` | Prisma schema, migrations, seed (PostgreSQL) | |
 | `packages/server` | Shared Express pieces: auth, errors, OpenAPI route helper | |
 | `packages/shared` | Locales, i18n helpers, price estimates | |
@@ -48,6 +50,7 @@ Every API generates its OpenAPI document from its route definitions:
 - agent-api: http://localhost:4007/docs, http://localhost:4007/openapi.json
 - delivery-api: http://localhost:4009/docs, http://localhost:4009/openapi.json
 - payment-api: http://localhost:4010/docs, http://localhost:4010/openapi.json
+- tracker-api: http://localhost:4011/docs, http://localhost:4011/openapi.json
 
 Routes are declared with `api.route({ ... })` from `@stroybazaar/server`, which validates requests
 and responses with the same Zod schemas it documents.

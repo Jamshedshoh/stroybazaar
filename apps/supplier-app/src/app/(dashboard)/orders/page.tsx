@@ -3,10 +3,10 @@ import { cityName } from "@stroybazaar/shared";
 import { Alert, Badge, Card, EmptyState, PageHeader, SubmitButton } from "@stroybazaar/ui";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
-import { DeliveryCard, hasDeliveryCard } from "@/components/delivery-card";
+import { DeliveryCard, hasDeliveryCard, isUnderWay } from "@/components/delivery-card";
 import { FilterTabs, OrderStatusBadge } from "@/components/ui";
 import { advanceOrder } from "@/lib/actions";
-import { getDeliveries, getDeliverySettings, getOwnDrivers, requireSupplier, supplierApi, unwrap } from "@/lib/api";
+import { getDeliveries, getDeliverySettings, getOwnDrivers, getTracking, requireSupplier, supplierApi, unwrap } from "@/lib/api";
 import { shortId } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -27,7 +27,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     unwrap((await supplierApi()).GET("/orders", { params: { query: { status } } })),
   ]);
 
-  const [loads, drivers, settings] = await Promise.all([getDeliveries(orders.filter((order) => order.hasDelivery).map((order) => order.id)), getOwnDrivers(), getDeliverySettings()]);
+  const [loads, drivers, settings, tracking] = await Promise.all([
+    getDeliveries(orders.filter((order) => order.hasDelivery).map((order) => order.id)),
+    getOwnDrivers(),
+    getDeliverySettings(),
+    getTracking(orders.filter(isUnderWay).map((order) => order.id)),
+  ]);
 
   return (
     <>
@@ -85,7 +90,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <p className="text-sm text-stone-500">{t("orders.receivedAt", { date: date(order.receiptConfirmedAt) })}</p>
                 )
               )}
-              {hasDeliveryCard(order) && <DeliveryCard order={order} load={loads?.get(order.id)} drivers={drivers} settings={settings} supplierId={supplier.id} />}
+              {hasDeliveryCard(order) && <DeliveryCard order={order} load={loads?.get(order.id)} tracking={tracking?.get(order.id) ?? null} drivers={drivers} settings={settings} supplierId={supplier.id} />}
             </Card>
           ))}
         </div>

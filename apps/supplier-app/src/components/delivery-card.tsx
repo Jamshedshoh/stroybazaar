@@ -1,4 +1,4 @@
-import type { DeliveryApi, SupplierApi } from "@stroybazaar/api-client";
+import type { DeliveryApi, SupplierApi, TrackerApi } from "@stroybazaar/api-client";
 import { Alert, Badge, Field, inputClass, LiveRefresh, SubmitButton } from "@stroybazaar/ui";
 import Link from "next/link";
 import { cancelOrder, checkOrder, dropDriver, markReady, sendOwnDriver, takeOver } from "@/lib/actions";
@@ -6,6 +6,7 @@ import { orderStamp } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { ActionForm } from "./action-form";
 import { PriceForm } from "./price-form";
+import { TrackingCard } from "./tracking-card";
 
 type I18n = Awaited<ReturnType<typeof getI18n>>;
 type Order = SupplierApi["Order"];
@@ -15,19 +16,22 @@ type OldLoad = DeliveryApi["SupplierLoad"];
 
 const TONES = { needs_price: "warning", waiting_buyer: "info", declined: "warning", accepted: "success" } as const;
 
+/** Accepted and not delivered yet: what its buyer may follow. */
+export const isUnderWay = ({ status }: Order) => status === "confirmed" || status === "out_for_delivery";
+
 /** Whether there is anything to show or do about how this order gets to its buyer. */
-export const hasDeliveryCard = (order: Order) => order.status === "confirmed" || order.status === "out_for_delivery" || (order.delivery !== null && (order.status !== "cancelled" || order.delivery.price !== null)) || order.ownDriver !== null || order.hasDelivery;
+export const hasDeliveryCard = (order: Order) => isUnderWay(order) || (order.delivery !== null && (order.status !== "cancelled" || order.delivery.price !== null)) || order.ownDriver !== null || order.hasDelivery;
 
 /**
- * How an order gets to its buyer: the delivery price, who brings it, or the pickup. `drivers` and `settings` are null when
- * delivery-api can't say; the order itself still shows.
+ * How an order gets to its buyer: the delivery price, who brings it, or the pickup. `drivers`, `settings` and `tracking` are null when
+ * delivery-api or tracker-api can't say; the order itself still shows.
  */
-export async function DeliveryCard({ order, load, drivers, settings, supplierId }: { order: Order; load: OldLoad | undefined; drivers: OwnDrivers; settings: Settings; supplierId: string }) {
+export async function DeliveryCard({ order, load, tracking, drivers, settings, supplierId }: { order: Order; load: OldLoad | undefined; tracking: TrackerApi["Tracking"] | null; drivers: OwnDrivers; settings: Settings; supplierId: string }) {
   const i18n = await getI18n();
   const { t, locale } = i18n;
   const props = { order, supplierId, settings, i18n };
   const hasOldDriver = load?.status === "assigned" || load?.status === "picked_up";
-  const waits = order.delivery?.state === "waiting_buyer" || order.ownDriver !== null || hasOldDriver;
+  const waits = order.delivery?.state === "waiting_buyer" || order.ownDriver !== null || hasOldDriver || tracking?.on;
 
   return (
     <section className="space-y-4 rounded-lg border border-stone-200 bg-stone-50 p-4">
@@ -36,12 +40,13 @@ export async function DeliveryCard({ order, load, drivers, settings, supplierId 
       {order.delivery && <Price {...props} delivery={order.delivery} />}
       {order.way === "pickup" && <Pickup {...props} />}
       {load ? <LoadOfBefore load={load} supplierId={supplierId} i18n={i18n} /> : <OwnDriver {...props} drivers={drivers} />}
+      {isUnderWay(order) && tracking?.canTrack && <TrackingCard orderId={order.id} supplierId={supplierId} tracking={tracking} />}
       {order.canTakeOver && <TakeOver {...props} />}
       {order.canCancel && <Cancel {...props} />}
-      {waits && (order.status === "confirmed" || order.status === "out_for_delivery") && (
+      {waits && isUnderWay(order) && (
         <LiveRefresh
-          stamp={orderStamp(order)}
-          check={checkOrder.bind(null, supplierId, order.id)}
+          stamp={orderStamp(order, tracking)}
+          check={checkOrder.bind(null, supplierId, order.id, tracking)}
           locale={locale}
           labels={{ refresh: t("requests.refresh"), updated: t("requests.refreshedAt"), failed: t("requests.refreshFailed"), outdated: t("requests.refreshOutdated") }}
         />

@@ -27,6 +27,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               StroyBazaar · {t("brand.tagline")} ·{" "}
               <Link href="/help" className="underline-offset-2 hover:text-stone-900 hover:underline">
                 {t("help.title")}
+              </Link>{" "}
+              ·{" "}
+              <Link href="/privacy" className="underline-offset-2 hover:text-stone-900 hover:underline">
+                {t("privacy.title")}
               </Link>
             </footer>
           </CartProvider>

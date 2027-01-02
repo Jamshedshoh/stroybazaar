@@ -7,6 +7,7 @@ declare const process: {
     EXPO_PUBLIC_MESSAGE_API_URL?: string;
     EXPO_PUBLIC_HELP_API_URL?: string;
     EXPO_PUBLIC_DELIVERY_API_URL?: string;
+    EXPO_PUBLIC_TRACKER_API_URL?: string;
     EXPO_PUBLIC_AGENT_API_URL?: string;
     EXPO_PUBLIC_PAYMENT_API_URL?: string;
     /** `off`: this build hides the assistant while it is paid for (lib/assistantPass.ts). */

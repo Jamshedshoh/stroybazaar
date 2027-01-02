@@ -7,6 +7,7 @@ import { delivery, deliveryErrorMessage } from '@/api/client';
 import { CoveredChoice } from '@/components/CoveredChoice';
 import { Field, FormError } from '@/components/Field';
 import { Notice } from '@/components/Stats';
+import { TrackEvery } from '@/components/TrackingCard';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
 import { useDeliverySettings, useOwnDrivers, useOwnDriverStep, useSaveDeliverySettings } from '@/hooks/useDelivery';
 import { useRefresh } from '@/hooks/useRefresh';
@@ -30,6 +31,7 @@ export default function DeliveryScreen() {
         <Text style={styles.section}>{t('covered.title')}</Text>
         <CoveredChoice settings={settings.data} />
       </Card>
+      <TrackEvery />
       <Card>
         <Text style={styles.section}>{t('ways.places')}</Text>
         <Places settings={settings.data} />

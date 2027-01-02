@@ -31,7 +31,10 @@ x-web-env: &web-env
   AGENT_API_URL: http://agent-api:4007/v1
   DELIVERY_API_URL: http://delivery-api:4009/v1
   PAYMENT_API_URL: http://payment-api:4010/v1
+  TRACKER_API_URL: http://tracker-api:4011/v1
   SUPPLIER_APP_URL: https://supplier.${BASE_DOMAIN}
+  # The order map's style; empty is OpenFreeMap.
+  MAP_STYLE_URL: ${MAP_STYLE_URL:-}
 
 services:
   postgres:
@@ -166,7 +169,7 @@ services:
       <<: *api-env
       PORT: "4005"
       PUBLIC_URL: https://message-api.${BASE_DOMAIN}
-      MESSAGE_API_KEYS: auth-api=${MESSAGE_API_KEY_AUTH:-},help-api=${MESSAGE_API_KEY_HELP:-},delivery-api=${MESSAGE_API_KEY_DELIVERY:-},payment-api=${MESSAGE_API_KEY_PAYMENT:-}
+      MESSAGE_API_KEYS: auth-api=${MESSAGE_API_KEY_AUTH:-},help-api=${MESSAGE_API_KEY_HELP:-},delivery-api=${MESSAGE_API_KEY_DELIVERY:-},payment-api=${MESSAGE_API_KEY_PAYMENT:-},tracker-api=${MESSAGE_API_KEY_TRACKER:-}
       SMS_PROVIDER: ${SMS_PROVIDER:-console}
       OSONSMS_LOGIN: ${OSONSMS_LOGIN:-}
       OSONSMS_TOKEN: ${OSONSMS_TOKEN:-}
@@ -301,6 +304,43 @@ services:
       traefik.http.routers.sb-payment-api.entrypoints: web,websecure
       traefik.http.routers.sb-payment-api.tls.certresolver: mytlschallenge
       traefik.http.services.sb-payment-api.loadbalancer.server.port: "4010"
+
+  # Following a delivery: the supplier's switch, the driver's time and which order is next (see README.md, "Tracking"). Public, for
+  # the phone apps. While it is down, orders are placed, given to drivers and delivered as ever.
+  tracker-api:
+    <<: *app
+    working_dir: /repo/apps/tracker-api
+    command: ["node", "dist/index.js"]
+    environment:
+      <<: *api-env
+      PORT: "4011"
+      PUBLIC_URL: https://tracker-api.${BASE_DOMAIN}
+      # Pushes ("your order is on the way") go out through message-api; without the key they are only logged.
+      MESSAGE_API_URL: http://message-api:4005/v1
+      MESSAGE_API_KEY: ${MESSAGE_API_KEY_TRACKER:-}
+      # Arrival times by road (the osrm service below); without it buyers see the time the driver gives.
+      OSRM_URL: ${OSRM_URL:-}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.sb-tracker-api.rule: Host(`tracker-api.${BASE_DOMAIN}`)
+      traefik.http.routers.sb-tracker-api.entrypoints: web,websecure
+      traefik.http.routers.sb-tracker-api.tls.certresolver: mytlschallenge
+      traefik.http.services.sb-tracker-api.loadbalancer.server.port: "4011"
+
+  # Road times for tracker-api, from our own copy of the map. Only with COMPOSE_PROFILES=roads in .env, after osrm/prepare.sh
+  # has made its data. Not reachable from outside.
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian
+    profiles: [roads]
+    restart: always
+    networks: [internal]
+    command: ["osrm-routed", "--algorithm", "mld", "/data/tajikistan.osrm"]
+    # Its log would be a list of where trucks and building sites are: every request has both points in its address.
+    environment: { DISABLE_ACCESS_LOGGING: "1" }
+    logging: { driver: none }
+    volumes: ["./osrm/data:/data:ro"]
+    mem_limit: 512m
 
   app:
     <<: *app

@@ -1,14 +1,14 @@
 "use server";
 
-import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Api, type Auth, type DeliveryApi } from "@stroybazaar/api-client";
-import { deliveryErrorText, isCity, isLocale, type RefreshCheck } from "@stroybazaar/shared";
+import { ApiRequestError, createAuthClient, createTrackerClient, phoneRefusalMessage, signInStep, unwrap, type Api, type Auth, type DeliveryApi } from "@stroybazaar/api-client";
+import { deliveryErrorText, isCity, isLocale, trackingErrorText, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { api, deliveryApi, getDeliveryWays } from "./api";
+import { api, getTracking, deliveryApi, getDeliveryWays } from "./api";
 import { CITY_COOKIE, getCity } from "./city";
-import { AUTH_API_URL } from "./config";
+import { AUTH_API_URL, TRACKER_API_URL } from "./config";
 import { orderStamp } from "./format";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
 import { clearToken, getToken, setToken } from "./session";
@@ -268,10 +268,25 @@ export async function dropDriver(_prev: ActionState, form: FormData): Promise<Ac
   return arrange(form, (client) => unwrap(client.POST("/buyer/loads/{loadId}/drop", { params: { path: { loadId: field(form, "loadId") } } })));
 }
 
+/** Marks where to deliver on the map, or takes the mark away (`null`). */
+export async function savePlace(orderId: string, place: { lat: number; lng: number } | null): Promise<ActionState> {
+  let error: string | undefined;
+  try {
+    const client = createTrackerClient(TRACKER_API_URL, await getToken());
+    const params = { path: { orderId } };
+    await unwrap(place ? client.PUT("/buyer/orders/{orderId}/place", { params, body: place }) : client.DELETE("/buyer/orders/{orderId}/place", { params }));
+  } catch (caught) {
+    error = (caught instanceof ApiRequestError && trackingErrorText(caught.code, (await getI18n()).locale)) || (await errorMessage(caught));
+  }
+  revalidatePath(`/orders/${orderId}`);
+  return error ? { error } : { ok: true };
+}
+
 /** Whether the order has changed since the page was made: a price came, or the driver moved it. */
 export async function checkOrder(orderId: string): Promise<RefreshCheck> {
   try {
-    return { stamp: orderStamp(await unwrap((await api()).GET("/orders/{orderId}", { params: { path: { orderId } } }))) };
+    const order = await unwrap((await api()).GET("/orders/{orderId}", { params: { path: { orderId } } }));
+    return { stamp: orderStamp(order, await getTracking(order)) };
   } catch {
     return { failed: true };
   }

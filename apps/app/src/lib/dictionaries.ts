@@ -1,7 +1,8 @@
-import { buyerWayTexts, deliveryTexts, type Locale } from "@stroybazaar/shared";
+import { buyerWayTexts, deliveryTexts, trackingTexts, type Locale } from "@stroybazaar/shared";
 
 const en = {
   ...deliveryTexts.en,
+  ...trackingTexts.en,
   ...buyerWayTexts.en,
   "brand.tagline": "Construction materials in Tajikistan",
   "nav.catalog": "Catalog",
@@ -263,6 +264,8 @@ const en = {
   "common.notFoundTitle": "Page not found",
   "common.home": "Go home",
   "help.title": "Help",
+  "privacy.title": "Privacy",
+  "privacy.delete": "Delete my account",
   "help.subtitle": "Answers to common questions.",
   "help.empty": "No answers here yet.",
   "help.community": "Can't find your answer?",
@@ -314,6 +317,7 @@ export type WebDictionary = Record<keyof typeof en, string>;
 
 const ru: WebDictionary = {
   ...deliveryTexts.ru,
+  ...trackingTexts.ru,
   ...buyerWayTexts.ru,
   "brand.tagline": "Стройматериалы в Таджикистане",
   "nav.catalog": "Каталог",
@@ -575,6 +579,8 @@ const ru: WebDictionary = {
   "common.notFoundTitle": "Страница не найдена",
   "common.home": "На главную",
   "help.title": "Помощь",
+  "privacy.title": "Конфиденциальность",
+  "privacy.delete": "Удалить мой аккаунт",
   "help.subtitle": "Ответы на частые вопросы.",
   "help.empty": "Здесь пока нет ответов.",
   "help.community": "Не нашли ответ?",
@@ -624,6 +630,7 @@ const ru: WebDictionary = {
 
 const tj: WebDictionary = {
   ...deliveryTexts.tj,
+  ...trackingTexts.tj,
   ...buyerWayTexts.tj,
   "brand.tagline": "Масолеҳи сохтмонӣ дар Тоҷикистон",
   "nav.catalog": "Феҳрист",
@@ -886,6 +893,8 @@ const tj: WebDictionary = {
   "common.notFoundTitle": "Саҳифа ёфт нашуд",
   "common.home": "Ба саҳифаи асосӣ",
   "help.title": "Кӯмак",
+  "privacy.title": "Махфият",
+  "privacy.delete": "Ҳисоби маро нест кунед",
   "help.subtitle": "Ҷавоб ба саволҳои маъмул.",
   "help.empty": "Ҳоло ин ҷо ҷавоб нест.",
   "help.community": "Ҷавоб наёфтед?",
