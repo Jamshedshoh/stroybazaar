@@ -1,6 +1,6 @@
 # The driver phone app and the live map (tracking, part 2)
 
-Status: waiting for the owner's approval. Part 2 of [tracking a delivery](2027-01-02-tracker-design.md), which stays in force: this
+Status: approved by the owner on 2027-01-02. Part 2 of [tracking a delivery](2027-01-02-tracker-design.md), which stays in force: this
 document adds the app and settles what that one left open. Details marked *(my call)* were settled while writing this down.
 
 ## Intent
