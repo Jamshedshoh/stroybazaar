@@ -62,7 +62,7 @@ and `20270103090100_supplier_drivers`; test `apps/delivery-api/test/migration.te
   `price_declined`, `driver_named`, `driver_removed`, `picked_up`, `delivered`, `taken_over`, `cancelled`, `way_changed`.
 - `OwnDriver`: index on `phone`.
 
-- [ ] **Step 1: Write the failing test.** It applies the second migration's data statements (split from the file at `-- data`) to rows it made, and asserts:
+- [x] **Step 1: Write the failing test.** It applies the second migration's data statements (split from the file at `-- data`) to rows it made, and asserts:
   - a supplier with ways `[buyer_driver, pickup]` gets `[supplier_priced, pickup]`; `[supplier, buyer_driver]` gets `[supplier]`;
     `[pickup]` gets `[supplier_priced, pickup]`; `[supplier, pickup]` is unchanged
   - a `buyer_driver` order that is `placed`, or `confirmed` with no driver chosen, becomes `supplier_priced`; one whose driver is
@@ -70,10 +70,10 @@ and `20270103090100_supplier_drivers`; test `apps/delivery-api/test/migration.te
   - every `open` load becomes `cancelled` with `closedAt`, no `activeOrderId`, its waiting requests `not_chosen`, and a `LoadEvent`
   - own drivers' `90 111 22 33`, `992901112233`, `+992 (90) 111-22-33` all become `+992901112233`; `12345` stays
   - running it twice changes nothing more
-- [ ] **Step 2: Run** `bash /tmp/suite.sh delivery-api migration`. Expected: FAIL, the migration file is missing.
-- [ ] **Step 3: Write schema and both migrations.** Two, because Postgres can't use a new enum value in the transaction that adds it.
-- [ ] **Step 4: Run again.** Expected: PASS. Then the whole `delivery-api` suite: PASS, nothing reads the new fields yet.
-- [ ] **Step 5: Commit** "Orders: a delivery price, the driver who brings it, and their history".
+- [x] **Step 2: Run** `bash /tmp/suite.sh delivery-api migration`. Expected: FAIL, the migration file is missing.
+- [x] **Step 3: Write schema and both migrations.** Two, because Postgres can't use a new enum value in the transaction that adds it.
+- [x] **Step 4: Run again.** Expected: PASS. Then the whole `delivery-api` suite: PASS, nothing reads the new fields yet.
+- [x] **Step 5: Commit** "Orders: a delivery price, the driver who brings it, and their history".
 
 ### Task 2: The price, the answer, cancelling
 
@@ -99,7 +99,7 @@ tests `apps/delivery-api/test/price.test.ts` (new), `supplier-ways.test.ts`, `ap
 - `DeliverySettings`: `{ covered, pickups, cities, citiesWithoutPickup }`. Not covered stores `supplier_priced`; `pickup` in `Supplier.ways` is no longer read.
 - Buyer pushes: `price_sent`, `price_changed`, `driver_named`, `order_cancelled`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - price 250 on a 3,900 order: buyer's order shows `waiting_buyer`, `finalTotal` 4150, `total` 3900; accepting 250 gives `accepted`, `nextStatus` `out_for_delivery`
   - a price of 0 works; −1, 100001 and 1.005 get 422
   - the supplier changes 250 to 300: accepting 250 gives `PRICE_CHANGED`, `details.price` 300
@@ -115,10 +115,10 @@ tests `apps/delivery-api/test/price.test.ts` (new), `supplier-ways.test.ts`, `ap
   - checkout: a supplier not covering delivery offers `supplier_priced` with no pickup address, and in a city without vehicle prices; `buyer_driver` gets 422 `WAY_NOT_OFFERED`
   - checkout offers exactly two choices when there is a pickup address in the city and one when there isn't, covered or not
   - every step leaves its `OrderEvent`; each push goes to the buyer once
-- [ ] **Step 2: Run** the three suites filtered to these files. Expected: FAIL on missing routes and fields.
-- [ ] **Step 3: Implement** in the files above.
-- [ ] **Step 4: Run** `pnpm api:types`, then `delivery-api`, `api`, `supplier-api`, `admin-api`, `agent-api` in full. Expected: PASS.
-- [ ] **Step 5: Commit** "A delivery price the buyer accepts, and cancelling until then".
+- [x] **Step 2: Run** the three suites filtered to these files. Expected: FAIL on missing routes and fields.
+- [x] **Step 3: Implement** in the files above.
+- [x] **Step 4: Run** `pnpm api:types`, then `delivery-api`, `api`, `supplier-api`, `admin-api`, `agent-api` in full. Expected: PASS.
+- [x] **Step 5: Commit** "A delivery price the buyer accepts, and cancelling until then".
 
 ### Task 3: Drivers who sign in
 
@@ -134,7 +134,7 @@ tests `apps/delivery-api/test/price.test.ts` (new), `supplier-ways.test.ts`, `ap
 - `POST /driver/orders/{orderId}/picked-up` and `/delivered` → `{ status }`; 409 `ORDER_CHANGED`.
 - Driver SMS `order_given`, `order_taken_away`. 403 `PHONE_NOT_PROVED`, `NOT_A_DRIVER`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - a named driver sees the order, taps both steps, and the order moves `out_for_delivery` → `delivered`
   - an account with the same number but `phoneVerifiedAt` null gets `PHONE_NOT_PROVED` on each route, and no order id in the answer
   - a number on two suppliers' lists sees both suppliers' orders, and nobody else's
@@ -144,10 +144,10 @@ tests `apps/delivery-api/test/price.test.ts` (new), `supplier-ways.test.ts`, `ap
   - driver and supplier tap together: one step, the other 409
   - naming a driver before the price is accepted is refused
   - one SMS when named, one to the old driver when changed, none when the same driver is saved again
-- [ ] **Step 2: Run** `delivery-api driver-orders`. Expected: FAIL with 404 `ROUTE_NOT_FOUND`.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `pnpm api:types` and the whole suite. Expected: PASS.
-- [ ] **Step 5: Commit** "Suppliers' drivers see their orders and move them".
+- [x] **Step 2: Run** `delivery-api driver-orders`. Expected: FAIL with 404 `ROUTE_NOT_FOUND`.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `pnpm api:types` and the whole suite. Expected: PASS.
+- [x] **Step 5: Commit** "Suppliers' drivers see their orders and move them".
 
 ### Task 4: The load board closes
 
@@ -159,12 +159,12 @@ cover them; `"delivery"` in `packages/server/src/features.ts`. Test `apps/delive
 `GET /supplier/orders/{id}/delivery`, `POST /supplier/loads/{id}/drop`, `POST /buyer/loads/{id}/drop`, the admin's load pages and correcting, `tellDrivers`.
 `releaseLoad(loadId, by, actorId)` replaces `reopenLoad`: the load ends `cancelled`, a `buyer_driver` order becomes `supplier_priced`.
 
-- [ ] **Step 1: Write the failing tests:** an assigned load can be picked up and delivered; dropped or given back, it ends and the order needs a price
+- [x] **Step 1: Write the failing tests:** an assigned load can be picked up and delivered; dropped or given back, it ends and the order needs a price
   (buyer's) or stays the supplier's; posting a load answers 404; nothing opens a load any more.
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Remove and replace.** Tables and history stay.
-- [ ] **Step 4: Run** `pnpm api:types` and all API suites. Expected: PASS. In the commit text, name each removed test file and what it covered.
-- [ ] **Step 5: Commit** "The load board closes; loads with a driver are finished".
+- [x] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 3: Remove and replace.** Tables and history stay.
+- [x] **Step 4: Run** `pnpm api:types` and all API suites. Expected: PASS. In the commit text, name each removed test file and what it covered.
+- [x] **Step 5: Commit** "The load board closes; loads with a driver are finished".
 
 ### Task 5: Supplier website
 
@@ -174,54 +174,54 @@ cover them; `"delivery"` in `packages/server/src/features.ts`. Test `apps/delive
 **Produces:** in shared: `priceRange(prices: number[]): { min, max } | null`, `outsideRange(price, range): boolean` (test `delivery.test.ts`), and the texts
 of every `delivery.state.*` for both sides.
 
-- [ ] **Step 1: Failing test** for the two functions: `[]` gives null; 60 and 700 are inside, 59.99 and 700.01 outside; null range is never outside. Run, see it fail, write them, see it pass.
-- [ ] **Step 2: Price form** on the order: range, live final price, one question when outside the range, cancel with a reason.
-- [ ] **Step 3: Driver part:** who brings it, pickup address filled in, "correct this number"; the "You have checked…" tick when adding one.
-- [ ] **Step 4: Covered / not covered,** and the pickup address per city with a reminder where it is missing; orders page shows what each order waits for, and a tab for cancelled.
-- [ ] **Step 5: Run** types, `packages/shared` tests and the site's build. Expected: clean. **Commit** "Supplier website: a delivery price and your own drivers".
+- [x] **Step 1: Failing test** for the two functions: `[]` gives null; 60 and 700 are inside, 59.99 and 700.01 outside; null range is never outside. Run, see it fail, write them, see it pass.
+- [x] **Step 2: Price form** on the order: range, live final price, one question when outside the range, cancel with a reason.
+- [x] **Step 3: Driver part:** who brings it, pickup address filled in, "correct this number"; the "You have checked…" tick when adding one.
+- [x] **Step 4: Covered / not covered,** and the pickup address per city with a reminder where it is missing; orders page shows what each order waits for, and a tab for cancelled.
+- [x] **Step 5: Run** types, `packages/shared` tests and the site's build. Expected: clean. **Commit** "Supplier website: a delivery price and your own drivers".
 
 ### Task 6: Buyer website
 
 **Files:** modify `apps/app/src/components/{cart-view,order-way,status,order-actions}.tsx`, `app/orders/page.tsx`, `app/orders/[orderId]/page.tsx`, `lib/{actions,api,dictionaries}.ts`; delete `components/candidates.tsx`.
 
-- [ ] **Step 1: Checkout:** two choices, "I'll pick it up" (with the address) and "The supplier delivers" (free, or with the range); products total, range or the sentence without one, "you accept the final price before anything is sent"; the cash note.
-- [ ] **Step 2: Order page:** products + delivery = final price; accept and decline with the price shown in the form; `PRICE_CHANGED` shows the new one; cancel; the driver; pickup instead. Receipt only once accepted.
-- [ ] **Step 3: Run** types and build. Expected: clean. **Commit** "Buyer website: see, accept or decline the final price".
+- [x] **Step 1: Checkout:** two choices, "I'll pick it up" (with the address) and "The supplier delivers" (free, or with the range); products total, range or the sentence without one, "you accept the final price before anything is sent"; the cash note.
+- [x] **Step 2: Order page:** products + delivery = final price; accept and decline with the price shown in the form; `PRICE_CHANGED` shows the new one; cancel; the driver; pickup instead. Receipt only once accepted.
+- [x] **Step 3: Run** types and build. Expected: clean. **Commit** "Buyer website: see, accept or decline the final price".
 
 ### Task 7: Driver website
 
 **Files:** modify `apps/delivery-app/src/app/page.tsx`, `(driver)/layout.tsx`, `(driver)/loads/**` (kept, linked only when `oldLoads`), `lib/{api,actions,dictionaries}.ts`, `components/load-ui.tsx`;
 create `(driver)/orders/page.tsx`, `(driver)/orders/[orderId]/page.tsx`, `(driver)/prove/page.tsx`; delete `(driver)/{apply,board}`, `photos`, `components/driver-form.tsx`, ratings in `(driver)/profile`.
 
-- [ ] **Step 1: Pages:** my orders; one order with "Collect {amount} for {supplier}" or "Collect nothing"; the two steps; "Ask your supplier to add this number"; proving the number by code.
-- [ ] **Step 2: Run** types and build. Expected: clean. **Commit** "Driver website: the orders your suppliers give you".
+- [x] **Step 1: Pages:** my orders; one order with "Collect {amount} for {supplier}" or "Collect nothing"; the two steps; "Ask your supplier to add this number"; proving the number by code.
+- [x] **Step 2: Run** types and build. Expected: clean. **Commit** "Driver website: the orders your suppliers give you".
 
 ### Task 8: Admin website
 
 **Files:** modify `apps/admin-app/src/app/admin/{orders/page,delivery/page,delivery/prices/page,delivery/loads/[loadId]/page}.tsx`, menu, `components/console-ui.tsx`, `lib/dictionaries.ts`;
 create `app/admin/orders/[orderId]/page.tsx` with `GET /orders/{orderId}` in `apps/admin-api/src/routes/orders.ts` (test `apps/admin-api/test/orders.test.ts`); delete `app/admin/delivery/{drivers,photos}`.
 
-- [ ] **Step 1: Failing test:** an admin gets an order with its price, driver and events in order with names; others 403. See it fail, add the route, see it pass.
-- [ ] **Step 2: Pages:** order with its history; prices called a guide range; old loads stay readable; no drivers to approve.
-- [ ] **Step 3: Run** types, `admin-api`, build. Expected: clean. **Commit** "Admin website: each order's delivery price, driver and steps".
+- [x] **Step 1: Failing test:** an admin gets an order with its price, driver and events in order with names; others 403. See it fail, add the route, see it pass.
+- [x] **Step 2: Pages:** order with its history; prices called a guide range; old loads stay readable; no drivers to approve.
+- [x] **Step 3: Run** types, `admin-api`, build. Expected: clean. **Commit** "Admin website: each order's delivery price, driver and steps".
 
 ### Task 9: Phone apps
 
 **Files:** modify `apps/mobile-app/src/screens/{CheckoutScreen,OrderDeliveryScreen}.tsx`, `components/{OrderCard,DeliveryStatus}.tsx`, `api/client.ts`, `i18n/translations.ts`;
 `apps/supplier-mobile/src/components/{DeliveryCard,CoveredChoice,Status}.tsx`, `screens/{OrdersScreen,OrderDetailScreen}.tsx`, `i18n/dictionaries.ts`, its tests.
 
-- [ ] **Step 1: Failing tests** in supplier-mobile: the price sent is a number with two decimals, a price outside the range asks once, a declined note is shown.
-- [ ] **Step 2: Both apps** as the websites; opening an order from a push shows the price to accept.
-- [ ] **Step 3: Run** supplier-mobile tests, both typechecks, both Android bundles. Expected: clean. **Commit** "Phone apps: the final price, and suppliers' drivers".
+- [x] **Step 1: Failing tests** in supplier-mobile: the price sent is a number with two decimals, a price outside the range asks once, a declined note is shown.
+- [x] **Step 2: Both apps** as the websites; opening an order from a push shows the price to accept.
+- [x] **Step 3: Run** supplier-mobile tests, both typechecks, both Android bundles. Expected: clean. **Commit** "Phone apps: the final price, and suppliers' drivers".
 
 ### Task 10: Assistant, docs, demo data, and a run through
 
 **Files:** modify `apps/mcp-server/src/{tools,prepare}.ts` and tests, `apps/agent-api/src/prompt.ts`, `packages/db/src/demo-data.ts`, `README.md`, `docs/{business-model,development,api-integration}.md`, `deploy/README.md`.
 
-- [ ] **Step 1: Failing test** in mcp-server: preparing "out for delivery" before the price is accepted says what the order waits for; no tool can set a price. Then make it pass.
-- [ ] **Step 2: Docs,** with the steps before going live: real SMS for drivers, telling registered drivers, a backup before the migration.
-- [ ] **Step 3: Browser run** on a copy of the sites with its own schema: covered; not covered accepted, declined then accepted, cancelled by each side; pickup; driver with and without a proved
+- [x] **Step 1: Failing test** in mcp-server: preparing "out for delivery" before the price is accepted says what the order waits for; no tool can set a price. Then make it pass.
+- [x] **Step 2: Docs,** with the steps before going live: real SMS for drivers, telling registered drivers, a backup before the migration.
+- [x] **Step 3: Browser run** on a copy of the sites with its own schema: covered; not covered accepted, declined then accepted, cancelled by each side; pickup; driver with and without a proved
   number; cash and bank transfer; a running old load finished and one dropped; three languages at 390 px. Expected: every step as the spec says, no raw text keys, no page errors.
-- [ ] **Step 4: All suites, types, builds and bundles.** Expected: PASS. **Commit** "Supplier drivers: assistant, docs and demo data".
+- [x] **Step 4: All suites, types, builds and bundles.** Expected: PASS. **Commit** "Supplier drivers: assistant, docs and demo data".
 
 Then one fresh review of the whole branch, one pass of fixes, and the report.
