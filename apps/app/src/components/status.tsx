@@ -9,6 +9,7 @@ const ORDER_TONES = {
   out_for_delivery: "warning",
   delivered: "info",
   confirmed_receipt: "success",
+  cancelled: "neutral",
 } as const;
 
 export function OrderStatusBadge({ status, i18n }: { status: Api["OrderStatus"]; i18n: Translator<WebDictionary> }) {

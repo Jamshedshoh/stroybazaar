@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmReceiptForm, ReviewForm } from "@/components/order-actions";
-import { DeliveryStatus } from "@/components/delivery-status";
 import { OrderWay } from "@/components/order-way";
+import { PriceAnswer } from "@/components/price-answer";
 import { OrderStatusBadge, stepsOf } from "@/components/status";
-import { Card, cx } from "@stroybazaar/ui";
+import { Alert, Card, cx } from "@stroybazaar/ui";
 import { api, getSupplierNames, requireViewer } from "@/lib/api";
 import { getI18n } from "@/lib/i18n";
 import { cityName } from "@stroybazaar/shared";
@@ -46,20 +46,28 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         · {t("orders.placedOn", { date: dateTime(order.createdAt) })}
       </p>
 
-      <ol className="grid gap-2 sm:auto-cols-fr sm:grid-flow-col">
-        {steps.map((step, index) => (
-          <li
-            key={step}
-            className={cx(
-              "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-              index <= currentStep ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-stone-200 bg-white text-stone-500",
-            )}
-          >
-            {index <= currentStep && <Check className="h-4 w-4 shrink-0" />}
-            {t(`status.${step}`)}
-          </li>
-        ))}
-      </ol>
+      {order.cancelled && (
+        <Alert tone="warning">
+          {t(`cancel.by.${order.cancelled.by}`)}
+          {order.cancelled.reason && `: ${order.cancelled.reason}`}
+        </Alert>
+      )}
+      {!order.cancelled && (
+        <ol className="grid gap-2 sm:auto-cols-fr sm:grid-flow-col">
+          {steps.map((step, index) => (
+            <li
+              key={step}
+              className={cx(
+                "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+                index <= currentStep ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-stone-200 bg-white text-stone-500",
+              )}
+            >
+              {index <= currentStep && <Check className="h-4 w-4 shrink-0" />}
+              {t(`status.${step}`)}
+            </li>
+          ))}
+        </ol>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card className="overflow-hidden">
@@ -80,7 +88,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             ))}
           </ul>
           <div className="flex justify-between border-t border-stone-200 px-5 py-3 text-lg">
-            <span>{t("orders.total")}</span>
+            <span>{t(order.delivery ? "checkout.productsTotal" : "orders.total")}</span>
             <span className="font-semibold">{money(order.total)}</span>
           </div>
         </Card>
@@ -99,9 +107,9 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             </div>
           </Card>
 
+          <PriceAnswer order={order} />
           <OrderWay order={order} />
-          {order.hasDelivery && order.way !== "buyer_driver" && <DeliveryStatus orderId={order.id} />}
-          {CONFIRMABLE.includes(order.status) && <ConfirmReceiptForm orderId={order.id} />}
+          {CONFIRMABLE.includes(order.status) && (!order.delivery || order.delivery.state === "accepted") && <ConfirmReceiptForm orderId={order.id} />}
           {order.status === "confirmed_receipt" && !order.hasReview && (
             <ReviewForm orderId={order.id} supplierId={order.supplierId} supplierName={supplierName} />
           )}

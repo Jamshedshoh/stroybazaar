@@ -39,8 +39,9 @@ export default async function OrdersPage() {
                   {supplierNames.get(order.supplierId)} · {t("orders.placedOn", { date: date(order.createdAt) })}
                 </p>
               </div>
+              {order.status === "confirmed" && order.delivery?.state === "waiting_buyer" && <p className="basis-full text-sm font-medium text-brand-700 sm:basis-auto">{t("price.state.waiting_buyer")}</p>}
               <OrderStatusBadge status={order.status} i18n={i18n} />
-              <p className="w-32 text-right font-semibold">{money(order.total)}</p>
+              <p className="w-32 text-right font-semibold">{money(order.finalTotal)}</p>
             </Link>
           ))}
         </div>

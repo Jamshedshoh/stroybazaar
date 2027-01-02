@@ -1,6 +1,6 @@
 "use server";
 
-import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Api, type Auth } from "@stroybazaar/api-client";
+import { ApiRequestError, createAuthClient, phoneRefusalMessage, signInStep, unwrap, type Api, type Auth, type DeliveryApi } from "@stroybazaar/api-client";
 import { deliveryErrorText, isCity, isLocale, type RefreshCheck } from "@stroybazaar/shared";
 import type { SignInState, TelegramView } from "@stroybazaar/ui";
 import { revalidatePath } from "next/cache";
@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { api, deliveryApi, getDeliveryWays } from "./api";
 import { CITY_COOKIE, getCity } from "./city";
 import { AUTH_API_URL } from "./config";
+import { orderStamp } from "./format";
 import { getI18n, LOCALE_COOKIE } from "./i18n";
 import { clearToken, getToken, setToken } from "./session";
 
@@ -218,22 +219,6 @@ export async function submitReview(_prev: ActionState, form: FormData): Promise<
 }
 
 /** The buyer's rating of the StroyBazaar driver who brought the order. */
-export async function rateDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const orderId = String(form.get("orderId"));
-  try {
-    await unwrap(
-      (await deliveryApi()).POST("/buyer/orders/{orderId}/rating", {
-        params: { path: { orderId } },
-        body: { stars: Number(form.get("stars")), comment: String(form.get("comment") ?? "").trim() || undefined },
-      }),
-    );
-  } catch (error) {
-    return { error: await deliveryMessage(error) };
-  }
-  revalidatePath(`/orders/${orderId}`);
-  return { ok: true };
-}
-
 /** What the buyer can pick at checkout for each supplier in their cart. */
 export async function deliveryWays(supplierIds: string[]) {
   return getDeliveryWays(supplierIds.slice(0, 50), await getCity());
@@ -255,36 +240,38 @@ async function arrange(form: FormData, run: (client: Awaited<ReturnType<typeof d
 const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
 export async function changeWay(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const way = field(form, "way") as Api["DeliveryWay"];
+  const way = field(form, "way") as DeliveryApi["DeliveryWay"];
   return arrange(form, (client, orderId) =>
     unwrap(client.POST("/buyer/orders/{orderId}/way", { params: { path: { orderId } }, body: { way, deliveryAddress: field(form, "deliveryAddress") || undefined } })),
   );
 }
 
-export async function askDrivers(_prev: ActionState, form: FormData): Promise<ActionState> {
+/** The buyer's answer to the delivery price they were shown. */
+export async function acceptPrice(_prev: ActionState, form: FormData): Promise<ActionState> {
   return arrange(form, (client, orderId) =>
-    unwrap(client.POST("/buyer/orders/{orderId}/loads", { params: { path: { orderId } }, body: { sizeId: field(form, "sizeId"), dropoffArea: field(form, "dropoffArea") } })),
+    unwrap(client.POST("/buyer/orders/{orderId}/delivery-price/accept", { params: { path: { orderId } }, body: { price: Number(field(form, "price")) } })),
   );
 }
 
-const loadPath = (form: FormData) => ({ path: { loadId: field(form, "loadId") } });
-
-export async function chooseDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return arrange(form, (client) => unwrap(client.POST("/buyer/loads/{loadId}/choose", { params: loadPath(form), body: { requestId: field(form, "requestId") } })));
+export async function declinePrice(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return arrange(form, (client, orderId) =>
+    unwrap(client.POST("/buyer/orders/{orderId}/delivery-price/decline", { params: { path: { orderId } }, body: { price: Number(field(form, "price")), note: field(form, "note") || undefined } })),
+  );
 }
 
+export async function cancelOrder(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return arrange(form, (client, orderId) => unwrap(client.POST("/buyer/orders/{orderId}/cancel", { params: { path: { orderId } }, body: { reason: field(form, "reason") || undefined } })));
+}
+
+/** Does without the driver the buyer chose on the old load board. */
 export async function dropDriver(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return arrange(form, (client) => unwrap(client.POST("/buyer/loads/{loadId}/drop", { params: loadPath(form) })));
+  return arrange(form, (client) => unwrap(client.POST("/buyer/loads/{loadId}/drop", { params: { path: { loadId: field(form, "loadId") } } })));
 }
 
-export async function stopAsking(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return arrange(form, (client) => unwrap(client.POST("/buyer/loads/{loadId}/cancel", { params: loadPath(form) })));
-}
-
-/** Whether something about the driver has changed since the page was made. */
-export async function checkArrangement(orderId: string): Promise<RefreshCheck> {
+/** Whether the order has changed since the page was made: a price came, or the driver moved it. */
+export async function checkOrder(orderId: string): Promise<RefreshCheck> {
   try {
-    return { stamp: JSON.stringify(await unwrap((await deliveryApi()).GET("/buyer/orders/{orderId}/arrangement", { params: { path: { orderId } } }))) };
+    return { stamp: orderStamp(await unwrap((await api()).GET("/orders/{orderId}", { params: { path: { orderId } } }))) };
   } catch {
     return { failed: true };
   }

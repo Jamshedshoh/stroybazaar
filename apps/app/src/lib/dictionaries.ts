@@ -215,6 +215,7 @@ const en = {
   "status.out_for_delivery": "Out for delivery",
   "status.delivered": "Delivered",
   "status.confirmed_receipt": "Received",
+  "status.cancelled": "Cancelled",
 
   "rfq.title": "Quote requests",
   "rfq.subtitle": "Post a materials list once and get prices from several suppliers.",
@@ -526,6 +527,7 @@ const ru: WebDictionary = {
   "status.out_for_delivery": "В пути",
   "status.delivered": "Доставлен",
   "status.confirmed_receipt": "Получен",
+  "status.cancelled": "Отменён",
 
   "rfq.title": "Запросы цен",
   "rfq.subtitle": "Разместите список материалов один раз и получите цены от нескольких поставщиков.",
@@ -836,6 +838,7 @@ const tj: WebDictionary = {
   "status.out_for_delivery": "Дар роҳ",
   "status.delivered": "Расонида шуд",
   "status.confirmed_receipt": "Гирифта шуд",
+  "status.cancelled": "Бекор шуд",
 
   "rfq.title": "Дархости нарх",
   "rfq.subtitle": "Рӯйхати масолеҳро як бор гузоред ва аз якчанд таъминкунанда нарх гиред.",
